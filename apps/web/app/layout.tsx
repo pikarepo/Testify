@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Testify — Practice, test, understand",
-    template: "%s · Testify",
+    default: "go-quiz — Practice, test, understand",
+    template: "%s · go-quiz",
   },
   description:
     "One focused platform for practice tests, instant feedback and topic-wise progress across your subjects.",

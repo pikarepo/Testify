@@ -72,7 +72,7 @@ export default function Home() {
                 </span>
               </h1>
               <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-                Testify brings practice papers, timed tests and honest reporting
+                go-quiz brings practice papers, timed tests and honest reporting
                 into one calm workspace. Choose your subjects, work through
                 questions, and see exactly where you stand.
               </p>
@@ -110,7 +110,7 @@ export default function Home() {
         {/* Features */}
         <section id="platform" className="container-page py-20 sm:py-24">
           <div className="max-w-2xl space-y-3">
-            <Badge variant="primary">Why Testify</Badge>
+            <Badge variant="primary">Why go-quiz</Badge>
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               Built for understanding, not guesswork.
             </h2>

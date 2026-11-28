@@ -1,5 +1,5 @@
 {
-  "name": "test-platform",
+  "name": "go-quiz",
   "private": true,
   "packageManager": "bun@1.3.14",
   "workspaces": [
@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",
-    "dev": "bun run redis:start && bun run --parallel --filter api --filter web dev",
+    "dev": "bun run redis:start && bun run --parallel --filter go-quiz-api --filter go-quiz-web dev",
     "start": "bun run --cwd apps/api start",
     "typecheck": "bun run --cwd apps/api typecheck && bun run --cwd packages/frontend typecheck",
     "test": "bun test",

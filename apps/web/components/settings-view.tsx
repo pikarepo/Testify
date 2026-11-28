@@ -26,13 +26,13 @@ export function SettingsView() {
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Personalise your Testify workspace.</p>
+        <p className="text-muted-foreground">Personalise your go-quiz workspace.</p>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Appearance</CardTitle>
-          <CardDescription>Choose how Testify looks on this device.</CardDescription>
+          <CardDescription>Choose how go-quiz looks on this device.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           {themes.map((item) => (

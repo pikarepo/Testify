@@ -15,13 +15,13 @@ export function Brand({
     <Link
       href={href}
       className={cn("group inline-flex items-center gap-2.5", className)}
-      aria-label="Testify home"
+      aria-label="go-quiz home"
     >
       <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform group-hover:-rotate-6">
         <GraduationCap className="size-5" strokeWidth={2.2} />
       </span>
       {!compact && (
-        <span className="text-lg font-semibold tracking-tight">Testify</span>
+        <span className="text-lg font-semibold tracking-tight">go-quiz</span>
       )}
     </Link>
   );

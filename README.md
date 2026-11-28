@@ -1,4 +1,4 @@
-# Applied Physics Test Lab
+# go-quiz
 
 A working Hono API + browser test application for applied-physics MCQs. Students practise
 with instant feedback or take graded tests; every graded answer is stored and broken down by
@@ -299,7 +299,7 @@ Deploy only `apps/web`; the Bun/Hono API stays on its own host.
    `apps/web/vercel.json` already installs from the monorepo root so the
    `app-frontend` / `app-shared` workspace packages resolve.
 3. Add an environment variable `API_ORIGIN` pointing to your hosted API, for example
-   `https://testify-api.onrender.com`. The Next.js rewrites forward `/api/*` to that
+   `https://go-quiz-api.duckdns.org`. The Next.js rewrites forward `/api/*` to that
    origin, so the browser only talks to the Vercel domain and no CORS setup is needed.
    See `apps/web/.env.example` for the exact format.
 4. Add the Vercel domain to the API's `APP_URL` / Supabase redirect allowlist.
