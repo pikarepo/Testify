@@ -10,13 +10,13 @@ function sanitizeStatus(code: unknown): number {
   return 500;
 }
 
+const SAFE_INTERNAL_MESSAGE = 'An internal server error occurred. Please try again later.';
+
 export function registerErrorHandler(app: Hono): void {
   app.onError((err: unknown, c: Context) => {
-    const isDev = process.env.NODE_ENV !== 'production';
-
     let status = 500;
     let code = 'INTERNAL_ERROR';
-    let message = 'An internal server error occurred. Please try again later.';
+    let message = SAFE_INTERNAL_MESSAGE;
     let issues: unknown;
 
     if (err instanceof ZodError) {
@@ -40,9 +40,7 @@ export function registerErrorHandler(app: Hono): void {
       if (err.res) return err.res;
       status = sanitizeStatus(err.status);
       code = 'HTTP_ERROR';
-      message = err.message;
     } else if (err instanceof Error) {
-      message = isDev ? err.message : 'An unexpected error occurred. Please try again later.';
       console.error('[api]', err);
     }
 

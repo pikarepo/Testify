@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "bun --env-file=.env run --watch ./index.ts",
+    "dev": "bun --env-file=.env run ./index.ts",
+    "dev:watch": "bun --env-file=.env run --watch ./index.ts",
     "start": "bun --env-file=.env run ./index.ts",
     "typecheck": "tsc --noEmit"
   },

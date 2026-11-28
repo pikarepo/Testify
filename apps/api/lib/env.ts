@@ -10,6 +10,27 @@ function csv(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Supabase service-role keys are either the newer `sb_secret_...` form or a
+ * legacy JWT whose payload has `role: service_role`. Publishable/anon keys must
+ * never be used by the server: PostgREST will reject profile writes with RLS.
+ */
+export function isServiceRoleKey(key: string | undefined): boolean {
+  const value = key?.trim() ?? '';
+  if (!value) return false;
+  if (value.startsWith('sb_secret_')) return true;
+  if (value.startsWith('sb_publishable_')) return false;
+
+  const parts = value.split('.');
+  if (parts.length !== 3 || !parts[1]) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return payload?.role === 'service_role';
+  } catch {
+    return false;
+  }
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 8000),
@@ -36,11 +57,11 @@ export const env = {
 };
 
 export function isSupabaseConfigured(): boolean {
-  return Boolean(env.supabaseUrl && env.supabaseSecretKey);
+  return Boolean(env.supabaseUrl && isServiceRoleKey(env.supabaseSecretKey));
 }
 
 export function isGoogleConfigured(): boolean {
-  return Boolean(env.supabaseUrl && env.supabaseAnonKey && env.supabaseSecretKey);
+  return Boolean(env.supabaseUrl && env.supabaseAnonKey && isSupabaseConfigured());
 }
 
 export function isRedisConfigured(): boolean {

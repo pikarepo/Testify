@@ -85,6 +85,12 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 bun run dev            # http://localhost:8000
 ```
 
+`bun run dev` runs the API without `--watch`. Restart it after code changes. The optional
+`bun run dev:watch` can leave stale children holding port 8000 with old environment values,
+which causes RLS errors on profile creation. `SUPABASE_SECRET_KEY` must be a service-role
+key (`sb_secret_...` or a JWT with `role: service_role`); using the anon/publishable key
+will be rejected at startup.
+
 Student app: `http://localhost:8000/` · Instructor dashboard: `http://localhost:8000/admin`
 
 After the first admin sign-in, open **Admin → Access & rate limits** to restrict student email
