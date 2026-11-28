@@ -294,7 +294,8 @@ Deploy only `apps/web`; the Bun/Hono API stays on its own host.
    `app-frontend` / `app-shared` workspace packages resolve.
 3. Add an environment variable `API_ORIGIN` pointing to your hosted API, for example
    `https://testify-api.onrender.com`. The Next.js rewrites forward `/api/*` to that
-   origin, so the browser only talks to the Vercel domain.
+   origin, so the browser only talks to the Vercel domain and no CORS setup is needed.
+   See `apps/web/.env.example` for the exact format.
 4. Add the Vercel domain to the API's `APP_URL` / Supabase redirect allowlist.
 
 If `API_ORIGIN` is missing, the site builds but API calls proxy to `localhost:8000`
