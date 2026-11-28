@@ -15,6 +15,8 @@ interface FormState {
   enabled: boolean;
   windowMs: number;
   max: number;
+  ipMax: number;
+  overallMax: number;
   authMax: number;
   submitMax: number;
 }
@@ -24,6 +26,8 @@ const defaults: FormState = {
   enabled: true,
   windowMs: 60000,
   max: 120,
+  ipMax: 300,
+  overallMax: 2000,
   authMax: 30,
   submitMax: 10,
 };
@@ -34,6 +38,8 @@ function toForm(data: SecuritySettings): FormState {
     enabled: data.rateLimit.enabled,
     windowMs: data.rateLimit.windowMs,
     max: data.rateLimit.max,
+    ipMax: data.rateLimit.ipMax,
+    overallMax: data.rateLimit.overallMax,
     authMax: data.rateLimit.authMax,
     submitMax: data.rateLimit.submitMax,
   };
@@ -68,6 +74,8 @@ export function AdminSettings() {
         enabled: values.enabled,
         windowMs: Number(values.windowMs),
         max: Number(values.max),
+        ipMax: Number(values.ipMax),
+        overallMax: Number(values.overallMax),
         authMax: Number(values.authMax),
         submitMax: Number(values.submitMax),
       },
@@ -118,8 +126,9 @@ export function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-lg">Rate limiting</CardTitle>
               <CardDescription>
-                Limits apply per student for a rolling window. Changes take effect on
-                the next request.
+                Every request counts against three rolling budgets: the route identity
+                (user or anonymous IP), that IP across all routes, and the whole app.
+                Changes take effect on the next request.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -147,7 +156,7 @@ export function AdminSettings() {
                   <p className="text-xs text-muted-foreground">1,000 – 3,600,000</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="max">General API max</Label>
+                  <Label htmlFor="max">Per user / route max</Label>
                   <Input
                     id="max"
                     type="number"
@@ -155,6 +164,29 @@ export function AdminSettings() {
                     value={values.max}
                     onChange={(event) => patch({ max: Number(event.target.value) })}
                   />
+                  <p className="text-xs text-muted-foreground">Default for all route buckets.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ipMax">Per IP max</Label>
+                  <Input
+                    id="ipMax"
+                    type="number"
+                    min={1}
+                    value={values.ipMax}
+                    onChange={(event) => patch({ ipMax: Number(event.target.value) })}
+                  />
+                  <p className="text-xs text-muted-foreground">Shared by every route from one IP.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="overallMax">Overall max</Label>
+                  <Input
+                    id="overallMax"
+                    type="number"
+                    min={1}
+                    value={values.overallMax}
+                    onChange={(event) => patch({ overallMax: Number(event.target.value) })}
+                  />
+                  <p className="text-xs text-muted-foreground">Shared by the whole app.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="authMax">Auth max</Label>
@@ -165,6 +197,7 @@ export function AdminSettings() {
                     value={values.authMax}
                     onChange={(event) => patch({ authMax: Number(event.target.value) })}
                   />
+                  <p className="text-xs text-muted-foreground">Overrides the route max on sign-in.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="submitMax">Submit max</Label>
@@ -175,6 +208,7 @@ export function AdminSettings() {
                     value={values.submitMax}
                     onChange={(event) => patch({ submitMax: Number(event.target.value) })}
                   />
+                  <p className="text-xs text-muted-foreground">Overrides the route max on submit.</p>
                 </div>
               </div>
             </CardContent>

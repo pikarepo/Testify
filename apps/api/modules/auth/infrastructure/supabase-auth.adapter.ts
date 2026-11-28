@@ -4,13 +4,13 @@ import {
   type IAuthProvider,
 } from 'app-domain';
 import type { Session } from '@supabase/supabase-js';
-import { getSupabaseAdmin } from '../../../lib/supabase';
+import { getSupabaseAdmin, getSupabaseAnon } from '../../../lib/supabase';
 
 function mapAuthFailure(message: string): never {
   throw new UnauthorizedError(message || 'Could not authenticate with Supabase.');
 }
 
-function toSession(session: Session | null): AuthSession {
+export function toSession(session: Session | null): AuthSession {
   if (!session) {
     throw new UnauthorizedError('Could not establish a session.');
   }
@@ -27,7 +27,7 @@ function toSession(session: Session | null): AuthSession {
 
 export class SupabaseAuthAdapter implements IAuthProvider {
   async refresh(refreshToken: string): Promise<AuthSession> {
-    const { data, error } = await getSupabaseAdmin().auth.refreshSession({
+    const { data, error } = await getSupabaseAnon().auth.refreshSession({
       refresh_token: refreshToken,
     });
     if (error) mapAuthFailure(error.message);

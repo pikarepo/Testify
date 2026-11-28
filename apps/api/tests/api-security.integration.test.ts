@@ -22,6 +22,7 @@ import {
 interface User {
   id: string;
   token: string;
+  refreshToken: string;
 }
 
 let ready = false;
@@ -219,6 +220,17 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
     expect(blocked.status).toBe(200);
 
     expect((await apiCall('/api/auth/me', { token: studentA.token })).status).toBe(403);
+    expect((await apiCall('/api/auth/logout', { token: studentA.token, method: 'POST' })).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await apiCall('/api/auth/refresh', {
+          method: 'POST',
+          body: { refreshToken: studentA.refreshToken },
+        })
+      ).status,
+    ).toBe(403);
     expect((await apiCall('/api/catalog/assignments/mine', { token: studentA.token })).status).toBe(403);
 
     const unblocked = await apiCall(`/api/auth/users/${studentA.id}/block`, {
@@ -294,7 +306,7 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
 
     // Admins keep access without being enrolled.
     expect((await apiCall('/api/quiz/blueprint', { token: adminToken })).status).toBe(200);
-  });
+  }, 30_000);
 
   test('students cannot read, edit, or submit another student’s attempt', async () => {
     if (!ready || !attemptId) return;

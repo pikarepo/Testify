@@ -56,4 +56,58 @@ describe('rateLimit', () => {
     const response = await app.request('/limited');
     expect(response.status).toBe(200);
   });
+
+  test('applies the per-IP bucket even when the user bucket has capacity', async () => {
+    const app = new Hono<AppEnv>();
+    const ip = crypto.randomUUID();
+    app.use(
+      '/limited',
+      rateLimit({
+        name: `test-${crypto.randomUUID()}`,
+        windowMs: 60_000,
+        max: 100,
+        ipMax: 2,
+        overallMax: 100,
+        ipKey: () => ip,
+        overallKey: () => crypto.randomUUID(),
+        key: () => crypto.randomUUID(),
+        enabled: true,
+      }),
+    );
+    app.get('/limited', (c) => c.text('ok'));
+
+    expect((await app.request('/limited')).status).toBe(200);
+    expect((await app.request('/limited')).status).toBe(200);
+    expect((await app.request('/limited')).status).toBe(429);
+  });
+
+  test('shares the overall bucket across different policies and IPs', async () => {
+    const scope = crypto.randomUUID();
+    const requests: Array<Response | Promise<Response>> = [];
+
+    for (let index = 0; index < 3; index += 1) {
+      const app = new Hono<AppEnv>();
+      app.use(
+        '/limited',
+        rateLimit({
+          name: `test-${crypto.randomUUID()}`,
+          windowMs: 60_000,
+          max: 100,
+          ipMax: 100,
+          overallMax: 2,
+          ipKey: () => crypto.randomUUID(),
+          overallKey: () => scope,
+          key: () => crypto.randomUUID(),
+          enabled: true,
+        }),
+      );
+      app.get('/limited', (c) => c.text('ok'));
+      requests.push(app.request('/limited'));
+    }
+
+    const statuses = await Promise.all(
+      requests.map((request) => Promise.resolve(request).then((response) => response.status)),
+    );
+    expect(statuses).toEqual([200, 200, 429]);
+  });
 });

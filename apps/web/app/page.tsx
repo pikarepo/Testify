@@ -87,14 +87,17 @@ export default function Home() {
                 </Link>
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm text-muted-foreground">
-                {["Practice without signing in", "Instant answer review", "Topic-wise insights"].map(
-                  (item) => (
-                    <span key={item} className="inline-flex items-center gap-2">
-                      <BadgeCheck className="size-4 text-success" />
-                      {item}
-                    </span>
-                  ),
-                )}
+                {[
+                  "Google sign-in",
+                  "Class enrollment required",
+                  "Instant answer review",
+                  "Topic-wise insights",
+                ].map((item) => (
+                  <span key={item} className="inline-flex items-center gap-2">
+                    <BadgeCheck className="size-4 text-success" />
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
 

@@ -9,6 +9,7 @@ import { env, isGoogleConfigured, isRedisConfigured, isSupabaseConfigured } from
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { rateLimit } from './middleware/rate-limit';
+import { refreshBlocklistMiddleware } from './middleware/refresh-blocklist';
 import { createRoutes } from './routes';
 
 const application = await createApplication();
@@ -104,6 +105,11 @@ app.use(
     max: () => getSecuritySettings().rateLimit.max,
   }),
 );
+
+// Refresh has no access token, so it needs its own blocklist guard before the
+// controller can issue a new session. Other auth routes are guarded by
+// authMiddleware, which already rejects blocked accounts.
+app.use('/api/auth/refresh', refreshBlocklistMiddleware);
 
 app.route('/api', createRoutes(application));
 

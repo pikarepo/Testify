@@ -16,7 +16,12 @@ export const EmailDomainSchema = z
 export const RateLimitSettingsSchema = z.object({
   enabled: z.boolean().default(true),
   windowMs: z.coerce.number().int().min(1_000).max(3_600_000).default(60_000),
+  /** Per signed-in user (or per policy identity for anonymous routes). */
   max: z.coerce.number().int().min(1).max(100_000).default(120),
+  /** Shared ceiling for every request from one IP, across all policies. */
+  ipMax: z.coerce.number().int().min(1).max(100_000).default(300),
+  /** Shared ceiling for all traffic in the rolling window. */
+  overallMax: z.coerce.number().int().min(1).max(1_000_000).default(2_000),
   authMax: z.coerce.number().int().min(1).max(100_000).default(30),
   submitMax: z.coerce.number().int().min(1).max(100_000).default(10),
 });

@@ -10,12 +10,19 @@ import { getSecuritySettings } from '../lib/security-settings';
 export interface RateLimitOptions {
   /** Namespace for this policy, e.g. `api`, `auth`, `attempt-submit`. */
   name: string;
-  /** Numeric values keep the old behavior; functions read live admin settings. */
+  /** Per-identity limit (user id when signed in, otherwise client IP). */
   windowMs?: number | (() => number);
   max: number | (() => number);
+  /** Every request also consumes a shared per-IP and a global bucket. */
+  ipMax?: number | (() => number);
+  overallMax?: number | (() => number);
   enabled?: boolean | (() => boolean);
   /** Override the identity; by default an authenticated user id or client IP. */
   key?: (c: Context<AppEnv>) => string | null | undefined;
+  /** Override the IP bucket identity. Mainly useful for isolated tests. */
+  ipKey?: (c: Context<AppEnv>) => string | null | undefined;
+  /** Override the global bucket identity. Mainly useful for isolated tests. */
+  overallKey?: (c: Context<AppEnv>) => string | null | undefined;
   failOpen?: boolean;
   message?: string;
 }
@@ -24,6 +31,12 @@ interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterMs: number;
+}
+
+interface Bucket {
+  memory: MemorySlidingWindow;
+  key: string;
+  max: number;
 }
 
 /**
@@ -134,96 +147,135 @@ function clientIp(c: Context<AppEnv>): string {
   }
 }
 
+function resolve<T>(value: T | (() => T) | undefined, fallback: T): T {
+  if (typeof value === 'function') return (value as () => T)();
+  return value ?? fallback;
+}
+
+// IP and global quotas are shared by every policy, so their in-memory fallback
+// must also be shared. Redis already keys these buckets globally.
+const ipMemory = new MemorySlidingWindow();
+const overallMemory = new MemorySlidingWindow();
+
 let warnedFallback = false;
 
+function warnFallback(error: unknown): void {
+  if (warnedFallback) return;
+  warnedFallback = true;
+  console.warn(
+    `[rate-limit] Redis failed; using memory fallback: ${
+      error instanceof Error ? error.message : String(error)
+    }`,
+  );
+}
+
 export function rateLimit(options: RateLimitOptions) {
-  const memory = new MemorySlidingWindow();
+  const policyMemory = new MemorySlidingWindow();
   const failOpen = options.failOpen ?? env.rateLimitFailOpen;
 
   return createMiddleware<AppEnv>(async (c, next) => {
     const settings = getSecuritySettings();
-    const enabled =
-      typeof options.enabled === 'function'
-        ? options.enabled()
-        : options.enabled ?? settings.rateLimit.enabled;
+    const enabled = resolve(options.enabled, settings.rateLimit.enabled);
 
     if (!enabled || c.req.method === 'OPTIONS') {
       await next();
       return;
     }
 
-    const windowMs =
-      (typeof options.windowMs === 'function' ? options.windowMs() : options.windowMs) ??
-      settings.rateLimit.windowMs;
-    const max = typeof options.max === 'function' ? options.max() : options.max;
+    const windowMs = resolve(options.windowMs, settings.rateLimit.windowMs);
+    const max = resolve(options.max, settings.rateLimit.max);
+    const ipMax = resolve(options.ipMax, settings.rateLimit.ipMax);
+    const overallMax = resolve(options.overallMax, settings.rateLimit.overallMax);
 
     const profile = c.get('profile') as ProfileSnapshot | undefined;
-    const identity =
-      options.key?.(c) ?? profile?.id ?? `ip:${clientIp(c)}`;
-    const key = `${env.rateLimitPrefix}:${options.name}:${identity}`;
+    const ipIdentity = `ip:${options.ipKey?.(c) ?? clientIp(c)}`;
+    const identity = options.key?.(c) ?? profile?.id ?? ipIdentity;
+    const overallIdentity = options.overallKey?.(c) ?? 'all';
     const now = Date.now();
 
-    let result: RateLimitResult;
-    let backend: 'redis' | 'memory' = 'memory';
+    const buckets: Bucket[] = [
+      {
+        memory: policyMemory,
+        key: `${env.rateLimitPrefix}:${options.name}:${identity}`,
+        max,
+      },
+      {
+        memory: ipMemory,
+        key: `${env.rateLimitPrefix}:per-ip:${ipIdentity}`,
+        max: ipMax,
+      },
+      {
+        memory: overallMemory,
+        key: `${env.rateLimitPrefix}:overall:${overallIdentity}`,
+        max: overallMax,
+      },
+    ];
 
-    try {
+    let backend: 'redis' | 'memory' = 'memory';
+    let policyResult: RateLimitResult | null = null;
+
+    for (const bucket of buckets) {
       const redis = getRedis();
-      if (!redis) {
-        result = memory.consume(key, now, windowMs, max);
-      } else {
-        result = await consumeRedis(redis, key, now, windowMs, max);
-        backend = 'redis';
+      let result: RateLimitResult;
+
+      try {
+        if (!redis) {
+          result = bucket.memory.consume(bucket.key, now, windowMs, bucket.max);
+        } else {
+          result = await consumeRedis(redis, bucket.key, now, windowMs, bucket.max);
+          backend = 'redis';
+        }
+      } catch (error) {
+        if (!failOpen) {
+          c.header('Retry-After', '5');
+          return c.json(
+            {
+              success: false,
+              error: {
+                code: 'RATE_LIMIT_UNAVAILABLE',
+                message: 'Rate limiting is temporarily unavailable. Try again shortly.',
+              },
+            },
+            503,
+          );
+        }
+        warnFallback(error);
+        result = bucket.memory.consume(bucket.key, now, windowMs, bucket.max);
       }
-    } catch (error) {
-      if (!failOpen) {
-        c.header('Retry-After', '5');
+
+      policyResult ??= result;
+
+      if (!result.allowed) {
+        const resetSeconds = Math.max(1, Math.ceil((result.retryAfterMs || windowMs) / 1000));
+        c.header('RateLimit-Limit', String(bucket.max));
+        c.header('RateLimit-Remaining', '0');
+        c.header('RateLimit-Reset', String(resetSeconds));
+        c.header('RateLimit-Policy', `${bucket.max};w=${Math.ceil(windowMs / 1000)}`);
+        c.header('X-RateLimit-Backend', backend);
+        c.header('Retry-After', String(resetSeconds));
         return c.json(
           {
             success: false,
             error: {
-              code: 'RATE_LIMIT_UNAVAILABLE',
-              message: 'Rate limiting is temporarily unavailable. Try again shortly.',
+              code: 'RATE_LIMITED',
+              message: options.message ?? 'Too many requests. Please try again shortly.',
             },
           },
-          503,
+          429,
         );
       }
-
-      if (!warnedFallback) {
-        warnedFallback = true;
-        console.warn(
-          `[rate-limit] Redis failed; using memory fallback: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      }
-      result = memory.consume(key, now, windowMs, max);
     }
 
     const resetSeconds = Math.max(
       1,
-      Math.ceil((result.retryAfterMs || windowMs) / 1000),
+      Math.ceil(((policyResult?.retryAfterMs ?? 0) || windowMs) / 1000),
     );
 
     c.header('RateLimit-Limit', String(max));
-    c.header('RateLimit-Remaining', String(result.remaining));
+    c.header('RateLimit-Remaining', String(policyResult?.remaining ?? max));
     c.header('RateLimit-Reset', String(resetSeconds));
     c.header('RateLimit-Policy', `${max};w=${Math.ceil(windowMs / 1000)}`);
     c.header('X-RateLimit-Backend', backend);
-
-    if (!result.allowed) {
-      c.header('Retry-After', String(resetSeconds));
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: 'RATE_LIMITED',
-            message: options.message ?? 'Too many requests. Please try again shortly.',
-          },
-        },
-        429,
-      );
-    }
 
     await next();
   });

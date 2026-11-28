@@ -7,6 +7,7 @@ import {
   UpdateUserDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
+import type { AppEnv } from '../../../core/http/app-env';
 import { BaseController } from '../../../core/controller/base.controller';
 import { env, isGoogleConfigured } from '../../../lib/env';
 import type { AuthAppService } from '../application/auth.app.service';
@@ -45,9 +46,11 @@ export class AuthController extends BaseController<AuthAppService> {
     return c.redirect(authorize.toString());
   };
 
-  refresh = async (c: Context) => {
+  refresh = async (c: Context<AppEnv>) => {
     const { refreshToken } = await this.body(c, RefreshSessionDTOSchema);
-    return this.ok(c, { session: await this.service.refresh(refreshToken) });
+    // The blocklist guard already rotated this token and checked the account.
+    const session = c.get('refreshedSession') ?? (await this.service.refresh(refreshToken));
+    return this.ok(c, { session });
   };
 
   logout = async (c: Context) => {

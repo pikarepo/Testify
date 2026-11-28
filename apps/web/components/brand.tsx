@@ -13,16 +13,24 @@ export function Brand({
   return (
     <Link
       href={href}
-      className={cn("group inline-flex items-center", className)}
+      className={cn("group inline-flex items-center gap-2", className)}
       aria-label="go-quiz home"
     >
       <span
         className={cn(
-          "font-semibold tracking-tight",
+          "grid place-items-center rounded-lg bg-primary font-bold uppercase tracking-tight text-primary-foreground shadow-sm transition-transform group-hover:-rotate-3",
+          compact ? "size-6 text-[10px]" : "size-7 text-[11px]",
+        )}
+      >
+        go
+      </span>
+      <span
+        className={cn(
+          "font-semibold tracking-tight text-foreground",
           compact ? "text-base" : "text-lg",
         )}
       >
-        go-quiz
+        -quiz
       </span>
     </Link>
   );

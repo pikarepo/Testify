@@ -91,8 +91,13 @@ export async function rest<T = any>(
   return (text ? JSON.parse(text) : null) as T;
 }
 
+export interface TestSession {
+  token: string;
+  refreshToken: string;
+}
+
 /** Email/password login is disabled, so use an admin-generated magic link. */
-export async function signIn(email: string): Promise<string> {
+export async function signInSession(email: string): Promise<TestSession> {
   const response = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
     method: 'POST',
     headers: adminHeaders(),
@@ -113,11 +118,17 @@ export async function signIn(email: string): Promise<string> {
   );
   const location = verify.headers.get('location');
   if (!location) throw new Error(`verify link -> ${verify.status}: no redirect`);
-  const token = new URLSearchParams(
-    new URL(location, 'http://localhost:3000').hash.slice(1),
-  ).get('access_token');
-  if (!token) throw new Error('verify redirect did not include an access token');
-  return token;
+  const params = new URLSearchParams(new URL(location, 'http://localhost:3000').hash.slice(1));
+  const token = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (!token || !refreshToken) {
+    throw new Error('verify redirect did not include a complete session');
+  }
+  return { token, refreshToken };
+}
+
+export async function signIn(email: string): Promise<string> {
+  return (await signInSession(email)).token;
 }
 
 export async function createUser(input: {
@@ -126,7 +137,7 @@ export async function createUser(input: {
   fullName: string;
   classId?: string;
   semesterId?: string;
-}): Promise<{ id: string; token: string }> {
+}): Promise<{ id: string; token: string; refreshToken: string }> {
   const response = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
     method: 'POST',
     headers: adminHeaders(),
@@ -150,7 +161,7 @@ export async function createUser(input: {
       semester_id: input.semesterId ?? null,
     }),
   });
-  return { id, token: await signIn(input.email) };
+  return { id, ...(await signInSession(input.email)) };
 }
 
 export async function deleteUser(id: string): Promise<void> {

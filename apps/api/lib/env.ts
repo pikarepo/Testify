@@ -51,6 +51,8 @@ export const env = {
   rateLimitEnabled: process.env.RATE_LIMIT_ENABLED !== 'false',
   rateLimitWindowMs: positiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
   rateLimitMax: positiveInt(process.env.RATE_LIMIT_MAX, 120),
+  rateLimitIpMax: positiveInt(process.env.RATE_LIMIT_IP_MAX, 300),
+  rateLimitOverallMax: positiveInt(process.env.RATE_LIMIT_OVERALL_MAX, 2_000),
   rateLimitAuthMax: positiveInt(process.env.RATE_LIMIT_AUTH_MAX, 30),
   rateLimitSubmitMax: positiveInt(process.env.RATE_LIMIT_SUBMIT_MAX, 10),
   rateLimitFailOpen: process.env.RATE_LIMIT_FAIL_OPEN !== 'false',
