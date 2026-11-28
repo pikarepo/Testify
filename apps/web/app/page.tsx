@@ -8,7 +8,6 @@ import {
   Timer,
 } from "lucide-react";
 import Link from "next/link";
-import { BlueprintTopics } from "@/components/blueprint-topics";
 import { LandingPreview } from "@/components/landing-preview";
 import { LandingStats } from "@/components/landing-stats";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
@@ -133,33 +132,6 @@ export default function Home() {
                 </CardContent>
               </Card>
             ))}
-          </div>
-        </section>
-
-        {/* Topics from the shared SDK */}
-        <section className="border-y border-border bg-surface py-20 sm:py-24">
-          <div className="container-page">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-3">
-                <Badge variant="primary">Question bank</Badge>
-                <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                  Choose an area to focus on.
-                </h2>
-                <p className="max-w-xl text-muted-foreground">
-                  Topic areas come straight from your question bank, so the
-                  platform always reflects what you actually study.
-                </p>
-              </div>
-              <Link
-                href="/topics"
-                className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
-              >
-                Browse all topics <ArrowRight />
-              </Link>
-            </div>
-            <div className="mt-10">
-              <BlueprintTopics />
-            </div>
           </div>
         </section>
 
