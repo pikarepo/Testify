@@ -1,0 +1,334 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import {
+  adminEmail,
+  apiCall,
+  apiHealthy,
+  createUser,
+  deleteUser,
+  integrationConfigured,
+  rest,
+  signIn,
+  unwrap,
+} from './helpers/integration';
+
+/**
+ * Regression tests for API security bugs found in the live app:
+ * - missing/weak authentication and admin guards
+ * - blocklist enforcement being overwritten by a second composition root
+ * - assignments and attempts leaking across students/classes
+ * - partial DTO updates silently resetting assignment scope
+ */
+
+interface User {
+  id: string;
+  token: string;
+}
+
+let ready = false;
+let adminToken = '';
+let studentA: User;
+let studentB: User;
+let noClassStudent: User;
+let classChanger: User;
+let foreignDomainUser: User;
+let classId = '';
+let otherClassId = '';
+let semesterId = '';
+let subjectId = '';
+let assignmentId = '';
+let attemptId = '';
+let allowedDomains: string[] = [];
+
+beforeAll(async () => {
+  if (!integrationConfigured || !(await apiHealthy())) return;
+
+  adminToken = await signIn(adminEmail);
+  const me = await apiCall('/api/auth/me', { token: adminToken });
+  expect(me.status).toBe(200);
+
+  const classes = unwrap<any[]>(await apiCall('/api/catalog/classes', { token: adminToken }));
+  const classroom =
+    classes.find((item) => item.code === 'bscs-1a') ?? classes.find((item) => item.isActive);
+  if (!classroom) return;
+  classId = classroom.id;
+  semesterId = classroom.semesterId;
+  const otherClass = classes.find((item) => item.id !== classId && item.isActive);
+  otherClassId = otherClass?.id ?? '';
+
+  const subjects = unwrap<any[]>(
+    await apiCall(`/api/catalog/subjects?classId=${classId}`, { token: adminToken }),
+  );
+  subjectId = subjects[0]?.id ?? '';
+
+  const stamp = crypto.randomUUID();
+  studentA = await createUser({
+    email: `sec-a-${stamp}@gmail.com`,
+    role: 'student',
+    fullName: 'Security Test A',
+    classId,
+    semesterId,
+  });
+  studentB = await createUser({
+    email: `sec-b-${stamp}@gmail.com`,
+    role: 'student',
+    fullName: 'Security Test B',
+    classId,
+    semesterId,
+  });
+  noClassStudent = await createUser({
+    email: `sec-noclass-${stamp}@gmail.com`,
+    role: 'student',
+    fullName: 'Security Test No Class',
+  });
+  classChanger = await createUser({
+    email: `sec-class-${stamp}@gmail.com`,
+    role: 'student',
+    fullName: 'Security Test Classroom',
+  });
+
+  if (subjectId) {
+    const assignment = unwrap<any>(await apiCall('/api/catalog/assignments', {
+      token: adminToken,
+      method: 'POST',
+      body: {
+        title: `Security test ${stamp}`,
+        description: 'Assignment isolation test',
+        classId,
+        studentId: studentA.id,
+        subjectId,
+        chapterId: null,
+        topicIds: [],
+        questionCount: 4,
+        isActive: true,
+      },
+    }));
+    assignmentId = assignment.id;
+    const started = unwrap<any>(await apiCall('/api/attempts', {
+      token: studentA.token,
+      method: 'POST',
+      body: { questionCount: 4, assignmentId },
+    }));
+    attemptId = started.id;
+  }
+
+  const settings = unwrap<any>(await apiCall('/api/admin/settings', { token: adminToken }));
+  allowedDomains = settings?.allowedEmailDomains ?? [];
+  if (allowedDomains.length > 0) {
+    foreignDomainUser = await createUser({
+      email: `sec-domain-${stamp}@notallowed.invalid`,
+      role: 'student',
+      fullName: 'Security Test Domain',
+    });
+  }
+
+  ready = true;
+}, 180_000);
+
+afterAll(async () => {
+  if (attemptId) {
+    await rest(`attempts?id=eq.${attemptId}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    }).catch(() => {});
+  }
+  if (assignmentId) {
+    await apiCall(`/api/catalog/assignments/${assignmentId}`, {
+      token: adminToken,
+      method: 'DELETE',
+    }).catch(() => {});
+  }
+  for (const user of [studentA, studentB, noClassStudent, classChanger, foreignDomainUser]) {
+    if (user) await deleteUser(user.id);
+  }
+});
+
+describe.skipIf(!integrationConfigured)('API authentication and authorization', () => {
+  test('protected routes reject missing and forged tokens', async () => {
+    if (!ready) return;
+    const protectedPaths = [
+      '/api/auth/me',
+      '/api/auth/users',
+      '/api/catalog/subjects',
+      '/api/catalog/assignments',
+      '/api/attempts/active',
+      '/api/admin/settings',
+    ];
+
+    for (const path of protectedPaths) {
+      const anonymous = await apiCall(path);
+      expect(anonymous.status).toBe(401);
+      const forged = await apiCall(path, { token: 'not-a-real-token' });
+      expect(forged.status).toBe(401);
+    }
+  });
+
+  test('students cannot reach admin-only routes or mutate the catalog', async () => {
+    if (!ready) return;
+    expect((await apiCall('/api/auth/users', { token: studentA.token })).status).toBe(403);
+    expect((await apiCall('/api/catalog/assignments', { token: studentA.token })).status).toBe(403);
+    expect((await apiCall('/api/admin/settings', { token: studentA.token })).status).toBe(403);
+    expect(
+      (
+        await apiCall('/api/admin/settings', {
+          token: studentA.token,
+          method: 'PATCH',
+          body: { allowedEmailDomains: [] },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await apiCall('/api/quiz/admin/stats', {
+          token: studentA.token,
+        })
+      ).status,
+    ).toBe(403);
+
+    const write = await apiCall('/api/catalog/subjects', {
+      token: studentA.token,
+      method: 'POST',
+      body: { slug: 'hacked', name: 'Hacked', description: '' },
+    });
+    expect(write.status).toBe(403);
+  });
+
+  test('a student cannot switch classes after the initial selection', async () => {
+    if (!ready || !otherClassId) return;
+    const first = await apiCall('/api/catalog/me/classroom', {
+      token: classChanger.token,
+      method: 'PATCH',
+      body: { semesterId, classId },
+    });
+    expect(first.status).toBe(200);
+
+    const hijack = await apiCall('/api/catalog/me/classroom', {
+      token: classChanger.token,
+      method: 'PATCH',
+      body: { semesterId, classId: otherClassId },
+    });
+    expect(hijack.status).toBe(403);
+  });
+
+  test('blocked users are denied immediately and unblocking restores access', async () => {
+    if (!ready) return;
+    const blocked = await apiCall(`/api/auth/users/${studentA.id}/block`, {
+      token: adminToken,
+      method: 'PATCH',
+      body: { blocked: true, reason: 'security regression test' },
+    });
+    expect(blocked.status).toBe(200);
+
+    expect((await apiCall('/api/auth/me', { token: studentA.token })).status).toBe(403);
+    expect((await apiCall('/api/catalog/assignments/mine', { token: studentA.token })).status).toBe(403);
+
+    const unblocked = await apiCall(`/api/auth/users/${studentA.id}/block`, {
+      token: adminToken,
+      method: 'PATCH',
+      body: { blocked: false },
+    });
+    expect(unblocked.status).toBe(200);
+    expect((await apiCall('/api/auth/me', { token: studentA.token })).status).toBe(200);
+  });
+
+  test('email domain allowlist blocks students but never blocks admins', async () => {
+    if (!ready || !foreignDomainUser) return;
+    expect((await apiCall('/api/auth/me', { token: foreignDomainUser.token })).status).toBe(403);
+    expect((await apiCall('/api/auth/me', { token: adminToken })).status).toBe(200);
+  });
+});
+
+describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
+  test('an assignment cannot be started by another student or an unassigned class', async () => {
+    if (!ready || !assignmentId) return;
+    expect(
+      (
+        await apiCall('/api/attempts', {
+          token: studentB.token,
+          method: 'POST',
+          body: { questionCount: 4, assignmentId },
+        })
+      ).status,
+    ).toBe(403);
+
+    expect(
+      (
+        await apiCall('/api/attempts', {
+          token: noClassStudent.token,
+          method: 'POST',
+          body: { questionCount: 4, subjectId },
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  test('students cannot read, edit, or submit another student’s attempt', async () => {
+    if (!ready || !attemptId) return;
+    expect((await apiCall(`/api/attempts/${attemptId}`, { token: studentB.token })).status).toBe(403);
+    expect(
+      (
+        await apiCall(`/api/attempts/${attemptId}/progress`, {
+          token: studentB.token,
+          method: 'PUT',
+          body: { answers: [] },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await apiCall(`/api/attempts/${attemptId}/submit`, {
+          token: studentB.token,
+          method: 'POST',
+          body: { answers: [] },
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  test('a partial assignment update preserves its scope and question count', async () => {
+    if (!ready || !assignmentId) return;
+    const patched = unwrap<any>(await apiCall(`/api/catalog/assignments/${assignmentId}`, {
+      token: adminToken,
+      method: 'PATCH',
+      body: { title: 'Security test scoped title' },
+    }));
+    expect(patched.title).toBe('Security test scoped title');
+
+    const assignments = unwrap<any[]>(
+      await apiCall('/api/catalog/assignments', { token: adminToken }),
+    );
+    const stored = assignments.find((item) => item.id === assignmentId);
+    expect(stored?.questionCount).toBe(4);
+    expect(stored?.studentId).toBe(studentA.id);
+    expect(stored?.classId).toBe(classId);
+    expect(stored?.topicIds).toEqual([]);
+  });
+
+  test('malformed identifiers and oversized input are rejected, not trusted', async () => {
+    if (!ready) return;
+    expect(
+      (
+        await apiCall("/api/catalog/chapters?subjectId=%27%20OR%201%3D1", {
+          token: adminToken,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await apiCall('/api/attempts', {
+          token: studentA.token,
+          method: 'POST',
+          body: { questionCount: 999 },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await apiCall('/api/catalog/assignments', {
+          token: adminToken,
+          method: 'POST',
+          body: { title: 'x', classId: 'not-a-uuid', subjectId },
+        })
+      ).status,
+    ).toBe(400);
+  });
+});

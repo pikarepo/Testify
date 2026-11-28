@@ -1,0 +1,22 @@
+{
+  "name": "test-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",
+    "dev": "bun run redis:start && bun run --parallel --filter api --filter web dev",
+    "start": "bun run --cwd apps/api start",
+    "typecheck": "bun run --cwd apps/api typecheck && bun run --cwd packages/frontend typecheck",
+    "test": "bun test",
+    "seed:catalog": "bun --env-file=apps/api/.env apps/api/scripts/seed-catalog.ts",
+    "validate:bank": "bun run scripts/validate-bank.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.13",
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}

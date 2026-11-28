@@ -1,0 +1,33 @@
+import type { ApiIssue } from 'app-shared';
+
+/**
+ * The single error type that leaves the HTTP client. Mirrors the API's
+ * `{ code, message, issues }` envelope so callers can branch on `code`
+ * without handling the raw response.
+ */
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly issues?: ApiIssue[],
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+
+  /** True for the Zod validation shape — safe to render per field. */
+  get isValidationError(): boolean {
+    return this.code === 'VALIDATION_ERROR' && Boolean(this.issues?.length);
+  }
+
+  /** True when the request never reached the server. */
+  get isNetworkError(): boolean {
+    return this.code === 'NETWORK_ERROR';
+  }
+
+  /** True when the session is missing or expired. */
+  get isAuthError(): boolean {
+    return this.status === 401 || this.code === 'UNAUTHORIZED';
+  }
+}

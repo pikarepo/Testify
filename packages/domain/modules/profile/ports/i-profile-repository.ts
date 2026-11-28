@@ -1,0 +1,30 @@
+import type { AuthSession, ProfileSnapshot, Role } from '../profile.types';
+
+export interface IProfileRepository {
+  create(input: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: Role;
+  }): Promise<ProfileSnapshot>;
+  findById(id: string): Promise<ProfileSnapshot | null>;
+  findByEmail(email: string): Promise<ProfileSnapshot | null>;
+  listStudents(): Promise<ProfileSnapshot[]>;
+  listAll(): Promise<ProfileSnapshot[]>;
+  updateRole(id: string, role: Role): Promise<ProfileSnapshot | null>;
+  updateProfile(
+    id: string,
+    patch: {
+      fullName?: string;
+      role?: Role;
+      classId?: string | null;
+      semesterId?: string | null;
+    },
+  ): Promise<ProfileSnapshot | null>;
+}
+
+export interface IAuthProvider {
+  refresh(refreshToken: string): Promise<AuthSession>;
+  verify(accessToken: string): Promise<{ id: string; email: string }>;
+  signOut(accessToken: string): Promise<void>;
+}

@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "app-domain": ["./packages/domain/index.ts"],
+      "app-domain/*": ["./packages/domain/*"],
+      "app-shared": ["./packages/shared/index.ts"],
+      "app-shared/*": ["./packages/shared/*"],
+      "app-frontend": ["./packages/frontend/index.ts"],
+      "app-frontend/*": ["./packages/frontend/*"]
+    },
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["bun"],
+    "noEmit": true
+  }
+}

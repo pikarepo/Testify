@@ -1,0 +1,52 @@
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
+}
+
+function csv(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  port: Number(process.env.PORT ?? 8000),
+  supabaseUrl: process.env.SUPABASE_URL ?? '',
+  supabaseSecretKey: process.env.SUPABASE_SECRET_KEY ?? '',
+  /** Publishable/anon key: safe in the OAuth redirect URL. */
+  supabaseAnonKey: process.env.SUPABASE_ANON_KEY ?? '',
+  /** Public origin used for OAuth return URLs, e.g. http://localhost:8000. */
+  appUrl: (process.env.APP_URL ?? '').replace(/\/$/, ''),
+  corsOrigins: csv(process.env.CORS_ORIGIN),
+  adminBootstrapEmails: csv(process.env.ADMIN_BOOTSTRAP_EMAILS).map((email) => email.toLowerCase()),
+  allowedEmailDomains: csv(process.env.ALLOWED_EMAIL_DOMAINS).map((domain) =>
+    domain.toLowerCase().replace(/^@/, ''),
+  ),
+  redisUrl: process.env.REDIS_URL ?? '',
+  trustProxy: process.env.TRUST_PROXY === 'true',
+  rateLimitPrefix: process.env.RATE_LIMIT_PREFIX ?? 'physics:rl',
+  rateLimitEnabled: process.env.RATE_LIMIT_ENABLED !== 'false',
+  rateLimitWindowMs: positiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
+  rateLimitMax: positiveInt(process.env.RATE_LIMIT_MAX, 120),
+  rateLimitAuthMax: positiveInt(process.env.RATE_LIMIT_AUTH_MAX, 30),
+  rateLimitSubmitMax: positiveInt(process.env.RATE_LIMIT_SUBMIT_MAX, 10),
+  rateLimitFailOpen: process.env.RATE_LIMIT_FAIL_OPEN !== 'false',
+};
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(env.supabaseUrl && env.supabaseSecretKey);
+}
+
+export function isGoogleConfigured(): boolean {
+  return Boolean(env.supabaseUrl && env.supabaseAnonKey && env.supabaseSecretKey);
+}
+
+export function isRedisConfigured(): boolean {
+  return Boolean(env.redisUrl);
+}
+
+export function isBootstrapAdmin(email: string): boolean {
+  return env.adminBootstrapEmails.includes(email.trim().toLowerCase());
+}

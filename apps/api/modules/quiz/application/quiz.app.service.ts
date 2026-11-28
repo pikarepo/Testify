@@ -1,0 +1,286 @@
+import {
+  selectQuestions,
+  type CategoryBlueprint,
+  type CategorySnapshot,
+  type ExamPolicy,
+  type IQuestionRepository,
+  type ProfileSnapshot,
+  type QuestionSnapshot,
+} from 'app-domain';
+import type { BankQuestion, PracticeQueryDTO, QuizScopeDTO } from 'app-shared';
+import { examPolicy } from '../../../lib/exam-policy';
+import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
+import { loadQuestionBank } from '../infrastructure/question-bank.file';
+
+export interface PracticeQuestion extends QuestionSnapshot {
+  categoryName: string;
+}
+
+export interface QuizSubjectOption {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export interface QuizChapterOption {
+  id: string;
+  title: string;
+  weightPercent: number;
+  questionCount: number;
+}
+
+export interface QuizBlueprintResult {
+  subject: string;
+  subjectId?: string;
+  totalQuestions: number;
+  categories: CategoryBlueprint[];
+  chapters: QuizChapterOption[];
+  subjects: QuizSubjectOption[];
+  policy: ExamPolicy;
+}
+
+function parseCsv(value: string | undefined): string[] | undefined {
+  if (!value) return undefined;
+  const ids = value
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  return ids.length > 0 ? ids : undefined;
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export class QuizAppService {
+  constructor(
+    private readonly questions: IQuestionRepository,
+    private readonly catalog?: CatalogAppService,
+  ) {}
+
+  private async midtermScope(
+    midtermId: string | undefined,
+  ): Promise<{ subjectIds?: Set<string>; chapterIds?: Set<string> } | null> {
+    if (!midtermId || !this.catalog) return null;
+    const midterm = (await this.catalog.listMidterms()).find((item) => item.id === midtermId);
+    if (!midterm) return null;
+    return {
+      subjectIds: midterm.subjectIds.length > 0 ? new Set(midterm.subjectIds) : undefined,
+      chapterIds: midterm.chapterIds.length > 0 ? new Set(midterm.chapterIds) : undefined,
+    };
+  }
+
+  async getBlueprint(profile?: ProfileSnapshot, scope: QuizScopeDTO = {}): Promise<QuizBlueprintResult> {
+    const midterm = await this.midtermScope(scope.midtermId);
+    const catalogSubjects = this.catalog
+      ? await this.catalog.listSubjects(profile?.classId ?? undefined)
+      : [];
+    const subjectOptions: QuizSubjectOption[] = catalogSubjects
+      .filter((subject) => subject.isActive)
+      .filter((subject) => !midterm?.subjectIds || midterm.subjectIds.has(subject.id))
+      .map((subject) => ({ id: subject.id, slug: subject.slug, name: subject.name }));
+
+    if (this.catalog) {
+      const subject = await this.catalog.resolveSubject(profile, scope.subjectId);
+      if (subject && (!midterm?.subjectIds || midterm.subjectIds.has(subject.id))) {
+        const tree = await this.catalog.getSubjectTree(subject.id);
+        const chapters = tree.chapters
+          .filter((chapter) => !scope.chapterId || chapter.id === scope.chapterId)
+          .filter((chapter) => !midterm?.chapterIds || midterm.chapterIds.has(chapter.id));
+        const categories: CategoryBlueprint[] = chapters.flatMap((chapter) =>
+          chapter.topics.map((topic) => ({
+            id: topic.id,
+            name: `${chapter.title} · ${topic.title}`,
+            description: topic.description || chapter.title,
+            weightPercent:
+              scope.chapterId === undefined
+                ? round((chapter.weightPercent * topic.weightPercent) / 100)
+                : topic.weightPercent,
+            sortOrder: chapter.position * 1000 + topic.position,
+            questionCount: topic.questionCount ?? 0,
+          })),
+        );
+        const chapterOptions: QuizChapterOption[] = chapters.map((chapter) => ({
+          id: chapter.id,
+          title: chapter.title,
+          weightPercent: chapter.weightPercent,
+          questionCount: chapter.topics.reduce(
+            (sum, topic) => sum + (topic.questionCount ?? 0),
+            0,
+          ),
+        }));
+
+        return {
+          subject: subject.name,
+          subjectId: subject.id,
+          totalQuestions: chapterOptions.reduce((sum, chapter) => sum + chapter.questionCount, 0),
+          categories,
+          chapters: chapterOptions,
+          subjects: subjectOptions,
+          policy: { ...examPolicy },
+        };
+      }
+    }
+
+    const [categories, questions] = await Promise.all([
+      this.questions.listCategories(),
+      this.questions.listQuestions(),
+    ]);
+    const counts = new Map<string, number>();
+    for (const question of questions) {
+      counts.set(question.categoryId, (counts.get(question.categoryId) ?? 0) + 1);
+    }
+
+    return {
+      subject: loadQuestionBank().subject,
+      totalQuestions: questions.length,
+      categories: categories.map((category) => ({
+        ...category,
+        questionCount: counts.get(category.id) ?? 0,
+      })),
+      chapters: [],
+      subjects: subjectOptions,
+      policy: { ...examPolicy },
+    };
+  }
+
+  async getPractice(
+    query: PracticeQueryDTO,
+    profile?: ProfileSnapshot,
+  ): Promise<{ count: number; questions: PracticeQuestion[] }> {
+    const midterm = await this.midtermScope(query.midtermId);
+    if (this.catalog) {
+      const subject = await this.catalog.resolveSubject(profile, query.subjectId);
+      if (subject && (!midterm?.subjectIds || midterm.subjectIds.has(subject.id))) {
+        const tree = await this.catalog.getSubjectTree(subject.id);
+        const chapters = tree.chapters
+          .filter((chapter) => !query.chapterId || chapter.id === query.chapterId)
+          .filter((chapter) => !midterm?.chapterIds || midterm.chapterIds.has(chapter.id));
+        const requestedTopicIds = new Set(query.topicIds ? parseCsv(query.topicIds) ?? [] : []);
+        const legacyIds = new Set(parseCsv(query.categories) ?? []);
+        const topics = chapters.flatMap((chapter) =>
+          chapter.topics
+            .filter(
+              (topic) =>
+                (requestedTopicIds.size === 0 || requestedTopicIds.has(topic.id)) &&
+                (legacyIds.size === 0 || legacyIds.has(topic.id)),
+            )
+            .map((topic) => ({
+              topic,
+              chapter,
+            })),
+        );
+        if (topics.length === 0) return { count: 0, questions: [] };
+
+        const categories: CategorySnapshot[] = topics.map(({ topic, chapter }) => ({
+          id: topic.id,
+          name: `${chapter.title} · ${topic.title}`,
+          description: topic.description || chapter.title,
+          weightPercent:
+            query.chapterId === undefined
+              ? round((chapter.weightPercent * topic.weightPercent) / 100)
+              : topic.weightPercent,
+          sortOrder: chapter.position * 1000 + topic.position,
+        }));
+        const allowed = new Set(categories.map((category) => category.id));
+        const bank = (await this.catalog.listQuestions({ subjectId: subject.id }))
+          .filter((question) => allowed.has(question.topicId))
+          .map<QuestionSnapshot>((question) => ({
+            id: question.id,
+            categoryId: question.topicId,
+            subjectId: question.subjectId,
+            chapterId: question.chapterId,
+            topicId: question.topicId,
+            concept: question.concept || '',
+            difficulty: question.difficulty,
+            type: question.type,
+            prompt: question.prompt,
+            options: [...question.options],
+            correctOption: question.correctOption,
+            imageUrl: question.imageUrl,
+            attachmentUrl: question.attachmentUrl,
+            attachmentTitle: question.attachmentTitle,
+          }));
+        if (bank.length === 0) return { count: 0, questions: [] };
+
+        const count = Math.min(query.count, bank.length);
+        const selected = selectQuestions({ count, categories, questions: bank });
+        const names = new Map(categories.map((category) => [category.id, category.name]));
+        return {
+          count: selected.length,
+          questions: selected.map((question) => ({
+            ...question,
+            categoryName: names.get(question.categoryId) ?? question.categoryId,
+          })),
+        };
+      }
+    }
+
+    const categories = await this.questions.listCategories();
+    const categoryIds = parseCsv(query.categories);
+    const inScope = categoryIds ? new Set(categoryIds) : null;
+    const questions = (await this.questions.listQuestions()).filter(
+      (question) => !inScope || inScope.has(question.categoryId),
+    );
+    if (questions.length === 0) {
+      return { count: 0, questions: [] };
+    }
+
+    const count = Math.min(query.count, questions.length);
+    const selected = selectQuestions({
+      count,
+      categories,
+      questions,
+      categoryIds,
+    });
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+
+    return {
+      count: selected.length,
+      questions: selected.map((question) => ({
+        ...question,
+        categoryName: categoryNames.get(question.categoryId) ?? question.categoryId,
+      })),
+    };
+  }
+
+  async getBankStats(subjectId?: string): Promise<{
+    total: number;
+    byCategory: Array<{ categoryId: string; count: number }>;
+    byDifficulty: Array<{ difficulty: string; count: number }>;
+    byType: Array<{ type: string; count: number }>;
+  }> {
+    const questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>> =
+      subjectId && this.catalog
+        ? (await this.catalog.listQuestions({ subjectId })).map((question) => ({
+            categoryId: question.topicId,
+            difficulty: question.difficulty,
+            type: question.type,
+          }))
+        : loadQuestionBank().questions;
+    const tally = (key: 'categoryId' | 'difficulty' | 'type') => {
+      const counts = new Map<string, number>();
+      for (const question of questions) {
+        const value = String(question[key]);
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
+      return counts;
+    };
+    const categoryCounts = tally('categoryId');
+    const difficultyCounts = tally('difficulty');
+    const typeCounts = tally('type');
+
+    return {
+      total: questions.length,
+      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({
+        categoryId,
+        count,
+      })),
+      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({
+        difficulty,
+        count,
+      })),
+      byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
+    };
+  }
+}

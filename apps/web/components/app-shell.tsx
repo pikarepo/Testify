@@ -1,0 +1,189 @@
+"use client";
+
+import { beginGoogleSignIn } from "app-frontend";
+import {
+  ChartNoAxesCombined,
+  ChevronRight,
+  LayoutDashboard,
+  LibraryBig,
+  LogOut,
+  Menu,
+  Settings2,
+  ShieldCheck,
+  Target,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { cn } from "@/lib/utils";
+import { useAuthView } from "@/lib/use-auth-view";
+
+const navigation = [
+  {
+    label: "Learn",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/practice", label: "Practice", icon: Target },
+      { href: "/test", label: "Graded test", icon: ShieldCheck },
+      { href: "/questions", label: "Question bank", icon: LibraryBig },
+      { href: "/results", label: "Results", icon: ChartNoAxesCombined },
+      { href: "/topics", label: "Topics", icon: ChevronRight },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      { href: "/admin", label: "Admin", icon: ShieldCheck },
+      { href: "/settings", label: "Settings", icon: Settings2 },
+    ],
+  },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const { signedIn, profile, signOut, signingOut } = useAuthView();
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const initials =
+    profile?.fullName
+      ?.trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "?";
+
+  const sidebar = (
+    <div className="flex h-full flex-col gap-4 px-3 py-4">
+      <div className="flex items-center justify-between px-1">
+        <Brand />
+        <button
+          type="button"
+          className="rounded-md p-2 text-muted-foreground hover:bg-muted lg:hidden"
+          aria-label="Close navigation"
+          onClick={() => setOpen(false)}
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <nav className="flex-1 space-y-6" aria-label="Application navigation">
+        {navigation.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-primary-soft text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <item.icon className="size-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{profile?.fullName ?? "Guest"}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {profile ? `${profile.role} plan` : "Sign in to save progress"}
+            </p>
+          </div>
+        </div>
+        {signedIn ? (
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+          >
+            <LogOut className="size-4" />
+            Sign out
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => beginGoogleSignIn("/")}
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <LogOut className="size-4" />
+            Sign in
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-52 border-r border-border bg-surface lg:block">
+        {sidebar}
+      </aside>
+
+      {open && (
+        <button
+          type="button"
+          aria-label="Close navigation overlay"
+          className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-52 border-r border-border bg-surface transition-transform duration-200 lg:hidden",
+          open ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        {sidebar}
+      </aside>
+
+      <div className="lg:pl-52">
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl sm:px-6">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="rounded-md p-2 text-muted-foreground hover:bg-muted lg:hidden"
+              aria-label="Open navigation"
+              onClick={() => setOpen(true)}
+            >
+              <Menu className="size-5" />
+            </button>
+            <Brand compact />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Workspace</span>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

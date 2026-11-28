@@ -1,0 +1,23 @@
+import type { SecuritySettings } from 'app-shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { settingsService } from './settings.service';
+
+export const SETTINGS_QUERY_KEY = ['admin', 'settings'] as const;
+
+export function useSecuritySettings() {
+  return useQuery({
+    queryKey: SETTINGS_QUERY_KEY,
+    queryFn: () => settingsService.get(),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useUpdateSecuritySettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: SecuritySettings) => settingsService.update(settings),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(SETTINGS_QUERY_KEY, settings);
+    },
+  });
+}

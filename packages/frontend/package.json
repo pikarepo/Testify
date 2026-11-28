@@ -1,0 +1,68 @@
+{
+  "name": "app-frontend",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./auth": {
+      "types": "./modules/auth/index.ts",
+      "default": "./modules/auth/index.ts"
+    },
+    "./quiz": {
+      "types": "./modules/quiz/index.ts",
+      "default": "./modules/quiz/index.ts"
+    },
+    "./attempt": {
+      "types": "./modules/attempt/index.ts",
+      "default": "./modules/attempt/index.ts"
+    },
+    "./analytics": {
+      "types": "./modules/analytics/index.ts",
+      "default": "./modules/analytics/index.ts"
+    },
+    "./settings": {
+      "types": "./modules/settings/index.ts",
+      "default": "./modules/settings/index.ts"
+    },
+    "./theme": {
+      "types": "./modules/theme/index.ts",
+      "default": "./modules/theme/index.ts"
+    },
+    "./storage": {
+      "types": "./adapters/storage/index.ts",
+      "default": "./adapters/storage/index.ts"
+    },
+    "./adapters/auth": {
+      "types": "./adapters/auth/index.ts",
+      "default": "./adapters/auth/index.ts"
+    },
+    "./adapters/theme": {
+      "types": "./adapters/theme/index.ts",
+      "default": "./adapters/theme/index.ts"
+    },
+    "./adapters/storage": {
+      "types": "./adapters/storage/index.ts",
+      "default": "./adapters/storage/index.ts"
+    }
+  },
+  "dependencies": {
+    "app-domain": "workspace:*",
+    "app-shared": "workspace:*",
+    "@tanstack/react-query": "^5.102.8"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react": "19.3.0",
+    "typescript": "^5.9.0"
+  }
+}

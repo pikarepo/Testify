@@ -1,0 +1,202 @@
+"use client";
+
+import { useSecuritySettings, useUpdateSecuritySettings } from "app-frontend";
+import type { SecuritySettings } from "app-shared";
+import { Check, Save, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface FormState {
+  domains: string;
+  enabled: boolean;
+  windowMs: number;
+  max: number;
+  authMax: number;
+  submitMax: number;
+}
+
+const defaults: FormState = {
+  domains: "",
+  enabled: true,
+  windowMs: 60000,
+  max: 120,
+  authMax: 30,
+  submitMax: 10,
+};
+
+function toForm(data: SecuritySettings): FormState {
+  return {
+    domains: data.allowedEmailDomains.join("\n"),
+    enabled: data.rateLimit.enabled,
+    windowMs: data.rateLimit.windowMs,
+    max: data.rateLimit.max,
+    authMax: data.rateLimit.authMax,
+    submitMax: data.rateLimit.submitMax,
+  };
+}
+
+export function AdminSettings() {
+  const { data, isLoading } = useSecuritySettings();
+  const update = useUpdateSecuritySettings();
+  const [form, setForm] = useState<FormState | null>(null);
+  const [synced, setSynced] = useState(data);
+  const [saved, setSaved] = useState(false);
+
+  // Adjust local state during render when fresh server data arrives.
+  if (data && data !== synced) {
+    setSynced(data);
+    setForm(toForm(data));
+  }
+
+  const values = form ?? defaults;
+
+  function patch(next: Partial<FormState>) {
+    setForm((current) => ({ ...(current ?? defaults), ...next }));
+  }
+
+  function save() {
+    const settings: SecuritySettings = {
+      allowedEmailDomains: values.domains
+        .split(/[\n,]/)
+        .map((value) => value.trim().replace(/^@/, "").toLowerCase())
+        .filter(Boolean),
+      rateLimit: {
+        enabled: values.enabled,
+        windowMs: Number(values.windowMs),
+        max: Number(values.max),
+        authMax: Number(values.authMax),
+        submitMax: Number(values.submitMax),
+      },
+    };
+    update.mutate(settings, {
+      onSuccess: () => {
+        setSaved(true);
+        window.setTimeout(() => setSaved(false), 2500);
+      },
+    });
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight">Access &amp; rate limits</h2>
+        <p className="text-sm text-muted-foreground">
+          Control who can sign in and how much traffic the API accepts.
+        </p>
+      </header>
+
+      {isLoading ? (
+        <Skeleton className="h-96 w-full rounded-xl" />
+      ) : (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <ShieldCheck className="size-5 text-primary" /> Allowed email domains
+              </CardTitle>
+              <CardDescription>
+                One domain per line. Leave empty to allow every Google account.
+                Administrators always bypass this list.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                value={values.domains}
+                onChange={(event) => patch({ domains: event.target.value })}
+                placeholder={"school.edu.pk\ncollege.edu"}
+                aria-label="Allowed email domains"
+                className="min-h-32 font-mono"
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Rate limiting</CardTitle>
+              <CardDescription>
+                Limits apply per student for a rolling window. Changes take effect on
+                the next request.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={values.enabled}
+                  onChange={(event) => patch({ enabled: event.target.checked })}
+                  className="size-4 accent-[var(--color-primary)]"
+                />
+                <span className="text-sm font-medium">Enable rate limiting</span>
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="windowMs">Window (milliseconds)</Label>
+                  <Input
+                    id="windowMs"
+                    type="number"
+                    min={1000}
+                    max={3600000}
+                    value={values.windowMs}
+                    onChange={(event) => patch({ windowMs: Number(event.target.value) })}
+                  />
+                  <p className="text-xs text-muted-foreground">1,000 – 3,600,000</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="max">General API max</Label>
+                  <Input
+                    id="max"
+                    type="number"
+                    min={1}
+                    value={values.max}
+                    onChange={(event) => patch({ max: Number(event.target.value) })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="authMax">Auth max</Label>
+                  <Input
+                    id="authMax"
+                    type="number"
+                    min={1}
+                    value={values.authMax}
+                    onChange={(event) => patch({ authMax: Number(event.target.value) })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="submitMax">Submit max</Label>
+                  <Input
+                    id="submitMax"
+                    type="number"
+                    min={1}
+                    value={values.submitMax}
+                    onChange={(event) => patch({ submitMax: Number(event.target.value) })}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              {saved && (
+                <Badge variant="success"><Check className="size-3" /> Saved</Badge>
+              )}
+              {update.isError && (
+                <p className="text-sm text-destructive" role="alert">
+                  Could not save settings. Check the values and try again.
+                </p>
+              )}
+            </div>
+            <Button size="lg" onClick={save} disabled={update.isPending || !form}>
+              <Save /> {update.isPending ? "Saving…" : "Save settings"}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

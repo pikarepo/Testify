@@ -1,0 +1,135 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { catalogService } from './catalog.service';
+
+export const CATALOG_QUERY_KEY = ['catalog'] as const;
+
+const invalidateCatalog = (client: ReturnType<typeof useQueryClient>) =>
+  client.invalidateQueries({ queryKey: CATALOG_QUERY_KEY });
+
+export function useSemesters() {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'semesters'],
+    queryFn: () => catalogService.listSemesters(),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useClasses(semesterId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'classes', semesterId ?? 'all'],
+    queryFn: () => catalogService.listClasses(semesterId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useMidterms(params: { semesterId?: string; classId?: string } = {}, enabled = true) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'midterms', params.semesterId ?? 'all', params.classId ?? 'all'],
+    queryFn: () => catalogService.listMidterms(params),
+    enabled,
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useSubjects(classId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'subjects', classId ?? 'all'],
+    queryFn: () => catalogService.listSubjects(classId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useSubjectTree(subjectId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'tree', subjectId],
+    queryFn: () => catalogService.getTree(subjectId!),
+    enabled: Boolean(subjectId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useChapters(subjectId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'chapters', subjectId],
+    queryFn: () => catalogService.listChapters(subjectId!),
+    enabled: Boolean(subjectId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useAllChapters() {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'chapters', 'all'],
+    queryFn: () => catalogService.listAllChapters(),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useTopics(params: { chapterId?: string; subjectId?: string }) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'topics', params.subjectId, params.chapterId],
+    queryFn: () => catalogService.listTopics(params),
+    enabled: Boolean(params.subjectId || params.chapterId),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId],
+    queryFn: () => catalogService.listQuestions(scope),
+    enabled: Boolean(scope.subjectId || scope.chapterId || scope.topicId),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useChapterContent(chapterId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'content', chapterId],
+    queryFn: () => catalogService.listContent(chapterId!),
+    enabled: Boolean(chapterId),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useAssignments() {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'assignments'],
+    queryFn: () => catalogService.listAssignments(),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useMyAssignments(enabled = true, midtermId?: string) {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'assignments', 'mine', midtermId ?? 'all'],
+    queryFn: () => catalogService.listMyAssignments(midtermId),
+    enabled,
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useBlockedUsers() {
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'blocked'],
+    queryFn: () => catalogService.listBlocked(),
+    staleTime: 1000 * 60,
+  });
+}
+
+/** Generic admin mutation: pass the catalog service call and it refreshes the tree. */
+export function useCatalogMutation<TInput, TResult = unknown>(
+  mutationFn: (input: TInput) => Promise<TResult>,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await invalidateCatalog(client);
+      await client.invalidateQueries({ queryKey: ['quiz'] });
+      await client.invalidateQueries({ queryKey: ['auth'] });
+    },
+  });
+}
