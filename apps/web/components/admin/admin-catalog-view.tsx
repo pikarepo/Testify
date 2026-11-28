@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CATALOG_QUERY_KEY,
   catalogService,
   useAdminUsers,
   useAllChapters,
@@ -23,11 +22,12 @@ import type {
   CatalogChapter,
   CatalogQuestion,
   CatalogTopic,
+  ClassRoom,
   Midterm,
   QuizAssignment,
+  Subject,
 } from "app-shared";
-import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Image as ImageIcon, Link2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { FileText, Check, Image as ImageIcon, Link2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/toast-provider";
 import { Badge } from "@/components/ui/badge";
@@ -454,14 +454,70 @@ function MidtermsPanel() {
 
 // ── Semesters, classes and subject assignment ────────────────────────────────
 
+function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subjects: Subject[] }) {
+  const { data: assigned = [] } = useSubjects(classRoom.id);
+  const assignedIds = new Set(assigned.map((subject) => subject.id));
+  const action = useAdminAction();
+  const assign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
+    catalogService.assignSubject(input.subjectId, input.classId),
+  );
+  const unassign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
+    catalogService.unassignSubject(input.subjectId, input.classId),
+  );
+
+  return (
+    <div className="space-y-2 rounded-lg border border-border px-3 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium">{classRoom.name}</span>
+        <Badge variant="muted">{classRoom.code}</Badge>
+        <span className="text-xs text-muted-foreground">
+          {assigned.length} of {subjects.length} subjects
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {subjects.map((subject) => {
+          const active = assignedIds.has(subject.id);
+          const input = { subjectId: subject.id, classId: classRoom.id };
+          return (
+            <Button
+              key={subject.id}
+              size="sm"
+              variant={active ? "default" : "outline"}
+              disabled={assign.isPending || unassign.isPending}
+              onClick={() => {
+                if (active) {
+                  unassign.mutate(input, {
+                    onError: action.fail,
+                    onSuccess: () =>
+                      action.done(`Removed ${subject.name} from ${classRoom.name}.`),
+                  });
+                } else {
+                  assign.mutate(input, {
+                    onError: action.fail,
+                    onSuccess: () => action.done(`Assigned ${subject.name} to ${classRoom.name}.`),
+                  });
+                }
+              }}
+            >
+              {active ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+              {subject.name}
+            </Button>
+          );
+        })}
+        {subjects.length === 0 && (
+          <p className="text-sm text-muted-foreground">Create a subject first.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SetupPanel() {
   const { data: semesters = [] } = useSemesters();
   const { data: classes = [] } = useClasses();
   const { data: subjects = [] } = useSubjects();
   const [editing, setEditing] = useState<string | null>(null);
-  const [classBySubject, setClassBySubject] = useState<Record<string, string>>({});
   const action = useAdminAction();
-  const client = useQueryClient();
 
   const createSemester = useCatalogMutation(catalogService.createSemester);
   const updateSemester = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
@@ -473,12 +529,6 @@ function SetupPanel() {
     catalogService.updateClass(input.id, input.patch),
   );
   const deleteClass = useCatalogMutation(catalogService.deleteClass);
-  const assign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
-    catalogService.assignSubject(input.subjectId, input.classId),
-  );
-  const unassign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
-    catalogService.unassignSubject(input.subjectId, input.classId),
-  );
   const semesterOptions = [
     { value: "", label: "No semester" },
     ...semesters.map((semester) => ({ value: semester.id, label: semester.name })),
@@ -701,76 +751,14 @@ function SetupPanel() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            A student only sees subjects assigned to their class.
+            Click a subject to toggle it for a class. Students inherit their class&apos;s subjects.
           </p>
           <div className="space-y-2">
-            {subjects.map((subject) => {
-              const classId = classBySubject[subject.id] ?? "";
-              return (
-                <Row key={subject.id}>
-                  <span className="text-sm font-medium">{subject.name}</span>
-                  <div className="flex items-center gap-2">
-                    <select
-                      className="rounded-md border border-border bg-background px-2 py-1 text-xs"
-                      value={classId}
-                      onChange={(event) =>
-                        setClassBySubject((current) => ({
-                          ...current,
-                          [subject.id]: event.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Choose class</option>
-                      {classes.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                    <Button
-                      size="sm"
-                      disabled={!classId}
-                      onClick={() =>
-                        assign.mutate(
-                          { subjectId: subject.id, classId },
-                          {
-                            onError: action.fail,
-                            onSuccess: () => {
-                              action.done("Subject assigned.");
-                              client.invalidateQueries({ queryKey: CATALOG_QUERY_KEY });
-                            },
-                          },
-                        )
-                      }
-                    >
-                      Assign
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={!classId}
-                      title="Remove from selected class"
-                      onClick={() =>
-                        unassign.mutate(
-                          { subjectId: subject.id, classId },
-                          {
-                            onError: action.fail,
-                            onSuccess: () => {
-                              action.done("Subject removed from class.");
-                              client.invalidateQueries({ queryKey: CATALOG_QUERY_KEY });
-                            },
-                          },
-                        )
-                      }
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </Row>
-              );
-            })}
-            {subjects.length === 0 && (
-              <p className="text-sm text-muted-foreground">Create a subject first.</p>
+            {classes.map((classRoom) => (
+              <ClassSubjectsRow key={classRoom.id} classRoom={classRoom} subjects={subjects} />
+            ))}
+            {classes.length === 0 && (
+              <p className="text-sm text-muted-foreground">Create a class first.</p>
             )}
           </div>
         </CardContent>
