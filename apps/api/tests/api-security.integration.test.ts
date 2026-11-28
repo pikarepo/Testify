@@ -258,7 +258,42 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
           body: { questionCount: 4, subjectId },
         })
       ).status,
-    ).toBe(400);
+    ).toBe(403);
+  });
+
+  test('learning features are locked until a student joins a class', async () => {
+    if (!ready) return;
+
+    const lockedPaths = [
+      '/api/quiz/blueprint',
+      '/api/quiz/practice?count=1',
+      '/api/catalog/subjects',
+      '/api/catalog/chapters',
+      '/api/catalog/topics',
+      '/api/catalog/questions',
+      '/api/catalog/assignments/mine',
+      '/api/catalog/midterms',
+      '/api/analytics/me/report',
+      '/api/attempts/active',
+    ];
+    for (const path of lockedPaths) {
+      expect((await apiCall(path, { token: noClassStudent.token })).status).toBe(403);
+    }
+
+    // Guests cannot use practice either.
+    expect((await apiCall('/api/quiz/practice?count=1')).status).toBe(401);
+    expect((await apiCall('/api/quiz/blueprint')).status).toBe(401);
+
+    // Classroom discovery stays available so the student can enrol.
+    expect((await apiCall('/api/catalog/semesters', { token: noClassStudent.token })).status).toBe(
+      200,
+    );
+    expect((await apiCall('/api/catalog/classes', { token: noClassStudent.token })).status).toBe(
+      200,
+    );
+
+    // Admins keep access without being enrolled.
+    expect((await apiCall('/api/quiz/blueprint', { token: adminToken })).status).toBe(200);
   });
 
   test('students cannot read, edit, or submit another student’s attempt', async () => {

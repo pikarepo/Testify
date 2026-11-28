@@ -2,21 +2,23 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../../core/http/app-env';
 import { getSecuritySettings } from '../../../lib/security-settings';
 import { authMiddleware } from '../../../middleware/auth';
+import { enrollmentMiddleware } from '../../../middleware/enrollment';
 import { rateLimit } from '../../../middleware/rate-limit';
 import type { AttemptController } from './attempt.controller';
 
 export function createAttemptRoutes(controller: AttemptController) {
   const routes = new Hono<AppEnv>();
 
-  routes.post('/', authMiddleware, controller.start);
-  routes.get('/active', authMiddleware, controller.active);
-  routes.get('/my', authMiddleware, controller.listMine);
-  routes.get('/:id', authMiddleware, controller.getMine);
-  routes.put('/:id/progress', authMiddleware, controller.saveProgress);
-  routes.post('/:id/abandon', authMiddleware, controller.abandon);
+  routes.post('/', authMiddleware, enrollmentMiddleware, controller.start);
+  routes.get('/active', authMiddleware, enrollmentMiddleware, controller.active);
+  routes.get('/my', authMiddleware, enrollmentMiddleware, controller.listMine);
+  routes.get('/:id', authMiddleware, enrollmentMiddleware, controller.getMine);
+  routes.put('/:id/progress', authMiddleware, enrollmentMiddleware, controller.saveProgress);
+  routes.post('/:id/abandon', authMiddleware, enrollmentMiddleware, controller.abandon);
   routes.post(
     '/:id/submit',
     authMiddleware,
+    enrollmentMiddleware,
     rateLimit({
       name: 'attempt-submit',
       windowMs: () => getSecuritySettings().rateLimit.windowMs,

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../../core/http/app-env';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware } from '../../../middleware/auth';
+import { enrollmentMiddleware } from '../../../middleware/enrollment';
 import type { AnalyticsController } from './analytics.controller';
 
 export function createAnalyticsRoutes(controller: AnalyticsController) {
@@ -9,7 +10,7 @@ export function createAnalyticsRoutes(controller: AnalyticsController) {
 
   // Every analytics route needs a session; only the self report is student-safe.
   routes.use('*', authMiddleware);
-  routes.get('/me/report', controller.myReport);
+  routes.get('/me/report', enrollmentMiddleware, controller.myReport);
   routes.get('/overview', adminMiddleware, controller.overview);
   routes.get('/export.csv', adminMiddleware, controller.exportAttempts);
   routes.get('/students', adminMiddleware, controller.listStudents);

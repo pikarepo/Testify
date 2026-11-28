@@ -2,25 +2,42 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../../core/http/app-env';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware } from '../../../middleware/auth';
+import { enrollmentMiddleware } from '../../../middleware/enrollment';
 import type { CatalogController } from './catalog.controller';
 
 export function createCatalogRoutes(controller: CatalogController) {
   const routes = new Hono<AppEnv>();
 
-  // Students need to discover semesters, classes and their assigned subjects.
+  // Semesters, classes and classroom selection stay open to signed-in students
+  // so they can enrol. Everything else is gated on an enrolled classroom.
   routes.get('/semesters', authMiddleware, controller.listSemesters);
   routes.get('/classes', authMiddleware, controller.listClasses);
-  routes.get('/subjects', authMiddleware, controller.listSubjects);
-  routes.get('/subjects/:id/tree', authMiddleware, controller.subjectTree);
-  routes.get('/chapters', authMiddleware, controller.listChapters);
-  routes.get('/topics', authMiddleware, controller.listTopics);
-  routes.get('/questions', authMiddleware, controller.listQuestions);
-  routes.get('/chapters/:id/content', authMiddleware, controller.listContent);
-  routes.get('/assignments/mine', authMiddleware, controller.listMyAssignments);
   routes.patch('/me/classroom', authMiddleware, controller.selectClassroom);
+  routes.get('/subjects', authMiddleware, enrollmentMiddleware, controller.listSubjects);
+  routes.get(
+    '/subjects/:id/tree',
+    authMiddleware,
+    enrollmentMiddleware,
+    controller.subjectTree,
+  );
+  routes.get('/chapters', authMiddleware, enrollmentMiddleware, controller.listChapters);
+  routes.get('/topics', authMiddleware, enrollmentMiddleware, controller.listTopics);
+  routes.get('/questions', authMiddleware, enrollmentMiddleware, controller.listQuestions);
+  routes.get(
+    '/chapters/:id/content',
+    authMiddleware,
+    enrollmentMiddleware,
+    controller.listContent,
+  );
+  routes.get(
+    '/assignments/mine',
+    authMiddleware,
+    enrollmentMiddleware,
+    controller.listMyAssignments,
+  );
 
-  // Midterm exam periods: readable by students, managed by admins.
-  routes.get('/midterms', authMiddleware, controller.listMidterms);
+  // Midterm exam periods: readable by enrolled students, managed by admins.
+  routes.get('/midterms', authMiddleware, enrollmentMiddleware, controller.listMidterms);
 
   // Every write is admin-only.
   routes.post('/midterms', authMiddleware, adminMiddleware, controller.createMidterm);

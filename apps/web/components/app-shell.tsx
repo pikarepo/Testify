@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthView } from "@/lib/use-auth-view";
 
@@ -46,6 +47,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { signedIn, profile, signOut, signingOut } = useAuthView();
+
+  const needsClass = signedIn && profile?.role === "student" && !profile.classId;
+  const locked = !signedIn || needsClass;
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -181,7 +185,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-          {children}
+          {locked ? (
+            <div className="mx-auto max-w-lg py-16 text-center">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {signedIn ? "Class enrollment required" : "Sign in to continue"}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {signedIn
+                  ? "Choose your semester and class to unlock practice, graded tests, the question bank and results."
+                  : "All learning features require a go-quiz account and an enrolled class."}
+              </p>
+              {!signedIn && (
+                <Button className="mt-5" onClick={() => beginGoogleSignIn("/")}>
+                  Sign in with Google
+                </Button>
+              )}
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

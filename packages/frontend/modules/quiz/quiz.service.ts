@@ -68,7 +68,7 @@ export class QuizService {
     if (scope.chapterId) params.set('chapterId', scope.chapterId);
     if (scope.midtermId) params.set('midtermId', scope.midtermId);
     const suffix = params.toString();
-    return http.get<QuizBlueprint>(`/quiz/blueprint${suffix ? `?${suffix}` : ''}`, { auth: false });
+    return http.get<QuizBlueprint>(`/quiz/blueprint${suffix ? `?${suffix}` : ''}`);
   }
 
   getPractice(input: PracticeInput): Promise<PracticeResult> {
@@ -78,7 +78,7 @@ export class QuizService {
     if (input.subjectId) params.set('subjectId', input.subjectId);
     if (input.chapterId) params.set('chapterId', input.chapterId);
     if (input.midtermId) params.set('midtermId', input.midtermId);
-    return http.get<PracticeResult>(`/quiz/practice?${params.toString()}`, { auth: false });
+    return http.get<PracticeResult>(`/quiz/practice?${params.toString()}`);
   }
 
   getBankStats(subjectId?: string): Promise<BankStats> {
