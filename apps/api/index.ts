@@ -114,6 +114,6 @@ registerErrorHandler(app);
 export default {
   port: env.port,
   fetch: app.fetch,
-  reusePort: true,
+  reusePort: false,
   idleTimeout: 60,
 };
