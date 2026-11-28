@@ -284,6 +284,22 @@ validates the whole bank at startup.
 Counts are editable: change `weightPercent` in `categories.json` (sum must remain 100) and
 attempts rebalance automatically.
 
+## Deploying the Next.js app to Vercel
+
+Deploy only `apps/web`; the Bun/Hono API stays on its own host.
+
+1. Import `https://github.com/pikarepo/Testify.git` into a new Vercel project.
+2. Set **Root Directory** to `apps/web` and leave **Framework Preset** as Next.js.
+   `apps/web/vercel.json` already installs from the monorepo root so the
+   `app-frontend` / `app-shared` workspace packages resolve.
+3. Add an environment variable `API_ORIGIN` pointing to your hosted API, for example
+   `https://testify-api.onrender.com`. The Next.js rewrites forward `/api/*` to that
+   origin, so the browser only talks to the Vercel domain.
+4. Add the Vercel domain to the API's `APP_URL` / Supabase redirect allowlist.
+
+If `API_ORIGIN` is missing, the site builds but API calls proxy to `localhost:8000`
+and fail. No API code is deployed to Vercel.
+
 ## Notes and limitations
 
 - Practice answers are returned by the practice endpoint on purpose; graded attempts never
