@@ -75,8 +75,12 @@ export class QuizAppService {
     const catalogSubjects = this.catalog
       ? await this.catalog.listSubjects(profile?.classId ?? undefined)
       : [];
-    const subjectOptions: QuizSubjectOption[] = catalogSubjects
-      .filter((subject) => subject.isActive)
+    const activeSubjects = catalogSubjects.filter((subject) => subject.isActive);
+    const visibleSubjects =
+      activeSubjects.length === 0 && profile?.classId && this.catalog
+        ? (await this.catalog.listSubjects()).filter((subject) => subject.isActive)
+        : activeSubjects;
+    const subjectOptions: QuizSubjectOption[] = visibleSubjects
       .filter((subject) => !midterm?.subjectIds || midterm.subjectIds.has(subject.id))
       .map((subject) => ({ id: subject.id, slug: subject.slug, name: subject.name }));
 

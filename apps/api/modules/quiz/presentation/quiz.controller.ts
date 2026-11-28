@@ -5,7 +5,9 @@ import type { QuizAppService } from '../application/quiz.app.service';
 
 export class QuizController extends BaseController<QuizAppService> {
   getBlueprint = async (c: Context) => {
-    this.cache(c, 300);
+    // The blueprint depends on the signed-in profile's class, so it must not be
+    // cached publicly or reused across viewers.
+    this.noCache(c);
     const scope = this.query(c, QuizScopeQuerySchema);
     return this.ok(c, await this.service.getBlueprint(c.get('profile'), scope));
   };

@@ -1,17 +1,36 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMe } from '../auth/auth.hook';
 import type { PracticeInput } from './quiz.service';
 import { quizService } from './quiz.service';
 
 export const QUIZ_QUERY_KEY = ['quiz'] as const;
 
 export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string; midtermId?: string } = {}) {
+  // The blueprint is scoped by the signed-in profile's class, so the cache key
+  // must include the profile. Without this, an admin's or another student's
+  // blueprint is reused after signing in as a different user.
+  const { data: profile } = useMe();
+  const viewer = profile?.id ?? 'anonymous';
+  const viewerClass = profile?.classId ?? '';
+
   return useQuery({
-    queryKey: [...QUIZ_QUERY_KEY, 'blueprint', scope.subjectId, scope.chapterId, scope.midtermId],
+    queryKey: [
+      ...QUIZ_QUERY_KEY,
+      'blueprint',
+      viewer,
+      viewerClass,
+      scope.subjectId,
+      scope.chapterId,
+      scope.midtermId,
+    ],
     queryFn: () => quizService.getBlueprint(scope),
-    // Mirrors the backend's `Cache-Control: public, max-age=300`.
-    staleTime: 1000 * 60 * 5,
+    // Refresh on every mount/reload; keep cached data only to avoid a blank
+    // frame while the scoped request is in flight.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
   });
 }
 

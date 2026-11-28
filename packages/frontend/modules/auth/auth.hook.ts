@@ -46,6 +46,8 @@ async function persistSession(queryClient: QueryClient, result: AuthResult): Pro
   // tears down every active query and makes them all refetch at once, which is
   // what produces the "unstable cache" / repeated /api/auth/me calls.
   queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
+  // Blueprint data is profile-scoped; drop the previous viewer's copy.
+  queryClient.removeQueries({ queryKey: ['quiz'] });
 }
 
 /** Call on the page Supabase redirects back to after Google sign-in. */
@@ -79,9 +81,10 @@ export function useLogout() {
     mutationFn: () => authService.logout(),
     onSettled: async () => {
       await authAdapter.clear();
-      // Only drop user-scoped data. Keeping public queries (quiz blueprint,
-      // topics) avoids a refetch storm on sign-out.
+      // Drop user-scoped data. The blueprint is class-scoped too, so it must
+      // not survive a sign-out and be reused by the next viewer.
       queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
+      queryClient.removeQueries({ queryKey: ['quiz'] });
       queryClient.removeQueries({ queryKey: ['analytics'] });
       queryClient.removeQueries({ queryKey: ['attempts'] });
     },

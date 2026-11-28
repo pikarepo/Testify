@@ -285,10 +285,12 @@ export class CatalogAppService {
       return subject;
     }
     if (profile?.classId) {
-      const subjects = (await this.repository.listSubjects(profile.classId)).filter(
+      const classSubjects = (await this.repository.listSubjects(profile.classId)).filter(
         (subject) => subject.isActive,
       );
-      return subjects[0] ?? null;
+      // A class may not have its subjects linked yet. Fall back to the active
+      // catalog instead of silently resolving to the empty legacy bank.
+      if (classSubjects.length > 0) return classSubjects[0];
     }
     const subjects = (await this.repository.listSubjects()).filter((subject) => subject.isActive);
     return subjects[0] ?? null;
