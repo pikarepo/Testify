@@ -81,7 +81,7 @@ export const MidtermListQuerySchema = z.object({
 export const ChapterCreateDTOSchema = z.object({
   subjectId: z.uuid(),
   title: z.string().trim().min(2).max(160),
-  description: z.string().trim().max(500).default(''),
+  description: z.string().trim().max(4_000).default(''),
   position: position().default(0),
   weightPercent: weight(),
 });
@@ -91,7 +91,7 @@ export const ChapterUpdateDTOSchema = ChapterCreateDTOSchema.partial().omit({ su
 export const TopicCreateDTOSchema = z.object({
   chapterId: z.uuid(),
   title: z.string().trim().min(2).max(160),
-  description: z.string().trim().max(500).default(''),
+  description: z.string().trim().max(4_000).default(''),
   position: position().default(0),
   weightPercent: weight(),
 });
