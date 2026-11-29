@@ -2624,7 +2624,7 @@ function ImportPanel() {
           <p><strong>Endpoint:</strong> <code>POST /api/catalog/import</code> (admin, JSON body).</p>
           <p><strong>Required:</strong> <code>subjectId</code> or <code>subject.slug+name</code>, and <code>chapters[]</code>.</p>
           <p><strong>Incremental:</strong> existing chapter/topic titles (same subject/chapter, case-insensitive) are reused; questions are inserted as new rows. Run again with 500 more questions in the same topic/chapter.</p>
-          <p><strong>Midterm:</strong> pass <code>midtermId</code> or <code>midterm.code+name</code>; imported chapters/subject are linked to that midterm in app_settings.</p>
+          <p><strong>Midterm:</strong> pass <code>midtermId</code> or <code>midterm.code+name</code>; imported chapters/subject are linked through <code>public.midterms</code>, <code>midterm_subjects</code> and <code>midterm_chapters</code>.</p>
           <p><strong>Transaction:</strong> DB function <code>import_catalog_bulk</code> runs in a single PostgreSQL function transaction; validation/constraint errors roll back everything.</p>
         </CardContent>
       </Card>

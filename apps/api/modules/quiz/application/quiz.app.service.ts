@@ -61,10 +61,20 @@ export class QuizAppService {
 
   private async midtermScope(
     midtermId: string | undefined,
+    profile?: ProfileSnapshot,
   ): Promise<{ subjectIds?: Set<string>; chapterIds?: Set<string> } | null> {
     if (!midtermId || !this.catalog) return null;
-    const midterm = (await this.catalog.listMidterms()).find((item) => item.id === midtermId);
-    if (!midterm) return null;
+    // Use the same visibility rules as the midterm list endpoint. A student
+    // must not be able to select a midterm belonging to another class.
+    const midterm = (await this.catalog.listMidterms(undefined, undefined, profile)).find(
+      (item) => item.id === midtermId,
+    );
+    if (!midterm) {
+      throw new BadRequestError('The selected midterm does not exist.');
+    }
+    if (!midterm.isActive) {
+      throw new BadRequestError('The selected midterm is not active.');
+    }
     return {
       subjectIds: midterm.subjectIds.length > 0 ? new Set(midterm.subjectIds) : undefined,
       chapterIds: midterm.chapterIds.length > 0 ? new Set(midterm.chapterIds) : undefined,
@@ -72,7 +82,7 @@ export class QuizAppService {
   }
 
   async getBlueprint(profile?: ProfileSnapshot, scope: QuizScopeDTO = {}): Promise<QuizBlueprintResult> {
-    const midterm = await this.midtermScope(scope.midtermId);
+    const midterm = await this.midtermScope(scope.midtermId, profile);
     const catalogSubjects = this.catalog
       ? await this.catalog.listSubjects(profile?.classId ?? undefined)
       : [];
@@ -153,7 +163,7 @@ export class QuizAppService {
     query: PracticeQueryDTO,
     profile?: ProfileSnapshot,
   ): Promise<{ count: number; questions: PracticeQuestion[] }> {
-    const midterm = await this.midtermScope(query.midtermId);
+    const midterm = await this.midtermScope(query.midtermId, profile);
     if (this.catalog) {
       const subject = await this.catalog.resolveSubject(profile, query.subjectId);
       if (subject && (!midterm?.subjectIds || midterm.subjectIds.has(subject.id))) {

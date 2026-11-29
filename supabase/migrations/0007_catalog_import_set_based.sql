@@ -1,3 +1,6 @@
+-- Historical importer. Superseded by 0014, which writes midterms directly to
+-- relational tables and drops the legacy app_settings JSON path entirely.
+--
 -- Atomic bulk catalog import. Creates/links semester, class, subject, midterm,
 -- chapters, topics and questions in one transaction. Reuses existing rows by
 -- id or by natural key within scope for incremental imports.

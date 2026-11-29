@@ -193,6 +193,102 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
     expect(write.status).toBe(403);
   });
 
+  test('students cannot write midterms or enumerate other classes', async () => {
+    if (!ready) return;
+    const fakeId = crypto.randomUUID();
+    const body = {
+      semesterId,
+      code: `hacked-${fakeId}`,
+      name: 'Hacked Midterm',
+      position: 999,
+      isActive: true,
+      subjectIds: subjectId ? [subjectId] : [],
+      chapterIds: [],
+    };
+
+    expect((await apiCall('/api/catalog/midterms', {
+      token: studentA.token,
+      method: 'POST',
+      body,
+    })).status).toBe(403);
+    expect((await apiCall(`/api/catalog/midterms/${fakeId}`, {
+      token: studentA.token,
+      method: 'PATCH',
+      body: { name: 'Hacked' },
+    })).status).toBe(403);
+    expect((await apiCall(`/api/catalog/midterms/${fakeId}`, {
+      token: studentA.token,
+      method: 'DELETE',
+    })).status).toBe(403);
+
+    const mineResponse = await apiCall('/api/catalog/midterms', { token: studentA.token });
+    expect(mineResponse.status).toBe(200);
+    const mine = unwrap<any[]>(mineResponse);
+    expect(Array.isArray(mine)).toBe(true);
+    expect(mine.every((item) => item.semesterId === semesterId)).toBe(true);
+
+    const forgedResponse = await apiCall(
+      `/api/catalog/midterms?semesterId=${crypto.randomUUID()}`,
+      { token: studentA.token },
+    );
+    expect(forgedResponse.status).toBe(200);
+    const forgedFilter = unwrap<any[]>(forgedResponse);
+    expect(forgedFilter.every((item) => item.semesterId === semesterId)).toBe(true);
+  });
+
+  test('admin can create, update and delete a midterm', async () => {
+    if (!ready) return;
+    const existingResponse = await apiCall('/api/catalog/midterms', { token: adminToken });
+    expect(existingResponse.status).toBe(200);
+    const template = unwrap<any[]>(existingResponse)[0];
+    if (!template) return;
+
+    const createdCode = `it-${crypto.randomUUID().slice(0, 8)}`;
+    let createdId = '';
+    try {
+      const createdResponse = await apiCall('/api/catalog/midterms', {
+        token: adminToken,
+        method: 'POST',
+        body: {
+          semesterId: template.semesterId,
+          code: createdCode,
+          name: 'Integration midterm',
+          position: 99,
+          isActive: false,
+          subjectIds: template.subjectIds,
+          chapterIds: template.chapterIds,
+        },
+      });
+      expect(createdResponse.status).toBe(201);
+      const created = unwrap<any>(createdResponse);
+      createdId = created.id;
+      expect(created.subjectIds.length).toBe(template.subjectIds.length);
+      expect(created.chapterIds.length).toBe(template.chapterIds.length);
+
+      const updatedResponse = await apiCall(`/api/catalog/midterms/${createdId}`, {
+        token: adminToken,
+        method: 'PATCH',
+        body: { name: 'Integration midterm updated', isActive: true, chapterIds: [] },
+      });
+      expect(updatedResponse.status).toBe(200);
+      const updated = unwrap<any>(updatedResponse);
+      expect(updated.name).toBe('Integration midterm updated');
+      expect(updated.isActive).toBe(true);
+      expect(updated.chapterIds).toEqual([]);
+
+      const listedResponse = await apiCall('/api/catalog/midterms', { token: adminToken });
+      expect(listedResponse.status).toBe(200);
+      expect(unwrap<any[]>(listedResponse).some((item) => item.id === createdId)).toBe(true);
+    } finally {
+      if (createdId) {
+        expect((await apiCall(`/api/catalog/midterms/${createdId}`, {
+          token: adminToken,
+          method: 'DELETE',
+        })).status).toBe(204);
+      }
+    }
+  });
+
   test('a student cannot switch classes after the initial selection', async () => {
     if (!ready || !otherClassId) return;
     const first = await apiCall('/api/catalog/me/classroom', {

@@ -2,9 +2,12 @@ import type { BlockedUsers } from 'app-shared';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
 
-const KEY = 'blocklist';
+interface BlockedRow {
+  user_id: string;
+  updated_at: string;
+}
 
-/** Stores admin-managed blocked user ids in the existing app_settings table. */
+/** Stores admin-managed blocked users in public.blocked_users. */
 export class BlocklistRepository {
   /**
    * Read errors must propagate so a failed refresh keeps the last-known blocklist
@@ -12,29 +15,45 @@ export class BlocklistRepository {
    */
   async read(): Promise<BlockedUsers> {
     const { data, error } = await getSupabaseAdmin()
-      .from('app_settings')
-      .select('value, updated_at')
-      .eq('key', KEY)
-      .maybeSingle<{ value: BlockedUsers | null; updated_at: string }>();
+      .from('blocked_users')
+      .select('user_id, updated_at')
+      .order('updated_at', { ascending: false })
+      .returns<BlockedRow[]>();
     failOnDbError(error, 'Could not load the blocklist.');
-    const ids = Array.isArray(data?.value?.userIds) ? data.value.userIds : [];
+    const rows = data ?? [];
     return {
-      userIds: ids.filter((id): id is string => typeof id === 'string'),
-      updatedAt: data?.updated_at,
+      userIds: rows.map((row) => row.user_id),
+      updatedAt: rows[0]?.updated_at,
     };
   }
 
   /** Blocking is security-sensitive: never report success when persistence failed. */
   async write(value: BlockedUsers, updatedBy: string): Promise<void> {
-    const { error } = await getSupabaseAdmin().from('app_settings').upsert(
-      {
-        key: KEY,
-        value,
-        updated_by: updatedBy,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'key' },
+    const ids = [...new Set(value.userIds)];
+    const now = new Date().toISOString();
+    const db = getSupabaseAdmin();
+
+    if (ids.length === 0) {
+      const { error } = await db.from('blocked_users').delete().not('user_id', 'is', 'null');
+      failOnDbError(error, 'Could not clear the blocklist.');
+      return;
+    }
+
+    const { error: upsertError } = await db.from('blocked_users').upsert(
+      ids.map((userId) => ({
+        user_id: userId,
+        created_by: updatedBy,
+        updated_at: now,
+      })),
+      { onConflict: 'user_id' },
     );
-    failOnDbError(error, 'Could not save the blocklist.');
+    failOnDbError(upsertError, 'Could not save the blocklist.');
+
+    // PostgREST expects the `in` value list as a parenthesised string.
+    const { error: pruneError } = await db
+      .from('blocked_users')
+      .delete()
+      .not('user_id', 'in', `(${ids.join(',')})`);
+    failOnDbError(pruneError, 'Could not prune the blocklist.');
   }
 }

@@ -89,7 +89,10 @@ export class CatalogController extends BaseController<CatalogAppService> {
   // ── Midterm exam periods ───────────────────────────────────────────────────
   listMidterms = async (c: Context) => {
     const query = this.query(c, MidtermListQuerySchema);
-    return this.ok(c, await this.service.listMidterms(query.semesterId, query.classId));
+    return this.ok(
+      c,
+      await this.service.listMidterms(query.semesterId, query.classId, c.get('profile')),
+    );
   };
 
   createMidterm = async (c: Context) =>

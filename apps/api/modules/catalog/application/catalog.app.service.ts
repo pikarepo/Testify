@@ -24,6 +24,15 @@ import { contentStorage } from '../infrastructure/content-storage';
 import { MidtermRepository } from '../infrastructure/midterm.repository';
 import { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
 
+function isMidtermCodeConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const value = error as { code?: unknown; message?: unknown };
+  return (
+    value.code === '23505' ||
+    (typeof value.message === 'string' && value.message.includes('midterms_code_unique'))
+  );
+}
+
 export class CatalogAppService {
   constructor(
     private readonly repository: CatalogRepository,
@@ -351,13 +360,25 @@ export class CatalogAppService {
 
   // ── Midterm exam periods ─────────────────────────────────────────────────────
 
-  async listMidterms(semesterId?: string, classId?: string): Promise<Midterm[]> {
-    let rows = await this.midterms.list();
-    if (semesterId) rows = rows.filter((midterm) => midterm.semesterId === semesterId);
-    if (classId) {
+  async listMidterms(
+    semesterId?: string,
+    classId?: string,
+    profile?: ProfileSnapshot,
+  ): Promise<Midterm[]> {
+    let effectiveSemesterId = semesterId;
+    if (profile && profile.role !== 'admin') {
+      // Students must only see midterms for their own class. Ignore caller
+      // supplied semester/class filters instead of trusting them for scoping.
+      const classroom = profile.classId
+        ? await this.repository.findClass(profile.classId)
+        : null;
+      if (!classroom) return [];
+      effectiveSemesterId = classroom.semesterId;
+    } else if (classId) {
       const classroom = await this.repository.findClass(classId);
-      if (classroom) rows = rows.filter((midterm) => midterm.semesterId === classroom.semesterId);
+      if (classroom) effectiveSemesterId = classroom.semesterId;
     }
+    const rows = await this.midterms.list(effectiveSemesterId);
     return rows.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
   }
 
@@ -370,44 +391,38 @@ export class CatalogAppService {
       updatedAt: now,
     };
     await this.assertValidMidterm(midterm);
-    const rows = await this.midterms.list();
-    if (rows.some((item) => item.semesterId === midterm.semesterId && item.code === midterm.code)) {
-      throw new BadRequestError('A midterm with this code already exists in the semester.');
+    try {
+      return await this.midterms.create(midterm);
+    } catch (error) {
+      if (isMidtermCodeConflict(error)) {
+        throw new BadRequestError('A midterm with this code already exists in the semester.');
+      }
+      throw error;
     }
-    rows.push(midterm);
-    await this.midterms.save(rows);
-    return midterm;
   }
 
   async updateMidterm(id: string, patch: MidtermUpdateDTO): Promise<Midterm> {
-    const rows = await this.midterms.list();
-    const index = rows.findIndex((item) => item.id === id);
-    if (index < 0) throw new NotFoundError('Midterm not found.');
+    const existing = await this.midterms.findById(id);
+    if (!existing) throw new NotFoundError('Midterm not found.');
     const updated: Midterm = {
-      ...rows[index]!,
+      ...existing,
       ...patch,
       updatedAt: new Date().toISOString(),
     };
     await this.assertValidMidterm(updated);
-    if (
-      rows.some(
-        (item) =>
-          item.id !== id &&
-          item.semesterId === updated.semesterId &&
-          item.code === updated.code,
-      )
-    ) {
-      throw new BadRequestError('A midterm with this code already exists in the semester.');
+    try {
+      return await this.midterms.update(id, patch);
+    } catch (error) {
+      if (isMidtermCodeConflict(error)) {
+        throw new BadRequestError('A midterm with this code already exists in the semester.');
+      }
+      throw error;
     }
-    rows[index] = updated;
-    await this.midterms.save(rows);
-    return updated;
   }
 
   async deleteMidterm(id: string): Promise<void> {
-    const rows = await this.midterms.list();
-    const remaining = rows.filter((item) => item.id !== id);
-    if (remaining.length === rows.length) throw new NotFoundError('Midterm not found.');
+    const existing = await this.midterms.findById(id);
+    if (!existing) throw new NotFoundError('Midterm not found.');
 
     const assignments = await this.assignments.list();
     if (assignments.some((item) => item.midtermId === id)) {
@@ -415,7 +430,7 @@ export class CatalogAppService {
         'Move or delete the quizzes assigned to this midterm before deleting it.',
       );
     }
-    await this.midterms.save(remaining);
+    await this.midterms.delete(id);
   }
 
   private async assertValidMidterm(midterm: Midterm): Promise<void> {

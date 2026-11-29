@@ -1,3 +1,6 @@
+-- Historical migration only. 0013/0014 replace every JSON key with typed
+-- tables and drop this table; kept here for migration history.
+--
 -- Admin-managed access and rate-limit settings.
 -- Only the service role reads/writes this table; RLS has no public policies.
 

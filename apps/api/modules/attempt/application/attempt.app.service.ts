@@ -79,6 +79,7 @@ export class AttemptAppService {
         chapterId: assignment.chapterId ?? undefined,
         topicIds: assignment.topicIds.length > 0 ? assignment.topicIds : undefined,
         categoryIds: undefined,
+        midtermId: assignment.midtermId ?? undefined,
       };
     }
 
