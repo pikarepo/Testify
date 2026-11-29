@@ -290,6 +290,19 @@ validates the whole bank at startup.
 Counts are editable: change `weightPercent` in `categories.json` (sum must remain 100) and
 attempts rebalance automatically.
 
+## Deploying `main` to the VPS
+
+Every push to `main` triggers `.github/workflows/deploy.yml`. The workflow pulls the new
+commit on the VPS, rebuilds both apps and restarts the production stack. It never starts a
+dev server.
+
+- `bun run build` bundles the API with Bun and builds the web app with Next.js.
+- `bun run start:all` starts both built servers (`start:api` and `start:web`).
+- The VPS crontab also starts `bun run start:all` after reboot.
+- Combined production logs are written to `~/go-quiz-production.log`.
+
+Required repository secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` and `VPS_REPO_PATH`.
+
 ## Deploying the Next.js app to Vercel
 
 Deploy only `apps/web`; the Bun/Hono API stays on its own host.
