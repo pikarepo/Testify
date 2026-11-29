@@ -2,6 +2,23 @@
 -- and overwrote edits whenever an old import wrote its JSON blob. Make it a
 -- one-way, non-destructive backfill: insert missing rows only, never delete or
 -- update existing rows, and do not expose the trigger function to clients.
+
+do $mig$
+begin
+  -- This function only makes sense while the uuid[] scope columns exist.
+  -- Once 0011 removed them, replaying this file must be a no-op.
+  if to_regclass('public.midterms') is not null
+     and not exists (
+       select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'midterms'
+         and column_name = 'subject_ids'
+     ) then
+    raise notice 'midterm arrays already removed; skipping 0010';
+    return;
+  end if;
+
 create or replace function public.sync_midterms_from_settings()
 returns trigger
 language plpgsql
@@ -33,3 +50,6 @@ end;
 $$;
 
 revoke all on function public.sync_midterms_from_settings() from public, anon, authenticated;
+
+end;
+$mig$;

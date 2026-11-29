@@ -2,6 +2,22 @@
 -- Each midterm can have a different subject/chapter scope per class, and the
 -- database now enforces referential integrity for every scoped id.
 
+do $mig$
+begin
+  -- If the array columns are already gone, this migration has been applied.
+  -- Skipping keeps the view that a later migration installed intact.
+  if to_regclass('public.midterms') is not null
+     and not exists (
+       select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'midterms'
+         and column_name = 'subject_ids'
+     ) then
+    raise notice 'midterm scope already relational; skipping 0011';
+    return;
+  end if;
+
 create table if not exists public.midterm_subjects (
   midterm_id uuid not null references public.midterms(id) on delete cascade,
   subject_id uuid not null references public.subjects(id) on delete cascade,
@@ -170,3 +186,6 @@ left join public.semesters s on s.id = m.semester_id;
 
 revoke all on public.midterm_overview from public, anon, authenticated;
 grant select on public.midterm_overview to service_role;
+
+end;
+$mig$;

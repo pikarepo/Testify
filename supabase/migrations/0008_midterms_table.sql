@@ -2,6 +2,23 @@
 -- Previously they lived in app_settings.value->'midterms', which meant no
 -- foreign keys, no uniqueness, no indexes and no SQL-side counting.
 
+do $mig$
+begin
+  -- A later migration (0011) removes the uuid[] columns. If that already
+  -- happened, this historical migration must be a no-op so it can be applied
+  -- safely to databases at different migration levels.
+  if to_regclass('public.midterms') is not null
+     and not exists (
+       select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'midterms'
+         and column_name = 'subject_ids'
+     ) then
+    raise notice 'midterms already uses junction tables; skipping 0008';
+    return;
+  end if;
+
 create table if not exists public.midterms (
   id uuid primary key default gen_random_uuid(),
   semester_id uuid not null references public.semesters(id) on delete cascade,
@@ -142,3 +159,6 @@ select
   m.updated_at
 from public.midterms m
 left join public.semesters s on s.id = m.semester_id;
+
+end;
+$mig$;

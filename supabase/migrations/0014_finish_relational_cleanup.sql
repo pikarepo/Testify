@@ -30,43 +30,55 @@ create table if not exists public.security_settings (
 alter table public.security_settings enable row level security;
 grant select, insert, update, delete on public.security_settings to service_role;
 
-insert into public.security_settings (
-  id,
-  allowed_email_domains,
-  rate_limit_enabled,
-  rate_limit_window_ms,
-  rate_limit_max,
-  rate_limit_ip_max,
-  rate_limit_overall_max,
-  rate_limit_auth_max,
-  rate_limit_submit_max,
-  updated_at,
-  updated_by
-)
-select
-  true,
-  coalesce((
-    select array_agg(distinct lower(btrim(domain.value)))
-    from jsonb_array_elements_text(
-      case when jsonb_typeof(settings.value->'allowedEmailDomains') = 'array'
-        then settings.value->'allowedEmailDomains' else '[]'::jsonb end
-    ) as domain(value)
-    where nullif(btrim(domain.value), '') is not null
-  ), '{}'::text[]),
-  coalesce((settings.value->'rateLimit'->>'enabled')::boolean, true),
-  least(3600000, greatest(1000, coalesce((settings.value->'rateLimit'->>'windowMs')::int, 60000))),
-  least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'max')::int, 120))),
-  least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'ipMax')::int, 300))),
-  least(1000000, greatest(1, coalesce((settings.value->'rateLimit'->>'overallMax')::int, 2000))),
-  least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'authMax')::int, 30))),
-  least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'submitMax')::int, 10))),
-  coalesce(settings.updated_at, now()),
-  settings.updated_by
-from public.app_settings settings
-where settings.key = 'security'
-on conflict (id) do nothing;
+do $$
+begin
+  -- On a fresh database this copies the legacy security row. On a database
+  -- where the table was already removed it is safe to re-run this migration.
+  if to_regclass('public.app_settings') is not null then
+    insert into public.security_settings (
+      id,
+      allowed_email_domains,
+      rate_limit_enabled,
+      rate_limit_window_ms,
+      rate_limit_max,
+      rate_limit_ip_max,
+      rate_limit_overall_max,
+      rate_limit_auth_max,
+      rate_limit_submit_max,
+      updated_at,
+      updated_by
+    )
+    select
+      true,
+      coalesce((
+        select array_agg(distinct lower(btrim(domain.value)))
+        from jsonb_array_elements_text(
+          case when jsonb_typeof(settings.value->'allowedEmailDomains') = 'array'
+            then settings.value->'allowedEmailDomains' else '[]'::jsonb end
+        ) as domain(value)
+        where nullif(btrim(domain.value), '') is not null
+      ), '{}'::text[]),
+      coalesce((settings.value->'rateLimit'->>'enabled')::boolean, true),
+      least(3600000, greatest(1000, coalesce((settings.value->'rateLimit'->>'windowMs')::int, 60000))),
+      least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'max')::int, 120))),
+      least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'ipMax')::int, 300))),
+      least(1000000, greatest(1, coalesce((settings.value->'rateLimit'->>'overallMax')::int, 2000))),
+      least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'authMax')::int, 30))),
+      least(100000, greatest(1, coalesce((settings.value->'rateLimit'->>'submitMax')::int, 10))),
+      coalesce(settings.updated_at, now()),
+      settings.updated_by
+    from public.app_settings settings
+    where settings.key = 'security'
+    on conflict (id) do nothing;
 
-delete from public.app_settings where key = 'security';
+    delete from public.app_settings where key = 'security';
+  end if;
+end;
+$$;
+
+-- Ensure a singleton exists even if app_settings was already dropped.
+insert into public.security_settings (id) values (true)
+on conflict (id) do nothing;
 
 -- ── Bulk importer without the JSON midterm path ──────────────────────────────
 

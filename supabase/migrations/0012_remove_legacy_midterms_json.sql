@@ -7,8 +7,16 @@
 -- and then deleted. The sync trigger is no longer needed, and the overview
 -- view no longer exposes array columns.
 
-do $$
+do $mig$
 begin
+  -- Nothing to wrap once the JSON table is gone. This also protects the newer
+  -- relational importer from being renamed when this historical file is
+  -- replayed on a database that already finished the cleanup.
+  if to_regclass('public.app_settings') is null then
+    raise notice 'app_settings already removed; skipping 0012';
+    return;
+  end if;
+
   if not exists (
     select 1
     from pg_proc p
@@ -17,12 +25,23 @@ begin
       and p.proname = 'import_catalog_bulk_legacy'
       and pg_get_function_identity_arguments(p.oid) = 'payload jsonb'
   ) then
-    alter function public.import_catalog_bulk(jsonb) rename to import_catalog_bulk_legacy;
+    if exists (
+      select 1
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+        and p.proname = 'import_catalog_bulk'
+        and pg_get_function_identity_arguments(p.oid) = 'payload jsonb'
+        and pg_get_functiondef(p.oid) like '%public.app_settings%'
+    ) then
+      alter function public.import_catalog_bulk(jsonb) rename to import_catalog_bulk_legacy;
+    else
+      raise notice 'importer already relational; skipping 0012';
+      return;
+    end if;
   end if;
-end;
-$$;
 
-drop trigger if exists app_settings_midterms_sync on public.app_settings;
+  drop trigger if exists app_settings_midterms_sync on public.app_settings;
 drop function if exists public.sync_midterms_from_settings();
 
 create or replace function public.import_catalog_bulk(payload jsonb)
@@ -149,3 +168,6 @@ left join public.semesters s on s.id = m.semester_id;
 
 revoke all on public.midterm_overview from public, anon, authenticated;
 grant select on public.midterm_overview to service_role;
+
+end;
+$mig$;
