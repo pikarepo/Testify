@@ -1,5 +1,5 @@
 import type { Difficulty, IResponseRepository, ResponseFact } from 'app-domain';
-import { MAX_LIST_ROWS } from '../../../lib/pagination';
+import { fetchAllPages } from '../../../lib/pagination';
 import { failOnDbError } from '../../../lib/supabase-errors';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 
@@ -34,27 +34,31 @@ function toFact(row: ResponseFactRow): ResponseFact {
 
 export class ResponseRepository implements IResponseRepository {
   async listByStudent(studentId: string): Promise<ResponseFact[]> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('attempt_responses')
-      .select(COLUMNS)
-      .eq('student_id', studentId)
-      .order('submitted_at', { ascending: false })
-      .limit(MAX_LIST_ROWS)
-      .returns<ResponseFactRow[]>();
-
-    failOnDbError(error, 'Could not load student responses.');
-    return (data ?? []).map(toFact);
+    const rows = await fetchAllPages<ResponseFactRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('attempt_responses')
+        .select(COLUMNS)
+        .eq('student_id', studentId)
+        .order('submitted_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+        .returns<ResponseFactRow[]>();
+      failOnDbError(error, 'Could not load student responses.');
+      return data ?? [];
+    });
+    return rows.map(toFact);
   }
 
   async listAll(): Promise<ResponseFact[]> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('attempt_responses')
-      .select(COLUMNS)
-      .order('submitted_at', { ascending: false })
-      .limit(MAX_LIST_ROWS)
-      .returns<ResponseFactRow[]>();
-
-    failOnDbError(error, 'Could not load responses.');
-    return (data ?? []).map(toFact);
+    const rows = await fetchAllPages<ResponseFactRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('attempt_responses')
+        .select(COLUMNS)
+        .order('submitted_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+        .returns<ResponseFactRow[]>();
+      failOnDbError(error, 'Could not load responses.');
+      return data ?? [];
+    });
+    return rows.map(toFact);
   }
 }

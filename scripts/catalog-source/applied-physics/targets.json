@@ -1,0 +1,252 @@
+{
+  "subject": "applied-physics",
+  "totalQuestions": 2000,
+  "chapters": [
+    {
+      "title": "Atomic Structure and Material Properties",
+      "weight": 33.33,
+      "target": 666,
+      "topics": [
+        {
+          "title": "Atomic Structure Basics",
+          "weight": 6.57,
+          "target": 44
+        },
+        {
+          "title": "Atomic Number and Periodic Table",
+          "weight": 5.13,
+          "target": 34
+        },
+        {
+          "title": "Shells, Orbits, and Energy Levels",
+          "weight": 6.27,
+          "target": 42
+        },
+        {
+          "title": "Valence Electrons",
+          "weight": 4.8,
+          "target": 32
+        },
+        {
+          "title": "Energy Levels and Ionization Energy",
+          "weight": 5.55,
+          "target": 37
+        },
+        {
+          "title": "Categories of Materials - Conductors",
+          "weight": 5.46,
+          "target": 36
+        },
+        {
+          "title": "Semiconductors",
+          "weight": 5.55,
+          "target": 37
+        },
+        {
+          "title": "Insulators",
+          "weight": 5.25,
+          "target": 35
+        },
+        {
+          "title": "Electrical Charge",
+          "weight": 5.85,
+          "target": 39
+        },
+        {
+          "title": "Coulomb's Law",
+          "weight": 6.18,
+          "target": 41
+        },
+        {
+          "title": "Voltage",
+          "weight": 6.57,
+          "target": 44
+        },
+        {
+          "title": "Conduction in Conductors",
+          "weight": 5.88,
+          "target": 39
+        },
+        {
+          "title": "Current",
+          "weight": 5.01,
+          "target": 33
+        },
+        {
+          "title": "Ampere",
+          "weight": 4.44,
+          "target": 30
+        },
+        {
+          "title": "Resistance",
+          "weight": 4.62,
+          "target": 31
+        },
+        {
+          "title": "Ohm's Law",
+          "weight": 6.51,
+          "target": 43
+        },
+        {
+          "title": "Limitations of Ohm's Law",
+          "weight": 5.34,
+          "target": 36
+        },
+        {
+          "title": "Problems on Ohm's Law",
+          "weight": 5.01,
+          "target": 33
+        }
+      ]
+    },
+    {
+      "title": "DC vs AC Current and Series Resistors",
+      "weight": 33.33,
+      "target": 666,
+      "topics": [
+        {
+          "title": "Direct Current (DC)",
+          "weight": 7.62,
+          "target": 51
+        },
+        {
+          "title": "Alternating Current (AC)",
+          "weight": 8.01,
+          "target": 53
+        },
+        {
+          "title": "Key Differences Between DC and AC",
+          "weight": 7.98,
+          "target": 53
+        },
+        {
+          "title": "Advantages of AC over DC",
+          "weight": 6.09,
+          "target": 41
+        },
+        {
+          "title": "Advantages of DC over AC",
+          "weight": 5.37,
+          "target": 36
+        },
+        {
+          "title": "Resistors in Series",
+          "weight": 6.39,
+          "target": 43
+        },
+        {
+          "title": "Series Resistance Formula",
+          "weight": 5.52,
+          "target": 37
+        },
+        {
+          "title": "Equal-Value Series Resistors",
+          "weight": 5.76,
+          "target": 38
+        },
+        {
+          "title": "Current in a Series Circuit",
+          "weight": 5.91,
+          "target": 39
+        },
+        {
+          "title": "Application of Ohm's Law in Series Circuits",
+          "weight": 8.1,
+          "target": 54
+        },
+        {
+          "title": "Voltage Sources in Series",
+          "weight": 6.81,
+          "target": 45
+        },
+        {
+          "title": "Kirchhoff's Voltage Law (KVL)",
+          "weight": 7.32,
+          "target": 49
+        },
+        {
+          "title": "Voltage Dividers",
+          "weight": 7.56,
+          "target": 50
+        },
+        {
+          "title": "Voltage-Divider Formula",
+          "weight": 5.79,
+          "target": 39
+        },
+        {
+          "title": "Power in Series Circuits",
+          "weight": 5.76,
+          "target": 38
+        }
+      ]
+    },
+    {
+      "title": "Parallel Resistors and Kirchhoff's Current Law",
+      "weight": 33.34,
+      "target": 668,
+      "topics": [
+        {
+          "title": "Resistors in Parallel",
+          "weight": 9.09,
+          "target": 61
+        },
+        {
+          "title": "Parallel Circuit Identification Rule",
+          "weight": 7.65,
+          "target": 51
+        },
+        {
+          "title": "Voltage in a Parallel Circuit",
+          "weight": 8.55,
+          "target": 57
+        },
+        {
+          "title": "Kirchhoff's Current Law (KCL)",
+          "weight": 10.17,
+          "target": 68
+        },
+        {
+          "title": "Total Parallel Resistance",
+          "weight": 9.09,
+          "target": 61
+        },
+        {
+          "title": "Formula for Total Parallel Resistance",
+          "weight": 9.3,
+          "target": 62
+        },
+        {
+          "title": "Two Resistors in Parallel (Special Case)",
+          "weight": 7.26,
+          "target": 48
+        },
+        {
+          "title": "Equal-Value Resistors in Parallel (Special Case)",
+          "weight": 6.75,
+          "target": 45
+        },
+        {
+          "title": "Determining Unknown Parallel Resistor",
+          "weight": 7.32,
+          "target": 49
+        },
+        {
+          "title": "Current Sources in Parallel",
+          "weight": 7.65,
+          "target": 51
+        },
+        {
+          "title": "Current Dividers",
+          "weight": 9.45,
+          "target": 63
+        },
+        {
+          "title": "Current-Divider Formulas for Two Branches",
+          "weight": 7.74,
+          "target": 52
+        }
+      ]
+    }
+  ]
+}

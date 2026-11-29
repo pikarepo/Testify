@@ -1,0 +1,114 @@
+@chapter	Parallel Resistors and Kirchhoff's Current Law	33.34
+@topic	Resistors in Parallel	9.09
+In a parallel connection, resistors are joined so that they share	both endpoints	only one endpoint	a single wire in sequence	a common midpoint only	parallel connection definition	E	C
+Two resistors wired side by side between the same supply rails are	parallel branches	series resistors	shorted resistors	isolated resistors	parallel branch layout	E	S
+A branch in a parallel network is	one independent path between the rails	the shared wire before the split	any wire shorter than one metre	the supply leads only	branch definition	E	C
+Each resistor in a parallel bank is connected across the same	pair of nodes	single node	three separate nodes	one node and ground only	common nodes	E	C
+Two paths that leave one rail and reunite at the other form	a parallel pair	a series chain	an open circuit	a single current path	parallel topology	M	S
+In a parallel network, adding a third resistor creates	a new current path between the rails	an extra voltage drop	a break in the original branches	a series linking node	branch addition	M	C
+Unlike a series chain, a parallel bank has	more than one path for current	only one path for current	identical current in all parts	a single component only	series versus parallel paths	E	C
+A resistor ladder with each rung joined to the same top and bottom rails has rungs that are	parallel with each other	in series along the rails	isolated from each other	shorted by the bottom rail	ladder network topology	M	S
+Two resistors lie on separate paths between a battery's terminals. Their connection is	parallel	series	open	shorted	terminal path recognition	E	S
+The voltage across every branch of an ideal parallel network equals	the supply voltage	one half of the supply voltage	the sum of branch voltages	a value fixed only by resistance	branch voltage equality	E	C
+At the junction where a parallel bank splits, the source current equals	the sum of branch currents	the largest branch current	the smallest branch current	the average branch current	current splitting	E	C
+For two parallel resistors of unequal value, the larger current flows through	the smaller resistance	the larger resistance	both equally	the branch with higher voltage	current versus resistance	M	C
+If a third branch is added across an ideal voltage source, the current in the original branches	stays the same	decreases	increases	becomes zero	branch independence	D	S
+Two resistors in parallel carry different currents because	their resistances differ at equal voltage	their voltage drops differ	current leaks at the junction	one branch sits nearer the battery	unequal branch currents	M	C
+In a parallel bank, a branch with twice the resistance of another carries	half the current	twice the current	the same current	one quarter of the current	inverse current relation	M	N
+Summing branch currents at a node in a parallel bank applies	Kirchhoff's current law	Kirchhoff's voltage law	Ohm's law alone	the branch voltage equality rule	current law basis	E	C
+Adding another resistor in parallel to an existing pair makes the equivalent resistance	smaller than before	larger than before	unchanged	equal to the new resistor	equivalent resistance trend	E	C
+Compared with its individual branches, a parallel bank's total resistance is	below the smallest branch	above the largest branch	equal to the average branch	equal to their arithmetic sum	equivalent resistance bound	E	C
+A parallel bank offers more paths for current, so its effective resistance	drops below the least branch value	rises above the greatest branch value	stays at the branch average	doubles with each path	parallel resistance meaning	M	C
+A network's equivalent resistance is the value of	a single resistor replacing the whole bank	the largest resistor in the bank	the sum of all branch currents	the voltage at one node	equivalent resistance definition	E	C
+A 7 ohm resistor is paralleled with a 42 ohm resistor. The equivalent resistance is	6 ohm	49 ohm	9 ohm	36 ohm	two-branch equivalent resistance	M	N
+Resistances of 14 ohm and 35 ohm share two nodes. Their combined resistance is	10 ohm	49 ohm	25 ohm	14 ohm	parallel resistance calculation	M	A
+What is the equivalent resistance of 21 ohm in parallel with 28 ohm	12 ohm	49 ohm	7 ohm	24.5 ohm	parallel resistance calculation	M	N
+A 25 ohm and a 100 ohm resistor in parallel present	20 ohm	125 ohm	75 ohm	25 ohm	parallel resistance calculation	M	A
+Compute the parallel combination of 32 ohm and 96 ohm	24 ohm	128 ohm	64 ohm	32 ohm	parallel resistance calculation	M	N
+An 11 ohm branch and a 110 ohm branch give a total resistance of	10 ohm	121 ohm	99 ohm	11 ohm	parallel resistance calculation	D	N
+A 24 ohm heater is paralleled with a 40 ohm heater. The pair's resistance is	15 ohm	64 ohm	16 ohm	24 ohm	two-branch equivalent resistance	M	N
+Two resistive paths of 27 ohm and 54 ohm are joined in parallel. The equivalent is	18 ohm	81 ohm	27 ohm	36 ohm	parallel resistance calculation	M	A
+A 5 ohm sensor and a 45 ohm bias resistor are in parallel. The combined value is	4.5 ohm	50 ohm	40 ohm	9 ohm	parallel resistance calculation	M	A
+The parallel equivalent of 33 ohm and 22 ohm is	13.2 ohm	55 ohm	11 ohm	26.4 ohm	parallel resistance calculation	D	N
+A 50 ohm load is shunted by 150 ohm. The effective resistance is	37.5 ohm	200 ohm	100 ohm	75 ohm	shunt resistance calculation	D	A
+Branches of 12 ohm, 24 ohm and 24 ohm meet the same two nodes. Their equivalent is	6 ohm	60 ohm	12 ohm	8 ohm	multi-branch equivalent resistance	D	N
+Four branches of 8 ohm, 8 ohm, 8 ohm and 24 ohm are in parallel. Their equivalent is	2.4 ohm	48 ohm	4 ohm	6 ohm	multi-branch equivalent resistance	D	N
+A 24 V supply drives 32 ohm and 96 ohm branches in parallel. Total source current is	1 A	0.5 A	1.5 A	3 A	parallel branch current sum	M	A
+Across 30 V, a 25 ohm and a 100 ohm branch draw combined current of	1.5 A	1.2 A	0.3 A	4 A	parallel current calculation	M	A
+A 9 V battery feeds 3 ohm and 12 ohm loads in parallel. The battery supplies	3.75 A	3 A	4 A	0.75 A	parallel current calculation	M	A
+Two branches of 12 ohm and 60 ohm are across 24 V. The 60 ohm branch carries	0.4 A	2 A	1.6 A	2.4 A	branch current calculation	M	A
+A 48 V source is connected across 80 ohm and 20 ohm loads. Current in the 20 ohm branch is	2.4 A	0.6 A	3 A	1.2 A	branch current calculation	M	A
+Three parallel loads of 10 ohm, 20 ohm and 20 ohm across 10 V draw total current	2 A	1 A	4 A	0.5 A	multi-branch current sum	D	N
+A 15 ohm branch and a 60 ohm branch are supplied at 30 V. The total current is	2.5 A	2 A	0.5 A	4 A	parallel current calculation	M	A
+A 54 V supply feeds 27 ohm and 54 ohm in parallel. Current in the 54 ohm branch is	1 A	2 A	3 A	0.5 A	branch current calculation	M	A
+An unknown resistor in parallel with 5 ohm across 20 V draws 1 A. Its resistance is	20 ohm	4 ohm	10 ohm	25 ohm	resistance from branch current	D	N
+A 24 V parallel bank draws 3 A. With one 12 ohm branch, the other branch is	24 ohm	6 ohm	8 ohm	48 ohm	unknown branch from total current	D	N
+Doubling only one branch of a parallel pair makes the equivalent resistance	increase, but by less than a factor of two	decrease by half	remain unchanged	double exactly	single-branch scaling	D	N
+Two resistors are in parallel across a source. Replacing one with a larger value	reduces that branch's current	increases that branch's current	changes voltage across the other	stops current in the other	branch replacement effect	M	S
+A parallel network is current-splitting because	the source current divides among branches	the source voltage divides among branches	each branch receives a different voltage	currents are equal in every branch	current splitting concept	E	C
+When two resistors are connected in parallel, their voltage drops are equal because	they span the same two nodes	their resistances are equal	the currents are equal	the wires have high resistance	equal voltage reasoning	M	C
+Three resistors are each wired separately between the same pair of nodes. The group constitutes	a parallel circuit	a series chain	an open network	a single branch	parallel definition	E	C
+In a parallel circuit, every separate current path is termed a	branch	node	loop	rail	branch terminology	E	C
+Points A, B, C and D lie along one unbroken wire on the left of a parallel ladder. Electrically these points are	the same point	four separate nodes	progressively lower potentials	connected through resistors	ladder rail identity	M	S
+Points E, F, G and H sit on the right-hand rail tied to the source's positive terminal. Each has the voltage of	the positive terminal	the negative terminal	one quarter of the source	a value set by its resistor	rail potential	M	N
+A parallel network drawn with all left resistor ends at the negative terminal and all right ends at the positive terminal still has its resistors	in parallel across the source	in series with the source	disconnected from the source	merged into one branch	drawing independence	D	C
+A 6 ohm branch and a 30 ohm branch share the nodes of an 18 V source. The voltage across the 30 ohm branch is	18 V	3 V	15 V	0 V	branch voltage equality	M	A
+A four-rung ladder is connected across 12 V rails. The voltage across each rung is	12 V	3 V	6 V	48 V	branch voltage equality	M	N
+Replacing one branch resistor with a different value in a parallel bank leaves the voltage across the other branches	equal to the source voltage	increased in proportion	reduced in proportion	at zero	voltage invariance	D	C
+Current leaving the source reaches node A and divides among the branches because	each branch gives a separate route to node B	the voltage drops along each branch	the resistors are equal	the source current is consumed at A	current division at node	M	C
+If a third resistor is connected across the same two nodes as an existing pair, the circuit now has	three branches	one branch	two branches	four branches	branch count	E	N
+A parallel bank has branches of 8 ohm, 20 ohm and 40 ohm across 20 V. Voltage across the 8 ohm branch is	20 V	4 V	10 V	2 V	branch voltage equality	M	A
+In the ladder picture of a parallel circuit, the rungs are the circuit's	branches	nodes	source leads	loops	ladder analogy	E	C
+One parallel resistor is drawn vertically and another horizontally, yet both ends of each land on the same two rails. They remain	parallel	series	unconnected	isolated	drawing independence	M	S
+A parallel bank is fed from nodes A and B at 24 V. A resistor added across the same nodes has a voltage of	24 V	less than 24 V	more than 24 V	zero	branch voltage equality	D	A
+@topic	Parallel Circuit Identification Rule	7.65
+The identification rule for parallel components checks whether they connect to	the same two nodes	one shared node	different voltage levels	the same current path	parallel identification rule	E	C
+Two resistors share both terminal nodes. They are	in parallel	in series	in a single path	isolated	shared node test	E	C
+To test for parallel branches, trace each resistor's ends to see if they terminate at	identical node pairs	a single loop	different batteries	adjacent wires only	node tracing	M	A
+A wire with negligible resistance joining two points makes those points	one electrical node	two separate nodes	a parallel branch	an open circuit	ideal wire node	M	C
+Two resistors drawn far apart but tied to the same upper and lower rails are	parallel	series	unconnected	in series along the rails	layout independence	M	A
+A circuit node is best described as	a point where two or more elements join	a resistor's midpoint	the midpoint of one rail	the battery's positive terminal only	node definition	E	C
+For n resistors in parallel, the number of distinct nodes they share is	2	n	n+1	1	node count of bank	M	N
+A junction where three branches meet is called a	node	terminal	loop	source	junction terminology	E	C
+Equal voltage across two resistors is evidence of a parallel link only when	both span the same nodes	their currents match	they are drawn together	they share one end	voltage equality caveat	D	N
+Two resistors carry equal current. This proves they are	not necessarily parallel	in parallel	shorted	in a divider	current equality caveat	D	C
+In a parallel bank, removing one branch leaves the remaining branches	connected across the same nodes	connected in series	disconnected	at half voltage	branch independence	M	S
+Which layout change makes two resistors parallel	join their left ends and join their right ends	join only one pair of ends	place them end to end	connect one end to ground	connection rule	M	A
+A circuit has one source and two paths that start and end at the same points. Those paths are	parallel branches	series sections	separate circuits	voltage dividers	path identification	E	A
+Two resistors are in parallel if their end voltages are	identical at every instant	opposite in sign	in the ratio of their resistances	split by a junction	same voltage signature	M	N
+A resistor group has three branches at the top node and three at the bottom. It contains	three parallel branches	three series resistors	six parallel branches	six nodes	counting branches	M	N
+Resistor A joins P and Q; resistor B joins Q and P. A and B are	in parallel	in series at Q	in separate loops	shorted at P	endpoint comparison	E	N
+For a parallel bank, the number of independent branch currents equals	the number of branches	one	two always	twice the branch count	branch current count	M	N
+Two branches reconnect before returning to the source. Their endpoints are	the same pair of nodes	different nodes	one shared node only	three nodes	reconnection point	M	S
+A parallel circuit can be identified by checking that every branch has	the same two endpoints	the same resistance	the same current	its own source	endpoint criterion	E	A
+In a parallel network, a node that splits into three wires has	one node with three connections	three separate nodes	a voltage drop across the junction	three different voltages	node identity	M	N
+The term across in circuit description indicates connection	between two common nodes	along one wire	in series with a component	at a single terminal	across terminology	E	C
+When identifying parallel elements, resistance values matter	not at all for the topology test	only if they are equal	only if they differ	only under 100 ohm	value independence	M	C
+A resistor network has two nodes and four separate current paths between them. Each path is	a parallel branch	a series resistor	a shared node	a voltage source	multi-branch recognition	M	N
+After one of two parallel resistors is unsoldered, the other resistor's terminals are	still tied to both supply nodes	tied to one node only	left floating	joined together	node retention after removal	M	A
+One route from L to M holds a 12 ohm resistor and a second route from L to M holds a 48 ohm resistor. Those routes are	parallel branches	series sections	isolated paths	the same branch	two path test	M	S
+A 15 ohm and a 60 ohm resistor each connect between rails R and S. The identification rule places them	in parallel between R and S	in series along R	in separate node sets only	outside the rule	identification rule application	E	A
+Multiple current paths exist between two points, and the point-to-point voltage appears across each path. This meets	the parallel identification rule	the series test	Kirchhoff's voltage rule	no circuit rule	identification rule conditions	E	C
+Only one current path can be traced between two points. The parallel identification rule then gives	no parallel circuit between them	a parallel pair	two branches	an equal-voltage pair	multiple path requirement	M	C
+Two resistors each show 9 V across them, but their ends land on different node pairs. Equal voltage alone	does not prove they are parallel	proves they are parallel	proves they are series	fixes their current	voltage equality caveat	D	C
+A bank has four branches joining two points. Those two points are the bank's	nodes	branches	loops	midpoints	node versus branch	M	N
+One branch runs from node A to node B, and a second branch also runs from A to B. Tracing them shows	two parallel branches	one series chain	two separate nodes only	a single route	endpoint tracing	M	S
+Two resistors meet at node C, but their far ends attach to nodes D and E. They are	not parallel	parallel through C	in one branch	tied to one node pair	two node requirement	M	S
+A 7 ohm and a 21 ohm branch both terminate at nodes P and Q. Their different resistances make the parallel test	pass anyway	fail	depend on current	need equal voltage only	value independence	M	C
+The voltage between nodes X and Y appears across each of two paths joining X and Y. The rule identifies	a parallel circuit between X and Y	a series circuit	an open path	one branch only	identification rule application	M	A
+Three resistors all end at node U on one side and node V on the other. The number of branches between U and V is	three	one	two	six	branch counting	E	N
+Points J and K are joined by an unbroken conductor with no component between them. For endpoint tracing, J and K count as	one node	two separate nodes	two branches	one branch each	wire node identity	M	N
+Two paths between nodes A and B carry 0.2 A and 0.5 A, with equal voltage across them. These paths are	parallel	series	unconnected	the same path	multiple path test	D	C
+For two branches to pass the parallel test, the voltage across each must equal	the voltage between their shared nodes	half that voltage	the sum of branch voltages	a value fixed by resistance	equal voltage condition	M	N
+A student claims two resistors are parallel because their resistances match. The valid test instead checks	whether they share both endpoints	whether their currents match	whether they are adjacent	whether one is larger	topology test	D	C
+One end of each of two resistors is tied to node A. For the parallel rule, their other ends must	meet at one common node B	terminate at different nodes	remain free	join their own ends	both node requirement	M	S
+Two resistors touch at a single point, with their remaining ends going to different places. This connection is	not parallel	parallel at that point	a two-node bank	one branch	single node insufficiency	M	S
+Before calling two paths parallel, the identification rule requires the count of current paths between the points to be	at least two	exactly one	zero	an even number	multiple path requirement	E	C
+Two branches between nodes A and B carry different currents but the same A-B voltage. The rule still calls them	parallel	series	unconnected	separate circuits	current difference irrelevance	D	C
+A pair of resistors spans nodes A and B. A third resistor joins A to a new node C. This third resistor is	outside the A-B parallel pair	a third A-B branch	part of the pair	in series with B	node pair scope	D	S
+One resistor ends at node B; a second ends at a point linked to B by plain wire. With both starting at node A, they are	parallel between A and B	series	in different branches only	not connected	wire equivalence	D	N
+The left rail of a ladder sits at one potential and the right rail at another. Every rung spans	the same two potentials	different potential pairs	only the left rail	only the right rail	ladder rail potential	M	S
+In a parallel circuit, the junction where branches come together is a	node	conductor only	branch endpoint pair	single rail segment	junction node	E	C
+Three routes join nodes X and Y, and the X-to-Y voltage appears across every route. The network has	three parallel branches between X and Y	three series routes	one branch	three separate node pairs	identification with three paths	M	N
+Two routes join nodes P and Q, but only one has the P-Q voltage across it. The identification rule concludes	they are not parallel	they are parallel	they are equal-valued	they share two nodes	voltage condition failure	D	C
+An 18 ohm and a 45 ohm resistor each span nodes M and N where a source is connected. Each resistor has	the source voltage across it	a fraction set by resistance	the source current	zero voltage	branch voltage from nodes	M	A

@@ -1,0 +1,227 @@
+@chapter	DC vs AC Current and Series Resistors	33.33
+@topic	Voltage Sources in Series	6.81
+Two sources of 9 V and 6 V oppose in series across a 3 Ω resistor. The current is:	1 A	2 A	3 A	0.5 A	net emf and series resistance	M	N
+Four 2 V cells connected in series aid one another. Their combined emf is:	8 V	2 V	6 V	0.5 V	summing aiding cells	E	A
+When three sources are wired in series with the same polarity, the total voltage equals:	the arithmetic sum of all three	the largest one only	the average of the three	the product of the three	aiding source sum	E	C
+A series pack of three cells has 2 V across each cell. The pack terminals show:	6 V	2 V	9 V	1 V	cell pack total	E	N
+An 8 V source and a 5 V source are wired in series with opposing polarity. The net emf is:	3 V	13 V	6.5 V	0 V	opposing source sum	M	N
+Three sources of 4 V, 6 V and 2 V aid each other in series. The total is:	12 V	8 V	10 V	2 V	three source sum	M	N
+How many 3 V cells connected in series are needed for a 12 V pack?	4	3	6	12	cell count for pack	M	A
+A 3 V source opposes a 9 V source in a series loop containing 4 Ω. The current is:	1.5 A	3 A	0.75 A	12 A	opposition loop current	M	N
+A pack built from 3 V cells must reach 15 V. The required cell count is:	5	3	12	45	pack cell count	M	A
+A 12 V supply and a 7 V supply are stacked in series with the 7 V unit reversed. The resulting voltage is:	5 V	19 V	7 V	8.5 V	reversed source subtraction	M	S
+A 2 A current passes through sources of 6 V and 3 V in opposition across a 1.5 Ω resistor. The resistor voltage is:	3 V	9 V	4.5 V	1.5 V	net emf across resistor	M	N
+Connecting a 4 V source in series with a 1 V source in the same direction gives:	5 V	3 V	4 V	0.25 V	source addition	M	A
+A pack of four 2.5 V cells in series has a total emf of:	10 V	6 V	2.5 V	40 V	four cell pack	M	A
+With two 12 V batteries in series opposition, the voltage across the pair is:	0 V	24 V	12 V	6 V	equal opposing sources	M	S
+A 24 V source plus a 6 V source aid each other in series across a 10 Ω resistor. The loop current is:	3 A	1.8 A	30 A	0.3 A	aiding sources current	M	N
+A series pack made of equal 1.5 V cells must supply 7.5 V. If one cell is reversed, the new pack voltage is:	4.5 V	7.5 V	9 V	6 V	reversed cell in pack	D	A
+Three equal cells in series give 9 V. Replacing one by a cell of half the voltage lowers the total to:	7.5 V	6 V	10.5 V	3 V	partial pack change	D	N
+A 6 V and a 4 V source oppose in series with a 0.5 Ω and a 1.5 Ω resistor. The loop current is:	1 A	5 A	2 A	0.25 A	opposition with resistor sum	D	N
+A series string of n cells of 2 V each must deliver 14 V. The value of n is:	7	14	12	5	cell count algebra	D	N
+Four sources in series include one reversed 2 V unit against three aiding 5 V units. The net voltage is:	13 V	17 V	15 V	2 V	mixed polarity sum	D	N
+Two series packs, one of 9 V and one of 3 V, are joined so their emfs subtract. The combined pack voltage is:	6 V	12 V	3 V	0 V	pack subtraction	D	N
+A 10 V supply results from two equal series cells. If the cells are instead opposed, the net emf becomes:	0 V	10 V	20 V	5 V	equal cells reversed	D	N
+A 5 V cell, a 5 V cell and a reversed 3 V cell are in series. The net emf is:	7 V	13 V	5 V	3 V	mixed cell polarity	D	N
+Two cells connected end to end in series provide a total emf equal to:	the sum of their individual emfs	the difference of their emfs	the emf of the larger cell only	the product of their emfs	series emf addition	E	C
+Three identical 1.5 V cells in series give an open-circuit emf of:	4.5 V	1.5 V	0.5 V	4.5 A	series cell voltage	E	C
+Connecting more cells in series mainly increases the available:	voltage	current	sinusoidal variation	polarity	series voltage benefit	E	C
+If one cell in a series string is connected backwards, the total emf:	falls by twice the cell's emf	rises by twice the cell's emf	is unchanged by the reversal	doubles in magnitude	reversed cell	E	C
+The plus and minus marks on a battery show:	which terminal is at higher potential	the direction of electron flow inside the cell	the magnitude of the emf	the total circuit resistance	terminal polarity	E	C
+In a series string of cells, the current through each cell is:	the same	larger in the first cell	divided equally	zero except in the last cell	series current	E	C
+The voltage across the ends of an unloaded two-cell series pack equals:	the sum of both emfs	the smaller emf only	the larger emf only	twice the sum of emfs	open circuit pack voltage	E	S
+The emfs of cells in series add algebraically because potential differences:	add along the path between the end terminals	cancel at every junction	are always equal	are divided equally among the cells	algebraic emf sum	M	C
+A 1.5 V cell and a 3 V cell connected in opposition give a net emf of:	1.5 V	4.5 V	3 V	0 V	opposing sources	M	A
+One cell of a four-cell 1.5 V series pack is inserted backwards. The pack emf becomes:	3 V	6 V	4.5 V	1.5 V	partly reversed pack	M	A
+To obtain 6 V from 1.5 V cells connected in series, the number needed is:	4	2	3	6	required cell count	M	A
+With a fixed series resistance, adding more series cells makes the circuit current:	increase	decrease	stay exactly the same	alternate	series emf and current	M	A
+A device requiring 12 V is to be powered from 1.5 V cells. The required series count is:	8	6	12	4	designing a cell pack	M	A
+The open-circuit voltage of a series cell string equals:	the algebraic sum of the emfs	the emf of the middle cell	the average of the emfs	the product of the emfs	open circuit emf	M	C
+Two 5 V sources in series aiding drive a 10 Ω load. The current is:	1 A	0.5 A	2 A	10 A	series source current	M	N
+A 7.5 V supply is needed from 1.5 V cells in series. The number of cells is:	5	4	6	7.5	voltage target cells	M	A
+When two sources are connected in opposition, their emfs:	subtract algebraically	add algebraically	remain unchanged	cancel regardless of their values	opposing emfs	M	C
+A 24 V supply is to be built from 12 V batteries in series. The number required is:	2	3	4	12	battery stack	M	A
+If one cell in a series string fails open, the whole string:	stops carrying current	still works at reduced voltage	delivers more current	forms a second current path	open cell in series	M	S
+A 6 V supply is to be raised to 9 V using 1.5 V cells. The extra cells needed are:	2 in series	1 in series	3 in parallel	2 in parallel	extending a pack	M	A
+Reversing one cell in a string lowers the total emf by twice that cell's voltage because:	its contribution changes from plus to minus	the cell stops conducting	the other cells also reverse	the series resistance doubles	reversed cell reasoning	D	C
+A single open-circuit cell stops a whole series pack because:	it breaks the only path for current	it doubles the pack emf	it divides current among the cells	it reverses the other cells	open series path	D	C
+@topic	Kirchhoff's Voltage Law (KVL)	7.32
+For one closed loop, the sum of all resistor voltage drops must equal:	the source voltage	twice the source voltage	the loop current	zero only when no current flows	kvl drop sum	E	C
+Adding the signed voltages encountered along a complete loop gives:	zero	the largest drop	the total resistance	the source current	kvl closed sum	E	N
+A 14 V source drives drops of 3 V, 4 V and 5 V across three resistors. The remaining drop is:	2 V	12 V	14 V	6 V	missing drop	M	N
+A 20 V battery feeds three resistors; two drop 6 V and 9 V. Find the last drop.	5 V	15 V	20 V	11 V	residual drop	M	N
+A single-loop circuit has 18 V applied and total resistance 6 Ω. KVL gives a current of:	3 A	2 A	6 A	0.33 A	loop current from kvl	M	N
+In a closed loop the source is 16 V and the resistors are 10 Ω and 6 Ω. The current works out to:	1 A	0.5 A	2 A	16 A	kvl current	M	S
+Two resistors in a loop drop 2.5 V and 7.5 V. A 12 V source leaves an unaccounted drop of:	2 V	5 V	10 V	0 V	unaccounted drop	M	A
+A 9 V source and two resistors of 3 Ω and 6 Ω form a loop. The drop across the 6 Ω resistor is:	6 V	3 V	9 V	1 V	kvl plus ohm drop	M	N
+An unknown emf balances three drops of 2 V, 3 V and 6 V around a loop. The emf is:	11 V	9 V	6 V	1 V	unknown source from drops	M	N
+A 20 V loop contains three resistors. The first drops 6 V and the second drops twice the first. The third drops:	2 V	6 V	12 V	14 V	relative drops	D	N
+In a single loop a 12 V source drives a 2 Ω resistor and an unknown R. The 2 Ω resistor drops 4 V. R is:	4 Ω	2 Ω	6 Ω	8 Ω	unknown from drop	D	N
+A 15 V loop has two equal resistors in series. KVL requires the drop across each to be:	7.5 V	15 V	5 V	3.75 V	equal drops	D	N
+Kirchhoff's voltage law states that around any closed loop:	the algebraic sum of potential differences is zero	the sum of currents is zero	the product of voltages is one	voltage doubles at each node	kvl statement	E	C
+When applying KVL, a rise in potential is counted with:	the opposite sign to a drop	the same sign as a drop	zero sign	a doubled sign	kvl sign convention	E	C
+In a single-loop circuit, KVL lets you find:	an unknown voltage or current	the resistance of the wire only	the number of series cells needed	the battery chemistry	kvl use	E	C
+Travelling around a loop in the opposite direction changes:	the sign of every term, not the conclusion	the physical current	the battery emf	nothing including the signs	loop direction	E	C
+In KVL, the emf of a source is treated as a potential:	rise from negative to positive	drop from negative to positive	zero in every case	drop only while charging	source sign in kvl	E	C
+For a closed loop with one 9 V source and one 9 V drop, KVL gives a sum of:	0 V	9 V	18 V	−9 V	kvl zero sum	E	N
+KVL applies to:	any closed conducting loop	only open circuits	only parallel branches	only circuits with one resistor	kvl applicability	E	C
+A resistor carrying current in the direction of the loop traversal contributes a potential:	drop	rise	zero change	doubled rise	resistor sign	E	C
+If the algebraic sum of voltages around a loop is not zero, then:	the calculation has an error	KVL is wrong	the loop is open	energy is created	kvl consistency check	E	C
+A 5 V source in series with a single resistor has 5 V across the resistor because:	the loop sum must be zero	current is zero	resistance is zero	voltage is consumed	single resistor loop	E	S
+A 12 V source drives two series resistors with drops of 3 V and 4 V. The remaining drop is:	5 V	7 V	12 V	1 V	missing voltage	M	N
+In a loop equation, going from the negative to the positive terminal of a 6 V cell contributes:	+6 V	−6 V	0 V	+3 V	emf traversal	M	N
+A series loop has a 9 V supply and resistors of 2 Ω and 4 Ω. The current is:	1.5 A	3 A	0.75 A	9 A	single loop current	M	N
+A 6 V cell and a 4 V cell are connected in opposition across 2 Ω. Find the loop current.	1 A	5 A	2 A	0.5 A	opposing sources loop	M	N
+When a 6 V source and a 4 V source aid each other in series across 2 Ω, the current is:	5 A	1 A	2 A	10 A	aiding sources loop	M	N
+A 10 V source has a 2 Ω resistor and an unknown resistor. The current is 2 A. The unknown is:	3 Ω	5 Ω	8 Ω	2 Ω	finding unknown resistance	M	N
+In a loop with two cells aiding, the net emf is:	the sum of the two emfs	the difference	the average	zero	net emf	M	C
+A series circuit carries 0.5 A through 4 Ω and 6 Ω resistors. The supply voltage needed is:	5 V	10 V	2 V	0.5 V	supply from drops	M	N
+A 15 V supply drives three series resistors. Two drops are 4 V and 6 V; the third is:	5 V	9 V	15 V	2 V	loop balance	M	N
+For a 20 V loop with 2 A through a 7 Ω resistor, the voltage left for other elements is:	6 V	14 V	20 V	27 V	remaining voltage	M	N
+Two resistors 3 Ω and 5 Ω in series with a 24 V source carry:	3 A	4.8 A	8 A	0.3 A	ohm plus kvl	M	N
+Applying KVL to a loop with current reversed changes the signs of:	the IR voltage terms	the emf terms only	the resistor values	no terms at all	current direction effect	M	C
+A 7 V supply and a 2 V opposing cell drive a 5 Ω loop. The current is:	1 A	1.8 A	0.4 A	9 A	net emf with opposition	M	N
+The sum of voltage rises minus voltage drops around a closed loop equals:	zero	the source emf	the total resistance	the current	kvl form	M	C
+A technician measures drops of 2 V, 3 V and 5 V around a loop with a 9 V source. The readings are:	inconsistent; they should sum to 9 V	consistent	only wrong if current is AC	impossible to judge	measurement consistency	M	S
+A 5 V source and a 12 V source in opposition leave a net emf of:	7 V	17 V	5 V	0 V	opposing source magnitude	M	A
+A resistor drops 6 V while carrying 1.5 A. Its resistance is:	4 Ω	9 Ω	2.25 Ω	7.5 Ω	drop to resistance	M	N
+If the current in a loop doubles while resistances stay fixed, each resistor drop:	doubles	halves	is unchanged	quadruples	drop scaling	M	A
+In a loop with a 10 V source, a 2 Ω resistor and a 3 Ω resistor, the voltage across the 3 Ω resistor is:	6 V	4 V	10 V	15 V	kvl plus division	D	N
+A loop contains a 12 V source, a 2 V opposing source and total resistance 5 Ω. The power dissipated is:	20 W	10 W	4 W	28 W	net emf and power	D	N
+If a 6 V source is replaced by a 12 V source in a loop with fixed 3 Ω total resistance, the current:	doubles	halves	stays the same	quadruples	emf scaling	D	A
+A 5 V supply drives a string where one resistor drops 3 V and an unknown element drops the rest at 0.25 A. The unknown element's resistance is:	8 Ω	12 Ω	20 Ω	2 Ω	unknown element	D	N
+KVL is sometimes stated as the sum of emfs equals the sum of IR drops. This is valid because:	each gain is matched by a loss	current is constant everywhere	resistance is zero	charge is created at nodes	kvl equivalent form	D	C
+In a loop, traversing a resistor against the current direction contributes:	a potential rise of IR	a drop of IR	zero	a drop of 2IR	reverse traversal sign	D	C
+Three sources 3 V, 5 V and 4 V are in a loop with the 5 V source opposing the others and total resistance 1 Ω. The current is:	2 A	12 A	4 A	0 A	mixed source polarities	D	N
+A student writes a loop equation with all terms positive and gets an impossible result. The likely error is:	wrong signs for rises and drops	using volts instead of amps	omitting the units	choosing the wrong loop	kvl error diagnosis	D	S
+For a 20 V loop with total resistance 8 Ω plus an opposing 4 V cell, the current is:	2 A	3 A	2.5 A	8 A	opposing emf subtraction	D	N
+@topic	Voltage Dividers	7.56
+Two equal resistors in a divider share a 20 V supply. The voltage across either resistor is:	10 V	20 V	5 V	0 V	equal split	E	N
+In a series divider the voltage across each resistor is proportional to:	that resistor's resistance	the current in the other resistor	the wire length only	the inverse of its resistance	proportional drop	E	C
+A divider with two equal arms connected to 7.5 V gives an output of:	3.75 V	7.5 V	1.875 V	15 V	equal arm output	E	N
+A 16 V divider uses an 8 kΩ upper resistor and a 4 kΩ lower resistor. The voltage across the lower resistor is:	5.33 V	8 V	10.67 V	4 V	lower arm drop	M	N
+With 9 V across a series pair of 1 kΩ and 5 kΩ, the voltage on the 5 kΩ part is:	7.5 V	1.5 V	9 V	4.5 V	larger arm share	M	N
+A 6 kΩ resistor sits above a 3 kΩ resistor in an 18 V divider. The midpoint voltage is:	6 V	12 V	9 V	3 V	midpoint calculation	M	N
+The two arms of a divider are 12 kΩ and 4 kΩ. Driven by 10 V, the drop across the 12 kΩ arm is:	7.5 V	2.5 V	10 V	8 V	upper arm drop	M	N
+For a 4 V output from 20 V, the 12 kΩ upper arm needs which lower arm?	3 kΩ	6 kΩ	4 kΩ	8 kΩ	lower arm design	M	N
+In a divider, the upper resistor drops 9 V and the lower drops 3 V. The supply is:	12 V	9 V	6 V	3 V	supply from drops	M	S
+A 24 V divider has a lower arm of 5 kΩ and an upper arm of 15 kΩ. The lower-arm voltage is:	6 V	18 V	12 V	8 V	divider share	M	N
+A divider delivers 2 V at its midpoint from an 18 V source. The upper arm is 8 kΩ; the lower arm is:	1 kΩ	2 kΩ	4 kΩ	16 kΩ	lower arm from ratio	D	N
+Two series resistors divide 15 V. The lower one is 7 kΩ and carries 0.5 mA. The upper resistance is:	23 kΩ	8 kΩ	30 kΩ	15 kΩ	upper from current	D	N
+A divider's lower resistor is 4 kΩ and its output is one fifth of the supply. The upper resistor is:	16 kΩ	20 kΩ	8 kΩ	1 kΩ	ratio to resistance	D	N
+A 30 V divider uses 20 kΩ and 10 kΩ in series. The current through the chain is:	1 mA	0.5 mA	2 mA	3 mA	divider current	D	N
+A divider is built with 6 kΩ and 12 kΩ across 9 V. The voltage across the smaller resistor is:	3 V	6 V	9 V	4.5 V	smaller arm drop	D	N
+A 14 V supply feeds two series resistors. The lower one is 3 kΩ and drops 2 V. The upper is:	18 kΩ	21 kΩ	12 kΩ	7 kΩ	upper from measured drop	D	N
+When the upper arm of a divider is doubled while the lower arm stays at 5 kΩ, the output from a 12 V source changes from 6 V to:	4 V	3 V	8 V	6 V	output after change	D	N
+A 5 kΩ and an unknown resistor divide 18 V. The 5 kΩ resistor has 12 V across it. The unknown is:	2.5 kΩ	7.5 kΩ	10 kΩ	3 kΩ	unknown arm	D	N
+A 20 V divider has output 8 V across the lower resistor. If the lower resistor is 6 kΩ, the upper one is:	9 kΩ	12 kΩ	15 kΩ	8 kΩ	design from output	D	N
+The midpoint of a two-resistor divider sits at 3 V with a 15 V supply. If the lower arm is 2 kΩ, the chain current is:	1.5 mA	0.5 mA	3 mA	7.5 mA	current via output	D	N
+Replacing the lower arm of a 10 V divider from 2 kΩ to 8 kΩ while the upper arm stays at 8 kΩ changes the output from:	2 V to 5 V	5 V to 2 V	2 V to 8 V	8 V to 2 V	output change	D	A
+A voltage divider is a circuit that produces:	a fraction of the input voltage across one resistor	a larger current from a smaller voltage	a constant current independent of resistance	the full supply voltage across every resistor	divider definition	E	C
+The simplest voltage divider consists of:	two resistors in series across a source	two resistors in parallel	a single resistor across the source	two sources in series	divider construction	E	C
+In an unloaded divider, the output is taken:	across one of the series resistors	across the source only	across both resistors together	across the wire	output location	E	C
+With two equal resistors in a divider, the output at the midpoint is:	half the supply voltage	the full supply voltage	zero	twice the supply	equal resistor divider	E	C
+The voltage at the midpoint of a divider depends on:	the ratio of the two resistances	the total source voltage alone	the sum of the two resistances only	the current in the upper resistor alone	divider dependence	E	C
+A 10 V divider with two equal resistors gives an output of:	5 V	10 V	2 V	0 V	numeric equal divider	E	N
+If one resistor of a divider is much larger than the other, the output is closest to:	the supply across the larger resistor	half the supply	zero always	twice the supply	unequal divider intuition	E	C
+A 9 V divider with a 1 kΩ upper and 1 kΩ lower resistor gives:	4.5 V	9 V	0.9 V	18 V	simple divider value	E	N
+The midpoint of a symmetric divider sits at:	halfway between supply and ground	the supply potential	the ground potential	twice the supply	midpoint potential	E	C
+A 12 V divider uses 3 kΩ upper and 3 kΩ lower resistors. The output is:	6 V	12 V	3 V	4 V	equal divider numeric	M	N
+A 10 V divider has 8 kΩ upper and 2 kΩ lower resistors. The output is:	2 V	8 V	5 V	1 V	ratio divider	M	N
+In an unloaded divider, the current through both resistors is:	the same	different	zero	divided by two	divider current	M	C
+A 6 V divider with 4 kΩ upper and 2 kΩ lower gives:	2 V	4 V	3 V	1 V	divider calculation	M	N
+Increasing only the lower arm resistance of a voltage divider makes the output voltage:	rises	falls	stays the same	becomes zero	lower resistor effect	M	A
+Raising just the upper arm resistance in a divider causes the output voltage to:	falls	rises	is unchanged	doubles	upper resistor effect	M	A
+A divider supplies 3 V from a 12 V source with a 9 kΩ upper resistor. The lower resistor is:	3 kΩ	9 kΩ	12 kΩ	1 kΩ	designing a divider	M	N
+A 5 V divider uses 4 kΩ and 6 kΩ with the output across the 6 kΩ. The output is:	3 V	2 V	5 V	0.5 V	division across lower	M	N
+A divider with a 2 kΩ upper resistor produces 4 V from 12 V. The lower resistor is:	1 kΩ	2 kΩ	4 kΩ	6 kΩ	inverse divider problem	M	N
+A 9 V divider with a 3 kΩ lower resistor gives 3 V. The upper resistor is:	6 kΩ	3 kΩ	9 kΩ	1 kΩ	finding upper resistor	M	N
+Two 100 kΩ resistors divide a 5 V supply. The midpoint is:	2.5 V	5 V	0.5 V	1 V	high value divider	M	N
+For a 15 V divider, an output of 5 V means the lower resistor is:	half the upper resistor	twice the upper resistor	equal to the upper resistor	three times the upper	ratio reasoning	M	C
+A divider uses 1 kΩ and 3 kΩ. The fraction of supply across the 3 kΩ is:	3/4	1/4	1/3	4/3	fraction of supply	M	N
+Changing both divider resistors by the same factor leaves the output:	unchanged	doubled	halved	zero	ratio invariance	M	C
+A 12 V divider with 2 kΩ and 4 kΩ (output across 4 kΩ) gives:	8 V	4 V	6 V	12 V	divider numeric	M	N
+A 3.3 V supply divided equally gives an output of:	1.65 V	3.3 V	0.33 V	6.6 V	decimal divider	M	N
+In a divider, the voltage across the upper resistor plus the voltage across the lower resistor equals:	the supply voltage	zero	twice the supply	the output current	voltage conservation	M	C
+A 24 V divider needs 6 V output. If the lower resistor is 2 kΩ, the upper is:	6 kΩ	2 kΩ	4 kΩ	8 kΩ	divider design	M	N
+A divider with 10 kΩ upper and 2 kΩ lower across 12 V provides:	2 V	10 V	6 V	1 V	small lower resistor	M	N
+A divider is to provide 2.5 V from 5 V using 10 kΩ total resistance. The two resistors are:	5 kΩ each	2.5 kΩ and 7.5 kΩ	10 kΩ and 10 kΩ	1 kΩ and 9 kΩ	divider component choice	D	A
+@topic	Voltage-Divider Formula	5.79
+The multiplier applied to Vs in the two-resistor output formula is:	R2/(R1 + R2)	R1/(R1 + R2)	(R1 + R2)/R2	R1 × R2	formula factor	E	C
+Using the divider formula with Vs = 14 V, R1 = 5 kΩ and R2 = 9 kΩ gives Vout of:	9 V	5 V	14 V	4 V	formula numeric	M	N
+A formula calculation with Vs = 8 V and Vout = 2 V implies R2/(R1 + R2) of:	1/4	4	1/2	3/4	ratio from formula	M	N
+Applying Vx = (Rx/RT)Vs to a 3 kΩ resistor in a 12 kΩ chain fed by 20 V yields:	5 V	15 V	20 V	3 V	general divider formula	M	S
+From Vout = Vs R2/(R1 + R2), the sum R1 + R2 equals:	Vs R2 / Vout	Vout R2 / Vs	Vs Vout / R2	R2(Vs − Vout)	formula rearrangement	D	N
+A divider gives Vout = 6 V with Vs = 18 V and R2 = 4 kΩ. The value of R1 is:	8 kΩ	12 kΩ	2 kΩ	6 kΩ	inverse design	D	N
+With R1 = 9 kΩ and a required Vout/Vs of 0.25, the divider formula gives R2 of:	3 kΩ	2.25 kΩ	6 kΩ	12 kΩ	ratio design	D	N
+A divider with R1 = 2 kΩ and R2 = 6 kΩ is fed from 12 V. The current in the chain from the formula is:	1.5 mA	0.5 mA	2 mA	6 mA	current from divider formula	D	N
+In the voltage-divider formula, the output across R2 equals:	Vs × R2/(R1 + R2)	Vs × R1/(R1 + R2)	Vs × (R1 + R2)	Vs / (R1 + R2)	divider formula	E	C
+In the standard divider formula, R1 is the resistor:	between the supply and the output node	between the output node and ground	the resistor carrying no current	the resistor with the larger value	formula notation	E	C
+The fraction R2/(R1 + R2) is always:	between zero and one	greater than one	negative	equal to one	fraction bounds	E	C
+If R1 equals R2, the divider formula gives Vout equal to:	Vs/2	Vs	Vs/4	0	equal resistor special case	E	N
+Doubling Vs while keeping both resistors fixed multiplies Vout by:	2	1/2	4	0	supply scaling	E	A
+In Vout = Vs R2/(R1 + R2), the denominator is:	the series total resistance	the difference R1 − R2	the product R1 × R2	the smaller of R1 and R2	denominator meaning	E	C
+A 10 V supply with R1 = R2 gives Vout of:	5 V	10 V	2.5 V	0 V	numeric special case	E	N
+If R2 is much smaller than R1, Vout is approximately:	Vs × R2/R1	Vs × R1/R2	Vs/2	Vs − R2	small r2 limit	E	C
+The divider formula is derived from:	Ohm's law and the fact that series current is common	the algebraic sum of source voltages	power balance alone	the rule for adding equal cells	formula derivation	E	C
+A 15 V divider has R1 = 4 kΩ and R2 = 2 kΩ. Vout is:	5 V	10 V	3 V	7.5 V	formula application	M	N
+A 12 V divider needs Vout = 3 V with R1 = 9 kΩ. R2 is:	3 kΩ	6 kΩ	12 kΩ	1 kΩ	solving for r2	M	N
+A 9 V divider has R1 = 5 kΩ and R2 = 4 kΩ. Vout is:	4 V	5 V	9 V	0.9 V	formula numeric	M	N
+Rearranging the divider formula to find R1 gives:	R1 = R2(Vs/Vout − 1)	R1 = R2(Vout/Vs − 1)	R1 = Vs R2/Vout	R1 = R2 − Vs	algebraic rearrangement	M	N
+A divider gives 2 V from 10 V when R2 = 1 kΩ. R1 is:	4 kΩ	1 kΩ	5 kΩ	2 kΩ	finding r1	M	N
+For a required ratio k = Vout/Vs, the resistor relation is:	R2 = k(R1 + R2)	R2 = R1/k	R1 = k R2	R2 = k R1	ratio form	M	C
+An 8 V divider with R1 = 3 kΩ and R2 = 5 kΩ gives:	5 V	3 V	8 V	1.6 V	formula practice	M	N
+A 20 V divider has R1 = 6 kΩ and R2 = 4 kΩ. The current in the chain is:	2 mA	4 mA	0.5 mA	20 mA	divider current from formula	M	N
+For fixed R2, increasing R1 makes Vout:	smaller	larger	unchanged	negative	formula dependence	M	A
+A divider formula result of Vout > Vs indicates:	an impossible passive divider or a wrong substitution	a normal boosted output	a resistive short	a reversed ground	sanity check	M	C
+A 5 V divider uses R1 = 7 kΩ and R2 = 3 kΩ. Vout is:	1.5 V	3.5 V	3 V	2 V	formula numeric	M	N
+If R1 and R2 are both multiplied by 10, Vout:	is unchanged	increases tenfold	falls tenfold	doubles	scale invariance	M	C
+A 12 V supply and a required 4 V output imply R2/(R1+R2) of:	1/3	3	1/4	2/3	ratio extraction	M	N
+A 6 V divider has R2 = 2 kΩ and Vout = 2 V. The total resistance R1 + R2 is:	6 kΩ	3 kΩ	4 kΩ	2 kΩ	total from ratio	M	N
+A divider with R1 = 1 kΩ and R2 = 9 kΩ across 10 V gives:	9 V	1 V	10 V	0.9 V	large r2	M	N
+A 3.3 V divider with R1 = 2 kΩ and R2 = 1 kΩ gives about:	1.1 V	2.2 V	1.65 V	3.3 V	decimal supply	M	N
+For R1 = 0 in the divider formula, Vout equals:	Vs	0	Vs/2	undefined	zero upper resistor limit	M	N
+Solving the divider formula for Vs when Vout, R1 and R2 are known gives:	Vs = Vout(R1 + R2)/R2	Vs = Vout R2/(R1 + R2)	Vs = Vout(R1 − R2)	Vs = Vout R1/R2	inverse formula	D	N
+A divider must give 1.5 V from 6 V with R2 = 1 kΩ. The required R1 is:	3 kΩ	1 kΩ	4 kΩ	6 kΩ	design via formula	D	N
+For a divider with ratio 0.2 and R1 = 8 kΩ, R2 is:	2 kΩ	1.6 kΩ	10 kΩ	4 kΩ	ratio design	D	N
+A divider has Vs = 15 V and Vout = 5 V. If R2 = 5 kΩ, the chain current is:	1 mA	3 mA	0.5 mA	5 mA	current from formula	D	N
+Which change raises Vout in an unloaded divider?	increasing R2 while holding R1 fixed	increasing R1 while holding R2 fixed	doubling both divider resistors	reducing Vs	formula sensitivity	D	A
+@topic	Power in Series Circuits	5.76
+Power dissipated by a resistor is the product of:	the voltage across it and the current through it	current divided by voltage	voltage plus current	resistance times current	power definition	E	C
+For a known current I and resistance R, the power in a resistor equals:	I²R	IR	I/R	R/I	i squared r	E	C
+A resistor of 3 Ω carries 4 A. Its dissipation is:	48 W	12 W	7 W	144 W	i squared r numeric	E	N
+A 9 V supply delivers 3 A to a series chain. The source power is:	27 W	6 W	12 W	3 W	vi numeric	E	N
+Two series resistors of 5 Ω and 15 Ω carry 0.4 A. The total power is:	3.2 W	1.6 W	8 W	0.8 W	total from i squared r	M	N
+A 24 V source drives 3 A through a series network. The sum of all resistor powers is:	72 W	8 W	27 W	21 W	source equals sum	M	C
+When 20 V appears across a 10 Ω resistor, the power is:	40 W	2 W	200 W	10 W	v squared over r	M	N
+In a series chain carrying 2 A, the 7 Ω resistor dissipates:	28 W	14 W	3.5 W	56 W	individual power	M	N
+Three series resistors dissipate 5 W, 7 W and 8 W. The source supplies:	20 W	8 W	280 W	10 W	additive powers	M	S
+A series pair of 6 Ω and 12 Ω is connected to 18 V. The power in the 12 Ω resistor is:	12 W	6 W	18 W	24 W	division then power	D	N
+A 30 V source feeds two series resistors of 8 Ω and 12 Ω. Total power is:	45 W	90 W	15 W	30 W	power from source voltage	D	N
+A resistor in a series chain dissipates 16 W while carrying 2 A. Its resistance is:	4 Ω	8 Ω	32 Ω	2 Ω	resistance from power	D	N
+A 12 V chain has total resistance 9 Ω. If the resistance is doubled at the same voltage, total power becomes:	8 W	16 W	4 W	32 W	power with resistance change	D	A
+Two series resistors carry the same current. One is 4 Ω and the other is 12 Ω. The ratio of their powers (4 Ω : 12 Ω) is:	1:3	3:1	1:9	1:1	power ratio	D	N
+The power dissipated in a resistor carrying current I with voltage V is:	P = VI	P = V/I	P = I/V	P = V + I	power definition	E	C
+In a series circuit, the resistor with the largest resistance dissipates:	the most power for a given current	the least power	the same as all others regardless of value	zero power	series power ranking	E	C
+A 2 A current through a 3 Ω resistor dissipates:	12 W	6 W	1.5 W	24 W	i squared r power	E	N
+Total power in a series circuit equals:	the sum of resistor powers	the product of the powers	the largest single power	zero in all cases	power summation	E	C
+A 6 V supply delivering 1 A provides power of:	6 W	5 W	0.167 W	36 W	vi power	E	N
+A 12 V supply drives 2 A through a series chain. Total power is:	24 W	6 W	14 W	0.167 W	total power	M	N
+Two series resistors of 2 Ω and 4 Ω carry 3 A. The power in the 4 Ω resistor is:	36 W	12 W	24 W	6 W	individual power	M	N
+For a fixed series current, doubling a resistor's value multiplies its power by:	2	4	1/2	1/4	power scaling with r	M	A
+For a fixed resistance, doubling the current multiplies power by:	4	2	1/2	8	power scaling with i	M	A
+A 20 Ω resistor has 5 V across it. The power is:	1.25 W	4 W	100 W	0.25 W	v squared over r	M	N
+Series resistors 3 Ω and 6 Ω are across 18 V. The power in the 6 Ω resistor is:	24 W	12 W	54 W	6 W	division and power	M	N
+A 100 Ω resistor dissipates 4 W. The current through it is:	0.2 A	2 A	0.4 A	25 A	current from power	M	N
+Two resistors of 10 Ω and 20 Ω in series dissipate power in the ratio:	1:2	2:1	1:4	4:1	power ratio series	M	C
+A 1 kΩ resistor carries 5 mA. The power is:	25 mW	5 mW	0.25 W	125 mW	milliamp power	M	N
+If the supply voltage across a fixed series chain is doubled, total power:	quadruples	doubles	halves	stays the same	power voltage scaling	M	A
+A series chain of 4 Ω and 8 Ω carries 1.5 A. The total power is:	27 W	18 W	13.5 W	9 W	total power chain	M	N
+The voltage across a resistor dissipating 8 W at 2 A is:	4 V	16 V	2 V	8 V	voltage from power	M	N
+In a series chain, the total power equals:	Vsupply × I	I divided by Vsupply	the largest resistor power	zero for resistive loads	source power	M	C
+A 50 Ω resistor dissipates 2 W. The voltage across it is:	10 V	100 V	25 V	2 V	voltage from power and r	M	N
+A 24 V source drives series resistors 2 Ω and 6 Ω. The power in the 2 Ω resistor is:	18 W	72 W	36 W	9 W	power in small resistor	D	N
+A 10 V supply and a 5 Ω chain deliver power P. If a 5 Ω resistor is added in series, the new power is:	P/2	2P	P/4	P	power with added series resistance	D	A
+A series chain of three resistors carries 2 A. Their powers are 8 W, 12 W and 20 W. The supply voltage is:	20 V	40 V	10 V	80 V	voltage from total power	D	N
+A 100 Ω resistor is dissipating 9 W; it is replaced by two 50 Ω resistors in series carrying the same current. Total power becomes:	9 W	18 W	4.5 W	36 W	equivalent resistance power	D	A
+A 12 V source drives 3 A through a series circuit. The total power delivered is:	36 W	4 W	15 W	9 W	power from source voltage and current	D	A

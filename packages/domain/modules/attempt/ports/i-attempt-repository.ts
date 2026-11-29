@@ -36,4 +36,6 @@ export interface IAttemptRepository {
   }): Promise<void>;
   listByStudent(studentId: string): Promise<AttemptSummary[]>;
   listAll(): Promise<AttemptSummary[]>;
+  /** Optional head-count optimisation; fall back to listByStudent when absent. */
+  countSubmitted?(studentId: string): Promise<number>;
 }

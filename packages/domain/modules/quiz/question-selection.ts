@@ -66,8 +66,9 @@ export function allocateQuestionsByWeight(
 }
 
 /**
- * Picks `size` questions from one category, interleaving difficulty so a test
- * is never front-loaded with easy recall items.
+ * Picks `size` questions from one category, cycling through difficulty buckets
+ * so every selected set mixes difficulties. Presentation order is shuffled
+ * separately at the end, so this governs the mix rather than the final order.
  */
 function takeSpread(
   pool: QuestionSnapshot[],
@@ -125,7 +126,12 @@ export function selectQuestions(input: SelectQuestionsInput): QuestionSnapshot[]
   }
 
   const categoryIds = new Set(categories.map((category) => category.id));
-  const pool = input.questions.filter((question) => categoryIds.has(question.categoryId));
+  const seenIds = new Set<string>();
+  const pool = input.questions.filter((question) => {
+    if (!categoryIds.has(question.categoryId) || seenIds.has(question.id)) return false;
+    seenIds.add(question.id);
+    return true;
+  });
   if (pool.length < count) {
     throw new BadRequestError(
       `The question bank only has ${pool.length} question(s) for this selection; ${count} requested.`,
@@ -140,15 +146,20 @@ export function selectQuestions(input: SelectQuestionsInput): QuestionSnapshot[]
   }
 
   const allocation = allocateQuestionsByWeight(count, categories);
+  if ([...allocation.values()].every((value) => value === 0)) {
+    throw new BadRequestError('No category in scope has a positive weight.');
+  }
   const selected: QuestionSnapshot[] = [];
   const unused = new Map<string, QuestionSnapshot[]>();
 
   for (const category of categories) {
     const available = byCategory.get(category.id) ?? [];
     const want = allocation.get(category.id) ?? 0;
+    if (want <= 0) continue;
     const take = Math.min(want, available.length);
     selected.push(...takeSpread(available, take, random));
-    if (available.length > take) {
+    // Zero-weight categories must never re-enter through shortfall redistribution.
+    if (available.length > take && category.weightPercent > 0) {
       const used = new Set(selected.filter((q) => q.categoryId === category.id).map((q) => q.id));
       unused.set(
         category.id,
@@ -175,5 +186,6 @@ export function selectQuestions(input: SelectQuestionsInput): QuestionSnapshot[]
     throw new BadRequestError('The question bank could not satisfy the requested test length.');
   }
 
+  // Randomise presentation order; weights and difficulty mix are already fixed.
   return shuffle(selected, random);
 }

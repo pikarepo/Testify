@@ -39,13 +39,13 @@ Generate chapters, topics, and MCQs covering the whole subject/scope. Make MCQs 
   },
   "chapters": [
     {
-      "title": "Chapter 1: ...",
+      "title": "Bare Chapter Title (no 'Chapter N:' prefix)",
       "description": "",
       "position": 0,
       "weightPercent": 25,
       "topics": [
         {
-          "title": "Topic 1.1: ...",
+          "title": "Bare Topic Title (no 'Topic N.N:' prefix)",
           "description": "",
           "position": 0,
           "weightPercent": 50,

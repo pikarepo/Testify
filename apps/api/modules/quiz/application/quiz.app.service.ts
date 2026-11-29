@@ -1,4 +1,5 @@
 import {
+  BadRequestError,
   selectQuestions,
   type CategoryBlueprint,
   type CategorySnapshot,
@@ -207,9 +208,13 @@ export class QuizAppService {
             attachmentUrl: question.attachmentUrl,
             attachmentTitle: question.attachmentTitle,
           }));
-        if (bank.length === 0) return { count: 0, questions: [] };
+        if (bank.length < query.count) {
+          throw new BadRequestError(
+            `Only ${bank.length} question(s) are available for this scope; ${query.count} requested.`,
+          );
+        }
 
-        const count = Math.min(query.count, bank.length);
+        const count = query.count;
         const selected = selectQuestions({ count, categories, questions: bank });
         const names = new Map(categories.map((category) => [category.id, category.name]));
         return {
@@ -228,11 +233,13 @@ export class QuizAppService {
     const questions = (await this.questions.listQuestions()).filter(
       (question) => !inScope || inScope.has(question.categoryId),
     );
-    if (questions.length === 0) {
-      return { count: 0, questions: [] };
+    if (questions.length < query.count) {
+      throw new BadRequestError(
+        `Only ${questions.length} question(s) are available for this scope; ${query.count} requested.`,
+      );
     }
 
-    const count = Math.min(query.count, questions.length);
+    const count = query.count;
     const selected = selectQuestions({
       count,
       categories,
@@ -256,6 +263,32 @@ export class QuizAppService {
     byDifficulty: Array<{ difficulty: string; count: number }>;
     byType: Array<{ type: string; count: number }>;
   }> {
+    if (subjectId && this.catalog) {
+      // One grouped SQL call: never download and sign the whole question bank
+      // just to tally topic/difficulty/type counts.
+      const grouped = await this.catalog.getQuestionStats(subjectId);
+      if (grouped) {
+        const categoryCounts = new Map<string, number>();
+        const difficultyCounts = new Map<string, number>();
+        const typeCounts = new Map<string, number>();
+        let total = 0;
+        for (const row of grouped) {
+          total += row.count;
+          categoryCounts.set(row.topicId, (categoryCounts.get(row.topicId) ?? 0) + row.count);
+          difficultyCounts.set(row.difficulty, (difficultyCounts.get(row.difficulty) ?? 0) + row.count);
+          typeCounts.set(row.type, (typeCounts.get(row.type) ?? 0) + row.count);
+        }
+        return {
+          total,
+          byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
+          byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
+          byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
+        };
+      }
+    }
+
+    // RPC not deployed: fall back to the paged catalog read. Stats only need
+    // raw fields; the decorated list still signs attachment URLs per question.
     let questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>>;
     if (subjectId && this.catalog) {
       const res = await this.catalog.listQuestions({ subjectId });
@@ -268,6 +301,17 @@ export class QuizAppService {
     } else {
       questions = loadQuestionBank().questions;
     }
+    return this.tallyStats(questions);
+  }
+
+  private tallyStats(
+    questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>>,
+  ): {
+    total: number;
+    byCategory: Array<{ categoryId: string; count: number }>;
+    byDifficulty: Array<{ difficulty: string; count: number }>;
+    byType: Array<{ type: string; count: number }>;
+  } {
     const tally = (key: 'categoryId' | 'difficulty' | 'type') => {
       const counts = new Map<string, number>();
       for (const question of questions) {
@@ -279,17 +323,10 @@ export class QuizAppService {
     const categoryCounts = tally('categoryId');
     const difficultyCounts = tally('difficulty');
     const typeCounts = tally('type');
-
     return {
       total: questions.length,
-      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({
-        categoryId,
-        count,
-      })),
-      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({
-        difficulty,
-        count,
-      })),
+      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
+      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
       byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
     };
   }

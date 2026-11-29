@@ -1,0 +1,115 @@
+@chapter	Parallel Resistors and Kirchhoff's Current Law	33.34
+@topic	Total Parallel Resistance	9.09
+The equivalent resistance of a parallel network is always:	less than the smallest branch	greater than the largest branch	equal to the average of branches	equal to the sum of branches	parallel total bound	E	C
+Adding another resistor in parallel to an existing network causes the total resistance to:	decrease	increase	stay unchanged	double	branch addition effect	E	C
+Three parallel branches of 10 Ω, 15 Ω, and 30 Ω have a total of:	5 Ω	55 Ω	15 Ω	10 Ω	three resistor total	E	A
+A 2 Ω branch and a 14 Ω branch share the same nodes. Their total is:	1.75 Ω	16 Ω	7 Ω	28 Ω	two resistor total	E	A
+A 12 V supply drives a parallel network drawing 4 A. The equivalent resistance is:	3 Ω	48 Ω	8 Ω	0.33 Ω	total from v and i	E	S
+Disconnecting one branch from a parallel bank makes the equivalent resistance:	increase	decrease	remain unchanged	fall to zero	open branch effect	E	C
+A 16 Ω resistor is paralleled by a 48 Ω resistor. The combined resistance is:	12 Ω	64 Ω	32 Ω	24 Ω	two resistor total	E	A
+Two parallel branches have resistances of 14 Ω and 35 Ω. The network totals:	10 Ω	49 Ω	21 Ω	24.5 Ω	two resistor total	E	A
+A parallel network's total is lower than its smallest branch because:	extra current paths lower the total resistance	branch voltages add together	currents divide and raise the total resistance	resistances multiply across branches	lower than smallest reason	E	C
+A lab network has 2 Ω, 3 Ω, and 6 Ω branches in parallel. Its equivalent resistance is:	1 Ω	11 Ω	3 Ω	2 Ω	three resistor total	M	N
+A circuit uses three parallel branches of 4 Ω, 6 Ω, and 12 Ω. Total resistance is:	2 Ω	22 Ω	6 Ω	4 Ω	three resistor total	M	A
+Three heaters of 6 Ω, 10 Ω, and 15 Ω are wired in parallel. The equivalent is:	3 Ω	31 Ω	10 Ω	6 Ω	three resistor total	M	A
+Summing branch reciprocals for 8 Ω, 12 Ω, and 24 Ω gives a total of:	4 Ω	44 Ω	12 Ω	8 Ω	three resistor total	M	N
+Three heating elements of 20 Ω, 30 Ω, and 60 Ω are wired in parallel. The equivalent is:	10 Ω	110 Ω	30 Ω	20 Ω	three resistor total	M	S
+Adding reciprocals for 4 kΩ, 6 kΩ, and 12 kΩ branches yields:	2 kΩ	22 kΩ	6 kΩ	4 kΩ	three resistor total kiloohm	M	N
+Four parallel branches of 2 Ω, 4 Ω, 6 Ω, and 12 Ω give:	1 Ω	24 Ω	4 Ω	2 Ω	four resistor total	M	A
+A four-branch network of 5 Ω, 10 Ω, 20 Ω, and 20 Ω measures:	2.5 Ω	55 Ω	10 Ω	5 Ω	four resistor total	M	N
+Four resistors of 3 Ω, 6 Ω, 12 Ω, and 12 Ω are paralleled. Total:	1.5 Ω	33 Ω	6 Ω	3 Ω	four resistor total	M	A
+Branches of 10 Ω, 20 Ω, 40 Ω, and 40 Ω in parallel total:	5 Ω	110 Ω	20 Ω	10 Ω	four resistor total	M	A
+A bank contains 15 Ω, 15 Ω, 30 Ω, and 30 Ω resistors in parallel. Equivalent:	5 Ω	90 Ω	15 Ω	7.5 Ω	four resistor total	M	S
+A 6 Ω, 12 Ω, and 12 Ω branch form a parallel load. If the 6 Ω branch is disconnected, the load:	rises from 3 Ω to 6 Ω	falls from 6 Ω to 3 Ω	stays at 3 Ω	rises to 12 Ω	open branch effect	M	S
+A network has 6 Ω and 12 Ω branches. Adding a 4 Ω branch changes the total from:	4 Ω to 2 Ω	4 Ω to 6 Ω	12 Ω to 4 Ω	4 Ω to 3 Ω	branch addition effect	M	S
+A 9 V battery supplies parallel branches of 6 Ω, 9 Ω, and 18 Ω. Source current:	3 A	1 A	9 A	6 A	total from v and i	M	S
+A parallel load draws 2.5 A from a 20 V source. Its equivalent resistance is:	8 Ω	50 Ω	0.125 Ω	22.5 Ω	total from v and i	M	S
+One 12 Ω resistor is paralleled with two 24 Ω resistors. The network equals:	6 Ω	60 Ω	12 Ω	24 Ω	three resistor total	M	A
+If every resistor in a parallel network is doubled, the equivalent resistance:	doubles	halves	stays the same	quadruples	scaling property	M	C
+For n unequal parallel branches with smallest resistance r, the total is:	greater than r/n and less than r	less than r/n	equal to r	greater than r	parallel total bound	M	C
+Adding many high-value branches across a low-value branch makes the total:	approach the low value from below	grow without limit	approach the average branch value	become infinite	limiting case	M	C
+A parallel bank has one branch removed. Its resistance rises because:	fewer current paths remain	the remaining branches heat up	voltage splits among branches	the supply current must increase	open branch effect	M	C
+Each added parallel branch provides:	another path for current	another voltage drop	a larger equivalent resistance	a shared current that cannot change	parallel path concept	M	C
+A 2 kΩ, 5 kΩ, and 10 kΩ resistor are in parallel. Their total is:	1.25 kΩ	17 kΩ	5 kΩ	2.5 kΩ	three resistor total kiloohm	M	A
+Resistors of 2 Ω, 5 Ω, and 10 Ω are connected in parallel. The total is:	1.25 Ω	17 Ω	5 Ω	2.5 Ω	three resistor total	M	A
+Three branches of 30 Ω, 60 Ω, and 60 Ω are in parallel. Equivalent:	15 Ω	150 Ω	60 Ω	30 Ω	three resistor total	M	S
+A 24 V source feeds parallel branches of 8 Ω, 12 Ω, and 24 Ω. Total current:	6 A	2 A	24 A	3 A	total from v and i	M	S
+A parallel network of 4 Ω, 6 Ω, and X Ω totals 2 Ω. The value of X is:	12 Ω	6 Ω	8 Ω	24 Ω	missing branch from total	M	N
+A three-branch network totals 2 Ω with branches 6 Ω and 12 Ω. The third branch is:	4 Ω	3 Ω	8 Ω	18 Ω	missing branch from total	D	N
+Three 12 Ω branches are paralleled; one is swapped for a 6 Ω resistor. The new total is:	3 Ω	4 Ω	6 Ω	2 Ω	branch value change	D	N
+A 4 Ω/6 Ω/12 Ω parallel group is itself paralleled with a 2 Ω resistor. Overall resistance:	1 Ω	2 Ω	4 Ω	0.5 Ω	nested parallel groups	D	N
+With n positive parallel branches, the reciprocal sum guarantees R_T is:	positive and below the smallest branch	negative	exactly zero	above the largest branch	physical bound	D	C
+If a parallel network's total is fixed and one branch resistance increases, another branch must:	decrease to keep the same total	increase as well	remain exactly equal to it	become infinite	compensating branch	D	C
+In a parallel network, the total resistance is dominated by:	the smallest branch resistance	the largest branch resistance	the average branch resistance	the sum of branch resistances	small branch dominance	D	C
+A 12 V supply feeds five parallel branches. Adding a sixth leaves branch voltages unchanged because:	all branches share the same nodes	total resistance increases	supply current is fixed	branches are in series	parallel voltage invariance	D	S
+A parallel network draws 6 A at 18 V. Replacing a branch with a higher resistance makes total current:	decrease	increase	stay at 6 A	fall to zero	total from v and i	D	S
+A 100 Ω resistor is paralleled by 1 kΩ and 10 kΩ. Its total is closest to:	90 Ω	100 Ω	110 Ω	1 kΩ	limiting case	D	A
+An 8 Ω/12 Ω/24 Ω network has its 8 Ω branch doubled to 16 Ω. Total changes from:	4 Ω to 5.33 Ω	4 Ω to 8 Ω	5.33 Ω to 4 Ω	4 Ω to 6 Ω	branch value change	D	N
+A student says 10 Ω and 10 Ω in parallel make 20 Ω. The error is using:	the series formula	the reciprocal formula	the equal-branch R/n shortcut	the product over sum rule	series parallel misconception	D	C
+A 6 Ω and 12 Ω pair totals 4 Ω. A third branch leaves that total unchanged; its resistance is:	infinite, like an open circuit	4 Ω	12 Ω	0 Ω	limiting case	D	N
+Resistors of 21 Ω and 28 Ω are tied to the same two nodes. Their combined resistance is:	12 Ω	49 Ω	14 Ω	24 Ω	two resistor total	E	A
+Adding the reciprocals of 12 Ω, 18 Ω, and 36 Ω leaves a total resistance of:	6 Ω	66 Ω	36 Ω	18 Ω	three resistor total	M	A
+Five 30 Ω resistors are connected in parallel. Their equivalent is:	6 Ω	150 Ω	60 Ω	15 Ω	equal branch formula	M	A
+A 36 Ω resistor is paralleled with a 45 Ω resistor. The combined resistance is:	20 Ω	81 Ω	40.5 Ω	18 Ω	two resistor total	M	A
+Paralleling a 12 Ω resistor with an existing 8 Ω and 24 Ω pair changes the equivalent from:	6 Ω to 4 Ω	6 Ω to 8 Ω	4 Ω to 6 Ω	6 Ω to 12 Ω	branch addition effect	D	S
+Branches of 14 Ω, 21 Ω, and 42 Ω in parallel total:	7 Ω	77 Ω	21 Ω	14 Ω	three resistor total	M	A
+A 4 Ω, 12 Ω, and 12 Ω bank loses its 4 Ω branch. Its total rises from:	2.4 Ω to 6 Ω	6 Ω to 2.4 Ω	2.4 Ω to 12 Ω	4 Ω to 6 Ω	open branch effect	D	S
+Three 27 Ω resistors are wired in parallel. The total is:	9 Ω	81 Ω	54 Ω	13.5 Ω	equal branch formula	E	A
+With branches of 8 Ω, 80 Ω, and 800 Ω, the total is closest to:	7.2 Ω	8 Ω	88 Ω	7.9 Ω	limiting case	D	A
+A 20 Ω and 30 Ω pair is combined in parallel and then paralleled with 12 Ω. Total:	6 Ω	62 Ω	12 Ω	4 Ω	nested parallel groups	D	N
+@topic	Formula for Total Parallel Resistance	9.30
+The reciprocal formula for n parallel resistors states that 1/R_T equals:	the sum of branch reciprocals	the reciprocal of the sum of branches	the product of branch reciprocals	the average of branch reciprocals	reciprocal formula	E	C
+After adding branch reciprocals, obtaining R_T requires:	taking the reciprocal of the sum	using the sum as ohms	squaring the sum	multiplying by the branch count	final inversion step	E	C
+The product-over-sum formula R1R2/(R1+R2) applies to:	exactly two parallel resistors	any number of parallel resistors	two resistors in series	three unequal parallel branches	product over sum scope	E	C
+Substituting the same value R into every term of the reciprocal formula gives:	R_T = R/n	R_T = nR	R_T = R/n^2	R_T = R/(n-1)	equal branch derivation	E	C
+The quantity 1/R_T for a parallel network is its total:	the reciprocal of total resistance	resistance	voltage	current	reciprocal definition	E	C
+A circuit has a 5 Ω and a 20 Ω branch in parallel. Product over sum gives a total of:	4 Ω	25 Ω	12.5 Ω	100 Ω	product over sum numeric	E	S
+The reciprocal rule applied to 8 Ω and 24 Ω gives a total of:	6 Ω	32 Ω	16 Ω	12 Ω	reciprocal rule numeric	E	A
+A two-branch network has 1/R_T = 1/R1 + 1/R2. Rearranged, R_T equals:	R1R2/(R1+R2)	(R1+R2)/(R1R2)	R1+R2	1/(R1R2)	formula equivalence	E	N
+When building a three-branch parallel network, the reciprocal formula requires:	adding one more 1/R term	adding one more R term	multiplying all terms	dropping the smallest term	reciprocal extension	E	S
+Four 16 Ω resistors are wired in parallel. Applying R_T = R/n gives:	4 Ω	64 Ω	8 Ω	2 Ω	equal branch formula	E	S
+If the reciprocal of total resistance is 0.25 Ω^-1, the total resistance is:	4 Ω	0.25 Ω	25 Ω	2.5 Ω	reciprocal to resistance	E	N
+A formula with units of ohms for two parallel resistors is:	R1R2/(R1+R2)	1/R1 + 1/R2	R1 + R2	R1R2	dimensional check	E	C
+A 4 kΩ branch in parallel with a 12 kΩ branch has total:	3 kΩ	16 kΩ	8 kΩ	48 kΩ	product over sum numeric	E	A
+In the reciprocal formula, the symbol R_T denotes:	equivalent resistance of the network	resistance of the largest branch	the sum of branch resistances	sum of branch currents	notation	E	C
+Using R_T = R/n for two 8 Ω branches gives:	4 Ω	16 Ω	2 Ω	8 Ω	equal branch formula	E	A
+A lab network applies the reciprocal rule to 8 Ω, 10 Ω, and 40 Ω. The total is:	4 Ω	58 Ω	10 Ω	8 Ω	reciprocal sum numeric	M	A
+Using 1/R_T = Σ1/R_i for 5 Ω, 10 Ω, and 10 Ω gives:	2.5 Ω	25 Ω	10 Ω	5 Ω	reciprocal sum numeric	M	A
+The reciprocal formula with 4 Ω, 8 Ω, and 8 Ω yields:	2 Ω	20 Ω	8 Ω	4 Ω	reciprocal sum numeric	M	A
+Applying reciprocal addition to 1 kΩ, 2 kΩ, and 2 kΩ gives:	0.5 kΩ	5 kΩ	2 kΩ	1 kΩ	reciprocal sum kiloohm	M	N
+Measuring 10 kΩ, 15 kΩ, and 30 kΩ branches, an engineer computes the total as:	5 kΩ	55 kΩ	15 kΩ	10 kΩ	reciprocal sum kiloohm	M	A
+Product over sum for 30 Ω and 45 Ω gives:	18 Ω	75 Ω	22.5 Ω	15 Ω	product over sum numeric	M	A
+For 12 Ω and 20 Ω in parallel, the product-over-sum result is:	7.5 Ω	32 Ω	16 Ω	6 Ω	product over sum numeric	M	A
+A 20 Ω resistor shunted by 80 Ω has equivalent:	16 Ω	100 Ω	50 Ω	20 Ω	product over sum numeric	M	A
+Using product over sum on 15 kΩ and 30 kΩ yields:	10 kΩ	45 kΩ	20 kΩ	15 kΩ	product over sum numeric	M	A
+The pair resistance of 2 kΩ and 6 kΩ is:	1.5 kΩ	8 kΩ	4 kΩ	3 kΩ	product over sum numeric	M	A
+Product over sum and reciprocal addition applied to the same parallel pair give:	the same result	different results	reciprocal addition gives twice the value	product over sum gives half the value	formula equivalence	M	C
+A student is simplifying 1/R_T = 1/R1 + 1/R2. A correct next step is:	combine the fractions over R1R2	add R1 and R2 directly	multiply R1 by R2 only	take reciprocal of R1 + R2	formula algebra	M	S
+Multiplying 1/R_T = 1/R1 + 1/R2 by R_T R1 R2 gives:	R1R2 = R_T(R1+R2)	R1R2 = R_T/(R1+R2)	R_T = R1R2(R1+R2)	R1+R2 = R_T R1 R2	formula algebra	M	N
+For three equal branches, the reciprocal formula simplifies to:	1/R_T = 3/R	1/R_T = R/3	R_T = 3R	1/R_T = 1/(3R)	equal branch derivation	M	C
+A reciprocal sum of 0.5 kΩ^-1 corresponds to a total resistance of:	2 kΩ	0.5 kΩ	5 kΩ	0.2 kΩ	unit conversion	M	N
+The reciprocal formula treats each branch through its:	the reciprocal of its resistance	resistance alone	voltage drop	current history	formula structure	M	C
+In the reciprocal formula, a branch with very large resistance contributes:	a term near zero	a very large term	a negative term	the dominant term	limiting case	M	C
+An open branch in the reciprocal formula contributes:	a zero 1/R term	an infinite 1/R term	the branch resistance	a term equal to one	limiting case	M	C
+A technician computes 1/4 + 1/6 = 5/12 for a parallel pair. The resistance is:	2.4 Ω	5/12 Ω	2 Ω	10 Ω	final inversion step	M	S
+Three branches of 3 Ω, 6 Ω, and 6 Ω give a reciprocal-formula total of:	1.5 Ω	15 Ω	6 Ω	3 Ω	reciprocal sum numeric	M	S
+Applying the reciprocal formula to 12 Ω, 20 Ω, and 30 Ω branches gives:	6 Ω	62 Ω	20 Ω	12 Ω	reciprocal sum numeric	M	S
+From 1/R_T = G1 + G2, the correct expression for R_T is:	1/(G1+G2)	G1+G2	(G1+G2)/2	1/G1 + 1/G2	formula algebra	M	N
+With two equal branches in a circuit, product over sum reduces to:	R1/2	2R1	R1	R1^2/2	equal branch derivation	M	S
+Compared with the series resistance formula, the parallel reciprocal formula:	adds reciprocals instead of resistances	adds resistances directly	subtracts reciprocals	multiplies resistances	series parallel formula contrast	M	C
+The reciprocal formula for three branches can be written as:	R_T = R1R2R3/(R2R3 + R1R3 + R1R2)	R_T = R1R2R3/(R1+R2+R3)	R_T = (R1+R2+R3)/(R1R2R3)	R_T = R1R2 + R2R3 + R1R3	formula algebra	M	N
+The reciprocal formula shows that scaling all branch resistances by factor k scales R_T by:	k	1/k	k^2	1	scaling property	D	N
+With three branches, 1/R_T = 1/R1 + 1/R2 + 1/R3. Solving for 1/R3 gives:	1/R_T − 1/R1 − 1/R2	1/R_T + 1/R1 + 1/R2	1/(R1+R2+R_T)	R_T − R1 − R2	formula algebra	D	N
+A reciprocal-formula total of 1 Ω uses branches of 2 Ω and 3 Ω. The third branch is:	6 Ω	4 Ω	9 Ω	12 Ω	missing branch from total	D	N
+If R1 = R2 = R3 = R, then R1R2R3/(R1R2 + R1R3 + R2R3) simplifies to:	R/3	3R	R/9	R^2/3	equal branch derivation	D	N
+A student uses R_T = R1 + R2 for a parallel pair. The reciprocal formula rejects this because:	reciprocals, not resistances, add	voltages divide across branches	current is the same in each branch	the total is the product of the branch resistances	series parallel misconception	D	C
+For a parallel pair with R1 much smaller than R2, the reciprocal sum is dominated by:	1/R1	1/R2	R2	R1R2	limiting case	D	C
+A network has 1/R_T = 0.25 Ω^-1. Adding a 4 Ω branch changes 1/R_T to:	0.5 Ω^-1	0.25 Ω^-1	0.125 Ω^-1	4 Ω^-1	branch addition effect	D	S
+Two parallel branches under 12 V have R_T = 3 Ω from the reciprocal formula. Source current:	4 A	0.25 A	36 A	9 A	formula to circuit	D	S
+Applying the reciprocal formula to 10 kΩ, 20 kΩ, and 20 kΩ gives:	5 kΩ	50 kΩ	20 kΩ	10 kΩ	reciprocal sum kiloohm	D	A
+Four branches of 2 Ω, 4 Ω, 8 Ω, and 8 Ω yield a reciprocal-formula total of:	1 Ω	22 Ω	8 Ω	2 Ω	reciprocal sum four branch	D	A
+The expression 2R1R2/(R1+R2) equals:	twice the parallel equivalent	the parallel equivalent	half the parallel equivalent	the series equivalent	formula variant	D	N
+If 1/R_T = 1/6 + 1/12 + 1/x and R_T = 3 Ω, then x is:	12 Ω	6 Ω	24 Ω	9 Ω	formula algebra	D	N
+Using the reciprocal formula, three branches of 15 Ω, 30 Ω, and 30 Ω give:	7.5 Ω	75 Ω	30 Ω	15 Ω	reciprocal sum numeric	M	A
+Product over sum applied to 26 Ω and 39 Ω yields:	15.6 Ω	65 Ω	32.5 Ω	13 Ω	product over sum numeric	E	A
+Applying R_T = R/n to five 25 Ω branches gives:	5 Ω	125 Ω	50 Ω	10 Ω	equal branch formula	D	N

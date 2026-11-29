@@ -577,6 +577,31 @@ export class CatalogRepository {
     failOnDbError(error, 'Could not delete the topic.');
   }
 
+  private async fetchQuestionPage(
+    scope: {
+      subjectId?: string;
+      chapterId?: string;
+      topicId?: string;
+      includeTotal?: boolean;
+    },
+    offset: number,
+    limit: number,
+  ): Promise<{ rows: QuestionRow[]; count: number | null }> {
+    let query = getSupabaseAdmin()
+      .from('questions')
+      .select(QUESTION_COLUMNS, scope.includeTotal ? { count: 'exact' } : undefined);
+    if (scope.subjectId) query = query.eq('subject_id', scope.subjectId);
+    if (scope.chapterId) query = query.eq('chapter_id', scope.chapterId);
+    if (scope.topicId) query = query.eq('topic_id', scope.topicId);
+    const { data, error, count } = await query
+      .order('position')
+      .order('id')
+      .range(offset, offset + limit - 1)
+      .returns<QuestionRow[]>();
+    failOnDbError(error, 'Could not load questions.');
+    return { rows: data ?? [], count };
+  }
+
   async listQuestions(
     scope: {
       subjectId?: string;
@@ -588,23 +613,30 @@ export class CatalogRepository {
     } = {},
   ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
     try {
-      let query = getSupabaseAdmin().from('questions').select(QUESTION_COLUMNS, scope.includeTotal ? { count: 'exact' } : undefined);
-      if (scope.subjectId) query = query.eq('subject_id', scope.subjectId);
-      if (scope.chapterId) query = query.eq('chapter_id', scope.chapterId);
-      if (scope.topicId) query = query.eq('topic_id', scope.topicId);
       const offset = scope.offset ?? 0;
-      const limit = scope.limit ?? 20_000;
-      const { data, error, count } = await query
-        .order('position')
-        .range(offset, offset + limit - 1)
-        .returns<QuestionRow[]>();
-      failOnDbError(error, 'Could not load questions.');
-      const items = (data ?? []).map(toQuestion);
-      if (scope.includeTotal) return { items, total: count ?? items.length, limit, offset };
+      // PostgREST/Supabase caps a single response at 1000 rows (db-max-rows).
+      // Always page in small windows, including when an explicit limit is
+      // supplied, so no caller can silently lose rows 1001+.
+      const PAGE_SIZE = 500;
+      const requestedLimit = scope.limit ?? Number.MAX_SAFE_INTEGER;
+      const items: CatalogQuestion[] = [];
+      let total = 0;
+      let pageOffset = offset;
+      while (items.length < requestedLimit) {
+        const pageLimit = Math.min(PAGE_SIZE, requestedLimit - items.length);
+        const { rows, count } = await this.fetchQuestionPage(scope, pageOffset, pageLimit);
+        items.push(...rows.map(toQuestion));
+        if (count !== null) total = count;
+        if (rows.length < pageLimit) break;
+        if (scope.includeTotal && total > 0 && offset + items.length >= total) break;
+        pageOffset += pageLimit;
+      }
+      const limit = scope.limit ?? PAGE_SIZE;
+      if (scope.includeTotal) return { items, total: total || items.length, limit, offset };
       return items;
     } catch (error) {
       console.warn('[catalog] could not read questions:', error instanceof Error ? error.message : error);
-      if (scope.includeTotal) return { items: [], total: 0, limit: scope.limit ?? 20_000, offset: scope.offset ?? 0 };
+      if (scope.includeTotal) return { items: [], total: 0, limit: scope.limit ?? 500, offset: scope.offset ?? 0 };
       return [];
     }
   }
@@ -767,15 +799,73 @@ export class CatalogRepository {
     return data?.storage_path ?? null;
   }
 
+  /** Grouped bank statistics in one SQL call; null when the RPC is not deployed. */
+  async getQuestionStats(subjectId: string): Promise<
+    Array<{ topicId: string; difficulty: string; type: string; count: number }> | null
+  > {
+    try {
+      const { data, error } = await getSupabaseAdmin().rpc('catalog_question_stats', {
+        p_subject_id: subjectId,
+      });
+      failOnDbError(error, 'Could not load bank statistics.');
+      const rows = (data ?? []) as Array<{
+        topic_id: string;
+        difficulty: string;
+        type: string;
+        question_count: number | string;
+      }>;
+      return rows.map((row) => ({
+        topicId: row.topic_id,
+        difficulty: row.difficulty,
+        type: row.type,
+        count: Number(row.question_count),
+      }));
+    } catch (error) {
+      console.warn(
+        '[catalog] question-stats RPC unavailable:',
+        error instanceof Error ? error.message : error,
+      );
+      return null;
+    }
+  }
+
+  /** Exact per-topic counts from SQL; null when the RPC is not deployed yet. */
+  private async countQuestionsBySubject(subjectId: string): Promise<Map<string, number> | null> {
+    try {
+      const { data, error } = await getSupabaseAdmin().rpc('catalog_question_counts', {
+        p_subject_id: subjectId,
+      });
+      failOnDbError(error, 'Could not count questions.');
+      const rows = (data ?? []) as Array<{ topic_id: string; question_count: number | string }>;
+      return new Map(rows.map((row) => [row.topic_id, Number(row.question_count)]));
+    } catch (error) {
+      console.warn(
+        '[catalog] question-count RPC unavailable, using paged rows:',
+        error instanceof Error ? error.message : error,
+      );
+      return null;
+    }
+  }
+
+  private async countQuestionsFromRows(subjectId: string): Promise<Map<string, number>> {
+    const result = await this.listQuestions({ subjectId });
+    const rows = Array.isArray(result) ? result : result.items;
+    const counts = new Map<string, number>();
+    for (const question of rows) {
+      counts.set(question.topicId, (counts.get(question.topicId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
   async getSubjectTree(subjectId: string): Promise<SubjectTree | null> {
     const subject = await this.findSubject(subjectId);
     if (!subject) return null;
 
-    const [chapters, topics, contentRows, questions] = await Promise.all([
-      this.listChapters(subjectId),
+    const chapters = await this.listChapters(subjectId);
+    const chapterIds = chapters.map((chapter) => chapter.id);
+    const [topics, contentRows, counts] = await Promise.all([
       this.listTopics(undefined, subjectId),
       softRead(async () => {
-        const chapterIds = (await this.listChapters(subjectId)).map((chapter) => chapter.id);
         if (chapterIds.length === 0) return [] as ContentRow[];
         const { data, error } = await getSupabaseAdmin()
           .from('chapter_contents')
@@ -786,16 +876,13 @@ export class CatalogRepository {
         failOnDbError(error, 'Could not load chapter content.');
         return data ?? [];
       }, 'chapter contents'),
-      this.listQuestions({ subjectId }),
+      this.countQuestionsBySubject(subjectId).then((counts) =>
+        counts ?? this.countQuestionsFromRows(subjectId),
+      ),
     ]);
 
     const contents = contentRows.map(toContent);
-    const questionRows = Array.isArray(questions) ? questions : questions.items;
-
-    const questionCounts = new Map<string, number>();
-    for (const question of questionRows) {
-      questionCounts.set(question.topicId, (questionCounts.get(question.topicId) ?? 0) + 1);
-    }
+    const questionCounts = counts;
 
     return {
       subject,

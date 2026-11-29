@@ -51,14 +51,16 @@ export class AttemptAppService {
       );
     }
 
-    const active = await this.attempts.findActiveByStudent(studentId);
+    const [active, usedAttempts] = await Promise.all([
+      this.attempts.findActiveByStudent(studentId),
+      this.countUsedAttempts(studentId),
+    ]);
     if (active) {
       throw new ConflictError(
         'You already have an attempt in progress. Resume it before starting another.',
       );
     }
 
-    const usedAttempts = await this.countUsedAttempts(studentId);
     if (usedAttempts >= this.policy.maxAttempts) {
       throw new ConflictError(
         `You have used all ${this.policy.maxAttempts} graded attempts. Ask your instructor for an extension.`,
@@ -249,6 +251,7 @@ export class AttemptAppService {
   }
 
   private async countUsedAttempts(studentId: string): Promise<number> {
+    if (this.attempts.countSubmitted) return this.attempts.countSubmitted(studentId);
     const history = await this.attempts.listByStudent(studentId);
     return history.filter((attempt) => attempt.status === 'submitted' && !attempt.voidedAt).length;
   }

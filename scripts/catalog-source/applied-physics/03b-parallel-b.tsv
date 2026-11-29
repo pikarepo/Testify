@@ -1,0 +1,288 @@
+@chapter	Parallel Resistors and Kirchhoff's Current Law	33.34
+@topic	Two Resistors in Parallel (Special Case)	7.26
+For exactly two parallel resistors, the equivalent resistance equals	the product divided by the sum	the sum divided by the product	the average of the resistances	the sum of the resistances	product over sum rule	E	C
+In R = R1R2/(R1+R2), the denominator represents	the sum of both resistances	the difference of both resistances	the product of both resistances	the smaller of both resistances	product over sum rule	E	C
+The equivalent resistance of two parallel resistors is always	below the smaller resistor value	above the larger resistor value	equal to their simple average	equal to their difference	parallel resistance bound	E	C
+Two resistances measured in ohms are combined by R1R2/(R1+R2); the result is in	ohms, like each resistor	ohms squared, then converted	volts, from the supply	amperes, from Ohm's law	unit check	E	C
+A circuit has two resistors sharing both end nodes. Their equivalent resistance is	(R1 × R2)/(R1 + R2)	(R1 + R2)/(R1 × R2)	R1 + R2 in series	(R1 + R2)/2 averaged	product over sum rule	E	C
+A 6 Ω and a 3 Ω resistor are connected in parallel. Their equivalent resistance is	2 Ω equivalent resistance	9 Ω equivalent resistance	4.5 Ω equivalent resistance	18 Ω equivalent resistance	two resistor calculation	E	A
+A 12 Ω and a 4 Ω resistor in parallel are equivalent to	3 Ω total resistance	16 Ω total resistance	8 Ω total resistance	48 Ω total resistance	two resistor calculation	E	A
+A 20 Ω resistor is shunted by a 5 Ω resistor. The combined resistance is	4 Ω combined resistance	25 Ω combined resistance	12.5 Ω combined resistance	100 Ω combined resistance	two resistor calculation	E	A
+A 3 kΩ resistor in parallel with a 6 kΩ resistor gives	2 kΩ equivalent resistance	9 kΩ equivalent resistance	4.5 kΩ equivalent resistance	18 kΩ equivalent resistance	two resistor calculation	E	A
+A 10 Ω and a 15 Ω resistor in parallel are equivalent to	6 Ω total resistance	25 Ω total resistance	12.5 Ω total resistance	150 Ω total resistance	two resistor calculation	E	A
+A 9 V battery is connected across a 3 Ω and a 6 Ω resistor in parallel. The battery current is	4.5 A battery current	1 A battery current	3 A battery current	9 A battery current	parallel pair current	E	S
+Two parallel branches of 4 Ω and 12 Ω carry current from a 12 V supply. The total current is	4 A supply current	1 A supply current	3 A supply current	16 A supply current	parallel pair current	E	S
+The product-over-sum shortcut is the right method for	exactly two parallel resistors	any number of parallel resistors	two resistors connected in series	two unequal series branches	scope of shortcut	M	C
+Combining 1/R1 and 1/R2 over a common denominator gives	1/R = (R1 + R2)/(R1R2)	1/R = (R1 − R2)/(R1R2)	1/R = R1R2/(R1 + R2)	1/R = 1/(R1 + R2)	reciprocal derivation	D	N
+A 30 Ω and a 60 Ω resistor are in parallel. Using product over sum gives	20 Ω equivalent resistance	90 Ω equivalent resistance	45 Ω equivalent resistance	30 Ω equivalent resistance	two resistor calculation	M	A
+A 25 Ω resistor and a 100 Ω resistor share the same two nodes. Their equivalent resistance is	20 Ω node resistance	125 Ω node resistance	62.5 Ω node resistance	80 Ω node resistance	two resistor calculation	M	A
+Two resistors of 9 Ω and 18 Ω are joined in parallel. The combined resistance is	6 Ω combined resistance	27 Ω combined resistance	13.5 Ω combined resistance	12 Ω combined resistance	two resistor calculation	M	A
+A 1.5 kΩ resistor is placed in parallel with a 3 kΩ resistor. The equivalent resistance is	1 kΩ equivalent resistance	4.5 kΩ equivalent resistance	2.25 kΩ equivalent resistance	1.5 kΩ equivalent resistance	two resistor calculation	M	A
+A 4.7 kΩ resistor is shunted by an identical 4.7 kΩ resistor. The equivalent resistance is	2.35 kΩ equivalent resistance	9.4 kΩ equivalent resistance	4.7 kΩ equivalent resistance	1.175 kΩ equivalent resistance	two resistor calculation	M	A
+A 100 Ω and a 150 Ω resistor are connected in parallel. The equivalent resistance is	60 Ω equivalent resistance	250 Ω equivalent resistance	125 Ω equivalent resistance	50 Ω equivalent resistance	two resistor calculation	M	A
+If both resistors in a parallel pair are doubled, the equivalent resistance	doubles to twice its value	halves to half its value	remains at its old value	grows by a factor of four	parallel resistance scaling	D	C
+If one resistor in a parallel pair becomes very large, the equivalent resistance approaches	the smaller resistor's value	the larger resistor's value	the sum of both values	zero regardless of values	parallel resistance limit	D	C
+Two resistors of 4 Ω and 6 Ω are in parallel across 12 V. The source current is	5 A source current	2 A source current	3 A source current	6 A source current	parallel pair current	M	S
+A 24 V source is connected to a 6 Ω and a 12 Ω resistor in parallel. The source current is	6 A source current	2 A source current	4 A source current	18 A source current	parallel pair current	M	S
+An 8 Ω and a 24 Ω resistor in parallel are supplied by 18 V. The source current is	3 A source current	1 A source current	2 A source current	4 A source current	parallel pair current	M	S
+A 4 Ω load is shunted by a 12 Ω resistor. The combination replaces a single resistor of	3 Ω single resistance	16 Ω single resistance	6 Ω single resistance	48 Ω single resistance	two resistor calculation	M	A
+For 30 Ω and 60 Ω in parallel, the correct equivalent resistance is	20 Ω from product over sum	45 Ω from arithmetic average	90 Ω from series addition	30 Ω from the larger branch	parallel resistance misconception	M	C
+The correct way to combine two parallel resistances is	product divided by their sum	sum divided by their product	the sum of both resistors	the difference of both resistors	valid parallel expression	D	C
+For two resistors in parallel with R2 = 3R1, the equivalent resistance is	0.75 times R1	1.5 times R1	0.25 times R1	4 times R1	resistance ratio	D	N
+For two parallel resistors with R2 = R1/3, the equivalent resistance is	0.25 times R1	0.75 times R1	1.33 times R1	0.5 times R1	resistance ratio	M	N
+A 2 kΩ and a 3 kΩ resistor in parallel give	1.2 kΩ equivalent resistance	5 kΩ equivalent resistance	2.5 kΩ equivalent resistance	6 kΩ equivalent resistance	two resistor calculation	M	A
+Two resistors of 2.2 kΩ and 3.3 kΩ share their end nodes. Their equivalent is	1.32 kΩ equivalent resistance	5.5 kΩ equivalent resistance	2.75 kΩ equivalent resistance	6.6 kΩ equivalent resistance	two resistor calculation	M	A
+A 4 Ω and a 12 Ω resistor in parallel carry a total of 4 A. The pair voltage is	12 V pair voltage	4 V pair voltage	16 V pair voltage	48 V pair voltage	parallel pair current	M	S
+Two equal resistors R in parallel give R/2 because	R times R over 2R reduces	adding R and R gives R/2	dividing R by R gives R/2	taking the difference gives R/2	product over sum rule	M	C
+For a parallel pair, the gap between the smaller resistance r and the equivalent resistance equals	r squared over r plus R	r times R over r plus R	r squared divided by R	r squared over R minus r	reciprocal derivation	D	N
+A parallel pair has a product of 600 Ω² and a sum of 50 Ω. Its equivalent resistance is	12 Ω equivalent resistance	50 Ω equivalent resistance	600 Ω equivalent resistance	24 Ω equivalent resistance	product over sum rule	D	N
+Two parallel resistors have equivalent resistance R_T. If both values and the supply voltage are tripled, the source current	stays at its old value	drops to one third	rises to three times	rises to nine times	parallel resistance scaling	D	N
+Two resistors of 45 Ω and 90 Ω are connected to the same nodes. The pair measures	30 Ω measured resistance	135 Ω sum resistance	67.5 Ω average resistance	45 Ω larger branch	two resistor calculation	E	A
+A 6 V battery drives a 5 Ω path and a 20 Ω path joined at both ends. The battery current is	1.5 A battery current	0.3 A battery current	1.2 A battery current	6 A battery current	parallel pair current	E	S
+A 40 Ω load is connected across a 60 Ω load. What single resistance replaces them?	24 Ω replacement resistance	100 Ω replacement resistance	50 Ω replacement resistance	12 Ω replacement resistance	two resistor calculation	M	A
+A 6 kΩ branch is paralleled with a 24 kΩ branch. Their combined resistance is	4.8 kΩ combined resistance	30 kΩ combined resistance	15 kΩ combined resistance	24 kΩ combined resistance	two resistor calculation	M	A
+A 24 V supply is applied to a 40 Ω path and a 60 Ω path. The total drawn is	1 A total current	0.5 A total current	2 A total current	4 A total current	parallel pair current	M	S
+@topic	Equal-Value Resistors in Parallel (Special Case)	6.75
+Three identical resistors R in parallel have an equivalent resistance of	R divided by three	three times R	R divided by two	R divided by six	equal resistor bank	E	C
+For n identical resistors R in parallel, the equivalent resistance is	R divided by n	R multiplied by n	R plus n	R minus n	equal resistor bank	E	C
+Two resistors of 12 Ω each in parallel give	6 Ω equivalent resistance	24 Ω equivalent resistance	12 Ω equivalent resistance	3 Ω equivalent resistance	equal resistor calculation	E	A
+Four equal 20 Ω resistors in parallel give	5 Ω equivalent resistance	80 Ω equivalent resistance	10 Ω equivalent resistance	4 Ω equivalent resistance	equal resistor calculation	E	A
+When identical resistors are connected in parallel, the total resistance is	smaller than any single branch	larger than any single branch	equal to one single branch	always zero for any bank	equal resistor bound	E	C
+A bank of identical parallel resistors shares an applied current	equally among all branches	only through the first branch	in proportion to branch position	not at all through any branch	equal current sharing	E	C
+Five 100 Ω resistors in parallel are equivalent to	20 Ω equivalent resistance	500 Ω equivalent resistance	50 Ω equivalent resistance	25 Ω equivalent resistance	equal resistor calculation	E	A
+Three 9 Ω resistors in parallel give	3 Ω equivalent resistance	27 Ω equivalent resistance	6 Ω equivalent resistance	1 Ω equivalent resistance	equal resistor calculation	E	A
+A current of 12 A enters a node feeding three identical resistors. Each branch carries	4 A branch current	12 A branch current	6 A branch current	3 A branch current	equal current sharing	E	S
+For two equal resistors, the R/n rule agrees with product over sum because	R times R over 2R reduces	R plus R gives the result	R over R equals one	their product equals R squared	equal resistor derivation	M	C
+Six 18 Ω resistors are connected in parallel. The equivalent resistance is	3 Ω equivalent resistance	108 Ω equivalent resistance	6 Ω equivalent resistance	9 Ω equivalent resistance	equal resistor calculation	M	A
+Four 1 kΩ resistors in parallel give	250 Ω equivalent resistance	4 kΩ equivalent resistance	500 Ω equivalent resistance	2 kΩ equivalent resistance	equal resistor calculation	M	A
+Ten 100 kΩ resistors in parallel give	10 kΩ equivalent resistance	1 MΩ equivalent resistance	50 kΩ equivalent resistance	20 kΩ equivalent resistance	equal resistor calculation	M	A
+Two 470 Ω resistors in parallel give	235 Ω equivalent resistance	940 Ω equivalent resistance	470 Ω equivalent resistance	117.5 Ω equivalent resistance	equal resistor calculation	M	A
+Four identical resistors in parallel measure 5 Ω in total. Each resistor is	20 Ω individual resistance	1.25 Ω individual resistance	10 Ω individual resistance	9 Ω individual resistance	equal resistor inverse	M	N
+Three equal branches in parallel give 4 Ω total. Each branch is	12 Ω branch resistance	1.33 Ω branch resistance	6 Ω branch resistance	7 Ω branch resistance	equal resistor inverse	M	N
+A parallel bank of identical 10 kΩ units must give 2 kΩ. The number required is	five units in parallel	two units in parallel	four units in parallel	twenty units in parallel	equal resistor design	M	A
+To make 5 Ω from identical 20 Ω resistors, the number needed is	four resistors in parallel	two resistors in parallel	five resistors in parallel	sixteen resistors in parallel	equal resistor design	M	A
+A 24 V supply feeds four equal 12 Ω resistors in parallel. Each branch carries	2 A branch current	8 A branch current	0.5 A branch current	4 A branch current	equal branch current	M	S
+A 20 mA current enters a parallel bank of five identical resistors. Each carries	4 mA branch current	5 mA branch current	100 mA branch current	20 mA branch current	equal current sharing	M	S
+If every branch resistance in an n-resistor parallel bank is doubled, the equivalent resistance	doubles to twice its value	halves to half its value	stays at the old value	quadruples in value	equal resistor scaling	M	C
+Adding one more identical branch to a bank of n parallel resistors changes the total from R/n to	R divided by n plus one	R multiplied by n plus one	R divided by n	n times R	equal resistor scaling	M	C
+The rule R_T = R/n applies when all parallel branches	have equal resistance	have different resistances	carry unequal currents	are connected in series	equal resistor condition	M	C
+Three equal resistors in parallel give R/3, not 3R, because	reciprocals add, not resistances	resistances add as in series	voltage differs across branches	parallel branches block all current	equal resistor misconception	M	C
+As the number of identical parallel branches grows without limit, the equivalent resistance	approaches zero but stays positive	becomes negative eventually	approaches the branch value	grows without bound	equal resistor limit	M	C
+Deriving R/n from the reciprocal rule, the key step is	summing n reciprocals and inverting	adding n resistors directly	subtracting n from each resistor	squaring the branch resistance	equal resistor derivation	D	N
+A bank of n identical resistors measures r. Adding one more identical branch gives	n times r over n plus one	r times n plus one over n	r divided by n	n times r	equal resistor scaling	D	N
+For a fixed total current, adding identical parallel branches makes the current in each existing branch	fall to a smaller value	rise to a larger value	remain at the old value	reverse its direction	equal current sharing	D	C
+A bank of n equal resistors R carries total current I. The voltage across the bank is	I times R divided by n	I times R times n	I divided by R	n divided by I	equal resistor bank voltage	D	N
+A 12 V source feeds four equal resistors in parallel with 6 A total. Each resistor is	8 Ω individual resistance	2 Ω individual resistance	4 Ω individual resistance	48 Ω individual resistance	equal resistor inverse	D	N
+Six 6 Ω resistors in parallel are replaced by three 6 Ω resistors. The equivalent resistance changes from	1 Ω to 2 Ω	2 Ω to 1 Ω	36 Ω to 18 Ω	1 Ω to 18 Ω	equal resistor change	D	S
+Removing k identical resistors from a bank of n, each of resistance R, changes the total from R/n to	R divided by n minus k	R times n minus k	n times R over k	R divided by k	equal resistor scaling	D	N
+Eight 12 Ω resistors are wired in parallel. The bank's resistance is	1.5 Ω bank resistance	96 Ω bank resistance	6 Ω bank resistance	3 Ω bank resistance	equal resistor calculation	E	A
+For four equal resistors in parallel, the equivalent resistance is one quarter of	one branch resistance	the sum of all four	the product of all four	the square of one branch	equal resistor bank	E	C
+A bank of three 24 Ω units is wired in parallel. Its equivalent resistance is	8 Ω equivalent resistance	72 Ω equivalent resistance	12 Ω equivalent resistance	6 Ω equivalent resistance	equal resistor calculation	M	A
+Five identical 15 Ω resistors share a pair of nodes. Their equivalent is	3 Ω equivalent resistance	75 Ω equivalent resistance	7.5 Ω equivalent resistance	30 Ω equivalent resistance	equal resistor calculation	M	A
+A bank of eight identical branches measures 4 Ω in total. Each branch resistance is	32 Ω branch resistance	0.5 Ω branch resistance	8 Ω branch resistance	2 Ω branch resistance	equal resistor inverse	M	N
+A 15 V source feeds six identical 10 Ω resistors in parallel. The current in each branch is	1.5 A branch current	9 A branch current	0.15 A branch current	3 A branch current	equal branch current	M	S
+A 9 V supply feeds three equal resistors and draws 4.5 A total. Each branch resistance is	6 Ω branch resistance	2 Ω branch resistance	18 Ω branch resistance	0.67 Ω branch resistance	equal resistor inverse	D	S
+With total current I entering n identical branches, the current per branch equals	I divided by n	I multiplied by n	I times R divided by n	I over R	equal current sharing	D	N
+@topic	Determining Unknown Parallel Resistor	7.32
+Given total resistance R_T of a two-branch pair and one branch R1, the missing branch is	R_T times R1 over R1 minus R_T	R_T times R1 over R_T minus R1	R1 minus R_T in ohms	R_T plus R1 in ohms	missing resistor formula	E	C
+In the missing-resistor formula, the denominator is	the known branch minus the total	the total minus the known branch	the sum of the two values	the total resistance alone	missing resistor formula	E	C
+For a passive two-branch parallel pair, the equivalent resistance must be	smaller than either branch	larger than either branch	equal to their sum	equal to their difference	parallel resistance bound	E	C
+When R_T and R1 are both in ohms, R_T R1/(R1 − R_T) gives	ohms for the unknown branch	ohms squared for the unknown branch	amperes for the unknown branch	volts for the unknown branch	unit check	E	C
+A parallel pair measures 4 Ω and one resistor is 6 Ω. The other is	12 Ω unknown resistor	10 Ω unknown resistor	2 Ω unknown resistor	24 Ω unknown resistor	missing resistor calculation	E	A
+Two resistors in parallel give 3 Ω total. One is 4 Ω; the other is	12 Ω branch resistor	7 Ω branch resistor	1 Ω branch resistor	9 Ω branch resistor	missing resistor calculation	E	A
+A 6 Ω resistor is in parallel with an unknown; the pair is 2 Ω. The unknown is	3 Ω unknown resistor	4 Ω unknown resistor	8 Ω unknown resistor	12 Ω unknown resistor	missing resistor calculation	E	A
+A 10 Ω and an unknown in parallel give 6 Ω. The unknown is	15 Ω unknown resistor	4 Ω unknown resistor	16 Ω unknown resistor	5 Ω unknown resistor	missing resistor calculation	E	A
+A designer needs 5 Ω equivalent and has a 6 Ω resistor. The parallel companion should be	30 Ω companion resistor	1 Ω companion resistor	11 Ω companion resistor	15 Ω companion resistor	missing resistor design	E	S
+A parallel network measures 2 kΩ with one branch of 3 kΩ. The missing branch is	6 kΩ missing branch	1 kΩ missing branch	5 kΩ missing branch	1.5 kΩ missing branch	missing resistor calculation	E	A
+Starting from 1/R_T = 1/R1 + 1/R2, isolating 1/R2 gives	one over R_T minus one over R1	one over R_T plus one over R1	R1 minus R_T in ohms	R_T minus R1 in ohms	missing resistor derivation	M	N
+Cross-multiplying 1/R2 = 1/R_T − 1/R1 gives which result?	R2 = R_T R1 over R1 minus R_T	R2 = R_T R1 over R_T minus R1	R2 = R1 minus R_T	R2 = R_T plus R1	missing resistor derivation	M	N
+A parallel combination of 20 Ω and an unknown measures 15 Ω. The unknown is	60 Ω unknown resistor	5 Ω unknown resistor	35 Ω unknown resistor	30 Ω unknown resistor	missing resistor calculation	M	S
+A 12 Ω resistor in parallel with an unknown gives 8 Ω. The unknown is	24 Ω unknown resistor	4 Ω unknown resistor	20 Ω unknown resistor	6 Ω unknown resistor	missing resistor calculation	M	A
+Two branches in parallel have equivalent 10 Ω. If one branch is 15 Ω, the other is	30 Ω other resistor	5 Ω other resistor	25 Ω other resistor	6 Ω other resistor	missing resistor calculation	M	S
+A pair of resistors in parallel is equivalent to 6 Ω and one is 10 Ω. The other is	15 Ω other resistor	4 Ω other resistor	16 Ω other resistor	20 Ω other resistor	missing resistor calculation	M	A
+An equivalent resistance of 2 Ω is obtained with a 3 Ω branch. The second branch is	6 Ω second branch	1 Ω second branch	5 Ω second branch	12 Ω second branch	missing resistor calculation	M	S
+A 500 Ω resistor is paralleled with an unknown to give 400 Ω. The unknown is	2000 Ω unknown resistor	100 Ω unknown resistor	900 Ω unknown resistor	1000 Ω unknown resistor	missing resistor calculation	M	A
+A 24 Ω branch and an unknown give 8 Ω total. The unknown is	12 Ω unknown resistor	16 Ω unknown resistor	32 Ω unknown resistor	6 Ω unknown resistor	missing resistor calculation	M	S
+A 1 kΩ branch and an unknown give 750 Ω total. The unknown is	3 kΩ unknown resistor	250 Ω unknown resistor	1.75 kΩ unknown resistor	4 kΩ unknown resistor	missing resistor calculation	M	A
+Two parallel resistors have equivalent 12 Ω and one is 20 Ω. The other is	30 Ω other resistor	8 Ω other resistor	32 Ω other resistor	60 Ω other resistor	missing resistor calculation	M	A
+A 12 V source drives 3 A through a parallel pair. One branch is 6 Ω. The other branch is	12 Ω other branch	4 Ω other branch	6 Ω other branch	24 Ω other branch	missing resistor from currents	M	S
+A 20 V supply feeds a parallel pair drawing 6 A total. One branch is 5 Ω; the other is	10 Ω other branch	4 Ω other branch	15 Ω other branch	20 Ω other branch	missing resistor from currents	M	S
+A known 4 Ω resistor is in parallel with an unknown. At 12 V the total is 6 A. The unknown is	4 Ω unknown resistor	2 Ω unknown resistor	6 Ω unknown resistor	12 Ω unknown resistor	missing resistor from currents	M	S
+A parallel network measures 4 Ω with a known 5 Ω branch. The unknown branch is	20 Ω unknown branch	1 Ω unknown branch	9 Ω unknown branch	10 Ω unknown branch	missing resistor calculation	M	A
+A 15 Ω resistor and an unknown in parallel give 12 Ω. The unknown is	60 Ω unknown resistor	3 Ω unknown resistor	27 Ω unknown resistor	30 Ω unknown resistor	missing resistor calculation	M	A
+The equivalent resistance is two thirds of the known branch R1. The other branch is	two times R1	half of R1	three times R1	one third of R1	missing resistor ratio	M	N
+The equivalent resistance is 0.9 times the known branch R1. The other branch is	nine times R1	0.1 times R1	1.1 times R1	0.9 times R1	missing resistor ratio	M	N
+An unknown resistor in parallel with 30 Ω gives 20 Ω. The unknown is	60 Ω unknown resistor	10 Ω unknown resistor	50 Ω unknown resistor	15 Ω unknown resistor	missing resistor calculation	M	A
+A 7.5 Ω equivalent is formed with a 10 Ω branch. The missing branch is	30 Ω missing branch	2.5 Ω missing branch	17.5 Ω missing branch	15 Ω missing branch	missing resistor calculation	M	A
+Two resistors in parallel are equivalent to 1.2 kΩ. One is 2 kΩ. The other is	3 kΩ other resistor	0.8 kΩ other resistor	3.2 kΩ other resistor	6 kΩ other resistor	missing resistor calculation	M	A
+A measured total exceeds the known branch resistance. This indicates	data cannot describe passive parallel branches	a very small unknown branch	a valid equal-resistor pair	a correctly wired circuit	missing resistor consistency	M	C
+Subtracting the total from the known branch does not give the unknown because	parallel combination involves reciprocals	resistances add in parallel branches	voltage changes branch resistance	KCL does not apply to parallel branches	missing resistor misconception	M	C
+Solving 1/R_T = 1/R1 + 1/R2 for R2, the intermediate expression is	one over R2 equals R1 minus R_T over R1 R_T	one over R2 equals R_T minus R1 over R1 R_T	one over R2 equals R1 plus R_T over R1 R_T	one over R2 equals R1 minus R_T	missing resistor derivation	D	N
+With a fixed known branch, increasing the unknown branch toward infinity makes the total	approach the known branch from below	approach zero from above	exceed the known branch	approach half the known branch	missing resistor limit	D	C
+With a fixed known branch, reducing the unknown branch toward zero makes the total	approach zero from above	approach the known branch	increase without bound	approach twice the known branch	missing resistor limit	D	C
+When total and known resistance are both in kilo-ohms, the computed unknown is in	kilo-ohms like the inputs	ohms after conversion	amperes after inversion	mega-ohms after conversion	unit check	D	C
+R_T = 2 kΩ is measured with a known 3000 Ω branch. The missing resistor is	6 kΩ missing resistor	1.2 kΩ missing resistor	5 kΩ missing resistor	1 kΩ missing resistor	missing resistor calculation	D	A
+A branch carries 1.5 A at 12 V while the source supplies 2.5 A. The companion branch is	12 Ω companion resistor	8 Ω companion resistor	6 Ω companion resistor	18 Ω companion resistor	missing resistor from currents	D	S
+The equivalent resistance is one quarter of the known branch R1. The unknown branch is	one third of R1	one quarter of R1	three times R1	one fifth of R1	missing resistor ratio	D	N
+Adding a parallel resistor to a 40 Ω branch lowers the total to 24 Ω. The added resistor is	60 Ω added resistor	16 Ω added resistor	64 Ω added resistor	80 Ω added resistor	missing resistor design	D	A
+A parallel pair has R_T = 7 Ω and R1 = 14 Ω. The unknown branch is	14 Ω unknown branch	7 Ω unknown branch	21 Ω unknown branch	28 Ω unknown branch	missing resistor calculation	D	A
+Two resistors share nodes and total 18 Ω. One measures 27 Ω; find the other.	54 Ω other resistor	9 Ω other resistor	45 Ω other resistor	36 Ω other resistor	missing resistor calculation	M	A
+If the total is 20 percent of the known branch value, the other branch must be	25 percent of the known branch	20 percent of the known branch	four times the known branch	80 percent of the known branch	missing resistor ratio	D	N
+Two resistors in parallel measure 36 Ω; one is 45 Ω. The second resistor is	180 Ω second resistor	9 Ω second resistor	81 Ω second resistor	36 Ω second resistor	missing resistor calculation	D	A
+@topic	Current Sources in Parallel	7.65
+Two ideal current sources in parallel deliver a total current equal to	the algebraic sum of currents	the difference of currents	the average of currents	the product of currents	parallel source combination	M	N
+Two current sources pointing in the same direction in parallel	add their currents	subtract their currents	cancel their currents	multiply their currents	parallel source combination	E	A
+Two equal current sources pointing in opposite directions in parallel give	zero net current	twice one source	one source current	an undefined current	opposing source combination	E	N
+A source label reads 3 mA; the current is expressed in	milliamperes, a current unit	volts, a voltage unit	ohms, a resistance unit	watts, a power unit	current units	E	C
+Elements connected in parallel necessarily share the same	voltage across their terminals	current through each element	the resistance value	the power dissipation	parallel connection rule	E	C
+A 2 A and a 3 A current source feed the same node in the same direction. The total is	5 A delivered current	1 A delivered current	6 A delivered current	0 A delivered current	parallel source combination	M	A
+A 5 A source opposes a 2 A source in parallel. The net current is	3 A in the larger direction	7 A in the larger direction	2.5 A in the larger direction	0 A net current	opposing source combination	M	A
+Two 4 mA sources in parallel in the same direction give	8 mA total current	2 mA total current	4 mA total current	16 mA total current	parallel source combination	M	A
+Three parallel sources deliver 1 mA, 2 mA and 4 mA in the same direction. The total is	7 mA total current	6 mA total current	3.5 mA total current	0 mA total current	parallel source combination	M	S
+A 6 mA current source feeds a 2 kΩ load. The load voltage is	12 V load voltage	3 V load voltage	0.003 V load voltage	0.12 V load voltage	current source load voltage	M	S
+A device that supplies fixed current independent of load resistance is modelled as	a current source	a voltage source	a fixed resistor	a current divider	current source definition	E	C
+Ideal current sources with different currents can be paralleled because	their currents add while voltage is external	they force different branch voltages	one source must be removed	their currents must first be equal	parallel source combination	D	C
+A 3 mA and a 5 mA source in parallel feed a 1 kΩ resistor. The resistor voltage is	8 V resistor voltage	2 V resistor voltage	5 V resistor voltage	15 V resistor voltage	current source load voltage	M	A
+A 10 A source and a 4 A source oppose, driving a 2 Ω load. The load voltage is	12 V load voltage	28 V load voltage	6 V load voltage	0 V load voltage	opposing source load	M	A
+Sources of 100 µA and 200 µA in parallel drive a 10 kΩ resistor. The voltage is	3 V resistor voltage	0.3 V resistor voltage	30 V resistor voltage	2 V resistor voltage	current source load voltage	M	A
+KCL at the node of parallel current sources requires that	currents entering equal currents leaving	voltages around the node sum to zero	currents multiply at the junction	only one current can flow	current source kcl	M	C
+At a node, one source arrow points in and another points out. Their contributions	subtract from each other	add to each other	always cancel completely	double the smaller current	opposing source combination	M	C
+A current divider is fed by parallel sources of 6 mA and 4 mA in the same direction. The total is	10 mA divider current	2 mA divider current	24 mA divider current	5 mA divider current	parallel source combination	M	A
+For parallel current sources, the voltage across the pair is set by	the external circuit connected to them	the largest source alone	the sum of source voltages	the smallest source alone	parallel source voltage	D	C
+At a node, 2 mA and 1 mA enter while 3 mA leaves. The net current entering is	zero net current	six milliamperes total	two milliamperes total	one milliampere total	current source kcl	D	N
+Ideal current sources may safely be paralleled provided their	currents are combined algebraically	voltages are made equal	currents are made equal	series resistance is added	parallel source combination	D	C
+Sources of 7 A and 5 A point the same way at a shared junction. The arriving total is	12 A arriving total	2 A arriving total	6 A arriving total	35 A arriving total	parallel source combination	E	A
+Two 8 mA sources are paralleled with matching arrows. Together they supply	16 mA supplied current	4 mA supplied current	8 mA supplied current	64 mA supplied current	parallel source combination	E	A
+If the load resistance is doubled, an ideal current source delivers	the same current as before	twice the current	half the current	zero current	ideal current source	E	C
+At a node, 3 A enters from one source and 3 A leaves along another path. The algebraic sum is	0 A algebraic sum	6 A algebraic sum	3 A algebraic sum	1.5 A algebraic sum	current source kcl	E	N
+The voltage across two sources joined at the same two terminals is	identical for both sources	set by each source separately	the sum of source currents	zero for both sources	parallel source voltage	E	C
+Sources rated 2 A, 3 A and 4 A meet at a node with matching directions. The total arriving is	9 A total	5 A total	4 A total	24 A total	parallel source combination	E	A
+A 9 mA source and a 3 mA source drive current the same way into a 500 Ω resistor. The voltage across it is	6 V voltage	1.5 V voltage	4.5 V voltage	12 V voltage	current source load voltage	M	A
+Two sources of 2 A and 6 A act together through a 3 Ω load. The load voltage is	24 V load voltage	4 V load voltage	12 V load voltage	8 V load voltage	current source load voltage	M	A
+A 4 mA branch and an 8 mA branch combine at a node feeding 2 kΩ. The node voltage relative to the return is	24 V node voltage	8 V node voltage	16 V node voltage	4 V node voltage	current source load voltage	M	N
+Sources of 50 µA and 150 µA sum into a 20 kΩ resistor. The resulting voltage is	4 V resulting voltage	1 V resulting voltage	2 V resulting voltage	0.4 V resulting voltage	current source load voltage	M	A
+A 20 mA source and a 30 mA source feed a shared 100 Ω load in the same direction. The load voltage is	5 V load voltage	2 V load voltage	3 V load voltage	10 V load voltage	current source load voltage	M	S
+Two sources deliver 12 A and 18 A to a 0.5 Ω load. The voltage developed is	15 V developed voltage	6 V developed voltage	9 V developed voltage	30 V developed voltage	current source load voltage	M	N
+A 15 A source is opposed by a 6 A source; their net drives 4 Ω. The load voltage is	36 V load voltage	24 V load voltage	60 V load voltage	12 V load voltage	opposing source load	M	A
+At a junction, 6 A and 2 A arrive while 5 A leaves. The current leaving by the remaining path is	3 A leaving	8 A leaving	2 A leaving	13 A leaving	current source kcl	M	S
+Three sources deliver 1.5 A, 2 A and 0.5 A into one junction, all arrows aligned. The outgoing sum is	4 A outgoing sum	3.5 A outgoing sum	2 A outgoing sum	6 A outgoing sum	current source kcl	M	S
+Currents of 3 A and 4 A enter a node while 2 A leaves. KCL requires the remaining current to be	5 A leaving	9 A leaving	1 A leaving	3 A leaving	current source kcl	M	C
+When sources are in parallel and point the same way, their currents at the node	add algebraically	subtract always	cancel completely	multiply together	parallel source combination	M	C
+The current supplied to a load by several parallel current sources equals	the algebraic sum of the source currents	the largest source current	the average of the source currents	the product of the source currents	parallel source combination	M	C
+Two sources delivering 2.5 mA and 1.5 mA join at a 4 kΩ load. The voltage across that load is	16 V load voltage	4 V load voltage	10 V load voltage	6 V load voltage	current source load voltage	M	S
+Four sources of 1 A each are connected in parallel with matching directions. The combined current is	4 A combined current	1 A combined current	0.25 A combined current	16 A combined current	parallel source combination	M	A
+Two sources supply 8 A and 5 A in the same direction while a third opposes with 3 A. The net current is	10 A net current	16 A net current	6 A net current	3 A net current	parallel source combination	D	N
+Sources of 300 µA and 700 µA feed 5 kΩ in the same direction. The output voltage is	5 V output voltage	1.5 V output voltage	3.5 V output voltage	2 V output voltage	current source load voltage	D	S
+A load is moved to a different resistance while an ideal current source drives it. The current delivered	stays equal to the source rating	rises with the resistance	falls as the resistance rises	becomes the load voltage	ideal current source	D	C
+At a node, two entering currents are 4 A and 7 A and three leaving are 2 A, 3 A and x. KCL gives x =	6 A	9 A	5 A	16 A	current source kcl	D	N
+Two sources of 12 mA and 20 mA feed the same node and then a single series load. The load current is	32 mA load current	8 mA load current	16 mA load current	240 mA load current	parallel source combination	D	A
+Three parallel sources carry 1.2 A, 0.8 A and 0.5 A in the same direction, while a fourth of 1 A points back. The net delivered is	1.5 A net delivered	3.5 A net delivered	2.5 A net delivered	0.5 A net delivered	parallel source combination	D	N
+Two same-direction sources of 18 mA and 6 mA feed a 1 kΩ resistor. The voltage across the pair of sources is	24 V across the pair	12 V across the pair	18 V across the pair	6 V across the pair	current source load voltage	D	S
+@topic	Current Dividers	9.45
+A current divider describes the sharing of total current among	branches connected in parallel	elements connected in series	a single load resistor	ideal voltage sources	current divider definition	E	C
+In a current divider, the branch currents add up to	the total current entering the node	the supply voltage divided by resistance	zero at every junction	the largest branch current	current divider kcl	E	C
+Of two parallel resistors, the smaller resistance carries	the larger branch current	the smaller branch current	the same current always	no current at all	current resistance relation	E	C
+Two equal parallel branches divide an applied current	equally between the branches	in a two to one ratio	entirely through one branch	in proportion to voltage	equal branch sharing	E	C
+The circuit law that justifies current division at a junction is	Kirchhoff's current law	Kirchhoff's voltage law	Faraday's induction law	Coulomb's force law	current divider kcl	E	C
+Branches of 3 Ω and 6 Ω carry 9 A in total. The 3 Ω branch carries	6 A branch current	3 A branch current	4.5 A branch current	9 A branch current	two branch division	E	A
+A 2 Ω and a 2 Ω branch split 8 A. Each branch carries	4 A branch current	8 A branch current	2 A branch current	16 A branch current	equal branch sharing	E	A
+Three equal branches split 12 A. Each branch carries	4 A branch current	12 A branch current	6 A branch current	36 A branch current	equal branch sharing	E	A
+A 1 kΩ and a 2 kΩ branch split 3 mA. The 1 kΩ branch carries	2 mA branch current	1 mA branch current	1.5 mA branch current	3 mA branch current	two branch division	E	A
+A 12 A current enters a junction with 4 Ω and 12 Ω branches. The 4 Ω branch carries	9 A branch current	3 A branch current	6 A branch current	12 A branch current	two branch division	E	S
+A current source feeds 5 Ω and 20 Ω branches with 10 A. The 20 Ω branch carries	2 A branch current	8 A branch current	5 A branch current	4 A branch current	two branch division	E	S
+When one parallel branch is much larger than the other, most current flows	through the smaller resistance	through the larger resistance	equally through both branches	through neither branch	current resistance relation	E	C
+The fraction R_other/(R1 + R2) used in current division is	dimensionless with no units	measured in ohms	measured in amperes	equal to the product-over-sum resistance	divider fraction units	E	C
+Adding a parallel branch at a current-fed node gives the new branch	some current, reducing existing shares	no current at all	all the current	twice the previous current	adding divider branches	E	C
+For two parallel branches, the current ratio I1/I2 equals	R2 divided by R1	R1 divided by R2	the total current over R1	the product R1 times R2	two branch ratio	M	C
+Branches of 4 Ω and 6 Ω carry 5 A in total. The 4 Ω branch current is	3 A branch current	2 A branch current	2.5 A branch current	5 A branch current	two branch division	M	A
+An 8 Ω and a 12 Ω resistor split 10 A. Current in the 8 Ω branch is	6 A branch current	4 A branch current	5 A branch current	10 A branch current	two branch division	M	A
+A 3 Ω and a 3 Ω branch split 14 A. Each branch carries	7 A branch current	3.5 A branch current	14 A branch current	4.67 A branch current	equal branch sharing	M	A
+Branches of 5 Ω and 20 Ω share 10 A. The 5 Ω branch carries	8 A branch current	2 A branch current	5 A branch current	4 A branch current	two branch division	M	A
+A 6 Ω and a 12 Ω branch carry 6 A in total. The 12 Ω branch carries	2 A branch current	4 A branch current	3 A branch current	6 A branch current	two branch division	M	A
+Branches of 2 kΩ and 3 kΩ split 10 mA. The 3 kΩ branch carries	4 mA branch current	6 mA branch current	5 mA branch current	10 mA branch current	two branch division	M	A
+A 10 Ω and 40 Ω pair share 1 A. Current in the 10 Ω branch is	0.8 A branch current	0.2 A branch current	0.25 A branch current	0.5 A branch current	two branch division	M	A
+A 20 Ω and a 60 Ω branch split 8 A. The 60 Ω branch carries	2 A branch current	6 A branch current	4 A branch current	1 A branch current	two branch division	M	A
+Three equal 6 Ω branches split 15 A. Each branch carries	5 A branch current	3 A branch current	15 A branch current	2.5 A branch current	equal branch sharing	M	A
+Branches of 2 Ω, 2 Ω and 4 Ω share 10 A. The 4 Ω branch carries	2 A branch current	4 A branch current	5 A branch current	2.5 A branch current	three branch division	M	A
+Branches of 4 Ω, 6 Ω and 12 Ω share 12 A. The 6 Ω branch carries	4 A branch current	6 A branch current	3 A branch current	2 A branch current	three branch division	M	A
+Branches of 1 Ω, 1 Ω, 2 Ω and 2 Ω share 12 A. Each 1 Ω branch carries	4 A branch current	2 A branch current	3 A branch current	6 A branch current	four branch division	M	A
+One branch carries 4 A through 3 Ω while another carries 2 A. The second resistance is	6 Ω second branch	1.5 Ω second branch	12 Ω second branch	3 Ω second branch	divider inverse	M	N
+A branch of 4 Ω carries 3 A and another carries 6 A. The second resistance is	2 Ω second branch	8 Ω second branch	6 Ω second branch	12 Ω second branch	divider inverse	M	N
+A current source feeds 3 Ω and 6 Ω branches. If the 3 Ω branch carries 8 A, the source current is	12 A source current	4 A source current	16 A source current	8 A source current	divider inverse	M	S
+With a fixed supply voltage, a 6 Ω branch is added across an existing 12 Ω branch. The 12 Ω current	stays at its original value	doubles to twice its value	halves to half its value	falls to zero	voltage fed branches	M	S
+With a fixed source current, a second equal branch is added in parallel. The original branch current	halves to half its value	doubles to twice its value	stays at its original value	falls to zero	current fed branches	M	S
+A 9 A source feeds 4 Ω and 12 Ω branches. The voltage across the pair is	27 V pair voltage	9 V pair voltage	36 V pair voltage	108 V pair voltage	divider voltage	M	S
+A branch is opened in a voltage-fed parallel network. Currents in the remaining branches	stay at their original values	increase in every branch	decrease in every branch	reverse their directions	voltage fed branches	M	S
+A branch is opened while a current source feeds the network. Remaining branch currents	increase as current redistributes	stay at their original values	decrease in every branch	fall to zero	current fed branches	M	S
+In a parallel network, current is inversely proportional to resistance because	branch voltages are equal	branch currents are equal	resistances add in parallel	voltages differ by branch	current resistance relation	M	C
+Doubling every branch resistance at fixed total current changes each branch's current fraction	not at all	to twice its value	to half its value	to one quarter	divider scaling	M	N
+Doubling every branch resistance at fixed supply voltage makes the total current	half its original value	twice its original value	unchanged from before	four times larger	divider scaling	M	N
+A divider has 20 Ω and 30 Ω branches. The larger current flows in	the 20 Ω branch	the 30 Ω branch	both branches equally	neither of the branches	current resistance relation	M	C
+A 2 Ω branch parallels a 3 Ω and 6 Ω pair. With 12 A total, the 2 Ω branch carries	6 A branch current	4 A branch current	3 A branch current	8 A branch current	compound divider	D	N
+In a 12 A divider with one 2 Ω branch and a 3 Ω plus 6 Ω pair, the 3 Ω branch carries	4 A branch current	2 A branch current	6 A branch current	3 A branch current	compound divider	D	N
+A parallel pair totals 4 Ω with one branch 6 Ω. With 9 A entering, the 6 Ω branch carries	6 A branch current	3 A branch current	4.5 A branch current	9 A branch current	divider with known total	D	N
+One of three equal current-fed branches is opened. Each remaining branch current	rises by half its old value	falls by half its old value	stays at its old value	doubles its old value	current fed branches	D	S
+In a voltage-fed network, one branch resistance is doubled. The other branch current	stays at its original value	doubles to twice its value	halves to half its value	rises by half	voltage fed branches	D	S
+Branch currents are in the ratio 3 to 1 and the smaller resistor is 5 Ω. The larger resistor is	15 Ω larger resistor	1.67 Ω larger resistor	10 Ω larger resistor	20 Ω larger resistor	divider inverse	D	N
+A branch takes one quarter of the total current while the other branch is 30 Ω. The first branch is	90 Ω first branch	10 Ω first branch	120 Ω first branch	7.5 Ω first branch	divider design	D	N
+A source supplies 6 A to two branches; one carries 1.5 A through 12 Ω. The other branch is	4 Ω other branch	36 Ω other branch	3 Ω other branch	8 Ω other branch	divider inverse	D	N
+With fixed total current, decreasing one branch resistance makes the other branch current	fall to a smaller value	rise to a larger value	stay at its old value	reverse its direction	divider interaction	D	C
+Branches of 4 Ω and 6 Ω share 5 A; a third branch carries half the 4 Ω current. The third branch is	8 Ω third branch	12 Ω third branch	24 Ω third branch	16 Ω third branch	three branch design	D	N
+Two paths of 9 Ω and 18 Ω are fed 27 A. The current through the 9 Ω path is	18 A branch current	9 A branch current	13.5 A branch current	27 A branch current	two branch division	E	A
+When total current I reaches two identical branches, each branch receives	half of I	all of I	one quarter of I	twice I	equal branch sharing	E	C
+An 8 Ω route and a 24 Ω route carry 16 A together. The 24 Ω route takes	4 A branch current	12 A branch current	8 A branch current	2 A branch current	two branch division	M	A
+A 15 Ω path parallels a 30 Ω path across a 9 A source. The 15 Ω path carries	6 A branch current	3 A branch current	4.5 A branch current	9 A branch current	two branch division	M	A
+Three identical branches share 21 A equally. Each branch current is	7 A branch current	3 A branch current	21 A branch current	10.5 A branch current	equal branch sharing	M	A
+A 12 V supply is placed across 4 Ω and 12 Ω branches. The source current is	4 A source current	1 A source current	3 A source current	12 A source current	divider voltage	M	S
+The current in a branch equals the total current multiplied by the ratio of	the equivalent resistance to that branch resistance	that branch resistance to the equivalent resistance	the branch voltage to the total voltage	the total current to the branch current	current divider formula	M	C
+An 8 Ω branch passes four times the current of its companion. The companion resistance is	32 Ω companion resistance	2 Ω companion resistance	16 Ω companion resistance	4 Ω companion resistance	divider inverse	D	N
+A 10 Ω, a 15 Ω and a 30 Ω path receive 18 A. The 30 Ω path current is	3 A branch current	6 A branch current	9 A branch current	2 A branch current	three branch division	D	A
+@topic	Current-Divider Formulas for Two Branches	7.74
+For two parallel branches, current in branch 1 equals total current times	R2 over R1 plus R2	R1 over R1 plus R2	R1 divided by R2	R2 divided by R1	two branch formula	E	C
+In the two-branch formula for I1, the numerator is	the resistance of the other branch	the resistance of the same branch	the sum of both resistances	the difference of resistances	two branch formula	E	C
+The current in branch 2 of a two-branch divider is	I_T times R1 over R1 plus R2	I_T times R2 over R1 plus R2	I_T times R1 over R2	I_T divided by two	two branch formula	E	C
+When R1 equals R2, the two-branch formula reduces to	I1 equal to half the total	I1 equal to the total	I1 equal to one quarter	I1 equal to zero	equal branch special case	E	C
+In I1 = I_T R2/(R1 + R2), the resistance fraction is	dimensionless with no units	measured in ohms	measured in amperes	equal to the product-over-sum resistance	divider fraction units	E	C
+With I_T = 5 A, R1 = 4 Ω and R2 = 6 Ω, I1 is	3 A branch current	2 A branch current	2.5 A branch current	5 A branch current	two branch formula	E	A
+A 10 A current enters branches of 1 Ω and 3 Ω. The 1 Ω branch carries	7.5 A branch current	2.5 A branch current	5 A branch current	10 A branch current	two branch formula	E	A
+Branches of 2 Ω and 3 Ω split 5 A. I_2Ω is	3 A branch current	2 A branch current	2.5 A branch current	5 A branch current	two branch formula	E	A
+A 12 Ω and a 4 Ω branch share 8 A. The 12 Ω branch carries	2 A branch current	6 A branch current	4 A branch current	8 A branch current	two branch formula	E	A
+A 9 A source feeds a 6 Ω and a 3 Ω resistor in parallel. Current through the 6 Ω resistor is	3 A branch current	6 A branch current	4.5 A branch current	9 A branch current	two branch formula	E	S
+With R1 = 2 kΩ, R2 = 3 kΩ and I_T = 10 mA, I1 is	6 mA branch current	4 mA branch current	5 mA branch current	10 mA branch current	two branch formula	E	A
+The two-branch divider formula applies when the node has	exactly two parallel paths	three or more parallel paths	only series elements	no conducting path	two branch scope	E	C
+A handy rule for two branches: branch current uses total current times	opposite resistance over the sum	own resistance over the sum	sum over the opposite resistance	difference over the sum	two branch formula	E	C
+Eliminating I2 from I1R1 = I2R2 and I1 + I2 = I_T gives	I1 = I_T R2 over R1 plus R2	I1 = I_T R1 over R1 plus R2	I1 = I_T R1 over R2	I1 = I_T minus R2	two branch derivation	M	N
+The opposite resistance appears in the numerator because	each current is inversely proportional to its resistance	branch voltages differ across the pair	resistances simply add in parallel	current is proportional to resistance	two branch formula	M	C
+Unlike V1 = V R1/(R1 + R2), the current formula for I1	uses R2 in the numerator	uses R1 in the numerator	is identical to it	ignores both resistances	divider comparison	M	C
+A 6 Ω and a 12 Ω branch carry 6 A in total. I_6Ω is	4 A branch current	2 A branch current	3 A branch current	6 A branch current	two branch formula	M	A
+A 20 Ω and a 30 Ω branch carry 5 A. I_20Ω is	3 A branch current	2 A branch current	2.5 A branch current	5 A branch current	two branch formula	M	A
+A 5 Ω and a 15 Ω branch split 12 A. I_5Ω is	9 A branch current	3 A branch current	6 A branch current	12 A branch current	two branch formula	M	A
+A 1 Ω and a 7 Ω branch split 16 A. I_1Ω is	14 A branch current	2 A branch current	8 A branch current	16 A branch current	two branch formula	M	A
+With R1 = 3 Ω, R2 = 6 Ω and I1 = 4 A, the total current is	6 A total current	2 A total current	8 A total current	12 A total current	two branch inverse	M	N
+An 8 Ω branch carries 3 A and the other branch is 4 Ω. The total current is	9 A total current	1.5 A total current	6 A total current	12 A total current	two branch inverse	M	N
+Two branches share 10 A and the 4 Ω branch carries 6 A. The other resistance is	6 Ω other branch	2.67 Ω other branch	8 Ω other branch	3 Ω other branch	two branch inverse	M	N
+When R2 is three times R1, the fraction of current in R1 is	0.75 of the total	0.25 of the total	0.33 of the total	0.5 of the total	resistance ratio	M	N
+Doubling both resistances at fixed total current leaves I1	unchanged at its old value	twice its old value	half its old value	four times its old value	two branch scaling	M	C
+Doubling the total current at fixed resistances makes each branch current	twice its old value	half its old value	stays at its old value	four times its old value	two branch scaling	M	C
+A 12 V source drives 4 Ω and 6 Ω loads in parallel. Using I_T = 5 A, the 4 Ω branch current is	3 A branch current	2 A branch current	5 A branch current	1.2 A branch current	two branch formula	M	S
+A current-fed pair of 10 Ω and 40 Ω takes 2 A. The 40 Ω branch current is	0.4 A branch current	1.6 A branch current	0.5 A branch current	2 A branch current	two branch formula	M	S
+A divider carries I_T = 7 A with I1 = 3 A and R1 = 6 Ω. R2 is	4.5 Ω second branch	8 Ω second branch	4 Ω second branch	10.5 Ω second branch	two branch inverse	M	N
+The two formulas for I1 and I2 must satisfy	I1 plus I2 equal to I_T	I1 plus I2 equal to zero	I1 equal to I2 always	I1 minus I2 equal to I_T	two branch consistency	M	C
+Using the two-branch formula, a 4 Ω and 12 Ω pair carrying 8 A has a voltage of	24 V pair voltage	8 V pair voltage	32 V pair voltage	96 V pair voltage	divider voltage	M	N
+A 3 Ω branch carries 8 A while the unknown branch carries 2 A. The unknown resistance is	12 Ω unknown branch	0.75 Ω unknown branch	6 Ω unknown branch	4 Ω unknown branch	two branch inverse	M	A
+The two-branch divider formula is applicable when	only two branches share the node	the source is a voltage source	the resistors are unequal	a third branch is present	two branch scope	M	C
+As R2 tends to infinity in I1 = I_T R2/(R1 + R2), I1 tends to	the full total current	zero branch current	half the total current	an infinite current	two branch limit	M	C
+When R2 becomes very small compared with R1, I1 approaches	zero branch current	the full total current	half the total current	an infinite current	two branch limit	M	N
+For total current I_T through R1 and R2, the pair voltage equals	I_T times R1 R2 over R1 plus R2	I_T times R1 plus R2	I_T times R1 over R2	I_T divided by the pair resistance	two branch derivation	D	N
+If R2 equals n times R1, the fraction of current in R1 is	n over n plus one	one over n plus one	n times one	one over n	resistance ratio	D	N
+A current-fed pair of 10 Ω and 20 Ω takes 9 A. Reducing R1 to 5 Ω changes I1 from	6 A to 7.2 A	3 A to 6 A	6 A to 4.5 A	3 A to 7.2 A	two branch scaling	D	S
+A 9 A current enters 3 Ω and 6 Ω branches. Replacing 6 Ω with 12 Ω changes the 3 Ω current from	6 A to 7.2 A	3 A to 6 A	6 A to 3 A	3 A to 7.2 A	two branch scaling	D	S
+A branch must take one third of the total current while the other branch is 20 Ω. The first branch is	40 Ω first branch	10 Ω first branch	60 Ω first branch	30 Ω first branch	two branch design	D	N
+A branch must take 0.8 of the total current while R2 is 4 Ω. R1 is	1 Ω first resistor	16 Ω first resistor	5 Ω first resistor	0.8 Ω first resistor	two branch design	D	N
+Writing I1 = I_T R1/(R1 + R2) for a current divider applies	the voltage-divider numerator by mistake	the correct branch-current form	the correct KCL form	the product-over-sum rule	divider misconception	D	C
+A two-branch divider has I1/I2 = 2 and R1 = 3 Ω. The pair resistance is	2 Ω pair resistance	9 Ω pair resistance	6 Ω pair resistance	1.5 Ω pair resistance	two branch inverse	D	N
+A 5 Ω resistor is R1 and a 15 Ω resistor is R2 in an 8 A two-branch divider. I1 equals	6 A branch current	2 A branch current	4 A branch current	8 A branch current	two branch formula	E	A
+A 4 Ω resistor and a 10 Ω resistor form a two-branch divider carrying 14 A. The 4 Ω current is	10 A branch current	4 A branch current	7 A branch current	14 A branch current	two branch formula	M	A
+If the second resistor is four times the first, what fraction of I_T passes through the first resistor?	0.8 of I_T	0.2 of I_T	0.75 of I_T	4 times I_T	resistance ratio	M	N
+A 9 V circuit has 3 Ω and 6 Ω loads in parallel and draws 4.5 A. Current in the 3 Ω load is	3 A branch current	1.5 A branch current	4.5 A branch current	2.25 A branch current	two branch formula	M	S
+A two-branch divider has R1 = 8 Ω and I1 = 3 A while I_T = 9 A. R2 is	4 Ω second branch	12 Ω second branch	16 Ω second branch	24 Ω second branch	two branch inverse	D	N

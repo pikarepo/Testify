@@ -19,7 +19,9 @@
     "typecheck": "bun run --cwd apps/api typecheck && bun run --cwd packages/frontend typecheck",
     "test": "bun test",
     "seed:catalog": "bun --env-file=apps/api/.env apps/api/scripts/seed-catalog.ts",
-    "validate:bank": "bun run scripts/validate-bank.ts"
+    "validate:bank": "bun run scripts/validate-bank.ts",
+    "catalog:status": "bun scripts/bank-status.ts",
+    "catalog:build": "bun scripts/build-catalog-bank.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",

@@ -1,5 +1,5 @@
 import { NotFoundError, type IProfileRepository, type ProfileSnapshot, type Role } from 'app-domain';
-import { MAX_LIST_ROWS } from '../../../lib/pagination';
+import { fetchAllPages } from '../../../lib/pagination';
 import { failOnDbError } from '../../../lib/supabase-errors';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 
@@ -27,17 +27,14 @@ function toProfile(row: ProfileRow): ProfileSnapshot {
 
 const BASE_COLUMNS = 'id, email, full_name, role, created_at';
 const FULL_COLUMNS = `${BASE_COLUMNS}, class_id, semester_id`;
-let classColumnsAvailable = true;
 
-/** Keeps auth working until migration 0004 adds classroom columns. */
-async function profileColumns(): Promise<string> {
-  if (!classColumnsAvailable) return BASE_COLUMNS;
-  const { error } = await getSupabaseAdmin().from('profiles').select('class_id').limit(1);
-  if (error) {
-    classColumnsAvailable = false;
-    return BASE_COLUMNS;
-  }
-  return FULL_COLUMNS;
+/** Probe the optional classroom columns once, not on every authenticated request. */
+let columnsPromise: Promise<string> | null = null;
+function profileColumns(): Promise<string> {
+  return (columnsPromise ??= (async () => {
+    const { error } = await getSupabaseAdmin().from('profiles').select('class_id').limit(1);
+    return error ? BASE_COLUMNS : FULL_COLUMNS;
+  })());
 }
 
 export class ProfileRepository implements IProfileRepository {
@@ -91,27 +88,34 @@ export class ProfileRepository implements IProfileRepository {
   }
 
   async listStudents(): Promise<ProfileSnapshot[]> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('profiles')
-      .select(await profileColumns())
-      .eq('role', 'student')
-      .order('full_name', { ascending: true })
-      .returns<ProfileRow[]>();
-
-    failOnDbError(error, 'Could not load students.');
-    return (data ?? []).map(toProfile);
+    const columns = await profileColumns();
+    const rows = await fetchAllPages<ProfileRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('profiles')
+        .select(columns)
+        .eq('role', 'student')
+        .order('full_name', { ascending: true })
+        .range(offset, offset + limit - 1)
+        .returns<ProfileRow[]>();
+      failOnDbError(error, 'Could not load students.');
+      return data ?? [];
+    });
+    return rows.map(toProfile);
   }
 
   async listAll(): Promise<ProfileSnapshot[]> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('profiles')
-      .select(await profileColumns())
-      .order('full_name', { ascending: true })
-      .limit(MAX_LIST_ROWS)
-      .returns<ProfileRow[]>();
-
-    failOnDbError(error, 'Could not load users.');
-    return (data ?? []).map(toProfile);
+    const columns = await profileColumns();
+    const rows = await fetchAllPages<ProfileRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('profiles')
+        .select(columns)
+        .order('full_name', { ascending: true })
+        .range(offset, offset + limit - 1)
+        .returns<ProfileRow[]>();
+      failOnDbError(error, 'Could not load users.');
+      return data ?? [];
+    });
+    return rows.map(toProfile);
   }
 
   async updateRole(id: string, role: Role): Promise<ProfileSnapshot | null> {

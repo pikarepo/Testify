@@ -137,17 +137,28 @@ export class CatalogAppService {
     return { ...result, items: await this.decorateQuestions(result.items) };
   }
 
+  async getQuestionStats(subjectId: string) {
+    return this.repository.getQuestionStats(subjectId);
+  }
+
   async deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }) {
-    // Remove stored assets for matching questions before deleting rows.
+    // Read/write the asset map once, not once per question (the previous
+    // implementation did 2 full JSON blob round trips for every deleted row).
     const questions = await this.repository.listQuestions(scope);
     const items = Array.isArray(questions) ? questions : questions.items;
-    await Promise.all(items.map(async (q) => {
-      const assets = await this.questionAssets.remove(q.id).catch(() => null);
-      await Promise.all([
-        contentStorage.remove(assets?.image?.path),
-        contentStorage.remove(assets?.pdf?.path),
-      ]);
-    }));
+    const assets = await this.questionAssets.list();
+    const storagePaths: string[] = [];
+    let changed = false;
+    for (const question of items) {
+      const attached = assets[question.id];
+      if (!attached) continue;
+      if (attached.image) storagePaths.push(attached.image.path);
+      if (attached.pdf) storagePaths.push(attached.pdf.path);
+      delete assets[question.id];
+      changed = true;
+    }
+    if (changed) await this.questionAssets.saveAll(assets);
+    await Promise.all(storagePaths.map((path) => contentStorage.remove(path)));
     return this.repository.deleteQuestions(scope);
   }
 

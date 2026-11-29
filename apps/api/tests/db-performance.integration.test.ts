@@ -133,7 +133,7 @@ describe.skipIf(!integrationConfigured)('database and catalog read performance',
     const result = unwrap<any[]>(
       await apiCall(`/api/catalog/questions?subjectId=${subjectId}`, { token }),
     );
-    expect(result.length).toBeGreaterThanOrEqual(Math.min(expectedQuestionCount, 1_000));
+    expect(result.length).toBe(expectedQuestionCount);
     expect(new Set(result.map((question) => question.id)).size).toBe(result.length);
     expect(percentile(samples, 0.95)).toBeLessThan(apiP95LimitMs);
   }, 180_000);
@@ -149,9 +149,7 @@ describe.skipIf(!integrationConfigured)('database and catalog read performance',
 
     for (const response of responses) {
       expect(response.status).toBe(200);
-      expect(unwrap<any[]>(response).length).toBeGreaterThanOrEqual(
-        Math.min(expectedQuestionCount, 1_000),
-      );
+      expect(unwrap<any[]>(response).length).toBe(expectedQuestionCount);
     }
     expect(elapsed).toBeLessThan(30_000);
   }, 180_000);

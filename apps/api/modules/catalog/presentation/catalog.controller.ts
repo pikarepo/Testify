@@ -216,7 +216,9 @@ export class CatalogController extends BaseController<CatalogAppService> {
         subjectId: query.subjectId,
         chapterId: query.chapterId,
         topicId: query.topicId,
-        limit: query.limit,
+        // An omitted limit means "all questions": the repository pages internally
+        // so Supabase's 1000-row response cap cannot truncate the bank.
+        limit: c.req.query('limit') === undefined ? undefined : query.limit,
         offset: query.offset,
         includeTotal: query.includeTotal,
       }),

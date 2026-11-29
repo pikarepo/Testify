@@ -1,0 +1,119 @@
+# Chapter 1, topics 16-18: 112 questions (43 / 36 / 33).
+@chapter	Atomic Structure and Material Properties	33.33
+@topic	Ohm's Law	6.51
+Ohm's law states that, for a fixed temperature, current through a conductor is:	directly proportional to the potential difference across it	inversely proportional to the potential difference across it	independent of the potential difference	proportional to the square of the potential difference	ohms law statement	E	C
+The mathematical form of Ohm's law is:	V = IR	V = I/R	V = R/I	I = VR	ohms law formula	E	C
+In Ohm's law, the constant of proportionality between voltage and current is:	resistance	power	charge	capacitance	ohms law constant	E	C
+If the potential difference across a resistor is doubled while resistance stays constant, the current:	doubles	halves	quadruples	stays the same	ohms law scaling	E	A
+If the resistance is doubled at constant voltage, the current:	halves	doubles	stays the same	quadruples	ohms law scaling	E	A
+A conductor obeys Ohm's law only when its:	temperature and physical conditions remain constant	length is changed	colour is unchanged	current is zero	ohms law condition	D	C
+The graph of current against voltage for an ohmic conductor is:	a straight line through the origin	a straight line with a positive y-intercept	a parabola	an exponential curve	ohmic vi graph	E	C
+On a current-versus-voltage graph for an ohmic resistor, the gradient equals:	1/R	R	R²	2/R	vi graph slope	D	C
+For an ohmic resistor, a graph with voltage on the vertical axis and current on the horizontal axis has slope:	R	1/R	I	1/I	vi graph resistance slope	M	C
+A resistor draws 2 A when 12 V is applied. Its resistance is:	6 Ω	24 Ω	0.17 Ω	10 Ω	resistance from vi	M	A
+A 20 Ω resistor has 3 A through it. The voltage across it is:	60 V	6.7 V	23 V	0.15 V	voltage from ir	M	A
+The property of a component that limits current for a given voltage is:	resistance	current	voltage	capacitance	resistance meaning	E	C
+A component has one volt across it and one ampere through it; its resistance is:	1 Ω	0.5 Ω	2 Ω	10 Ω	ohm definition	M	S
+Rearranging V = IR to find current gives:	I = V/R	I = VR	I = R/V	I = V + R	ohms law rearrangement	E	C
+Rearranging V = IR to find resistance gives:	R = V/I	R = VI	R = I/V	R = V − I	ohms law rearrangement	E	C
+For a fixed ohmic resistor, doubling both voltage and current leaves:	the resistance unchanged	the resistance doubled	the resistance halved	the resistance quadrupled	resistance invariance	D	N
+A 12 V battery is connected to a 3 Ω resistor. The current is:	4 A	36 A	0.25 A	9 A	current calculation	M	A
+If voltage is held constant and resistance decreases, current:	increases	decreases	stays constant	becomes zero	current resistance relation	E	A
+If current is held constant and resistance increases, voltage must:	increase	decrease	stay constant	become zero	voltage resistance relation	M	A
+Ohm's law is not a universal law because it:	does not hold when physical conditions change	has no units	only applies to insulators	is the same as Coulomb's law	ohms law scope	D	N
+The symbol R in Ohm's law represents:	the opposition to current flow	the rate of charge flow	the energy per charge	the power dissipated	resistance meaning	E	C
+For a fixed ohmic resistor, a plot of V against I has a slope that is:	constant	increasing	decreasing	zero	ohmic graph slope	D	C
+A conductor is ohmic if its resistance:	remains constant as voltage changes	increases with voltage	decreases with voltage	is zero	ohmic definition	D	N
+When 3 V is applied across a 10 Ω resistor, the charge flowing per second is:	0.3 C	30 C	3.3 C	0.03 C	current as charge per second	M	A
+The current through a 100 Ω resistor connected to a 220 V supply is approximately:	2.2 A	22 A	0.22 A	22000 A	current calculation	M	A
+A 0.5 A current through a 12 Ω resistor produces a voltage of:	6 V	24 V	12.5 V	0.04 V	voltage calculation	M	A
+Which quantity is directly proportional to current at constant resistance?	voltage	charge density	capacitance	temperature	ohms proportionality	E	C
+If a 6 V source is replaced by a 12 V source across the same resistor, the current:	doubles	halves	quadruples	does not change	ohms law scaling	E	A
+To find an unknown resistance from measurements, divide the:	voltage across it by the current through it	current through it by the voltage across it	power by the current	charge by the time	resistance measurement	D	N
+For an ohmic conductor, if the voltage is tripled the current becomes:	three times larger	one third as large	nine times larger	unchanged	ohms law scaling	E	A
+A 15 Ω resistor has 0.4 A flowing through it. The potential difference is:	6 V	37.5 V	15.4 V	0.027 V	voltage calculation	M	A
+At constant temperature, the ratio V/I for an ohmic conductor is:	constant	variable	zero	infinite	ohmic ratio	D	N
+A 24 V supply is connected to a 40 Ω load. The current is:	0.6 A	960 A	1.67 A	64 A	current calculation	M	A
+If the current through a resistor doubles while its resistance is constant, the voltage across it:	doubles	halves	quadruples	stays the same	ohms law scaling	E	A
+Which graph confirms ohmic behaviour most directly?	a straight line through the origin on V versus I	an S-shaped curve on V versus I	a horizontal line on V versus I	a curve with negative slope on V versus I	ohmic graph identification	D	N
+A resistor carries 1.5 A with 9 V across it. What is its resistance?	6 Ω	13.5 Ω	0.17 Ω	10.5 Ω	resistance from vi	M	S
+A 30 Ω load has 0.2 A through it. Find the voltage across the load.	6 V	150 V	30.2 V	0.007 V	voltage from ir	M	A
+An 8 Ω resistor is connected to a 6 V source. Calculate the current.	0.75 A	48 A	1.33 A	14 A	current calculation	M	A
+A current of 0.4 A flows through a 25 Ω resistor. Find the potential difference.	10 V	62.5 V	25.4 V	0.016 V	voltage from ir	M	A
+A 5 V supply drives 0.25 A through a resistor. What is the resistance?	20 Ω	1.25 Ω	0.05 Ω	5.25 Ω	resistance from vi	M	A
+A 9 V battery is connected across an 18 Ω resistor; the current is:	0.5 A	162 A	2 A	27 A	current calculation	M	A
+If R = 12 Ω and I = 0.5 A in an ohmic conductor, the voltage V is:	6 V	24 V	12.5 V	0.042 V	voltage from ir	M	A
+A conductor has 15 V across it and carries 3 A. Its resistance is:	5 Ω	45 Ω	0.2 Ω	18 Ω	resistance from vi	D	A
+
+@topic	Limitations of Ohm's Law	5.34
+A conductor that obeys Ohm's law is called:	an ohmic conductor	a non-ohmic conductor	an insulator	a semiconductor	ohmic conductor	E	C
+A device whose V-I graph is not a straight line is:	non-ohmic	ohmic	ideal	linear	non ohmic identification	E	C
+Ohm's law assumes that which quantity remains constant?	temperature	current	voltage	power	constant temperature assumption	E	C
+Ohm's law may fail in a conductor when:	its temperature changes significantly	its colour changes	it is kept at constant temperature	it is made of copper	ohms law failure condition	M	C
+Which device is non-ohmic?	a semiconductor diode	a constantan wire at constant temperature	a metal resistor at room temperature	an ideal resistor	semiconductor diode non ohmic	E	C
+For an ohmic resistor the ratio V/I is constant; for a non-ohmic device it:	varies with operating point	is always zero	is always infinite	is fixed by colour	non ohmic ratio	M	C
+Which condition must hold for Ohm's law to be valid?	constant physical conditions including temperature	changing temperature	variable length	ionized gas	ohms law validity	E	C
+Ohm's law is best described as:	an empirical relation valid under limited conditions	a fundamental law like conservation of charge	a mathematical identity	an approximation only for insulators	empirical nature	M	C
+A resistor heated by its own current may no longer show:	a constant V/I ratio	any current flow	voltage across it	power dissipation	self heating effect	M	C
+If the voltage across a non-ohmic device is doubled, the current:	may not double	always doubles	always halves	is always zero	non ohmic scaling	E	A
+The slope of the V-I curve for a non-ohmic device:	changes with operating point	is constant and equal to R	is zero everywhere	is infinite everywhere	non ohmic slope	M	C
+A semiconductor diode in a circuit is best classified as:	non-ohmic	ohmic	linear	ideal	diode classification	E	C
+The voltage-current relation of a transistor is:	non-linear	linear	ohmic	proportional	transistor non linear	E	C
+An integrated circuit is built from semiconductor material, so its V-I behaviour is:	non-linear	linear	ohmic	constant	semiconductor device vi	M	C
+Unlike a metal resistor at constant temperature, a diode has:	a non-linear V-I relationship	a straight-line V-I graph	constant resistance	proportional current	diode versus resistor	M	C
+Which of these components is non-ohmic?	a transistor	a copper wire at constant temperature	a silver conductor at constant temperature	an ideal resistor	transistor non ohmic	E	C
+Which device falls outside Ohm's law?	an integrated circuit	a metal resistor at constant temperature	a copper conductor at fixed temperature	an ohmic conductor	ic outside ohms law	M	C
+For a diode, the ratio V/I:	changes with the operating point	is constant	equals zero	equals infinity	diode ratio	D	C
+For a transistor, V/I is not constant because the device is:	non-linear	ohmic	at constant temperature	linear	transistor ratio	D	C
+The gradient of a diode's I-V characteristic varies with:	the operating point	the colour of the device	the units used for current	nothing at all	diode slope	D	C
+A semiconductor device's V-I plot is:	a curve rather than a straight line	a straight line through the origin	a horizontal line	a vertical line	semiconductor vi graph	M	C
+Doubling the voltage across a semiconductor diode will:	not necessarily double the current	always double the current	always halve the current	leave the current unchanged	non ohmic doubling	M	A
+A transistor's current-voltage relation is non-linear, so tripling the voltage will:	not necessarily triple the current	always triple the current	always halve the current	leave the current unchanged	non ohmic tripling	D	A
+Because a diode is non-linear, halving the voltage across it will:	not necessarily halve the current	always halve the current	always double the current	stop the current entirely	non ohmic halving	D	A
+As a copper conductor gets hotter, its resistance:	increases	decreases	stays exactly constant	becomes zero	temperature effect copper	M	A
+If a silver conductor is heated, its resistance:	increases	decreases	remains fixed	drops to zero	temperature effect silver	M	A
+When a metal conductor warms up, the assumption of constant resistance:	no longer holds	becomes more accurate	is unchanged	becomes zero	temperature assumption	D	C
+Current in a metal resistor can heat it and change its:	resistance	colour	atomic number	number of electrons	self heating resistance	M	C
+Self-heating of a conductor makes its V/I ratio:	vary	stay constant	vanish	become infinite	self heating ratio	D	N
+If a metal's resistance rises with temperature, its V/I ratio:	increases	stays constant	decreases	becomes zero	temperature vi ratio	D	A
+Ohm's law assumes that the resistance of a conductor remains:	constant	variable	zero	infinite	constant resistance assumption	E	C
+For Ohm's law to apply, the temperature of the conductor must be:	constant	rising	falling	unlimited	constant temperature condition	M	C
+Ohm's law is valid only for materials with:	constant resistance	changing resistance	non-linear V-I curves	no free electrons	ohmic materials only	M	C
+Which statement about a diode is correct?	Its current is not linearly proportional to voltage	Its V-I graph is a straight line	Its resistance is constant at all voltages	It obeys Ohm's law at all temperatures	diode statement	D	C
+A metal resistor kept at constant temperature exhibits:	a constant V/I ratio	a varying V/I ratio	a curved V-I plot	no defined resistance	ohmic resistor ratio	M	C
+A diode in a circuit is operated at two different voltages. Its resistance:	changes with the operating point	stays the same	becomes zero	is infinite	diode operating point	M	S
+
+@topic	Problems on Ohm's Law	5.01
+A 6 V battery drives 0.3 A through a resistor. Find the resistance.	20 Ω	1.8 Ω	6.3 Ω	0.05 Ω	ohm law problem	M	A
+A 12 Ω resistor is connected to 9 V. Find the current.	0.75 A	108 A	1.33 A	3 A	ohm law problem	E	A
+A current of 0.6 A flows through 18 Ω. Find the voltage.	10.8 V	30 V	18.6 V	0.033 V	ohm law problem	M	A
+A 36 V supply is connected to a 30 Ω load. Find the current.	1.2 A	1080 A	0.83 A	6 A	ohm law problem	M	A
+A resistor carries 2.5 A when 20 V is applied. Find its resistance.	8 Ω	50 Ω	22.5 Ω	0.125 Ω	ohm law problem	M	A
+A 47 Ω resistor has 0.1 A through it. Find the voltage.	4.7 V	470 V	47.1 V	0.002 V	ohm law problem	E	A
+A component has 3.3 V across it and 0.15 A through it. Find its resistance.	22 Ω	0.045 Ω	3.45 Ω	0.5 Ω	ohm law problem	M	A
+A 0.2 A current flows through a 45 Ω resistor. Find the voltage.	9 V	225 V	45.2 V	0.004 V	ohm law problem	E	A
+A resistor passes 0.25 A when 7.5 V is applied. What voltage is needed for 0.5 A?	15 V	3.75 V	7.75 V	30 V	ohm law scaling problem	D	N
+A 3 V battery is connected to a 6 Ω resistor for 10 s. Find the charge that passes.	5 C	0.5 C	18 C	30 C	charge from current	D	N
+A 48 V supply is connected to a 16 Ω load. Find the current.	3 A	768 A	0.33 A	64 A	ohm law problem	E	A
+A 9 V battery drives 0.45 A through a resistor. Calculate the resistance.	20 Ω	4.05 Ω	0.05 Ω	9.45 Ω	ohm law problem	M	A
+A component draws 0.5 A when 10 V is applied. Determine its resistance.	20 Ω	5 Ω	0.05 Ω	10.5 Ω	ohm law problem	M	A
+A resistor in a circuit has 12 V across it and 0.6 A through it. What is its resistance?	20 Ω	7.2 Ω	0.05 Ω	12.6 Ω	ohm law problem	M	S
+A 22 Ω resistor carries 1.5 A. Calculate the voltage across it.	33 V	14.67 V	23.5 V	0.068 V	ohm law problem	M	A
+When 0.8 A passes through a 15 Ω load, the voltage is:	12 V	18.75 V	15.8 V	0.053 V	ohm law problem	M	A
+A 60 Ω component has 0.25 A flowing through it. Find the potential difference.	15 V	240 V	60.25 V	0.004 V	ohm law problem	M	A
+A 14 V source is connected to a 7 Ω resistor. Determine the current.	2 A	98 A	0.5 A	21 A	ohm law problem	M	A
+Calculate the current when 24 V is applied across a 12 Ω resistor.	2 A	288 A	0.5 A	36 A	ohm law problem	E	A
+A 5 Ω load connected to a 2.5 V source carries what current?	0.5 A	12.5 A	2 A	7.5 A	ohm law problem	E	A
+What current flows through a 40 Ω resistor connected across 6 V?	0.15 A	240 A	6.67 A	46 A	ohm law problem	M	A
+In a V = IR calculation, dividing the voltage by the current gives the:	resistance	power	charge	time	ohm law problem	E	C
+Find the current in a 25 Ω resistor when the voltage across it is 10 V.	0.4 A	250 A	2.5 A	35 A	ohm law problem	M	A
+A resistor passes 0.2 A at 5 V. What current flows at 15 V?	0.6 A	0.067 A	0.4 A	3 A	ohm law scaling problem	D	N
+A 6 Ω resistor is connected to 12 V. If the voltage is halved, the new current is:	1 A	4 A	0.5 A	2 A	ohm law scaling problem	D	A
+A 12 V supply drives current through a 4 Ω resistor for 5 s. How much charge flows?	15 C	60 C	2.4 C	3 C	charge from current	D	N
+A 20 Ω resistor is connected to 10 V for 8 s. Find the charge that passes.	4 C	80 C	2 C	0.5 C	charge from current	D	N
+Find the current through a 560 ohm resistor connected to 28 V.	50 mA	5 mA	0.5 A	20 mA	ohm law problem	M	A
+The voltage across a 16 Ω resistor is 8 V. What current flows?	0.5 A	128 A	2 A	24 A	ohm law problem	E	A
+A resistance of 30 Ω has 0.9 A through it. Calculate the applied voltage.	27 V	33.3 V	30.9 V	0.03 V	ohm law problem	M	A
+Determine the resistance of a load that carries 0.4 A at 6 V.	15 Ω	2.4 Ω	0.067 Ω	6.4 Ω	ohm law problem	D	A
+A current of 2 A flows when 26 V is applied. Find the resistance.	13 Ω	52 Ω	0.077 Ω	28 Ω	ohm law problem	M	A
+A 50 Ω resistor has a current of 0.06 A. Find the voltage across it.	3 V	833 V	50.06 V	0.0012 V	ohm law problem	E	A

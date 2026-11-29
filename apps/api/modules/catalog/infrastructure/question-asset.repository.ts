@@ -58,6 +58,11 @@ export class QuestionAssetRepository {
     await this.write(all);
   }
 
+  /** Writes an already-mutated map without re-reading it (bulk operations). */
+  async saveAll(assets: Record<string, QuestionAssetSet>): Promise<void> {
+    await this.write(assets);
+  }
+
   async remove(questionId: string): Promise<QuestionAssetSet | undefined> {
     const all = await this.list();
     const existing = all[questionId];

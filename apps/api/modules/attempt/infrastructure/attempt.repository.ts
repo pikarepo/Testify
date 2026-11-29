@@ -10,7 +10,7 @@ import type {
   IAttemptRepository,
   SubmittedAnswer,
 } from 'app-domain';
-import { MAX_LIST_ROWS } from '../../../lib/pagination';
+import { fetchAllPages } from '../../../lib/pagination';
 import { failOnDbError } from '../../../lib/supabase-errors';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 
@@ -231,29 +231,45 @@ export class AttemptRepository implements IAttemptRepository {
     failOnDbError(error, 'Could not save the attempt result.');
   }
 
-  async listByStudent(studentId: string): Promise<AttemptSummary[]> {
-    const { data, error } = await getSupabaseAdmin()
+  async countSubmitted(studentId: string): Promise<number> {
+    const { count, error } = await getSupabaseAdmin()
       .from('attempts')
-      .select(ATTEMPT_COLUMNS)
+      .select('id', { count: 'exact', head: true })
       .eq('student_id', studentId)
-      .order('started_at', { ascending: false })
-      .limit(MAX_LIST_ROWS)
-      .returns<AttemptRow[]>();
+      .eq('status', 'submitted')
+      .is('voided_at', null);
 
-    failOnDbError(error, 'Could not load attempts.');
-    return (data ?? []).map(toSummary);
+    failOnDbError(error, 'Could not count attempts.');
+    return count ?? 0;
+  }
+
+  async listByStudent(studentId: string): Promise<AttemptSummary[]> {
+    const rows = await fetchAllPages<AttemptRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('attempts')
+        .select(ATTEMPT_COLUMNS)
+        .eq('student_id', studentId)
+        .order('started_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+        .returns<AttemptRow[]>();
+      failOnDbError(error, 'Could not load attempts.');
+      return data ?? [];
+    });
+    return rows.map(toSummary);
   }
 
   async listAll(): Promise<AttemptSummary[]> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('attempts')
-      .select(ATTEMPT_COLUMNS)
-      .order('started_at', { ascending: false })
-      .limit(MAX_LIST_ROWS)
-      .returns<AttemptRow[]>();
-
-    failOnDbError(error, 'Could not load attempts.');
-    return (data ?? []).map(toSummary);
+    const rows = await fetchAllPages<AttemptRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('attempts')
+        .select(ATTEMPT_COLUMNS)
+        .order('started_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+        .returns<AttemptRow[]>();
+      failOnDbError(error, 'Could not load attempts.');
+      return data ?? [];
+    });
+    return rows.map(toSummary);
   }
 
   async findSummary(id: string): Promise<AttemptSummary | null> {

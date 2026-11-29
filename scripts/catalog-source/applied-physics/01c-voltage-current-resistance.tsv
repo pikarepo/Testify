@@ -1,0 +1,187 @@
+# Chapter 1, topics 11-15: 177 questions (44 / 39 / 33 / 30 / 31).
+@chapter	Atomic Structure and Material Properties	33.33
+@topic	Voltage	6.57
+Voltage is defined as:	work done per unit charge	charge flowing per second	power dissipated per second	resistance per unit length	voltage definition	E	C
+The SI unit of voltage is the:	volt	ampere	ohm	watt	voltage unit	E	C
+One volt is equal to:	one joule per coulomb	one coulomb per second	one ampere per ohm	one joule per ampere	volt definition	M	C
+The electromotive force of a source is:	the energy supplied per unit charge	the force exerted on a wire	the charge stored in the source	the resistance inside the source	emf definition	M	C
+Voltage is always measured:	between two points	at a single point absolutely	along a wire only	inside the source only	two-point measurement	M	C
+If 12 J of work moves 3 C between two points, the voltage is:	4 V	36 V	0.25 V	12 V	voltage calculation	M	A
+If 60 J of work moves 5 C through a component, the voltage across it is:	12 V	300 V	0.083 V	60 V	voltage calculation	M	A
+A 6 V source moves 2 C through a circuit. The energy supplied is:	12 J	3 J	8 J	0.33 J	energy calculation	M	A
+A 9 V battery delivers 1 C of charge. The energy delivered is:	9 J	1 J	0.11 J	9 W	energy from voltage	M	A
+The energy needed to move 5 C through a potential difference of 12 V is:	60 J	2.4 J	17 J	0.42 J	energy calculation	M	A
+The potential energy of a charge q at potential V is:	qV	q/V	V/q	qV²	potential energy	M	C
+The voltage across two points equals the work done per unit:	charge	time	resistance	power	voltage per charge	M	C
+When 20 J of work transfers 4 C of charge, the potential difference is:	5 V	80 V	0.2 V	24 V	voltage calculation	M	A
+A charge of 8 C gains 48 J of energy. The voltage across it is:	6 V	384 V	0.167 V	56 V	voltage calculation	M	A
+Moving 7 C through an energy change of 21 J requires a voltage of:	3 V	147 V	0.33 V	28 V	voltage calculation	E	A
+If 15 J of energy moves 3 C of charge, the voltage developed is:	5 V	45 V	0.2 V	18 V	voltage calculation	D	A
+An energy of 72 J is expended moving 9 C through a component. The voltage across it is:	8 V	648 V	0.125 V	81 V	voltage calculation	M	A
+The work done per coulomb of charge equals the:	voltage	current	resistance	power	voltage per charge	E	C
+A battery does 45 J of work on 9 C of charge. Its voltage is:	5 V	405 V	0.2 V	36 V	voltage calculation	M	A
+When 5 C of charge passes through a potential difference, 25 J of work is done. The voltage is:	5 V	125 V	0.2 V	30 V	voltage calculation	D	A
+A potential difference causes 14 J of work to move 2 C. The value of that difference is:	7 V	28 V	0.14 V	16 V	voltage calculation	M	A
+To move 4 C between two points requires 36 J of work. The voltage between them is:	9 V	144 V	0.11 V	40 V	voltage calculation	E	A
+Energy of 64 J is used to transfer 8 C of charge. The potential difference is:	8 V	512 V	0.125 V	72 V	voltage calculation	M	A
+If 3 J of work moves 0.5 C, the voltage is:	6 V	1.5 V	0.167 V	3.5 V	voltage calculation	D	A
+A source supplies 80 J while 16 C flows through it. The source voltage is:	5 V	1280 V	0.2 V	96 V	voltage calculation	M	A
+The voltage when 27 J of energy moves 9 C of charge is:	3 V	243 V	0.33 V	36 V	voltage calculation	E	A
+Work of 200 J moves 40 C between two points. The resulting voltage is:	5 V	8000 V	0.2 V	240 V	voltage calculation	M	A
+A 5 V supply moves 4 C through a circuit. The work done is:	20 J	1.25 J	9 J	20 W	energy from voltage	M	A
+If 20 V is applied while 3 C of charge flows, the energy supplied is:	60 J	6.67 J	23 J	60 C	energy from voltage	D	A
+How much energy is used when 8 C moves through a potential difference of 7 V?	56 J	1.14 J	15 J	56 V	energy from voltage	E	A
+A 15 V source transfers 2 C of charge. The energy transferred is:	30 J	7.5 J	17 J	30 V	energy from voltage	M	A
+Moving 6 C across 11 V requires how much work?	66 J	1.83 J	17 J	66 W	energy from voltage	M	A
+A potential difference of 24 V moves 0.5 C of charge. The work done is:	12 J	48 J	24.5 J	12 C	energy from voltage	D	A
+The energy supplied by a 3 V source when 10 C passes through it is:	30 J	0.3 J	13 J	30 W	energy from voltage	E	A
+When 4 C crosses a potential difference of 9 V, the energy involved is:	36 J	2.25 J	13 J	36 V	energy from voltage	M	A
+A charge of 12 C is moved through 2 V. The work required is:	24 J	6 J	14 J	24 V	energy from voltage	M	A
+If a 7 V battery delivers 5 C, the energy delivered is:	35 J	1.4 J	12 J	35 C	energy from voltage	D	A
+How much work must be done to move 2.5 C through 6 V?	15 J	2.4 J	8.5 J	15 V	energy from voltage	M	A
+An emf of 18 V drives 1.5 C through a circuit. The energy provided is:	27 J	12 J	19.5 J	27 V	energy from voltage	E	A
+A source providing 30 J at 5 V moves how much charge?	6 C	150 C	0.167 C	6 J	charge from energy	D	N
+If 48 J of work is done at a potential difference of 12 V, the charge moved is:	4 C	576 C	0.25 C	4 A	charge from energy	D	A
+At 8 V, how much charge is moved by 32 J of work?	4 C	256 C	0.25 C	4 J	charge from energy	E	A
+To find the charge moved by a source, divide the energy it supplies by the:	voltage	current	resistance	time	charge from energy	M	S
+
+@topic	Conduction in Conductors	5.88
+Electric conduction in a metal occurs through the motion of:	free electrons	positive ions	protons	neutrons	metallic conduction	E	C
+In a metal, the current carriers are:	electrons only	electrons and holes	positive ions only	protons	metal carriers	E	C
+Conduction electrons in a metal are supplied by:	the valence shell of each atom	the nucleus	the inner shells	the surrounding air	conduction electron origin	M	C
+Free electrons are found in materials classed as:	conductors and semiconductors	insulators only	only metals and insulators	neither conductors nor semiconductors	free electron availability	E	C
+In an insulating material, the number of free electrons is:	zero	one to three	four	very large	insulator free electrons	E	C
+A material described as a good conductor has a large population of:	free electrons	bound valence electrons only	protons	neutrons	conductor carriers	M	C
+Silver and copper conduct well because they contain many:	free electrons	fixed ions	neutrons	bound protons	metallic conduction	M	C
+Conductors are characterized by having one to three:	valence electrons	free protons	neutrons in the outer shell	filled inner shells	conductor valence count	E	C
+The valence-electron count typical of a semiconductor is:	four	one	two	zero	semiconductor valence	M	C
+Silicon and germanium are examples of:	semiconductors	insulators	conductors	ideal voltage sources	semiconductor examples	M	C
+Which of these is commonly used as a conductor in electric circuits?	copper wire	glass	porcelain	teflon	copper conductor use	E	S
+Among silver and copper, the one used more widely for wiring because of cost is:	copper	silver	glass	germanium	copper versus silver	M	S
+The outer-shell electrons in a conductor are bound to the positive metal ions:	loosely	tightly and permanently	by nuclear forces only	through covalent bonds to other electrons	loose electron binding	M	C
+The energy that lets outer-shell electrons move about in a metal comes from:	thermal energy	nuclear fission	gravitational potential	chemical bonding alone	thermal energy electrons	M	C
+Before any voltage is applied, the motion of free electrons in a metal is:	random from atom to atom	a steady drift toward one end	completely absent	directed into the nucleus	random electron drift	E	C
+The random drift of free electrons in a metal carries them:	from atom to atom	out of the metal	into the nucleus	only along the surface	atom to atom drift	M	C
+Placing a voltage across a conductive material makes one end:	positive and the other negative	neutral at both ends	negative at both ends	equal in potential to the other	applied voltage polarity	M	C
+The end of a conductor connected to the negative terminal causes free electrons to:	move away from that end	move toward that end	stop moving	leave the material	electron repulsion	M	C
+A positive potential at the far end of a material acts on free electrons by:	pulling them toward that end	pushing them away	leaving them unaffected	deflecting them sideways	electron attraction	D	C
+The net movement of free electrons in a voltage-biased conductor is from:	the negative end toward the positive end	the positive end toward the negative end	the middle toward both ends	one end out into the air	net electron movement	D	C
+When the polarity across a conductor is reversed, the net drift of free electrons:	reverses direction	stops completely	continues in the same direction	doubles in speed	reversed polarity drift	D	C
+The charge carriers that drift in a semiconductor are:	free electrons	protons	neutrons	positive ions	semiconductor carriers	M	C
+Compared with conductors, semiconductors contain:	fewer free electrons	more free electrons	no electrons at all	only protons	semiconductor free electrons	D	C
+Materials such as glass, porcelain, teflon and polyethylene are:	insulators	conductors	semiconductors	voltage sources	insulator examples	E	C
+The reason glass does not readily conduct is that its:	valence electrons are bound to the nucleus	free electrons outnumber ions	protons are free to move	outer shell has one electron	glass insulation reason	M	C
+Which statement about silver and copper is correct?	silver conducts better than copper	copper conducts better than silver	both are insulators	both have four valence electrons	silver copper ranking	D	C
+A copper wire carries current because its outer-shell electrons are:	free to move through the metal	fixed in the nucleus	bound to neighbouring air molecules	removed from the atom entirely	copper conduction basis	M	N
+The positive metal ions in a conductor are:	loosely associated with the free electrons	able to drift to the positive end	the main mobile charge carriers	absent from the metal	positive ion lattice	M	C
+The random electron motion in a metal is converted into a net drift when:	a voltage is placed across the material	the material is cooled to zero	the electrons leave the surface	ions start moving	onset of net drift	D	C
+If a voltage source is disconnected from a conductor, the free electrons:	return to random motion with no net drift	continue drifting to the positive end	stop moving entirely	all leave the material	removing applied voltage	D	N
+The force that pulls free electrons toward the positive end is produced by:	the positive terminal of the applied voltage	the mass of the ions	gravity	the neutrons in the nucleus	attraction source	M	C
+A conductor with one to three valence electrons in its atoms is most likely:	a metal	an insulator	a semiconductor with four valence electrons	a vacuum	metal identification	E	A
+A material whose atoms have four valence electrons and fewer free electrons than a metal is:	a semiconductor	a good conductor	an insulator with no valence electrons	a perfect insulator	semiconductor identification	D	A
+Silver ranks above copper in:	conducting ability	cost	number of valence electrons	insulating strength	silver copper comparison	M	C
+Copper is chosen over silver for most wiring because copper is:	less expensive	a better conductor	an insulator	unable to carry current	copper cost advantage	M	C
+In terms of free electrons, the ordering from most to least free electrons is:	conductor, semiconductor, insulator	insulator, semiconductor, conductor	semiconductor, conductor, insulator	all three are equal	free electron ordering	D	C
+The material basis for semiconductor devices such as diodes and transistors is:	silicon or germanium	glass or porcelain	copper or silver	teflon or polyethylene	semiconductor device material	M	C
+A free electron in a conductor carries:	negative charge	positive charge	no charge	variable charge	electron charge sign	E	C
+To establish a net movement of electrons through a copper wire, one must:	apply a voltage across it	remove all free electrons	heat it until ions move	connect only one end	establishing net drift	M	S
+
+@topic	Current	5.01
+Electric current is defined as:	the rate of flow of electric charge	the energy per unit charge	the resistance per unit length	the charge stored in a conductor	current definition	E	C
+The formula for current is:	I = Q/t	I = Qt	I = t/Q	I = Q/t²	current formula	E	C
+The SI unit of electric current is the:	ampere	volt	coulomb	ohm	current unit	E	C
+A current of 2 A flows for 5 s. The charge that passes is:	10 C	2.5 C	0.4 C	7 C	charge from current	E	A
+A current of 0.5 A flows for 20 s. The charge that passes is:	10 C	40 C	0.025 C	20.5 C	charge from current	M	A
+If 60 C of charge flows in 30 s, the current is:	2 A	1800 A	0.5 A	30 A	current from charge	M	A
+If 12 C of charge flows in 4 s, the current is:	3 A	48 A	0.33 A	16 A	current from charge	M	A
+The charge on a single electron is:	1.6 × 10⁻¹⁹ C	1 C	9.1 × 10⁻³¹ C	6.25 × 10¹⁸ C	elementary charge	E	C
+A current of 1 A for 1 s corresponds to how many electrons?	6.25 × 10¹⁸	1.6 × 10¹⁹	1.0 × 10¹⁸	6.25 × 10⁻¹⁹	electron count	M	A
+A current of 0.2 A flows for 30 s. The charge passed is:	6 C	0.0067 C	150 C	32 C	charge from current	M	A
+The number of electrons in 5 C of charge is:	3.125 × 10¹⁹	5 × 10¹⁹	8 × 10¹⁸	3.125 × 10⁻¹⁹	electron count	M	A
+A 9 V battery connected to a 3 Ω resistor carries a current of:	3 A	27 A	0.33 A	12 A	current calculation	E	A
+A charge of 90 C passes a point in 45 s. The current is:	2 A	4050 A	0.5 A	45 A	current from charge	M	A
+When 4 × 10¹⁹ electrons pass a point each second, the current is about:	6.4 A	4 A	1.6 A	0.64 A	electron flow to current	M	A
+A current of 3 A flows for 8 s. The charge that passes is:	24 C	0.375 C	11 C	24 A	charge from current	E	A
+If 36 C of charge flows past a point in 9 s, the current is:	4 A	324 A	0.25 A	45 A	current from charge	M	A
+A charge of 48 C passes through a wire in 12 s. The current is:	4 A	576 A	0.25 A	60 A	current from charge	M	A
+How much charge flows when 4 A is maintained for 15 s?	60 C	3.75 C	19 C	60 A	charge from current	E	A
+A steady current of 0.25 A flows for 40 s. The charge transferred is:	10 C	160 C	0.00625 C	40.25 C	charge from current	D	A
+If 100 C passes a point in 20 s, the rate of charge flow is:	5 A	2000 A	0.2 A	120 A	current from charge	D	A
+The current when 7.5 C flows in 3 s is:	2.5 A	22.5 A	0.4 A	10.5 A	current from charge	D	A
+A current of 1.5 A is drawn for 6 s. The charge used is:	9 C	0.25 C	7.5 C	9 A	charge from current	E	A
+In 25 s, a conductor carries 50 C of charge. The current is:	2 A	1250 A	0.5 A	75 A	current from charge	M	A
+Charge of 18 C passes in 4 s. Find the current.	4.5 A	72 A	0.22 A	22 A	current from charge	M	N
+A current of 0.8 A persists for 10 s. The total charge is:	8 C	12.5 C	0.08 C	8 A	charge from current	E	A
+How long must 2 A flow to transfer 30 C?	15 s	60 s	0.067 s	32 s	time from charge and current	D	N
+A charge of 27 C is transferred in 9 s. The current is:	3 A	243 A	0.33 A	36 A	current from charge	M	A
+At 0.4 A, how much charge crosses a point in 20 s?	8 C	0.02 C	20.4 C	8 A	charge from current	M	A
+A 1 A current flows for 2 s. How many electrons pass a point?	1.25 × 10¹⁹	6.25 × 10¹⁸	2.5 × 10¹⁹	1.25 × 10¹⁸	electron flow to current	M	A
+A 0.5 A current lasts 4 s. The number of electrons transferred is:	1.25 × 10¹⁹	6.25 × 10¹⁸	0.5 × 10¹⁹	3.125 × 10¹⁹	electron flow to current	D	A
+When 2 A flows for 0.5 s, the charge carried equals how many electrons?	6.25 × 10¹⁸	3.125 × 10¹⁸	1.25 × 10¹⁹	2 × 10¹⁸	electron flow to current	M	A
+If 1.25 × 10¹⁹ electrons cross a section every second, the current is roughly:	2 A	1 A	6.25 A	0.5 A	electron flow to current	D	A
+If 6.25 × 10¹⁸ electrons pass a point in 2 s, the current is:	0.5 A	2 A	6.25 A	0.25 A	electron flow to current	M	A
+
+@topic	Ampere	4.44
+One ampere is equal to:	one coulomb per second	one coulomb per volt	one joule per second	one volt per coulomb	ampere definition	E	C
+One ampere for one second transfers:	1 C of charge	1 J of energy	1 W of power	1 V of potential	ampere-second	M	C
+The current through a 12 Ω resistor connected to 24 V is:	2 A	288 A	0.5 A	12 A	current calculation	E	A
+Current is measured in amperes, which dimensionally equals:	C/s	C·s	J/C	V/A	ampere dimensions	M	C
+A current of 2 A means charge crosses a section at:	2 C/s	0.5 C/s	2 J/s	2 V/s	ampere rate	M	A
+If 5 C passes through a cross-section each second, the current is:	5 A	0.2 A	5 V	25 A	ampere rate	E	A
+The rate of flow of charge is the definition of:	current in amperes	voltage in volts	resistance in ohms	energy in joules	current definition	E	C
+A steady current of 3 A transfers charge at a rate of:	3 C/s	0.33 C/s	3 J/s	3 V/s	ampere rate	M	A
+In the definition of the ampere, the charge that must pass in one second is:	one coulomb	one joule	one volt	one watt	ampere definition	D	C
+A flow of 4 C per second is a current of:	4 A	0.25 A	4 V	4 Ω	ampere rate	M	A
+When 1 C moves through a cross-sectional area in 1 s, the current is:	1 A	0.5 A	1 V	2 A	ampere definition	M	S
+A wire carrying 6 A transfers charge at:	6 C/s	0.167 C/s	6 J/s	6 Ω	ampere rate	M	A
+One coulomb per second is the definition of:	one ampere	one volt	one ohm	one joule	ampere definition	E	C
+A current of 2.5 A is the same as a charge flow of:	2.5 C/s	0.4 C/s	2.5 W	2.5 V	ampere rate	M	A
+The ampere is the SI unit of:	current	charge	potential difference	resistance	ampere unit	D	C
+If 0.5 C crosses an area every second, the current is:	0.5 A	2 A	0.5 V	0.25 A	ampere rate	M	A
+A current of one ampere corresponds to one coulomb of charge moving in:	one second	one minute	one hour	one volt	ampere definition	E	C
+A charge flow of 7 C each second equals a current of:	7 A	0.14 A	7 V	14 A	ampere rate	M	A
+An ampere can be expressed in base units as:	coulomb per second	joule per coulomb	volt per ampere	coulomb per volt	ampere dimensions	D	N
+An electron flow of 6.25 × 10¹⁸ electrons per second corresponds to:	1 A	0.5 A	6.25 A	2 A	ampere electron flow	M	A
+A current of 8 A means that in one second the charge passing is:	8 C	0.125 C	8 J	80 C	ampere second	M	A
+The definition of one ampere involves charge passing through a:	cross-sectional area	nucleus	insulator surface	vacuum	ampere definition	E	C
+If 3 C flows through a section in 1 s, the current is:	3 A	0.33 A	3 V	1 A	ampere rate	M	A
+A current of 0.25 A is equivalent to a charge transfer of:	0.25 C/s	4 C/s	0.25 J/s	25 C/s	ampere rate	D	A
+The amount of current is found by dividing charge by:	time	voltage	resistance	energy	current formula	M	C
+A source drives 1 C through a cross-section every 2 s. The current is:	0.5 A	2 A	1 A	0.25 A	ampere rate	E	A
+A current of 10 A corresponds to a charge flow rate of:	10 C/s	0.1 C/s	10 V/s	100 C/s	ampere rate	M	A
+Doubling the rate at which charge passes a point doubles the:	current in amperes	resistance	voltage per charge	time per charge	current scaling	D	N
+To express a current in amperes, divide the charge transferred by the:	time taken	cross-sectional area	applied voltage	number of ohms	current formula	M	S
+A current of 2 A sustained for 3 s transfers:	6 C	0.67 C	5 C	6 J	ampere second	D	N
+
+@topic	Resistance	4.62
+Electrical resistance is defined as the ratio:	V/I	I/V	VI	V/I²	resistance definition	E	C
+The SI unit of resistance is the:	ohm	coulomb	volt	ampere	resistance unit	E	C
+One ohm is equal to:	one volt per ampere	one ampere per volt	one joule per coulomb	one volt per coulomb	ohm definition	M	C
+The resistance of a resistor connected across 12 V and carrying 3 A is:	4 Ω	36 Ω	0.25 Ω	15 Ω	resistance calculation	E	A
+A resistor with 6 V across it carries 0.5 A. Its resistance is:	12 Ω	3 Ω	0.08 Ω	6.5 Ω	resistance calculation	M	A
+A component drops 0.3 V at 0.1 A. Its resistance is:	3 Ω	0.03 Ω	30 Ω	0.33 Ω	resistance calculation	M	A
+When a metal conductor gets hotter, its resistance:	increases	decreases	stays constant	falls to zero	metal resistance temperature dependence	M	C
+A resistor has 20 V across it and carries 4 A. Its resistance is:	5 Ω	80 Ω	0.2 Ω	24 Ω	resistance calculation	M	A
+When 9 V is applied and 3 A flows, the resistance is:	3 Ω	27 Ω	0.33 Ω	12 Ω	resistance calculation	E	A
+A component carries 0.2 A with 5 V across it. Find its resistance.	25 Ω	1 Ω	0.04 Ω	5.2 Ω	resistance calculation	M	A
+The resistance of a wire that passes 2 A under 14 V is:	7 Ω	28 Ω	0.143 Ω	16 Ω	resistance calculation	M	A
+If 24 V across a component produces 6 A, the resistance is:	4 Ω	144 Ω	0.25 Ω	30 Ω	resistance calculation	E	A
+A device draws 1.5 A at 18 V. Its resistance is:	12 Ω	27 Ω	0.083 Ω	19.5 Ω	resistance calculation	M	A
+Calculate the resistance when 100 V drives 5 A.	20 Ω	500 Ω	0.05 Ω	105 Ω	resistance calculation	D	A
+A potential difference of 15 V gives a current of 0.5 A. The resistance is:	30 Ω	7.5 Ω	0.033 Ω	15.5 Ω	resistance calculation	M	A
+The ratio of voltage to current for a conductor is its:	resistance	current	charge	power	resistance definition	E	C
+A resistor carries 8 A when 2 V is applied. Its resistance is:	0.25 Ω	16 Ω	4 Ω	10 Ω	resistance calculation	M	A
+What resistance allows 0.4 A when connected to 6 V?	15 Ω	2.4 Ω	0.067 Ω	6.4 Ω	resistance calculation	M	N
+A 30 V supply drives 2.5 A through a load. The load resistance is:	12 Ω	75 Ω	0.083 Ω	32.5 Ω	resistance calculation	M	A
+The property of a material that restricts electron flow is:	resistance	voltage	charge	energy	resistance meaning	E	C
+Resistance is described as the opposition to:	current	voltage	charge storage	electron production	resistance meaning	M	C
+One ohm is the resistance present when:	one ampere flows under one volt	one volt flows under one ampere	one coulomb flows in one second	one joule is used per second	ohm definition	D	C
+If one volt is applied across one ohm, the current is:	1 A	0.5 A	1 V	2 Ω	ohm definition	E	A
+A material that strongly opposes current has:	high resistance	low resistance	zero resistance	negative resistance	resistance magnitude	M	C
+The ohm, the unit of resistance, equals:	one volt per ampere	one ampere per volt	one joule per coulomb	one coulomb per second	ohm definition	M	C
+A resistor passes 0.25 A when 3 V is across it. Its resistance is:	12 Ω	0.75 Ω	0.083 Ω	3.25 Ω	resistance calculation	M	A
+The resistance of a component with 7 V and 0.7 A is:	10 Ω	4.9 Ω	0.1 Ω	7.7 Ω	resistance calculation	M	A
+Metals generally show higher resistance when their temperature:	increases	decreases	stays fixed	falls to zero	metal temperature coefficient	D	N
+A load draws 3 A from a 36 V supply. Its resistance is:	12 Ω	108 Ω	0.083 Ω	39 Ω	resistance calculation	M	A
+If the voltage across a resistor is fixed and its resistance rises, the current:	decreases	increases	stays the same	doubles	resistance current relation	D	N
+To determine a resistance from measured voltage and current, divide the:	voltage by the current	current by the voltage	voltage by the time	charge by the time	resistance measurement	E	S

@@ -1,0 +1,217 @@
+@chapter	DC vs AC Current and Series Resistors	33.33
+@topic	Resistors in Series	6.39
+Two resistors are in series when they:	share one junction with no branch leading away	are joined across the same two nodes	are placed in separate loops	have equal resistance values	series connection definition	E	C
+A series resistor chain provides charge with:	only one continuous path	two alternative paths	a path that splits at every node	no conducting path	series single path	E	C
+Adding another resistor in series to an existing chain:	increases the total resistance	decreases the total resistance	leaves resistance unchanged	makes resistance zero	series resistance increase	E	C
+The equivalent resistance of a series chain is always:	greater than the largest individual resistor	less than the smallest resistor	equal to their average	zero	series equivalent magnitude	E	C
+If one resistor in a series chain goes open-circuit, the current:	stops everywhere in the chain	flows through the remaining resistors	doubles	reverses direction	open series chain	E	S
+The junction between two series resistors:	connects only those two components	is also a branch point for a third wire	must be earthed	has zero resistance	series junction	E	C
+Which quantity is identical in every resistor of a series chain?	current	voltage drop	power	total resistance	series common quantity	E	C
+A group of series resistors can be replaced by one resistor that:	draws the same current from the supply	has the same colour bands	is physically larger	dissipates zero power	equivalent replacement	E	C
+Series resistors are commonly used to:	share a supply voltage between components	increase the available current	store charge permanently	remove all resistance	series application	E	A
+The voltage across the whole series chain equals:	the sum of the individual drops	the smallest drop only	the supply voltage divided by two	zero	series total voltage	E	C
+Two resistors share a node that also connects to a third branch; they are:	not in series	in series	in parallel and in series	part of one series string	series identification	M	C
+Adding the voltage drops across all series resistors gives:	the voltage across the whole chain	only the largest drop	zero	a negative value	series voltage sum	M	C
+Replacing two series resistors by their equivalent leaves unchanged:	the current drawn from the supply	the number of components	the voltage across each original resistor	the power in each original resistor	equivalent substitution	M	C
+A chain contains 1 Ω, 2 Ω, and 3 Ω resistors; the largest voltage drop appears across:	the 3 Ω resistor	the 1 Ω resistor	the 2 Ω resistor	all drops are equal	series largest drop	M	A
+Changing the order of resistors in a series chain changes:	nothing about total resistance	the total resistance	the loop current direction	the supply voltage	order independence	M	N
+A chain's equivalent resistor dissipates:	the sum of powers in the individual resistors	only the largest power	zero power	the average power	series power sum	M	C
+A chain of resistors connected between supply rails forms a single:	branch carrying one current	parallel branch	for each resistor	open circuit	series branch identity	M	C
+Charge does not accumulate at a series junction because:	there is no alternative route for it	the wire has zero resistance	the junction stores charge	voltage is zero there	no charge buildup	M	C
+A circuit with three resistors and one loop containing no junctions has them:	in series	in parallel	shorted	earthed	loop identification	M	S
+Two series resistors have different values; the smaller resistor dissipates:	less power	more power	the same power	zero power	series power comparison	M	N
+A series chain with one resistor physically removed becomes:	an open circuit	a chain with the same total resistance	a parallel circuit	a lower resistance chain	removed series resistor	M	S
+At the midpoint of a series chain with no other connection, the current:	continues unchanged	splits into two equal parts	stops briefly	reverses	midpoint current	M	C
+A 10 Ω and a 20 Ω resistor in series carry the same current; the 20 Ω resistor has:	twice the voltage drop	half the voltage drop	the same drop	no drop	series drop ratio	M	A
+A student claims two resistors on one uninterrupted wire are in parallel. The correction is:	they are in series because there is no branch	they are shorted together	they must be reordered	they are in parallel only if equal	series misconception	D	C
+If one of three series resistors is replaced by a larger value, the loop current:	decreases while drops still sum to the supply	increases immediately	remains exactly constant	becomes zero	series value change	D	N
+The potential of the intermediate node in a series chain is set by:	the relative resistances on either side	the colour of the wires	the total resistance alone	the current in the supply alone	node potential	D	N
+Adding a resistor in series with a load reduces current because:	the total opposition rises while the supply is fixed	the voltage source is weakened	charge is consumed in the resistor	the loop gains an extra path	series current reduction	D	N
+Two series resistors carry equal current but show different drops because:	drop equals current times each resistance	current splits between them	voltage is consumed equally	resistance is irrelevant	ohm law in chain	D	C
+A 1 kΩ resistor joins the negative terminal to a node, and a 2 kΩ resistor joins that node to +9 V. The node potential is:	3 V	6 V	9 V	4.5 V	node voltage calculation	D	N
+The equivalent resistance of series elements does not depend on:	the order in which they are connected	their individual values	their number	the value of an added resistor	commutative addition	D	N
+A wire joins two series resistors without any side connection. Compared with the resistor currents, the wire current is:	equal to both	greater than either	the sum of both	zero	wire between series resistors	E	C
+Three series resistors carry 0.5 A; the 12 Ω one has a voltage drop of:	6 V	12 V	24 V	0.04 V	drop from common current	M	A
+In a series pair of 6 Ω and 9 Ω, a 0.4 A current produces a combined voltage of:	6 V	2.4 V	3.6 V	15 V	combined drop from current	M	A
+An 18 V source is connected across 2 Ω, 3 Ω and 4 Ω in series. The drop across the 3 Ω resistor is:	6 V	4 V	8 V	18 V	drop in three-resistor chain	M	A
+A series string of 5 Ω, 10 Ω and 15 Ω is connected to 12 V. The current in each resistor is:	0.4 A	0.2 A	0.8 A	30 A	common current from voltage	M	A
+A 3 Ω resistor connects the positive terminal of a 12 V source to a node, and a 6 Ω resistor connects that node to the negative terminal. The node potential above the negative terminal is:	8 V	4 V	6 V	12 V	node potential with unequal resistors	M	N
+A 10 V supply feeds three series resistors. If the middle one opens, the voltage measured across the break is:	10 V	0 V	3.3 V	20 V	open-circuit voltage across break	M	S
+After one resistor in a series chain opens, the voltage across each of the remaining resistors is:	zero	the full supply	half the supply	unchanged	open chain drops	D	C
+A resistor is inserted in series with an existing chain while the source stays fixed. The voltage across the original resistors:	falls because the loop current falls	stays the same because their values are unchanged	rises because there is more resistance	becomes zero	added series resistor effect	D	N
+Two series resistors of 3 Ω and 7 Ω are swapped in a 20 V loop. After the swap the loop current is:	2 A	0.5 A	20 A	different from before	swapped resistor current	M	N
+Two unequal resistors lie on one wire with no side connection. Their currents are:	equal despite their different values	larger in the smaller resistor	larger in the larger resistor	zero	unequal series currents	M	C
+In a fixed-voltage series chain, raising one resistor's value causes its voltage drop to:	rise while the other drops fall	rise while the other drops stay fixed	fall because the current falls	stay fixed because the source is fixed	individual drop change	D	N
+Two series resistors have values in the ratio 1:3. On a fixed supply, the voltage across the larger resistor is:	three quarters of the supply	one quarter of the supply	one third of the supply	the whole supply	voltage ratio in series	M	N
+@topic	Series Resistance Formula	5.52
+The formula for total resistance of resistors in series is:	R_eq = R1 + R2 + ...	R_eq = 1/R1 + 1/R2 + ...	R_eq = R1R2/(R1 + R2)	R_eq = R1/R2	series resistance formula	E	C
+In the series resistance formula, individual resistances are:	added directly	multiplied together	inverted and added	subtracted from the total	series addition rule	E	C
+The unit of total series resistance is the:	ohm	volt	ampere	watt	series resistance unit	E	C
+Two 10 Ω resistors connected in series have a total resistance of:	20 Ω	5 Ω	100 Ω	0.2 Ω	simple series sum	E	A
+The symbol R_eq denotes:	the equivalent resistance of the whole chain	the resistance of one resistor	the supply voltage	the loop current	equivalent notation	E	C
+A 100 Ω resistor and a 1 kΩ resistor in series total:	1.1 kΩ	1.01 kΩ	900 Ω	100 kΩ	mixed prefix sum	E	A
+The series resistance formula applies directly to:	pure resistances	voltage drops in a chain	ideal voltage sources	diodes in reverse bias	formula scope	E	C
+If one element in a series chain has 0 Ω resistance, the total equals:	the sum of the remaining resistances	zero	infinity	twice the remaining sum	zero resistor case	E	N
+Find the total of 12 Ω, 18 Ω, and 20 Ω in series:	50 Ω	30 Ω	120 Ω	0.05 Ω	three resistor sum	M	A
+Three resistors of 2.2 kΩ, 3.3 kΩ, and 4.5 kΩ in series total:	10 kΩ	1 kΩ	30 kΩ	0.1 kΩ	kiloohm sum	M	A
+A 470 Ω resistor and a 680 Ω resistor in series total:	1.15 kΩ	115 Ω	210 Ω	11.5 kΩ	resistor sum conversion	M	A
+If a two-resistor chain totals 25 Ω and R1 is 9 Ω, R2 is:	16 Ω	34 Ω	9 Ω	225 Ω	unknown series resistor	M	N
+A 1.5 kΩ resistor and a 680 Ω resistor in series total approximately:	2.18 kΩ	820 Ω	1.02 kΩ	2.18 Ω	mixed resistor sum	M	A
+Doubling one resistor in a two-resistor series chain:	adds its original value to the total	doubles the total	halves the total	leaves the total unchanged	resistor scaling	M	N
+In the expression R_eq = ΣR_i, the summation is taken over:	every resistor in the chain	only the largest resistor	only the first resistor	the reciprocal values	summation meaning	M	C
+Combining a half-ohm resistor with a 2.5 Ω resistor in series yields:	3 Ω	2 Ω	1.25 Ω	5 Ω	decimal ohm sum	M	A
+A 200 mΩ resistor and an 800 mΩ resistor in series give:	1 Ω	2 Ω	0.1 Ω	10 Ω	milli prefix sum	M	A
+The series formula may be rearranged to find an unknown by:	subtracting known values from the total	multiplying the known values	adding reciprocals	squaring the total	algebra rearrangement	M	C
+A chain totals 40 Ω with resistors of 5 Ω, 10 Ω, and 12 Ω; the fourth is:	13 Ω	27 Ω	7 Ω	37 Ω	missing resistor calculation	M	N
+Two series resistors total 30 Ω; increasing one by 10 Ω makes the total:	40 Ω	20 Ω	30 Ω	300 Ω	total after change	M	N
+Every resistance must be expressed in ohms before using:	R_eq = R1 + R2	V = I/R	P = IR	Q = VI	unit consistency	M	C
+A 10 Ω resistor added to a 20 Ω chain raises resistance by:	50%	200%	33%	10%	percentage increase	M	N
+A 3 kΩ and a 2 kΩ resistor in series are equivalent to:	5 kΩ	1 kΩ	6 kΩ	0.5 kΩ	kiloohm equivalent	M	A
+A 100 Ω resistor in series with two 50 Ω resistors totals:	200 Ω	150 Ω	250 Ω	100 Ω	three resistor total	M	A
+A series chain totals 1 kΩ; adding a 250 Ω resistor gives:	1.25 kΩ	750 Ω	4 kΩ	1.025 kΩ	total after addition	M	A
+A 5 Ω resistor removed from a 20 Ω series chain leaves:	15 Ω	25 Ω	4 Ω	100 Ω	resistor removal	M	N
+A resistor labelled 4.7 kΩ contributes to the total:	4700 Ω	47 Ω	0.47 Ω	470 kΩ	label conversion	M	A
+Three series resistors total 48 Ω; two are 12 Ω and 16 Ω. The third is:	20 Ω	28 Ω	4 Ω	36 Ω	unknown resistor	D	N
+If a series chain's total resistance is fixed, increasing one resistor requires:	decreasing another by the same amount	increasing all others	halving the supply	adding a branch	fixed total constraint	D	N
+A 1 kΩ and a 2.2 kΩ resistor in series carry the same current; their total is:	3.2 kΩ	1.2 kΩ	2.2 kΩ	0.32 kΩ	kiloohm total	D	A
+Four resistors of 10 Ω, 20 Ω, 30 Ω, and 40 Ω in series total:	100 Ω	10 Ω	1000 Ω	24 Ω	four resistor sum	D	A
+A chain totals 15 kΩ with R1 = 3.3 kΩ and R2 = 4.7 kΩ; R3 is:	7 kΩ	8 kΩ	11 kΩ	3.3 kΩ	missing kiloohm resistor	D	N
+Replacing a 6 Ω resistor by a 10 Ω one in a series chain raises the total by:	4 Ω	6 Ω	10 Ω	16 Ω	resistance difference	D	N
+A chain contains 100 Ω, 220 Ω, and 330 Ω; its total in kΩ is:	0.65 kΩ	6.5 kΩ	0.065 kΩ	650 kΩ	unit conversion	D	A
+Series resistances add because each charge passes through:	every resistor in turn	only the largest resistor	one resistor chosen at random	half the resistors	physical basis of sum	D	C
+A four-resistor chain totals 24 Ω; three of them are 2 Ω, 5 Ω and 7 Ω. The remaining resistor is:	10 Ω	12 Ω	14 Ω	8 Ω	fourth series resistor	D	N
+Two resistors in series add to 9 kΩ. Given one is 2.4 kΩ, the other must be:	6.6 kΩ	6.4 kΩ	11.4 kΩ	4.5 kΩ	unknown kiloohm resistor	D	N
+@topic	Equal-Value Series Resistors	5.76
+For n identical resistors in series, the total resistance is:	n times one resistor	one resistor divided by n	the square of one resistor	the same as one resistor	equal resistor formula	E	C
+Two equal resistors in series across 12 V have how many volts across each?	6 V	12 V	24 V	0 V	equal voltage sharing	E	A
+Equal-value series resistors divide a supply voltage:	equally among themselves	in inverse proportion to position	only across the first one	unevenly	equal voltage division	E	C
+Four identical 10 Ω resistors in series total:	40 Ω	2.5 Ω	14 Ω	400 Ω	equal resistor sum	E	A
+If n equal resistors are in series, adding one more makes the total:	(n+1)R	nR/(n+1)	nR − R	R	count increase	E	N
+A chain of five equal resistors totals 50 Ω; each resistor is:	10 Ω	5 Ω	25 Ω	250 Ω	find one resistor	E	A
+The graph of total resistance against the number of equal series resistors is:	a straight line through the origin	a horizontal line	a downward curve	an exponential curve	equal resistor graph	E	C
+Two identical series resistors dissipate equal:	power	capacitance	total resistance	charge storage	equal power sharing	E	C
+A string of equal resistors is often used to:	obtain a larger resistance from small parts	increase the available current	store energy	remove voltage drops	equal chain use	E	A
+Six 100 Ω resistors in series give:	600 Ω	16.7 Ω	106 Ω	60 Ω	equal chain total	M	A
+Three equal resistors across 9 V have how many volts across each?	3 V	9 V	27 V	1.5 V	equal voltage drops	M	A
+Ten identical 5 Ω resistors carry 0.2 A; the voltage across each is:	1 V	2 V	10 V	0.5 V	per resistor voltage	M	A
+A chain of n equal resistors totals 240 Ω and each is 40 Ω; n is:	6	4	8	12	count from total	M	N
+Eight equal series resistors dissipate 8 W altogether; each dissipates:	1 W	8 W	0.5 W	64 W	equal power per resistor	M	N
+At fixed voltage, doubling the number of equal series resistors:	halves the total power	doubles the total power	leaves power unchanged	quadruples power	power scaling with count	M	N
+A chain has total R_total made from n equal resistors; each equals:	R_total/n	nR_total	R_total − n	R_total²/n	general expression	M	C
+A chain of 12 equal resistors totals 3.6 kΩ; each is:	300 Ω	30 Ω	3 Ω	43.2 kΩ	equal resistor value	M	A
+Three equal resistors across 30 V: the voltage across two of them is:	20 V	10 V	30 V	60 V	group voltage drop	M	A
+One resistor in an equal chain doubles in value; its share of the supply:	increases relative to the others	decreases	stays the same	becomes zero	unequal after change	M	N
+For two equal series resistors, the node between them sits at:	half the supply voltage	the full supply voltage	zero only	one quarter of the supply	midpoint voltage	M	N
+A chain of equal resistors cut into two identical halves has:	half the original resistance	twice the original resistance	the original resistance	zero resistance	cutting a chain	M	N
+Equal series resistors are useful for producing:	evenly spaced voltage steps	increasing current capacity	storing charge	eliminating resistance	voltage step application	M	A
+For an equal chain, the slope of R_total versus count equals:	one resistor's resistance	the supply voltage	the total current	one half of one resistor	graph slope	M	N
+For n equal resistors R across voltage V, each dissipates:	V²/(n²R)	V²/R	nV²/R	V²/(nR)	individual power formula	M	N
+At fixed voltage, adding one more equal series resistor multiplies total power by:	n/(n+1)	(n+1)/n	n	n²	power ratio after addition	D	N
+For n equal series resistors, the voltage across k of them is:	k/n of the supply	n/k of the supply	k times the supply	zero	fractional voltage	D	N
+Extending a chain of equal resistors until its total resistance triples makes the count:	3n	n/3	n + 3	9n	count scaling	D	N
+Node potentials along an equal series chain are:	evenly spaced between the terminals	all equal to the supply	randomly distributed	negative only	node spacing	D	C
+If one equal resistor is open-circuit, the voltage across that break is:	the full supply voltage	zero	half the supply	twice the supply	open equal resistor	D	S
+Two chains, each of n equal resistors R, joined end to end give:	2nR	nR/2	n²R	R	combined equal chains	D	N
+An equal resistor chain used as a tapped divider provides taps at:	equal voltage increments	random intervals	only one voltage	decreasing steps	tapped divider	D	A
+Doubling the supply voltage across an equal chain makes each resistor's power:	quadruple	double	stay the same	halve	voltage power scaling	D	N
+Why do equal series resistors share voltage equally?	same current and same resistance give the same drop	they have the same colour	the supply current divides equally	their positions in the chain match	equal sharing reason	D	C
+A chain of total R has each resistor halved and the count doubled; the new total is:	R	2R	R/2	4R	combined scaling	D	N
+A chain of four identical resistors, each of value R, is replaced by one resistor. Its value is:	4R	R/4	R	16R	equal chain equivalent	E	C
+Joining seven 20 Ω resistors in a single string produces a total of:	140 Ω	27 Ω	120 Ω	2.86 Ω	seven equal resistors	M	A
+Eight equal resistors are connected across 24 V. The voltage across any one of them is:	3 V	8 V	24 V	6 V	equal share of supply	M	A
+A string of equal 25 Ω resistors reaches 500 Ω. The number of resistors is:	20	10	25	4	count from chain total	M	N
+@topic	Current in a Series Circuit	5.91
+A series circuit offers charge:	one continuous route	two separate routes	a route that splits at each node	no route	series route	E	C
+The current entering a series resistor equals:	the current leaving it	half the leaving current	twice the leaving current	zero	current continuity	E	C
+If a series circuit is broken at one point, the current:	becomes zero everywhere	flows through the remaining parts	doubles	reverses	series break effect	E	S
+A series circuit carrying 0.5 A has that same current through each resistor:	true at every instant	true only for equal resistors	false for large resistors	true only near the source	series current statement	E	C
+The direction of conventional current in a series loop is:	the same all around the loop	opposite in each resistor	random	reversing at each junction	current direction	E	C
+In a series loop, the total resistance and supply voltage determine:	the loop current	the colour of the wires	the number of junctions	the resistance of each wire	loop current factors	E	C
+A 9 V supply drives 4.5 Ω total series resistance; the loop current is:	2 A	0.5 A	4.5 A	40.5 A	series current calculation	M	A
+Adding a resistor in series to a fixed-voltage loop makes the current:	decrease	increase	stay fixed	become alternating	added resistance effect	M	A
+If one resistor is shorted in a series loop, the current:	increases	decreases	stays the same	becomes zero	shorted resistor current	M	S
+A series loop contains 2 Ω and 4 Ω with current 1.5 A; the supply voltage is:	9 V	6 V	3 V	0.25 V	supply from current	M	A
+A 6 V battery and 12 Ω total series resistance give a current of:	0.5 A	2 A	72 A	0.05 A	ohm law series loop	M	A
+An 8 Ω and a 12 Ω series chain carries 0.4 A; the supply voltage is:	8 V	20 V	2 V	40 V	voltage from series current	M	A
+A 5 Ω and a 15 Ω series pair carries 0.2 A; the supply voltage is:	4 V	20 V	1 V	10 V	total voltage from current	M	A
+A series circuit with a 9 V source and 0.5 A current has total resistance:	18 Ω	4.5 Ω	9 Ω	0.055 Ω	resistance from loop values	M	A
+Two resistors of 3 Ω and 6 Ω are connected in series; with 2 A flowing, the source must provide:	18 V	9 V	4.5 V	36 V	series voltage calculation	M	A
+A series loop current falls when resistance rises because:	current equals voltage divided by total resistance	voltage is consumed by resistors	charge is lost at junctions	resistance stores charge	ohm law reasoning	M	C
+A 24 V supply and a 0.8 A loop current imply total resistance:	30 Ω	19.2 Ω	0.033 Ω	24.8 Ω	loop resistance	M	A
+A 12 V source drives 4 Ω and 8 Ω in series; the current is:	1 A	0.5 A	3 A	144 A	two resistor current	D	N
+A series chain current falls from 2 A to 1 A after adding a resistor; the added resistor equals:	the original total resistance	half the original total	twice the original total	one ampere	current halving analysis	D	N
+A 20 V supply drives 5 Ω, 10 Ω, and 5 Ω in series; the current is:	1 A	0.5 A	2 A	20 A	three resistor current	D	N
+A series current of 3 mA through a 2 kΩ resistor implies a drop of:	6 V	0.67 V	600 V	0.006 V	milliamp kiloohm drop	D	A
+A 9 V source and three equal series resistors give 0.3 A; the total resistance is:	30 Ω	2.7 Ω	9 Ω	0.03 Ω	loop resistance from data	D	A
+A 9 V battery drives two series resistors at 0.3 A. Removing one raises the current to 0.9 A; the removed resistor was:	20 Ω	10 Ω	30 Ω	90 Ω	removed resistor analysis	D	N
+In a single-loop series circuit, the current measured at two different points is:	the same at both	larger near the source	smaller after each resistor	different unless resistors match	current at two points	E	C
+A series chain carries 0.3 A through its first resistor. The current through the last resistor is:	0.3 A	0 A	0.6 A	0.15 A	last resistor current	E	C
+Charge passing through one series resistor must then pass through:	every other resistor in the chain	only the next resistor	half of the chain	none of them	charge path in series	E	C
+A steady DC source drives a series loop. The current at every point of the loop:	has the same constant value	increases along the wire	alternates direction	is largest in the biggest resistor	steady series current	E	C
+A 14 V source drives 2 Ω and 5 Ω in series. The loop current is:	2 A	1 A	3.5 A	28 A	loop current from sum	M	A
+Three resistors of 4 Ω, 6 Ω and 10 Ω are connected in series across 10 V. The current is:	0.5 A	1 A	2 A	20 A	three resistor loop current	M	A
+A series loop has 3 Ω and 7 Ω with 0.6 A flowing. The supply voltage is:	6 V	1.8 V	4.2 V	0.06 V	supply from current and sum	M	A
+A 12 Ω resistor is in series with an 18 Ω resistor, and the current is 0.25 A. The source voltage is:	7.5 V	3 V	4.5 V	30 V	voltage from series current	M	A
+A 24 V source produces 1.5 A in a series loop. The total resistance is:	16 Ω	36 Ω	22.5 Ω	0.0625 Ω	total resistance from data	M	A
+Two series resistors carry 0.8 A when connected to 20 V. Their combined resistance is:	25 Ω	16 Ω	25.6 Ω	0.04 Ω	combined resistance from data	M	A
+A 9 V battery drives a 1.5 kΩ series chain. The current in milliamperes is:	6 mA	0.6 mA	60 mA	13.5 mA	kiloohm loop current	M	A
+A series chain of 200 Ω and 300 Ω carries 12 mA. The supply voltage is:	6 V	2.4 V	3.6 V	60 V	voltage from milliamp current	M	A
+A 7 Ω and an 8 Ω resistor are in series with a 30 V source. The loop current is:	2 A	1 A	4 A	15 A	current from two resistors	M	A
+A series loop draws 0.5 A from a 12 V source. Adding resistance until the current becomes 0.25 A makes the total resistance:	48 Ω	12 Ω	24 Ω	6 Ω	current halving resistance	D	N
+An 8 Ω and a 4 Ω resistor carry current from a 48 V source. Replacing the 4 Ω by 8 Ω makes the new current:	3 A	4 A	2 A	6 A	current after substitution	D	N
+Three equal series resistors draw 0.2 A from an 18 V supply. Replacing them with one equivalent resistor keeps the current at:	0.2 A	0.6 A	0.067 A	0 A	equivalent chain current	D	N
+@topic	Application of Ohm's Law in Series Circuits	8.1
+Two 5 Ω resistors in series are connected to 10 V. The current is:	1 A	0.5 A	2 A	20 A	basic series problem	E	A
+A 6 Ω and a 4 Ω resistor in series carry 2 A. The total voltage is:	20 V	5 V	10 V	40 V	voltage from current	E	A
+A 12 V source drives 6 Ω of total series resistance. The current is:	2 A	0.5 A	72 A	18 A	current from voltage	E	A
+A 30 V supply feeds a series pair of 10 Ω and 20 Ω; the loop current is:	1 A	0.33 A	3 A	30 A	series loop current	E	A
+An 8 Ω and a 12 Ω series pair carry 2 A; the drop across 8 Ω is:	16 V	24 V	4 V	40 V	individual drop	E	A
+Ohm's law applied to a whole series chain uses:	the total resistance for the loop current	only the largest resistor	the average resistance	the smallest resistor	whole chain ohm law	E	C
+With 5 V applied to a 2 Ω and 3 Ω series pair, the current becomes:	1 A	0.25 A	5 A	25 A	simple series loop	E	A
+In a series circuit, the voltage across one resistor is:	current times that resistor's resistance	current divided by that resistance	total voltage times two	zero always	resistor voltage rule	E	C
+A 4 Ω and a 4 Ω series pair across 16 V drops how many volts across each?	8 V	16 V	4 V	32 V	equal pair drop	E	A
+To find total series resistance from a measured current and voltage, divide:	the voltage by the current	the current by the voltage	power by voltage	charge by time	measured resistance	E	C
+A 15 V source is applied to a chain whose resistors add to 5 Ω. Current in the chain is:	3 A	0.33 A	75 A	20 A	series current	E	A
+Two series resistors carry 0.5 A; the 10 Ω one drops:	5 V	20 V	0.05 V	10 V	drop from current	E	A
+A chain totals 20 Ω and carries 0.2 A; the supply voltage is:	4 V	100 V	0.01 V	20.2 V	voltage from chain	E	A
+A 12 V supply drives 4 Ω and 8 Ω in series. Find the loop current.	1 A	0.33 A	3 A	12 A	series current problem	M	A
+An 18 V supply drives 5 Ω and 10 Ω in series; the drop across 10 Ω is:	12 V	6 V	18 V	3 V	voltage division problem	M	A
+When 20 V is placed across series resistors of 6 Ω and 14 Ω, the resulting current is:	1 A	0.5 A	2 A	20 A	series current problem	M	A
+A 24 V supply and series resistors of 3 Ω, 5 Ω, and 4 Ω give current:	2 A	1 A	4 A	0.5 A	three resistor current	M	A
+A 9 V battery drives 2 Ω and 7 Ω in series; the drop across 7 Ω is:	7 V	2 V	9 V	1.3 V	series drop calculation	M	A
+A series circuit has 5 Ω and 15 Ω with current 0.4 A; supply voltage is:	8 V	4 V	20 V	0.026 V	supply from current	M	A
+A resistor R in series with 10 Ω across 12 V carries 0.5 A. Find R.	14 Ω	24 Ω	6 Ω	2 Ω	unknown resistor	M	N
+A 30 V supply drives two series resistors; current is 2 A and one is 10 Ω. The other is:	5 Ω	15 Ω	20 Ω	60 Ω	missing resistor	M	N
+A 6 V supply drives 1 Ω, 2 Ω, and 3 Ω in series; power in the 3 Ω is:	3 W	6 W	1 W	12 W	power in one resistor	M	N
+A 10 Ω and a 20 Ω series pair across 15 V carries:	0.5 A	1 A	0.25 A	45 A	series pair current	M	A
+A 5 Ω resistor is added in series to a 10 Ω load on 30 V; the new current is:	2 A	3 A	1 A	6 A	added resistor scenario	M	S
+A 9 V source drives three series resistors of 6 Ω each; total power is:	4.5 W	1.5 W	9 W	18 W	three resistor power	M	N
+A series circuit carries 0.2 A through 15 Ω and 25 Ω; total voltage is:	8 V	4 V	10 V	0.013 V	voltage from drops	M	A
+A drop of 6 V appears across a 3 Ω series resistor; the loop current is:	2 A	0.5 A	18 V	3 A	current from drop	M	A
+A 1.5 kΩ and a 500 Ω resistor in series carry 4 mA; supply voltage is:	8 V	2 V	800 V	0.008 V	kiloohm series voltage	M	A
+A 2 kΩ series resistor drops 6 V; the current in milliamperes is:	3 mA	0.3 mA	12 mA	0.003 mA	current from drop	M	A
+A 12 V supply drives 100 Ω and 200 Ω in series; current in mA is:	40 mA	4 mA	400 mA	0.04 mA	series current in ma	M	A
+A 20 Ω and a 30 Ω series pair carries 0.4 A; total power is:	8 W	20 W	2 W	50 W	total power from current	M	N
+A 15 V supply drives 2 Ω and 3 Ω in series; voltage across 2 Ω is:	6 V	9 V	15 V	3 V	voltage share	M	A
+A series chain of 7 Ω and unknown R draws 0.5 A from 10 V; R is:	13 Ω	3 Ω	20 Ω	7 Ω	unknown from current	M	N
+A 230 V supply drives a 46 Ω series chain; the current is:	5 A	0.2 A	50 A	276 A	high voltage current	M	A
+A 4 Ω and a 6 Ω series pair carries 1.5 A; voltage across the 6 Ω is:	9 V	6 V	15 V	2.25 V	individual resistor voltage	M	A
+A 100 Ω and 200 Ω series pair across 60 V drops how many volts across 200 Ω?	40 V	20 V	60 V	30 V	voltage divider magnitude	M	A
+A 3.3 kΩ and 6.8 kΩ series pair carries 1 mA; total voltage is:	10.1 V	3.5 V	0.001 V	101 V	kiloohm total voltage	M	A
+A 12 V supply drives a series pair dissipating 24 W total; one resistor is 2 Ω. The other is:	4 Ω	2 Ω	6 Ω	12 Ω	unknown from power	D	N
+A series string of five 12 Ω resistors is connected to 60 V; power in each is:	12 W	60 W	2.4 W	300 W	power per resistor	D	N
+A series pair across 20 V carries 0.5 A; one resistor is 15 Ω. The other is:	25 Ω	5 Ω	40 Ω	10 Ω	missing resistor from data	D	N
+A 12 V source drives a series chain; current is 0.25 A and one resistor is 20 Ω. Total power is:	3 W	0.75 W	12 W	60 W	power from source data	D	N
+A 4 Ω series resistor dissipates 16 W; the current through the chain is:	2 A	4 A	0.5 A	64 A	current from power	D	N
+A 30 V supply drives 10 Ω and unknown R in series; the 10 Ω drops 10 V. R is:	20 Ω	10 Ω	30 Ω	40 Ω	unknown from drop	D	N
+Two series resistors of 6 Ω and 12 Ω are connected to a source; the 6 Ω dissipates 6 W. Source voltage is:	18 V	12 V	6 V	36 V	source from power	D	N
+A series circuit has 0.5 A through 8 Ω, 12 Ω, and R on a 20 V supply; R is:	20 Ω	8 Ω	12 Ω	40 Ω	unknown from supply	D	N
+A 240 V supply drives a series chain of 60 Ω and 180 Ω; power in the 60 Ω is:	60 W	240 W	180 W	960 W	power in one element	D	N
+A 1.2 kΩ and 2.8 kΩ series chain carries 2.5 mA; voltage across 1.2 kΩ is:	3 V	7 V	10 V	0.003 V	kiloohm voltage drop	D	A
+A supply drives 3 Ω and 9 Ω in series; the 9 Ω dissipates 9 W. Supply voltage is:	12 V	9 V	36 V	4 V	voltage from power	D	N
+A series chain dissipates 100 W total at 50 V; its total resistance is:	25 Ω	2 Ω	5000 Ω	50 Ω	resistance from power	D	N
+An 18 V supply drives 2 Ω and 4 Ω in series. The loop current is:	3 A	1.5 A	6 A	18 A	series current from voltage	E	A
+A 21 V source drives 4 Ω and 3 Ω in series. The voltage across the 4 Ω resistor is:	12 V	9 V	21 V	3 V	voltage across one resistor	M	A
+A 5 Ω and a 15 Ω resistor carry 0.6 A in series. The total power dissipated is:	7.2 W	3.6 W	12 W	1.2 W	total power in series	M	N
+A 12 V source drives series resistors of 2 Ω and 4 Ω. The power dissipated in the 4 Ω resistor is:	16 W	8 W	24 W	48 W	power in one resistor	M	N
+A 15 V supply drives a series chain of 2 Ω and an unknown resistor. The 2 Ω resistor dissipates 18 W. The unknown is:	3 Ω	2 Ω	5 Ω	6 Ω	unknown from resistor power	D	N
