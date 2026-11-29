@@ -119,6 +119,88 @@ export const QuestionBulkDTOSchema = z.object({
   questions: z.array(QuestionCreateDTOSchema).min(1).max(1000),
 });
 
+const ImportQuestionSchema = z.object({
+  prompt: z.string().trim().min(10).max(600),
+  concept: z.string().trim().max(120).default(''),
+  difficulty: z.enum(['easy', 'moderate', 'difficult']).default('moderate'),
+  type: z.enum(['conceptual', 'scenario', 'application', 'analytical']).default('conceptual'),
+  options: z.array(z.string().trim().min(1).max(200)).length(4),
+  correctOption: z.coerce.number().int().min(0).max(3),
+  position: z.coerce.number().int().min(0).max(10_000).optional(),
+});
+
+const ImportTopicSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(4_000).default(''),
+  position: z.coerce.number().int().min(0).max(10_000).default(0),
+  weightPercent: weight().default(0),
+  questions: z.array(ImportQuestionSchema).max(5000).default([]),
+});
+
+const ImportChapterSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(4_000).default(''),
+  position: z.coerce.number().int().min(0).max(10_000).default(0),
+  weightPercent: weight().default(0),
+  topics: z.array(ImportTopicSchema).max(200).default([]),
+});
+
+const ImportSemesterSchema = z.object({
+  id: z.uuid().optional(),
+  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  startsOn: z.string().date().optional(),
+  endsOn: z.string().date().optional(),
+  isActive: z.boolean().optional(),
+}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Semester needs id or code+name');
+
+const ImportClassSchema = z.object({
+  id: z.uuid().optional(),
+  code: z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  semesterId: z.uuid().optional(),
+  isActive: z.boolean().optional(),
+}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Class needs id or code+name');
+
+const ImportSubjectSchema = z.object({
+  id: z.uuid().optional(),
+  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug').optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().max(500).default(''),
+  isActive: z.boolean().optional(),
+}).refine((v) => Boolean(v.id || (v.slug && v.name)), 'Subject needs id or slug+name');
+
+const ImportMidtermSchema = z.object({
+  id: z.uuid().optional(),
+  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  position: z.coerce.number().int().min(0).max(100).optional(),
+  isActive: z.boolean().optional(),
+  subjectIds: z.array(z.uuid()).max(100).optional(),
+  chapterIds: z.array(z.uuid()).max(1000).optional(),
+}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Midterm needs id or code+name');
+
+/**
+ * One-shot catalog import. Creates or reuses semester/class/subject/midterm,
+ * then creates/reuses chapters and topics by title within scope and inserts
+ * questions. Intended for admin bulk/incremental uploads.
+ */
+export const CatalogImportDTOSchema = z.object({
+  semesterId: z.uuid().optional(),
+  semester: ImportSemesterSchema.optional(),
+  classId: z.uuid().optional(),
+  class: ImportClassSchema.optional(),
+  subjectId: z.uuid().optional(),
+  subject: ImportSubjectSchema.optional(),
+  midtermId: z.uuid().optional(),
+  midterm: ImportMidtermSchema.optional(),
+  chapters: z.array(ImportChapterSchema).min(1).max(200),
+}).refine((v) => Boolean(v.subjectId || v.subject), 'subjectId or subject is required');
+
+export type CatalogImportDTO = z.infer<typeof CatalogImportDTOSchema>;
+
 export const ContentLinkDTOSchema = z.object({
   title: z.string().trim().min(2).max(160),
   kind: z.enum(['link', 'note']),

@@ -3,6 +3,7 @@ import type { AppEnv } from '../../../core/http/app-env';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware } from '../../../middleware/auth';
 import { enrollmentMiddleware } from '../../../middleware/enrollment';
+import { uploadBodyLimit } from '../../../middleware/request-limits';
 import type { CatalogController } from './catalog.controller';
 
 export function createCatalogRoutes(controller: CatalogController) {
@@ -74,10 +75,11 @@ export function createCatalogRoutes(controller: CatalogController) {
 
   routes.post('/questions', authMiddleware, adminMiddleware, controller.createQuestion);
   routes.post('/questions/bulk', authMiddleware, adminMiddleware, controller.uploadQuestions);
+  routes.post('/import', authMiddleware, adminMiddleware, controller.importCatalog);
   routes.patch('/questions/:id', authMiddleware, adminMiddleware, controller.updateQuestion);
   routes.delete('/questions/:id', authMiddleware, adminMiddleware, controller.deleteQuestion);
-  routes.post('/questions/:id/image', authMiddleware, adminMiddleware, controller.uploadQuestionImage);
-  routes.post('/questions/:id/pdf', authMiddleware, adminMiddleware, controller.uploadQuestionPdf);
+  routes.post('/questions/:id/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionImage);
+  routes.post('/questions/:id/pdf', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionPdf);
   routes.delete(
     '/questions/:id/assets/:kind',
     authMiddleware,
@@ -85,8 +87,8 @@ export function createCatalogRoutes(controller: CatalogController) {
     controller.removeQuestionAsset,
   );
 
-  routes.post('/chapters/:id/content', authMiddleware, adminMiddleware, controller.uploadContent);
-  routes.post('/chapters/:id/content/image', authMiddleware, adminMiddleware, controller.uploadImage);
+  routes.post('/chapters/:id/content', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadContent);
+  routes.post('/chapters/:id/content/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadImage);
   routes.post('/chapters/:id/content/link', authMiddleware, adminMiddleware, controller.createLinkContent);
   routes.delete('/content/:id', authMiddleware, adminMiddleware, controller.deleteContent);
 

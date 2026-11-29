@@ -10,6 +10,7 @@ import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { rateLimit } from './middleware/rate-limit';
 import { refreshBlocklistMiddleware } from './middleware/refresh-blocklist';
+import { jsonBodyLimit, requestGuards } from './middleware/request-limits';
 import { createRoutes } from './routes';
 
 const application = await createApplication();
@@ -41,6 +42,8 @@ const app = new Hono();
 const webRoot = new URL('../../web/', import.meta.url).pathname;
 
 app.use(logger());
+app.use('*', requestGuards());
+app.use('/api/*', jsonBodyLimit());
 app.use(
   '*',
   secureHeaders({

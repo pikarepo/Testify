@@ -812,6 +812,12 @@ export class CatalogRepository {
       .eq('id', userId);
     failOnDbError(error, 'Could not save your class selection.');
   }
+
+  async importBulk(payload: unknown): Promise<Record<string, unknown>> {
+    const { data, error } = await getSupabaseAdmin().rpc('import_catalog_bulk', { payload });
+    failOnDbError(error, 'Could not import catalog data.');
+    return (data ?? {}) as Record<string, unknown>;
+  }
 }
 
 export class NotConfiguredError extends BadRequestError {

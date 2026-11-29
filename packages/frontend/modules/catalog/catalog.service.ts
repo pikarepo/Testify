@@ -126,6 +126,9 @@ export class CatalogService {
   uploadQuestions(questions: Patch[]): Promise<{ count: number }> {
     return http.post<{ count: number }>('/catalog/questions/bulk', { questions });
   }
+  importCatalog(payload: Patch): Promise<Record<string, unknown>> {
+    return http.post<Record<string, unknown>>('/catalog/import', payload);
+  }
   updateQuestion(id: string, input: Patch): Promise<CatalogQuestion> {
     return http.patch<CatalogQuestion>(`/catalog/questions/${id}`, input);
   }

@@ -1,6 +1,7 @@
 import { BadRequestError } from 'app-domain';
 import {
   AssignSubjectDTOSchema,
+  CatalogImportDTOSchema,
   CatalogQuerySchema,
   ChapterCreateDTOSchema,
   ChapterListQuerySchema,
@@ -227,6 +228,12 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const { questions } = await this.body(c, QuestionBulkDTOSchema);
     const created = await this.service.createQuestions(questions);
     return this.created(c, { count: created.length });
+  };
+
+  importCatalog = async (c: Context) => {
+    const payload = await this.body(c, CatalogImportDTOSchema);
+    const result = await this.service.importBulk(payload as unknown as Record<string, unknown>);
+    return this.ok(c, result);
   };
 
   updateQuestion = async (c: Context) =>

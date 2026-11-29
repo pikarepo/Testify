@@ -143,6 +143,10 @@ export class CatalogAppService {
     return this.repository.createQuestions(inputs);
   }
 
+  async importBulk(input: Record<string, unknown>) {
+    return this.repository.importBulk(input);
+  }
+
   async updateQuestion(id: string, input: Partial<Omit<CatalogQuestion, 'id' | 'subjectId'>>) {
     return this.repository.updateQuestion(id, input);
   }
