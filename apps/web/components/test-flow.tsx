@@ -28,7 +28,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -98,36 +98,46 @@ export function TestFlow() {
   const [remaining, setRemaining] = useState(0);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
-  const buildAnswers = useCallback((): AnswerPayload[] => {
-    if (!attempt) return [];
-    return attempt.questions.map((question) => ({
-      questionId: question.id,
-      selectedOption: answers[question.id] ?? null,
-      timeSpentSeconds: timeSpent[question.id] ?? 0,
-    }));
-  }, [attempt, answers, timeSpent]);
+  // Keep latest values for save payloads without retriggering saves on timer ticks.
+  const answersRef = useRef<Answers>({});
+  const timeSpentRef = useRef<Record<string, number>>({});
+  const attemptRef = useRef<StartedAttempt | null>(null);
+  const saveMutateRef = useRef(saveProgress.mutate);
+  const autoSubmittedRef = useRef(false);
+  useEffect(() => { answersRef.current = answers; }, [answers]);
+  useEffect(() => { timeSpentRef.current = timeSpent; }, [timeSpent]);
+  useEffect(() => { attemptRef.current = attempt; }, [attempt]);
+  useEffect(() => { saveMutateRef.current = saveProgress.mutate; }, [saveProgress.mutate]);
 
-  // Countdown + per-question time tracking.
+  const buildAnswers = useCallback((): AnswerPayload[] => {
+    const currentAttempt = attemptRef.current;
+    if (!currentAttempt) return [];
+    return currentAttempt.questions.map((question) => ({
+      questionId: question.id,
+      selectedOption: answersRef.current[question.id] ?? null,
+      timeSpentSeconds: timeSpentRef.current[question.id] ?? 0,
+    }));
+  }, []);
+
+  const persistProgress = useCallback(() => {
+    const currentAttempt = attemptRef.current;
+    if (!currentAttempt) return;
+    saveMutateRef.current({ attemptId: currentAttempt.id, dto: { answers: buildAnswers() } });
+  }, [buildAnswers]);
+
+  // Countdown + per-question time tracking. No network calls here.
   useEffect(() => {
     if (step !== "quiz" || !attempt) return;
     const timer = window.setInterval(() => {
       setRemaining((value) => Math.max(0, value - 1));
       const id = attempt.questions[position]?.id;
       if (id) {
-        setTimeSpent((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+        timeSpentRef.current = { ...timeSpentRef.current, [id]: (timeSpentRef.current[id] ?? 0) + 1 };
+        setTimeSpent(timeSpentRef.current);
       }
     }, 1000);
     return () => window.clearInterval(timer);
   }, [step, attempt, position]);
-
-  // Debounced autosave whenever answers change during a live attempt.
-  useEffect(() => {
-    if (step !== "quiz" || !attempt) return;
-    const timeout = window.setTimeout(() => {
-      saveProgress.mutate({ attemptId: attempt.id, dto: { answers: buildAnswers() } });
-    }, 700);
-    return () => window.clearTimeout(timeout);
-  }, [step, attempt, saveProgress, buildAnswers]);
 
   const questions = attempt?.questions ?? [];
   const current = questions[position];
@@ -153,6 +163,9 @@ export function TestFlow() {
     }
     setAnswers(drafts);
     setTimeSpent(spent);
+    answersRef.current = drafts;
+    timeSpentRef.current = spent;
+    autoSubmittedRef.current = false;
     setPosition(0);
     setResult(null);
     setConfirmSubmit(false);
@@ -219,13 +232,12 @@ export function TestFlow() {
   const expired = step === "quiz" && remaining <= 0;
 
   useEffect(() => {
-    if (expired && attempt && !submitAttempt.isPending) {
-      // Auto-submit when the deadline passes is an intentional side effect.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (expired && attempt && !submitAttempt.isPending && !autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
       void submit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expired]);
+  }, [expired, attempt, submitAttempt.isPending]);
 
   if (!signedIn) {
     return (
@@ -374,7 +386,7 @@ export function TestFlow() {
             key={question.id}
             type="button"
             aria-label={`Go to question ${index + 1}`}
-            onClick={() => setPosition(index)}
+            onClick={() => { persistProgress(); setPosition(index); }}
             className={cn(
               "grid h-8 w-full place-items-center rounded-md border text-xs font-medium transition-colors",
               index === position
@@ -395,7 +407,10 @@ export function TestFlow() {
         <Button
           variant="outline"
           className="flex-1 sm:flex-none"
-          onClick={() => setPosition((value) => Math.max(0, value - 1))}
+          onClick={() => {
+            persistProgress();
+            setPosition((value) => Math.max(0, value - 1));
+          }}
           disabled={position === 0}
         >
           <ArrowLeft />
@@ -413,13 +428,16 @@ export function TestFlow() {
             <span className="sm:hidden">Quit</span>
           </Button>
           {position === questions.length - 1 ? (
-            <Button variant="success" className="flex-1 sm:flex-none" onClick={() => setConfirmSubmit(true)}>
+            <Button variant="success" className="flex-1 sm:flex-none" onClick={() => { persistProgress(); setConfirmSubmit(true); }}>
               <Flag />
               <span className="hidden sm:inline">Submit test</span>
               <span className="sm:hidden">Submit</span>
             </Button>
           ) : (
-            <Button className="flex-1 sm:flex-none" onClick={() => setPosition((value) => value + 1)}>
+            <Button className="flex-1 sm:flex-none" onClick={() => {
+              persistProgress();
+              setPosition((value) => value + 1);
+            }}>
               <span className="sm:hidden">Next</span>
               <span className="hidden sm:inline">Next question</span>
               <ArrowRight />
@@ -485,9 +503,11 @@ export function TestFlow() {
                     <button
                       key={index}
                       type="button"
-                      onClick={() =>
-                        setAnswers((prev) => ({ ...prev, [current.id]: index }))
-                      }
+                      onClick={() => {
+                        const next = { ...answersRef.current, [current.id]: index };
+                        answersRef.current = next;
+                        setAnswers(next);
+                      }}
                       className={cn(
                         "flex items-start gap-2.5 rounded-lg border px-3 py-3 text-left text-sm transition-colors sm:items-center sm:gap-3 sm:px-4",
                         chosen
