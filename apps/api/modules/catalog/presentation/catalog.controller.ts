@@ -15,6 +15,7 @@ import {
   MidtermUpdateDTOSchema,
   MyAssignmentQuerySchema,
   PaginationQuerySchema,
+  QuestionBulkDeleteQuerySchema,
   QuestionBulkDTOSchema,
   QuestionCreateDTOSchema,
   QuestionListQuerySchema,
@@ -217,6 +218,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
         topicId: query.topicId,
         limit: query.limit,
         offset: query.offset,
+        includeTotal: query.includeTotal,
       }),
     );
   };
@@ -248,6 +250,16 @@ export class CatalogController extends BaseController<CatalogAppService> {
   deleteQuestion = async (c: Context) => {
     await this.service.deleteQuestion(this.param(c, 'id', IdSchema));
     return this.noContent(c);
+  };
+
+  deleteQuestions = async (c: Context) => {
+    const query = this.query(c, QuestionBulkDeleteQuerySchema);
+    const deleted = await this.service.deleteQuestions({
+      subjectId: query.subjectId,
+      chapterId: query.chapterId,
+      topicId: query.topicId,
+    });
+    return this.ok(c, { deleted });
   };
 
   uploadQuestionImage = async (c: Context) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  authService,
   catalogService,
   useAdminUsers,
   useAllChapters,
@@ -18,6 +19,7 @@ import {
   useTopics,
   useUpdateUser,
 } from "app-frontend";
+import { useQueryClient } from "@tanstack/react-query";
 import type {
   CatalogChapter,
   CatalogQuestion,
@@ -1711,15 +1713,28 @@ function QuestionPanel() {
   const [chapterId, setChapterId] = useState("");
   const { data: topics = [] } = useTopics({ subjectId: subjectId || undefined });
   const [topicId, setTopicId] = useState("");
-  const { data: questions = [] } = useCatalogQuestions({
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
+  const offset = (page - 1) * pageSize;
+  const scope = {
     subjectId: subjectId || undefined,
     chapterId: chapterId || undefined,
     topicId: topicId || undefined,
+  };
+  const { data: questionData } = useCatalogQuestions({
+    ...scope,
+    limit: pageSize,
+    offset,
+    includeTotal: true,
   });
+  const questions = Array.isArray(questionData) ? questionData : (questionData?.items ?? []);
+  const total = Array.isArray(questionData) ? questions.length : (questionData?.total ?? questions.length);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const action = useAdminAction();
 
   const createQuestion = useCatalogMutation(catalogService.createQuestion);
   const bulkUpload = useCatalogMutation(catalogService.uploadQuestions);
+  const bulkDelete = useCatalogMutation(() => catalogService.deleteQuestions({ ...scope, confirm: "DELETE" } as any));
 
   return (
     <div className="space-y-4">
@@ -1732,6 +1747,7 @@ function QuestionPanel() {
               setSubjectId(event.target.value);
               setChapterId("");
               setTopicId("");
+              setPage(1);
             }}
           >
             <option value="">Select subject</option>
@@ -1747,6 +1763,7 @@ function QuestionPanel() {
             onChange={(event) => {
               setChapterId(event.target.value);
               setTopicId("");
+              setPage(1);
             }}
             disabled={!subjectId}
           >
@@ -1760,7 +1777,7 @@ function QuestionPanel() {
           <select
             className={inputClass}
             value={topicId}
-            onChange={(event) => setTopicId(event.target.value)}
+            onChange={(event) => { setTopicId(event.target.value); setPage(1); }}
             disabled={!subjectId}
           >
             <option value="">All topics</option>
@@ -1918,6 +1935,30 @@ function QuestionPanel() {
           <CardTitle>Questions</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+            <p className="text-sm text-muted-foreground">
+              {total} question{total === 1 ? "" : "s"} in selected filter. Page {page} of {totalPages}.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</Button>
+              <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Next</Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={bulkDelete.isPending || total === 0 || (!subjectId && !chapterId && !topicId)}
+                onClick={() => {
+                  const scopeLabel = topicId ? "selected topic" : chapterId ? "selected chapter" : subjectId ? "selected subject" : "selected filter";
+                  if (!window.confirm(`Delete ALL ${total} MCQs in ${scopeLabel}? This cannot be undone.`)) return;
+                  bulkDelete.mutate(undefined as any, {
+                    onError: action.fail,
+                    onSuccess: (res: any) => { setPage(1); action.done(`${res.deleted ?? 0} questions deleted.`); },
+                  });
+                }}
+              >
+                <Trash2 /> Delete all in filter
+              </Button>
+            </div>
+          </div>
           {questions.map((question) => (
             <QuestionRow
               key={question.id}
@@ -2315,6 +2356,7 @@ function AssignmentsPanel() {
 // ── Users: edit profiles, roles, classrooms and access ───────────────────────
 
 function UsersPanel() {
+  const queryClient = useQueryClient();
   const { data: users = [] } = useAdminUsers();
   const { data: blocked = [] } = useBlockedUsers();
   const { data: classes = [] } = useClasses();
@@ -2424,6 +2466,22 @@ function UsersPanel() {
                   }
                 >
                   {isBlocked ? "Unblock" : "Block"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={async () => {
+                    if (!window.confirm(`Delete user ${user.fullName || user.email}? This removes their account and cannot be undone.`)) return;
+                    try {
+                      await authService.deleteUser(user.id);
+                      action.done("User deleted.");
+                      await queryClient.invalidateQueries({ queryKey: ["auth", "users"] });
+                    } catch (error) {
+                      action.fail(error);
+                    }
+                  }}
+                >
+                  <Trash2 /> Delete
                 </Button>
                 <Button size="icon" variant="ghost" onClick={() => setEditing(user.id)}>
                   <Pencil className="size-4" />

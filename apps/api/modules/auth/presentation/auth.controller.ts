@@ -76,6 +76,12 @@ export class AuthController extends BaseController<AuthAppService> {
     return this.ok(c, await this.service.setRole(c.get('profile').id, targetId, role));
   };
 
+  deleteUser = async (c: Context) => {
+    const targetId = this.param(c, 'id', StudentIdParamSchema);
+    await this.service.deleteUser(c.get('profile').id, targetId);
+    return this.ok(c, { deleted: true });
+  };
+
   listBlocked = (c: Context) => this.ok(c, this.blocklist.list());
 
   setBlocked = async (c: Context) => {

@@ -136,6 +136,10 @@ export class AuthService {
       { role },
     );
   }
+
+  deleteUser(userId: string): Promise<{ deleted: boolean }> {
+    return http.delete<{ deleted: boolean }>(`/auth/users/${encodeURIComponent(userId)}`);
+  }
 }
 
 export const authService = new AuthService();

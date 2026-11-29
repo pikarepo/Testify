@@ -78,9 +78,9 @@ export function useTopics(params: { chapterId?: string; subjectId?: string }) {
   });
 }
 
-export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }) {
+export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; limit?: number; offset?: number; includeTotal?: boolean }) {
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId],
+    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId, scope.limit ?? null, scope.offset ?? null, scope.includeTotal ?? false],
     queryFn: () => catalogService.listQuestions(scope),
     enabled: Boolean(scope.subjectId || scope.chapterId || scope.topicId),
     staleTime: 1000 * 30,

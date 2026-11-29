@@ -14,6 +14,7 @@ export function createAuthRoutes(controller: AuthController) {
   routes.get('/users', authMiddleware, adminMiddleware, controller.listUsers);
   routes.patch('/users/:id', authMiddleware, adminMiddleware, controller.updateUser);
   routes.patch('/users/:id/role', authMiddleware, adminMiddleware, controller.setRole);
+  routes.delete('/users/:id', authMiddleware, adminMiddleware, controller.deleteUser);
   routes.get('/users/blocked', authMiddleware, adminMiddleware, controller.listBlocked);
   routes.patch('/users/:id/block', authMiddleware, adminMiddleware, controller.setBlocked);
 

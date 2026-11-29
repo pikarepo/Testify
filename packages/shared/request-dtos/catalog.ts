@@ -270,7 +270,18 @@ export const QuestionListQuerySchema = PaginationQuerySchema.extend({
   subjectId: z.uuid().optional(),
   chapterId: z.uuid().optional(),
   topicId: z.uuid().optional(),
+  includeTotal: z.coerce.boolean().optional().default(false),
 });
+
+export const QuestionBulkDeleteQuerySchema = z.object({
+  subjectId: z.uuid().optional(),
+  chapterId: z.uuid().optional(),
+  topicId: z.uuid().optional(),
+  confirm: z.literal('DELETE'),
+}).refine(
+  (v) => Boolean(v.subjectId || v.chapterId || v.topicId),
+  'Select at least one filter (subjectId, chapterId, or topicId) before deleting MCQs.',
+);
 
 export const ContentUploadSchema = z.object({
   title: z.string().trim().min(2).max(160),

@@ -187,7 +187,9 @@ export class QuizAppService {
           sortOrder: chapter.position * 1000 + topic.position,
         }));
         const allowed = new Set(categories.map((category) => category.id));
-        const bank = (await this.catalog.listQuestions({ subjectId: subject.id }))
+        const bankResult = await this.catalog.listQuestions({ subjectId: subject.id });
+        const bankRows = Array.isArray(bankResult) ? bankResult : bankResult.items;
+        const bank = bankRows
           .filter((question) => allowed.has(question.topicId))
           .map<QuestionSnapshot>((question) => ({
             id: question.id,
@@ -254,14 +256,18 @@ export class QuizAppService {
     byDifficulty: Array<{ difficulty: string; count: number }>;
     byType: Array<{ type: string; count: number }>;
   }> {
-    const questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>> =
-      subjectId && this.catalog
-        ? (await this.catalog.listQuestions({ subjectId })).map((question) => ({
-            categoryId: question.topicId,
-            difficulty: question.difficulty,
-            type: question.type,
-          }))
-        : loadQuestionBank().questions;
+    let questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>>;
+    if (subjectId && this.catalog) {
+      const res = await this.catalog.listQuestions({ subjectId });
+      const rows = Array.isArray(res) ? res : res.items;
+      questions = rows.map((question) => ({
+        categoryId: question.topicId,
+        difficulty: question.difficulty,
+        type: question.type,
+      }));
+    } else {
+      questions = loadQuestionBank().questions;
+    }
     const tally = (key: 'categoryId' | 'difficulty' | 'type') => {
       const counts = new Map<string, number>();
       for (const question of questions) {

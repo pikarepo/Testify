@@ -77,6 +77,7 @@ export function createCatalogRoutes(controller: CatalogController) {
   routes.post('/questions/bulk', authMiddleware, adminMiddleware, controller.uploadQuestions);
   routes.post('/import', authMiddleware, adminMiddleware, controller.importCatalog);
   routes.patch('/questions/:id', authMiddleware, adminMiddleware, controller.updateQuestion);
+  routes.delete('/questions', authMiddleware, adminMiddleware, controller.deleteQuestions);
   routes.delete('/questions/:id', authMiddleware, adminMiddleware, controller.deleteQuestion);
   routes.post('/questions/:id/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionImage);
   routes.post('/questions/:id/pdf', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionPdf);

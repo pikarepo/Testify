@@ -21,6 +21,7 @@ export interface IProfileRepository {
       semesterId?: string | null;
     },
   ): Promise<ProfileSnapshot | null>;
+  deleteById(id: string): Promise<void>;
 }
 
 export interface IAuthProvider {

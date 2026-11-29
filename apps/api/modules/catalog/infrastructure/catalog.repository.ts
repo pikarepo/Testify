@@ -577,32 +577,46 @@ export class CatalogRepository {
     failOnDbError(error, 'Could not delete the topic.');
   }
 
-  listQuestions(
+  async listQuestions(
     scope: {
       subjectId?: string;
       chapterId?: string;
       topicId?: string;
       limit?: number;
       offset?: number;
+      includeTotal?: boolean;
     } = {},
-  ): Promise<CatalogQuestion[]> {
-    return softRead(async () => {
-      let query = getSupabaseAdmin().from('questions').select(QUESTION_COLUMNS);
+  ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+    try {
+      let query = getSupabaseAdmin().from('questions').select(QUESTION_COLUMNS, scope.includeTotal ? { count: 'exact' } : undefined);
       if (scope.subjectId) query = query.eq('subject_id', scope.subjectId);
       if (scope.chapterId) query = query.eq('chapter_id', scope.chapterId);
       if (scope.topicId) query = query.eq('topic_id', scope.topicId);
       const offset = scope.offset ?? 0;
-      // API requests pass an explicit bounded limit (default 1,000). Internal
-      // callers (blueprint, stats, subject tree) need the full bank, up to a
-      // hard cap that prevents an unbounded read if the table grows unexpectedly.
       const limit = scope.limit ?? 20_000;
-      const { data, error } = await query
+      const { data, error, count } = await query
         .order('position')
         .range(offset, offset + limit - 1)
         .returns<QuestionRow[]>();
       failOnDbError(error, 'Could not load questions.');
-      return (data ?? []).map(toQuestion);
-    }, 'questions');
+      const items = (data ?? []).map(toQuestion);
+      if (scope.includeTotal) return { items, total: count ?? items.length, limit, offset };
+      return items;
+    } catch (error) {
+      console.warn('[catalog] could not read questions:', error instanceof Error ? error.message : error);
+      if (scope.includeTotal) return { items: [], total: 0, limit: scope.limit ?? 20_000, offset: scope.offset ?? 0 };
+      return [];
+    }
+  }
+
+  async deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }): Promise<number> {
+    let query = getSupabaseAdmin().from('questions').delete({ count: 'exact' });
+    if (scope.subjectId) query = query.eq('subject_id', scope.subjectId);
+    if (scope.chapterId) query = query.eq('chapter_id', scope.chapterId);
+    if (scope.topicId) query = query.eq('topic_id', scope.topicId);
+    const { error, count } = await query;
+    failOnDbError(error, 'Could not delete questions.');
+    return count ?? 0;
   }
 
   async createQuestion(input: Omit<CatalogQuestion, 'id'>): Promise<CatalogQuestion> {
@@ -776,9 +790,10 @@ export class CatalogRepository {
     ]);
 
     const contents = contentRows.map(toContent);
+    const questionRows = Array.isArray(questions) ? questions : questions.items;
 
     const questionCounts = new Map<string, number>();
-    for (const question of questions) {
+    for (const question of questionRows) {
       questionCounts.set(question.topicId, (questionCounts.get(question.topicId) ?? 0) + 1);
     }
 

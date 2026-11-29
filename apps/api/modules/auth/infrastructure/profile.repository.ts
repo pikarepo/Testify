@@ -151,4 +151,18 @@ export class ProfileRepository implements IProfileRepository {
     failOnDbError(error, 'Could not update the user.');
     return data ? toProfile(data) : null;
   }
+
+  async deleteById(id: string): Promise<void> {
+    const admin = getSupabaseAdmin();
+    const { error: authError } = await admin.auth.admin.deleteUser(id);
+    if (authError) {
+      // If auth user already missing, still try to clean profile row.
+      const msg = authError.message?.toLowerCase() ?? '';
+      if (!msg.includes('not found')) {
+        failOnDbError({ ...authError, code: authError.status?.toString() ?? 'AUTH_ERROR' } as any, 'Could not delete the user.');
+      }
+    }
+    const { error } = await admin.from('profiles').delete().eq('id', id);
+    failOnDbError(error, 'Could not delete the user profile.');
+  }
 }

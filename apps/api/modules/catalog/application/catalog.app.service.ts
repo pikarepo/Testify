@@ -131,8 +131,24 @@ export class CatalogAppService {
 
   async listQuestions(
     scope: Parameters<CatalogRepository['listQuestions']>[0] = {},
-  ): Promise<CatalogQuestion[]> {
-    return this.decorateQuestions(await this.repository.listQuestions(scope));
+  ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+    const result = await this.repository.listQuestions(scope);
+    if (Array.isArray(result)) return this.decorateQuestions(result);
+    return { ...result, items: await this.decorateQuestions(result.items) };
+  }
+
+  async deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }) {
+    // Remove stored assets for matching questions before deleting rows.
+    const questions = await this.repository.listQuestions(scope);
+    const items = Array.isArray(questions) ? questions : questions.items;
+    await Promise.all(items.map(async (q) => {
+      const assets = await this.questionAssets.remove(q.id).catch(() => null);
+      await Promise.all([
+        contentStorage.remove(assets?.image?.path),
+        contentStorage.remove(assets?.pdf?.path),
+      ]);
+    }));
+    return this.repository.deleteQuestions(scope);
   }
 
   createQuestion(input: Omit<CatalogQuestion, 'id'>) {

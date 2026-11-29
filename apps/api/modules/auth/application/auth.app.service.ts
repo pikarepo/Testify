@@ -66,4 +66,12 @@ export class AuthAppService {
     if (!updated) throw new NotFoundError('User profile not found.');
     return updated;
   }
+
+  async deleteUser(actorId: string, targetId: string): Promise<void> {
+    if (actorId === targetId) throw new BadRequestError('You cannot delete your own account.');
+    const target = await this.profiles.findById(targetId);
+    if (!target) throw new NotFoundError('User profile not found.');
+    if (isBootstrapAdmin(target.email)) throw new BadRequestError('A bootstrap administrator cannot be deleted.');
+    await this.profiles.deleteById(targetId);
+  }
 }

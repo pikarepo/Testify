@@ -117,8 +117,8 @@ export class CatalogService {
     return http.delete<null>(`/catalog/topics/${id}`);
   }
 
-  listQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string } = {}): Promise<CatalogQuestion[]> {
-    return http.get<CatalogQuestion[]>(`/catalog/questions${query(scope)}`);
+  listQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; limit?: number; offset?: number; includeTotal?: boolean } = {}): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+    return http.get<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }>(`/catalog/questions${query(scope as any)}`);
   }
   createQuestion(input: Patch): Promise<CatalogQuestion> {
     return http.post<CatalogQuestion>('/catalog/questions', input);
@@ -134,6 +134,9 @@ export class CatalogService {
   }
   deleteQuestion(id: string): Promise<null> {
     return http.delete<null>(`/catalog/questions/${id}`);
+  }
+  deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; confirm: 'DELETE' }): Promise<{ deleted: number }> {
+    return http.delete<{ deleted: number }>(`/catalog/questions${query(scope as any)}`);
   }
   uploadQuestionAsset(questionId: string, kind: "image" | "pdf", file: File): Promise<CatalogQuestion> {
     const form = new FormData();
