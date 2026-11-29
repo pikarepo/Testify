@@ -346,7 +346,7 @@ export function TestFlow() {
                     <div
                       key={index}
                       className={cn(
-                        "rounded-md border px-3 py-2 text-xs",
+                        "min-w-0 break-words rounded-md border px-3 py-2 text-xs",
                         index === response.correctOption
                           ? "border-success/40 bg-success-soft text-success"
                           : index === response.selectedOption
@@ -368,7 +368,7 @@ export function TestFlow() {
 
   if (step === "quiz" && attempt) {
     const palette = (
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
         {questions.map((question, index) => (
           <button
             key={question.id}
@@ -376,7 +376,7 @@ export function TestFlow() {
             aria-label={`Go to question ${index + 1}`}
             onClick={() => setPosition(index)}
             className={cn(
-              "grid size-8 place-items-center rounded-md border text-xs font-medium transition-colors",
+              "grid h-8 w-full place-items-center rounded-md border text-xs font-medium transition-colors",
               index === position
                 ? "border-primary bg-primary text-primary-foreground"
                 : answers[question.id] !== undefined
@@ -431,14 +431,14 @@ export function TestFlow() {
 
     return (
       <div className="space-y-5">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Graded test</p>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
               Question {position + 1} of {questions.length}
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant={remaining < 60 ? "destructive" : "muted"}>
               <Clock3 className="size-3" /> {formatDuration(remaining)}
             </Badge>
@@ -489,7 +489,7 @@ export function TestFlow() {
                         setAnswers((prev) => ({ ...prev, [current.id]: index }))
                       }
                       className={cn(
-                        "flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
+                        "flex items-start gap-2.5 rounded-lg border px-3 py-3 text-left text-sm transition-colors sm:items-center sm:gap-3 sm:px-4",
                         chosen
                           ? "border-primary bg-primary-soft text-primary"
                           : "border-border hover:bg-muted",
@@ -636,6 +636,7 @@ export function TestFlow() {
                 </div>
                 <Button
                   size="sm"
+                  className="w-full sm:w-auto"
                   onClick={() => void begin(assignment.id)}
                   disabled={startAttempt.isPending || Boolean(activeAttempt)}
                 >

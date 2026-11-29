@@ -39,3 +39,4 @@ bun.lockb
 
 # local agent tooling
 .agents/
+data

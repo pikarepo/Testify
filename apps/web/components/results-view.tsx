@@ -270,7 +270,7 @@ export function ResultsView() {
       {detailId && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
           <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardHeader className="flex-row items-start justify-between gap-2 sm:items-center">
               <div className="min-w-0">
                 <CardTitle className="text-lg">Attempt review</CardTitle>
                 <CardDescription>
@@ -304,7 +304,7 @@ export function ResultsView() {
                         <div
                           key={index}
                           className={cn(
-                            "rounded border px-2 py-1",
+                            "min-w-0 break-words rounded border px-2 py-1",
                             index === response.correctOption
                               ? "border-success/40 bg-success-soft text-success"
                               : index === response.selectedOption

@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] overflow-y-auto border-r border-border bg-surface transition-transform duration-200 lg:hidden",
+          "fixed inset-y-0 left-0 z-50 w-64 max-w-[calc(100vw-3rem)] overflow-y-auto border-r border-border bg-surface transition-transform duration-200 lg:hidden",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >

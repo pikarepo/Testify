@@ -89,8 +89,8 @@ export function QuestionBankView() {
                       <p className="text-sm text-muted-foreground">{category.description}</p>
                     </div>
                   </div>
-                  <div className="flex w-full shrink-0 items-center gap-4 sm:w-64 sm:gap-6">
-                    <div className="flex-1 space-y-1.5">
+                  <div className="flex w-full min-w-0 shrink-0 items-center gap-3 sm:w-64 sm:gap-6">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>Weight</span>
                         <span>{category.weightPercent}%</span>
