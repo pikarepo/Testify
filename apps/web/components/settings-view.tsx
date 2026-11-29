@@ -25,7 +25,7 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
         <p className="text-muted-foreground">Personalise your go-quiz workspace.</p>
       </header>
 
@@ -68,16 +68,20 @@ export function SettingsView() {
           {signedIn && profile ? (
             <>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between gap-3 rounded-lg bg-muted px-3 py-2">
-                  <span className="text-muted-foreground">Name</span>
-                  <span className="font-medium">{profile.fullName}</span>
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2">
+                  <span className="shrink-0 text-muted-foreground">Name</span>
+                  <span className="min-w-0 truncate text-right font-medium">
+                    {profile.fullName}
+                  </span>
                 </div>
-                <div className="flex justify-between gap-3 rounded-lg bg-muted px-3 py-2">
-                  <span className="text-muted-foreground">Email</span>
-                  <span className="font-medium">{profile.email}</span>
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2">
+                  <span className="shrink-0 text-muted-foreground">Email</span>
+                  <span className="min-w-0 truncate text-right font-medium">
+                    {profile.email}
+                  </span>
                 </div>
-                <div className="flex justify-between gap-3 rounded-lg bg-muted px-3 py-2">
-                  <span className="text-muted-foreground">Role</span>
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2">
+                  <span className="shrink-0 text-muted-foreground">Role</span>
                   <Badge variant={profile.role === "admin" ? "primary" : "secondary"}>
                     {profile.role}
                   </Badge>

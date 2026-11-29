@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  beginGoogleSignIn,
   useAttemptDetail,
+  useMe,
   useMyAttempts,
   useMyReport,
   useQuizBlueprint,
 } from "app-frontend";
-import { Check, ChevronRight, LogIn, Trophy, X } from "lucide-react";
+import { Check, ChevronRight, GraduationCap, Trophy, X } from "lucide-react";
 import { useState } from "react";
+import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,7 @@ const gapTone: Record<string, "destructive" | "warning" | "primary" | "success">
 
 export function ResultsView() {
   const signedIn = useSignedIn();
+  const { data: profile } = useMe();
   const { data: report, isLoading } = useMyReport();
   const { data: attempts } = useMyAttempts();
   const { data: blueprint } = useQuizBlueprint();
@@ -40,22 +42,23 @@ export function ResultsView() {
 
   if (!signedIn) {
     return (
-      <Card className="mx-auto max-w-2xl">
-        <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
-          <span className="grid size-14 place-items-center rounded-xl bg-primary-soft text-primary">
-            <Trophy className="size-7" />
-          </span>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Sign in to see your results</h1>
-            <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Your graded attempts, concept gaps and full paper reviews live in your account.
-            </p>
-          </div>
-          <Button size="lg" onClick={() => beginGoogleSignIn("/")}>
-            <LogIn /> Sign in with Google
-          </Button>
-        </CardContent>
-      </Card>
+      <AccessGate
+        icon={Trophy}
+        action="signin"
+        title="Sign in to see your results"
+        description="Your graded attempts, concept gaps and full paper reviews live in your account."
+      />
+    );
+  }
+
+  if (profile?.role === "student" && !profile.classId) {
+    return (
+      <AccessGate
+        icon={GraduationCap}
+        action="class"
+        title="Choose your class"
+        description="Results use your class question bank. Pick your semester and class to see your reports."
+      />
     );
   }
 
@@ -64,7 +67,7 @@ export function ResultsView() {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">My results</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">My results</h1>
         <p className="text-muted-foreground">
           Every graded attempt, broken down into concepts you can act on.
         </p>
@@ -265,10 +268,10 @@ export function ResultsView() {
       </Card>
 
       {detailId && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
           <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between">
-              <div>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle className="text-lg">Attempt review</CardTitle>
                 <CardDescription>
                   {detail?.attempt

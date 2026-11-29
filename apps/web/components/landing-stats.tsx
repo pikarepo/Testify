@@ -1,38 +1,26 @@
-"use client";
+const items = [
+  { label: "Answer choices", value: "4" },
+  { label: "Answer feedback", value: "Instant" },
+  { label: "Practice modes", value: "2" },
+  { label: "Progress reports", value: "By topic" },
+];
 
-import { useQuizBlueprint } from "app-frontend";
-import { Skeleton } from "@/components/ui/skeleton";
-
+/** The blueprint counts are auth-only, so the public band shows fixed product facts. */
 export function LandingStats() {
-  const { data, isLoading } = useQuizBlueprint();
-
-  const items = [
-    {
-      label: "Questions available",
-      value: data ? data.totalQuestions.toLocaleString() : "—",
-    },
-    {
-      label: "Topic areas",
-      value: data ? String(data.categories.length) : "—",
-    },
-    { label: "Answer choices", value: "4" },
-    { label: "Instant feedback", value: "Always" },
-  ];
-
   return (
     <section className="border-b border-border bg-surface">
-      <div className="container-page grid gap-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="container-page grid grid-cols-2 gap-x-6 gap-y-8 py-8 sm:grid-cols-4 sm:divide-x sm:divide-border sm:py-10">
         {items.map((item) => (
-          <div key={item.label}>
-            {isLoading ? (
-              <Skeleton className="h-9 w-24" />
-            ) : (
-              <p className="text-3xl font-semibold tracking-tight">{item.value}</p>
-            )}
-            <p className="mt-1 text-sm font-medium">{item.label}</p>
+          <div key={item.label} className="sm:px-8 sm:first:pl-0 sm:last:pr-0">
+            <dd className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+              {item.value}
+            </dd>
+            <dt className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+              {item.label}
+            </dt>
           </div>
         ))}
-      </div>
+      </dl>
     </section>
   );
 }

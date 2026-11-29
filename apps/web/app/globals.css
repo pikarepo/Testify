@@ -121,10 +121,13 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: clip;
   }
 
   ::selection {
@@ -147,5 +150,17 @@
       transparent 1px
     );
     background-size: 22px 22px;
+  }
+}
+
+/*
+ * iOS zooms the viewport whenever a focused form control is smaller than 16px.
+ * Kept outside @layer base so it wins over the `text-sm` utilities.
+ */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

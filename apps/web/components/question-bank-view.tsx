@@ -1,27 +1,59 @@
 "use client";
 
-import { useQuizBlueprint } from "app-frontend";
-import { BookOpen, Layers3 } from "lucide-react";
+import { useMe, useQuizBlueprint } from "app-frontend";
+import { BookOpen, GraduationCap, Layers3, Target } from "lucide-react";
+import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSignedIn } from "@/lib/use-auth-view";
 
 export function QuestionBankView() {
+  const signedIn = useSignedIn();
+  const { data: profile } = useMe();
   const { data, isLoading, isError } = useQuizBlueprint();
+
+  if (!signedIn) {
+    return (
+      <AccessGate
+        icon={Target}
+        action="signin"
+        title="Sign in to see the question bank"
+        description="Topic areas, question counts and their weight in a graded paper are available after you sign in."
+      />
+    );
+  }
+
+  if (profile?.role === "student" && !profile.classId) {
+    return (
+      <AccessGate
+        icon={GraduationCap}
+        action="class"
+        title="Choose your class"
+        description="The question bank follows your class. Pick your semester and class to see its blueprint."
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Question bank blueprint</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            Question bank blueprint
+          </h2>
           <p className="text-sm text-muted-foreground">
             Topic areas, question counts and their weight in a graded paper.
           </p>
         </div>
-        <Badge variant="primary">
+        <Badge variant="primary" className="w-fit">
           <BookOpen className="size-3" />
-          {data ? `${data.totalQuestions} questions` : "Loading…"}
+          {isLoading
+            ? "Loading…"
+            : data
+              ? `${data.totalQuestions} questions`
+              : "Unavailable"}
         </Badge>
       </header>
 
@@ -57,7 +89,7 @@ export function QuestionBankView() {
                       <p className="text-sm text-muted-foreground">{category.description}</p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-6 sm:w-64">
+                  <div className="flex w-full shrink-0 items-center gap-4 sm:w-64 sm:gap-6">
                     <div className="flex-1 space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>Weight</span>

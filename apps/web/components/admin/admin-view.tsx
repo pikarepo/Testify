@@ -39,22 +39,24 @@ export function AdminView() {
 
   if (!signedIn) {
     return (
-      <Card className="mx-auto max-w-xl">
-        <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
-          <span className="grid size-14 place-items-center rounded-xl bg-primary-soft text-primary">
-            <LockKeyhole className="size-7" />
-          </span>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Instructor access only</h1>
-            <p className="text-sm text-muted-foreground">
-              Sign in with an instructor account to open this workspace.
-            </p>
-          </div>
-          <Button size="lg" onClick={() => beginGoogleSignIn("/admin")}>
-            Sign in as instructor
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="grid min-h-[55vh] place-items-center">
+        <Card className="mx-auto w-full max-w-xl">
+          <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
+            <span className="grid size-14 place-items-center rounded-xl bg-primary-soft text-primary">
+              <LockKeyhole className="size-7" />
+            </span>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight">Instructor access only</h1>
+              <p className="text-sm text-muted-foreground">
+                Sign in with an instructor account to open this workspace.
+              </p>
+            </div>
+            <Button size="lg" onClick={() => beginGoogleSignIn("/admin")}>
+              Sign in as instructor
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -69,20 +71,22 @@ export function AdminView() {
 
   if (profile?.role !== "admin") {
     return (
-      <Card className="mx-auto max-w-xl">
-        <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
-          <span className="grid size-14 place-items-center rounded-xl bg-destructive-soft text-destructive">
-            <LockKeyhole className="size-7" />
-          </span>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Access denied</h1>
-            <p className="text-sm text-muted-foreground">
-              Your account does not have instructor privileges.
-            </p>
-          </div>
-          <Badge variant="muted">Signed in as {profile?.email}</Badge>
-        </CardContent>
-      </Card>
+      <div className="grid min-h-[55vh] place-items-center">
+        <Card className="mx-auto w-full max-w-xl">
+          <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
+            <span className="grid size-14 place-items-center rounded-xl bg-destructive-soft text-destructive">
+              <LockKeyhole className="size-7" />
+            </span>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight">Access denied</h1>
+              <p className="text-sm text-muted-foreground">
+                Your account does not have instructor privileges.
+              </p>
+            </div>
+            <Badge variant="muted">Signed in as {profile?.email}</Badge>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -91,12 +95,12 @@ export function AdminView() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">Instructor workspace</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Admin dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Admin dashboard</h1>
         </div>
         <Badge variant="primary">Administrator</Badge>
       </header>
 
-      <nav className="flex flex-wrap gap-2 border-b border-border pb-3" aria-label="Admin sections">
+      <nav className="flex flex-wrap gap-1.5 border-b border-border pb-3 sm:gap-2" aria-label="Admin sections">
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -104,7 +108,7 @@ export function AdminView() {
             onClick={() => setTab(item.id)}
             aria-current={tab === item.id ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
               tab === item.id
                 ? "bg-primary-soft text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",

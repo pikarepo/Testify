@@ -1,86 +1,105 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: "Privacy Policy",
   description: "What go-quiz stores, who can see it, and how the app protects it.",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
       updated="29 November 2026"
-      intro="This policy describes the data handled by the go-quiz web app and its API. It reflects the features that exist in the app today."
+      intro="This policy describes the data handled by the go-quiz web app and its server. It reflects the features that exist in the app today."
       sections={[
         {
-          heading: "1. Who can use the app",
+          heading: "1. Where your information goes",
           paragraphs: [
-            "Public marketing pages can be viewed without an account. Practice, graded tests, the question bank, topics, results and analytics require a Google sign-in. Students must also have a class selected on their profile before those features are available; administrators are exempt so they can manage the catalog.",
+            "go-quiz has a website and a server. The website shows you the pages. The server checks who you are, applies the access rules, grades tests and saves results. Your device never reads the database directly: every request goes through the server.",
+            "The information described below is kept in our database, in our private file storage, in your browser, or with Google, which handles sign-in.",
+          ],
+          bullets: [
+            "Our database: account details, test attempts and answers, course content, and settings chosen by administrators.",
+            "Our file storage: pictures and PDFs uploaded by administrators, shared only through links that expire after one hour.",
+            "Google: handles sign-in and account recovery. We receive your Google account identifier, email address and display name, but never your Google password.",
+            "Your browser: session details and your theme choice are saved on your device.",
+            "Our servers: short-lived request counters used to limit heavy use, keyed by your account or your device's network address (IP address).",
+          ],
+        },
+        {
+          heading: "2. Who can use the app",
+          paragraphs: [
+            "Public marketing pages can be viewed without an account. Practice, graded tests, the question bank, topics, results and analytics require a Google sign-in. Students must also have a class selected on their profile before those features are available; administrators are exempt so they can manage the course content.",
             "Google sign-in is the only sign-in method provided by this app. Email and password login is not enabled.",
           ],
         },
         {
-          heading: "2. Account information",
+          heading: "3. Account information",
           paragraphs: [
-            "When you sign in with Google, the app stores your Google account identifier, email address and a display name in Supabase. It also stores your role (student or administrator), the creation date, and the semester and class selected for you.",
+            "Signing in with Google creates an account record in our database. It stores your Google account identifier, email address, display name, role (student or administrator), creation date, and the semester and class selected for you.",
           ],
           bullets: [
             "An administrator can change your display name, role, semester and class.",
-            "An administrator can block an account. Blocked accounts are rejected by the API, including the token refresh endpoint.",
-            "Bootstrap administrator accounts are protected from being blocked or demoted through the admin interface.",
-            "If the administrator has configured an allowed email domain list, students with other email domains are rejected. Administrators bypass that list.",
+            "An administrator can block an account. The list of blocked accounts is kept in our database and is rejected by the server, including when an expired session is renewed.",
+            "The first administrator accounts are protected from being blocked or demoted through the admin interface.",
+            "If an administrator has set a list of allowed email domains, also kept in our database, students with other email domains are refused access. Administrators are exempt from that list.",
           ],
         },
         {
-          heading: "3. Learning activity",
+          heading: "4. Learning activity",
           paragraphs: [
-            "Practice questions and graded tests are generated from the catalog configured by administrators. For each attempt the app stores the questions as they were shown, your selected answers, timing, score, start and submit times, and any draft answers saved while the attempt was in progress.",
+            "Practice questions and graded tests are built from the course content set up by administrators. For each graded test we save the questions exactly as they were shown to you, your selected answers, time spent on each question, score, start and finish times, the deadline, and any answers you saved while the test was in progress.",
           ],
           bullets: [
-            "This data powers your results page and the analytics shown to administrators.",
-            "Administrators can view student attempts, generate reports and export attempt data as CSV.",
-            "Attempt snapshots keep the question text, options and attached media from the time of the attempt, so later catalog edits do not rewrite past results.",
+            "This data powers your results page and the reports shown to administrators.",
+            "Administrators can view student attempts, generate reports and download attempt data as a spreadsheet file.",
+            "Saved test questions keep the text, options and attached media from the time of the test, so later edits to course content do not rewrite past results.",
           ],
         },
         {
-          heading: "4. Course files and question attachments",
+          heading: "5. Course files and attachments",
           paragraphs: [
-            "Subjects, chapters, topics, questions, assignments, midterms and chapter content are stored in Supabase. Images and PDFs uploaded by administrators are kept in a private Supabase Storage bucket. The API serves them as time-limited signed links (valid for one hour), so the files are not publicly listed.",
+            "Subjects, chapters, topics, questions, quizzes and exam periods are kept in our database. Pictures and PDFs uploaded by administrators are kept in private file storage. The server gives your browser a link that expires after one hour, so the files cannot be found or listed publicly.",
           ],
         },
         {
-          heading: "5. Browser storage",
+          heading: "6. Information saved in your browser",
           bullets: [
-            "Your session access and refresh tokens, plus a cached profile, are stored in your browser's localStorage. Signing out removes that local session.",
-            "Your theme preference (light, dark or system) is also stored in localStorage.",
-            "The app does not include advertising pixels, third-party analytics scripts or tracking cookies. React Query data lives in memory and is cleared when the page is reloaded.",
+            "Your session details, which keep you signed in, and a copy of your profile are saved in your browser. Signing out removes the session.",
+            "Your theme preference (light, dark or system) is also saved in your browser.",
+            "The app does not include advertising trackers, third-party analytics or tracking cookies. Page data is held only in memory and is cleared when the page is reloaded.",
           ],
         },
         {
-          heading: "6. Who can see your data",
+          heading: "7. Who can see your information",
           paragraphs: [
-            "Students can see their own profile, attempts and reports. Administrators can see the user list, enrollment, attempts, analytics and CSV exports. There is no public leaderboard or public profile page.",
+            "Students can see their own profile, attempts and reports. Administrators can see the user list, class enrollment, attempts, reports and downloaded data. There is no public leaderboard or public profile page.",
+            "Only the server reads or changes the database, and it checks roles and class membership first. Visitors cannot use the website to read another user's records.",
           ],
         },
         {
-          heading: "7. Security controls",
+          heading: "8. How the app protects your information",
           bullets: [
-            "All app traffic uses HTTPS on the deployed domains.",
-            "Catalog writes and user management require administrator role checks.",
-            "Rate limits apply to every request: a per-user/route budget, a per-IP budget shared across routes, and an overall app-wide budget. Sign-in and test submission have their own stricter route budgets.",
-            "Raw database and PostgREST error messages are not returned to browsers.",
+            "Connections to the app are encrypted.",
+            "The database access key stays on the server; your browser never receives it.",
+            "Changes to course content and user accounts require administrator rights.",
+            "Request limits apply to everyone: one budget per account, one shared per network address, and one overall. Sign-in and test submission have stricter limits.",
+            "Sign-in details are cleared from the address bar as soon as the session is saved.",
+            "Technical database errors are not shown to users.",
           ],
         },
         {
-          heading: "8. Retention and your choices",
+          heading: "9. Retention and your choices",
           paragraphs: [
-            "The app does not currently provide a self-service delete button. Data remains in the database until it is changed or removed by an administrator. Blocking an account stops access but does not delete its stored records.",
+            "The app does not currently provide a self-service delete button. Data remains in our database until it is changed or removed by an administrator. Blocking an account stops access but does not delete its stored records.",
             "There is no separate contact address published inside the app. For access, correction or removal requests, contact the administrator who manages your account.",
           ],
         },
         {
-          heading: "9. Changes to this policy",
+          heading: "10. Changes to this policy",
           paragraphs: [
             "This page describes the current implementation. If the app's behavior changes, this document will be updated with a new date.",
           ],

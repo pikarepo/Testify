@@ -1,7 +1,28 @@
+import os from "node:os";
 import path from "node:path";
 import type { NextConfig } from "next";
 
+/**
+ * Next blocks dev assets from origins other than the one the server started
+ * with. A phone testing the dev server over the LAN would get server-rendered
+ * HTML with no hydration (every button dead), so allow this machine's LAN
+ * addresses and anything listed in ALLOWED_DEV_ORIGINS.
+ */
+function devOrigins(): string[] {
+  const fromEnv = (process.env.ALLOWED_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const localAddresses = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((entry) => entry && entry.family === "IPv4" && !entry.internal)
+    .map((entry) => entry!.address);
+
+  return [...new Set([...fromEnv, ...localAddresses])];
+}
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: devOrigins(),
   /* config options here */
   experimental: {
     agentFeedback: true,

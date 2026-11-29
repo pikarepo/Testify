@@ -43,7 +43,7 @@ export function AdminAttempts() {
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Attempt ledger</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Attempt ledger</h2>
           <p className="text-sm text-muted-foreground">
             Audit every attempt, extend a deadline or void a paper.
           </p>
@@ -98,8 +98,8 @@ export function AdminAttempts() {
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Student</th>
-                    <th className="px-3 py-2 font-medium">Started</th>
-                    <th className="px-3 py-2 font-medium">Questions</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">Started</th>
+                    <th className="hidden px-3 py-2 font-medium md:table-cell">Questions</th>
                     <th className="px-3 py-2 font-medium">Score</th>
                     <th className="px-3 py-2 font-medium">Status</th>
                     <th className="px-3 py-2" />
@@ -123,10 +123,10 @@ export function AdminAttempts() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground">
+                      <td className="hidden px-3 py-3 text-muted-foreground sm:table-cell">
                         {formatDate(attempt.startedAt)}
                       </td>
-                      <td className="px-3 py-3">{attempt.questionCount}</td>
+                      <td className="hidden px-3 py-3 md:table-cell">{attempt.questionCount}</td>
                       <td className="px-3 py-3">{formatPercent(attempt.percentage)}</td>
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap gap-1">
@@ -153,7 +153,7 @@ export function AdminAttempts() {
           )}
 
           {data && data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-sm text-muted-foreground">
               <span>Page {data.meta.page} of {data.meta.totalPages}</span>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={!data.meta.hasPrevPage} onClick={() => setPage((v) => v - 1)}>
@@ -169,10 +169,10 @@ export function AdminAttempts() {
       </Card>
 
       {detailId && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
           <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between">
-              <div>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle className="text-lg">Attempt detail</CardTitle>
                 <CardDescription>
                   {detail?.student?.fullName ?? "Student"} ·{" "}

@@ -15,19 +15,21 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="container-page flex h-12 items-center justify-between gap-4">
+      <div className="container-page flex h-14 items-center justify-between gap-2 sm:h-12 sm:gap-4">
         <Brand />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
             Learning workspace
           </span>
           <ThemeToggle />
           <Link
             href="/dashboard"
+            aria-label="Dashboard"
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            <LayoutDashboard /> Dashboard
+            <LayoutDashboard />
+            <span className="hidden sm:inline">Dashboard</span>
           </Link>
           {signedIn ? (
             <>
@@ -39,8 +41,10 @@ export function SiteHeader() {
                 size="sm"
                 onClick={signOut}
                 disabled={signingOut}
+                aria-label="Sign out"
               >
-                <LogOut /> Sign out
+                <LogOut />
+                <span className="hidden sm:inline">Sign out</span>
               </Button>
             </>
           ) : (
@@ -48,8 +52,10 @@ export function SiteHeader() {
               variant="ghost"
               size="sm"
               onClick={() => beginGoogleSignIn("/")}
+              aria-label="Sign in"
             >
-              <LogIn /> Sign in
+              <LogIn />
+              <span className="hidden sm:inline">Sign in</span>
             </Button>
           )}
         </div>

@@ -27,7 +27,7 @@ export function AdminStudents() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Students</h2>
+        <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Students</h2>
         <p className="text-sm text-muted-foreground">
           Search the roster and open a student&apos;s full report.
         </p>
@@ -66,10 +66,10 @@ export function AdminStudents() {
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Student</th>
-                    <th className="px-3 py-2 font-medium">Attempts</th>
-                    <th className="px-3 py-2 font-medium">Average</th>
-                    <th className="px-3 py-2 font-medium">Accuracy</th>
-                    <th className="px-3 py-2 font-medium">Last active</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">Attempts</th>
+                    <th className="hidden px-3 py-2 font-medium md:table-cell">Average</th>
+                    <th className="hidden px-3 py-2 font-medium md:table-cell">Accuracy</th>
+                    <th className="hidden px-3 py-2 font-medium lg:table-cell">Last active</th>
                     <th className="px-3 py-2" />
                   </tr>
                 </thead>
@@ -89,10 +89,14 @@ export function AdminStudents() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3">{item.attemptCount}</td>
-                      <td className="px-3 py-3">{formatPercent(item.averageScore)}</td>
-                      <td className="px-3 py-3">{formatPercent(item.accuracy)}</td>
-                      <td className="px-3 py-3 text-muted-foreground">
+                      <td className="hidden px-3 py-3 sm:table-cell">{item.attemptCount}</td>
+                      <td className="hidden px-3 py-3 md:table-cell">
+                        {formatPercent(item.averageScore)}
+                      </td>
+                      <td className="hidden px-3 py-3 md:table-cell">
+                        {formatPercent(item.accuracy)}
+                      </td>
+                      <td className="hidden px-3 py-3 text-muted-foreground lg:table-cell">
                         {formatDate(item.lastAttemptAt)}
                       </td>
                       <td className="px-3 py-3 text-right">
@@ -117,7 +121,7 @@ export function AdminStudents() {
           )}
 
           {data && data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-sm text-muted-foreground">
               <span>Page {data.meta.page} of {data.meta.totalPages}</span>
               <div className="flex gap-2">
                 <Button
@@ -143,10 +147,10 @@ export function AdminStudents() {
       </Card>
 
       {studentId && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
           <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between">
-              <div>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle className="text-lg">Student report</CardTitle>
                 <CardDescription>
                   {report?.student.fullName ?? "Loading…"} ·{" "}
@@ -162,7 +166,7 @@ export function AdminStudents() {
                 [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full" />)
               ) : report ? (
                 <>
-                  <div className="grid gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
                       { label: "Attempts", value: report.totals.attempts },
                       { label: "Accuracy", value: `${Math.round(report.totals.accuracy)}%` },
@@ -200,7 +204,7 @@ export function AdminStudents() {
                       studentAttempts.map((attempt) => (
                         <div
                           key={attempt.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
                         >
                           <span>
                             {formatDate(attempt.startedAt)} · {attempt.questionCount} questions

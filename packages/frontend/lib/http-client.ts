@@ -77,10 +77,16 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
     if (token) headers.Authorization = `Bearer ${token}`;
     if (options.headers) Object.assign(headers, options.headers);
 
+    // Never let a stalled request leave a view spinning forever: surface it as
+    // an error so the UI can show its unavailable state instead of loading.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30_000);
+
     try {
       return await fetch(`${baseUrl}${endpoint}`, {
         method: options.method ?? 'GET',
         headers,
+        signal: controller.signal,
         body:
           options.body === undefined
             ? undefined
@@ -89,11 +95,18 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
               : JSON.stringify(options.body),
       });
     } catch (error) {
+      const timedOut = controller.signal.aborted;
       throw new HttpError(
         0,
         'NETWORK_ERROR',
-        error instanceof Error ? error.message : 'Network request failed',
+        timedOut
+          ? 'The server took too long to respond. Please try again.'
+          : error instanceof Error
+            ? error.message
+            : 'Network request failed',
       );
+    } finally {
+      clearTimeout(timeout);
     }
   };
 

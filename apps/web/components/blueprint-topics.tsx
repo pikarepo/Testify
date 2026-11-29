@@ -1,17 +1,21 @@
 "use client";
 
-import { useQuizBlueprint } from "app-frontend";
-import { ArrowRight, Layers3, Search } from "lucide-react";
+import { useMe, useQuizBlueprint } from "app-frontend";
+import { ArrowRight, GraduationCap, Layers3, Search, Target } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
 
 export function BlueprintTopics({ searchable = false }: { searchable?: boolean }) {
+  const signedIn = useSignedIn();
+  const { data: profile } = useMe();
   const { data, isLoading, isError } = useQuizBlueprint();
   const [query, setQuery] = useState("");
 
@@ -20,6 +24,28 @@ export function BlueprintTopics({ searchable = false }: { searchable?: boolean }
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
+
+  if (!signedIn) {
+    return (
+      <AccessGate
+        icon={Target}
+        action="signin"
+        title="Sign in to browse topics"
+        description="Topic areas, question counts and weights come from your class question bank. Sign in with Google to see them."
+      />
+    );
+  }
+
+  if (profile?.role === "student" && !profile.classId) {
+    return (
+      <AccessGate
+        icon={GraduationCap}
+        action="class"
+        title="Choose your class"
+        description="Topics are assigned to your class. Pick your semester and class to browse the question bank."
+      />
+    );
+  }
 
   if (isLoading) {
     return (

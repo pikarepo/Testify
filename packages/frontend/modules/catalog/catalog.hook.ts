@@ -8,18 +8,20 @@ export const CATALOG_QUERY_KEY = ['catalog'] as const;
 const invalidateCatalog = (client: ReturnType<typeof useQueryClient>) =>
   client.invalidateQueries({ queryKey: CATALOG_QUERY_KEY });
 
-export function useSemesters() {
+export function useSemesters(enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'semesters'],
     queryFn: () => catalogService.listSemesters(),
+    enabled,
     staleTime: 1000 * 60,
   });
 }
 
-export function useClasses(semesterId?: string) {
+export function useClasses(semesterId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'classes', semesterId ?? 'all'],
     queryFn: () => catalogService.listClasses(semesterId),
+    enabled,
     staleTime: 1000 * 60,
   });
 }

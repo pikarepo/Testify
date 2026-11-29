@@ -565,11 +565,11 @@ function SetupPanel() {
               event.currentTarget.reset();
             }}
           >
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input name="code" required placeholder="fall-2026" className={inputClass} />
               <input name="name" required placeholder="Fall 2026" className={inputClass} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input name="startsOn" type="date" className={inputClass} />
               <input name="endsOn" type="date" className={inputClass} />
             </div>
@@ -674,7 +674,7 @@ function SetupPanel() {
                 </option>
               ))}
             </select>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input name="code" required placeholder="bscs-1a" className={inputClass} />
               <input name="name" required placeholder="BSCS 1A" className={inputClass} />
             </div>
@@ -1069,7 +1069,7 @@ function SubjectPanel() {
               >
                 <input name="title" required placeholder="Chapter title" className={inputClass} />
                 <input name="description" placeholder="Description" className={inputClass} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     name="position"
                     type="number"
@@ -1187,7 +1187,7 @@ function SubjectPanel() {
                 >
                   <input name="title" required placeholder="Topic title" className={inputClass} />
                   <input name="description" placeholder="Description" className={inputClass} />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       name="position"
                       type="number"
@@ -1887,7 +1887,7 @@ function QuestionPanel() {
               />
             ))}
             <input name="concept" placeholder="Concept / topic label" className={inputClass} />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <select name="difficulty" className={inputClass}>
                 <option value="easy">Easy</option>
                 <option value="moderate">Moderate</option>

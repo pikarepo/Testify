@@ -22,7 +22,7 @@ import {
   Clock3,
   FileText,
   Flag,
-  LogIn,
+  GraduationCap,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -206,27 +207,23 @@ export function TestFlow() {
 
   if (!signedIn) {
     return (
-      <Card className="mx-auto max-w-2xl">
-        <CardContent className="flex flex-col items-center gap-5 py-12 text-center">
-          <span className="grid size-14 place-items-center rounded-xl bg-primary-soft text-primary">
-            <ShieldCheck className="size-7" />
-          </span>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Sign in to take a graded test</h1>
-            <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Graded attempts are timed, saved automatically and graded against the
-              question bank. You can still{" "}
-              <Link href="/practice" className="font-medium text-primary hover:underline">
-                practise without an account
-              </Link>
-              .
-            </p>
-          </div>
-          <Button size="lg" onClick={() => beginGoogleSignIn("/")}>
-            <LogIn /> Sign in with Google
-          </Button>
-        </CardContent>
-      </Card>
+      <AccessGate
+        icon={ShieldCheck}
+        action="signin"
+        title="Sign in to take a graded test"
+        description="Graded attempts are timed, saved automatically and graded against your course question bank."
+      />
+    );
+  }
+
+  if (profile?.role === "student" && !profile.classId) {
+    return (
+      <AccessGate
+        icon={GraduationCap}
+        action="class"
+        title="Choose your class"
+        description="Graded tests use the subjects and midterms assigned to your class. Pick your semester and class to unlock them."
+      />
     );
   }
 
@@ -250,7 +247,7 @@ export function TestFlow() {
               <Badge variant={percentage >= 50 ? "success" : "destructive"}>
                 {percentage >= 50 ? "Passed" : "Not passed"}
               </Badge>
-              <h1 className="text-3xl font-semibold tracking-tight">Test submitted</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Test submitted</h1>
               <p className="text-muted-foreground">
                 {result.correctCount} correct · {result.wrongCount} wrong ·{" "}
                 {result.unansweredCount} unanswered · {formatDuration(result.durationSeconds)}
@@ -357,7 +354,7 @@ export function TestFlow() {
               Question {position + 1} of {questions.length}
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Badge variant={remaining < 60 ? "destructive" : "muted"}>
               <Clock3 className="size-3" /> {formatDuration(remaining)}
             </Badge>
@@ -480,7 +477,7 @@ export function TestFlow() {
 
         {confirmSubmit && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4 backdrop-blur-sm">
-            <Card className="w-full max-w-md">
+            <Card className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto">
               <CardHeader>
                 <CardTitle>Submit your test?</CardTitle>
                 <CardDescription>
@@ -518,7 +515,7 @@ export function TestFlow() {
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="space-y-1">
         <Badge variant="primary"><ShieldCheck className="size-3" /> Graded mode</Badge>
-        <h1 className="text-3xl font-semibold tracking-tight">Set up your test</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Set up your test</h1>
         <p className="text-muted-foreground">
           Timed, saved as you go, graded when you submit. Requires sign-in.
         </p>
@@ -626,20 +623,24 @@ export function TestFlow() {
           <CardTitle>Paper length</CardTitle>
           <CardDescription>Choose how many questions your test contains.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
           {lengths.map((value) => (
             <button
               key={value}
               type="button"
+              aria-pressed={questionCount === value}
               onClick={() => setQuestionCount(value)}
               className={cn(
-                "rounded-lg border px-5 py-3 text-sm font-medium transition-colors",
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-3 transition-colors sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5",
                 questionCount === value
                   ? "border-primary bg-primary-soft text-primary"
                   : "border-border hover:bg-muted",
               )}
             >
-              {value} questions
+              <span className="text-lg font-semibold leading-none tabular-nums sm:text-sm">
+                {value}
+              </span>
+              <span className="text-[11px] leading-none opacity-70 sm:text-sm">questions</span>
             </button>
           ))}
         </CardContent>
@@ -651,9 +652,9 @@ export function TestFlow() {
             <CardTitle>Subject &amp; chapter</CardTitle>
             <CardDescription>Narrow the paper before choosing topics.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <select
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
               value={subjectId}
               onChange={(event) => {
                 setSubjectId(event.target.value);
@@ -667,7 +668,7 @@ export function TestFlow() {
               ))}
             </select>
             <select
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
               value={chapterId}
               onChange={(event) => {
                 setChapterId(event.target.value);
@@ -684,54 +685,56 @@ export function TestFlow() {
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Topic areas</CardTitle>
-          <CardDescription>Leave unselected for a mixed paper across all topics.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loadingBlueprint ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
-            </div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {blueprint?.categories.map((category) => {
-                const active = selected.includes(category.id);
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleTopic(category.id)}
-                    className={cn(
-                      "flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
-                      active
-                        ? "border-primary bg-primary-soft text-primary"
-                        : "border-border hover:bg-muted",
-                    )}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{category.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {category.questionCount} available
-                      </span>
-                    </span>
-                    <span
+      {(loadingBlueprint || Boolean(blueprint?.categories?.length)) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Topic areas</CardTitle>
+            <CardDescription>Leave unselected for a mixed paper across all topics.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loadingBlueprint ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
+              </div>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {blueprint?.categories.map((category) => {
+                  const active = selected.includes(category.id);
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleTopic(category.id)}
                       className={cn(
-                        "grid size-5 shrink-0 place-items-center rounded border",
-                        active ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                        "flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
+                        active
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border hover:bg-muted",
                       )}
                     >
-                      {active && <Check className="size-3.5" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{category.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {category.questionCount} available
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "grid size-5 shrink-0 place-items-center rounded border",
+                          active ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                        )}
+                      >
+                        {active && <Check className="size-3.5" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
@@ -739,6 +742,7 @@ export function TestFlow() {
         </p>
         <Button
           size="lg"
+          className="w-full sm:w-auto"
           onClick={() => void begin()}
           disabled={startAttempt.isPending || Boolean(activeAttempt)}
         >

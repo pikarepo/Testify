@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 /** Google-style multicolor lettering for the go-quiz wordmark. */
 const LETTERS = [
-  { char: "g", color: "text-[#4285F4]" }, // Google blue
+  { char: "G", color: "text-[#4285F4]" }, // Google blue
   { char: "o", color: "text-[#EA4335]" }, // Google red
-  { char: "-", color: "text-muted-foreground" },
+  { char: "+", color: "text-muted-foreground" },
   { char: "q", color: "text-[#E8A200]" }, // Google yellow, darkened for contrast
   { char: "u", color: "text-[#34A853]" }, // Google green
   { char: "i", color: "text-[#4285F4]" },

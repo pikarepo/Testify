@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { InlineScript } from "@/components/inline-script";
 import { Providers } from "@/components/providers";
+import { siteDescription, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,12 +16,45 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title: {
-    default: "go-quiz — Practice, test, understand",
-    template: "%s · go-quiz",
+    default: "Practice, test, understand",
+    template: `%s · ${siteName}`,
   },
-  description:
-    "One focused platform for practice tests, instant feedback and topic-wise progress across your subjects.",
+  description: siteDescription,
+  applicationName: siteName,
+  category: "Education",
+  keywords: [
+    "practice tests",
+    "MCQ practice",
+    "graded tests",
+    "online quiz",
+    "topic-wise progress",
+    "student revision",
+  ],
+  openGraph: {
+    type: "website",
+    siteName,
+    title: `${siteName} — Practice, test, understand`,
+    description: siteDescription,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteName} — Practice, test, understand`,
+    description: siteDescription,
+  },
+  robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1c26" },
+  ],
 };
 
 const themeScript = `try{var t=localStorage.getItem('theme');var d=t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}`;

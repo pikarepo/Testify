@@ -1,5 +1,6 @@
+import { ArrowLeft, CalendarClock } from "lucide-react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 export interface LegalSection {
   heading: string;
@@ -14,46 +15,97 @@ interface LegalPageProps {
   sections: LegalSection[];
 }
 
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
 export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
   return (
     <main className="flex-1">
-      <div className="container-page max-w-3xl py-14 sm:py-20">
+      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
         >
-          <ArrowLeft className="size-4" /> Back to home
+          <ArrowLeft className="size-3.5" /> Back to home
         </Link>
 
-        <header className="mt-8 space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-          <p className="text-sm text-muted-foreground">Last updated {updated}</p>
-          <p className="text-base leading-relaxed text-muted-foreground">{intro}</p>
-        </header>
+        <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
+          <article className="mx-auto w-full max-w-2xl lg:mx-0">
+            <header className="space-y-4 border-b border-border pb-8">
+              <Badge variant="muted" className="w-fit gap-1.5 px-2.5 py-1">
+                <CalendarClock className="size-3.5" />
+                Last updated {updated}
+              </Badge>
+              <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+                {title}
+              </h1>
+              <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+                {intro}
+              </p>
+            </header>
 
-        <div className="mt-12 space-y-10">
-          {sections.map((section) => (
-            <section key={section.heading} className="space-y-3">
-              <h2 className="text-xl font-semibold tracking-tight">{section.heading}</h2>
-              {section.paragraphs?.map((paragraph) => (
-                <p key={paragraph} className="text-sm leading-relaxed text-muted-foreground">
-                  {paragraph}
-                </p>
+            <div className="mt-10 space-y-9">
+              {sections.map((section) => (
+                <section
+                  key={section.heading}
+                  id={slugify(section.heading)}
+                  className="scroll-mt-24"
+                >
+                  <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
+                    {section.heading}
+                  </h2>
+                  <div className="mt-3 space-y-3">
+                    {section.paragraphs?.map((paragraph) => (
+                      <p
+                        key={paragraph}
+                        className="text-pretty text-[15px] leading-7 text-foreground/80 sm:text-base"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                    {section.bullets && (
+                      <ul className="list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/80 marker:text-primary/60 sm:text-base">
+                        {section.bullets.map((bullet) => (
+                          <li key={bullet} className="pl-1">
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </section>
               ))}
-              {section.bullets && (
-                <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-                  {section.bullets.map((bullet) => (
-                    <li key={bullet}>{bullet}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
+            </div>
 
-        <p className="mt-14 border-t border-border pt-6 text-xs text-muted-foreground">
-          This document describes how the go-quiz application is built and operated today.
-        </p>
+            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              This document describes how the go-quiz application is built and operated today.
+            </p>
+          </article>
+
+          <aside className="hidden lg:block" aria-label="On this page">
+            <nav className="sticky top-20 space-y-3">
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                On this page
+              </p>
+              <ol className="space-y-1 border-l border-border">
+                {sections.map((section) => (
+                  <li key={section.heading}>
+                    <a
+                      href={`#${slugify(section.heading)}`}
+                      className="-ml-px block border-l border-transparent py-1.5 pl-3 text-xs leading-snug text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                    >
+                      {section.heading}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </aside>
+        </div>
       </div>
     </main>
   );

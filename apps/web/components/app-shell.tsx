@@ -4,8 +4,10 @@ import { beginGoogleSignIn } from "app-frontend";
 import {
   ChartNoAxesCombined,
   ChevronRight,
+  GraduationCap,
   LayoutDashboard,
   LibraryBig,
+  LogIn,
   LogOut,
   Menu,
   Settings2,
@@ -50,6 +52,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const needsClass = signedIn && profile?.role === "student" && !profile.classId;
   const locked = !signedIn || needsClass;
+  const activeLabel =
+    navigation.flatMap((group) => group.items).find((item) => item.href === pathname)?.label ??
+    "Workspace";
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -114,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{profile?.fullName ?? "Guest"}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {profile ? `${profile.role} plan` : "Sign in to save progress"}
+              {profile ? `${profile.role} plan` : "Not signed in"}
             </p>
           </div>
         </div>
@@ -159,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-52 border-r border-border bg-surface transition-transform duration-200 lg:hidden",
+          "fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] overflow-y-auto border-r border-border bg-surface transition-transform duration-200 lg:hidden",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -167,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="lg:pl-52">
-        <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-background/85 px-4 backdrop-blur-xl sm:h-12 sm:px-6">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -177,29 +182,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="size-5" />
             </button>
-            <Brand compact />
+            <span className="lg:hidden">
+              <Brand compact />
+            </span>
+            <span className="hidden text-sm font-medium lg:inline">{activeLabel}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Workspace</span>
             <ThemeToggle />
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
           {locked ? (
-            <div className="mx-auto max-w-lg py-16 text-center">
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {signedIn ? "Class enrollment required" : "Sign in to continue"}
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {signedIn
-                  ? "Choose your semester and class to unlock practice, graded tests, the question bank and results."
-                  : "All learning features require a go-quiz account and an enrolled class."}
-              </p>
-              {!signedIn && (
-                <Button className="mt-5" onClick={() => beginGoogleSignIn("/")}>
-                  Sign in with Google
-                </Button>
-              )}
+            <div className="grid min-h-[55vh] place-items-center py-10">
+              <div className="max-w-lg text-center">
+                <span className="mx-auto grid size-14 place-items-center rounded-xl bg-primary-soft text-primary">
+                  {signedIn ? <GraduationCap className="size-7" /> : <LogIn className="size-7" />}
+                </span>
+                <h1 className="mt-5 text-2xl font-semibold tracking-tight">
+                  {signedIn ? "Class enrollment required" : "Sign in to continue"}
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {signedIn
+                    ? "Choose your semester and class to unlock practice, graded tests, the question bank and results."
+                    : "All learning features require a go-quiz account and an enrolled class."}
+                </p>
+                {!signedIn && (
+                  <Button className="mt-5" onClick={() => beginGoogleSignIn("/")}>
+                    <LogIn /> Sign in with Google
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
             children

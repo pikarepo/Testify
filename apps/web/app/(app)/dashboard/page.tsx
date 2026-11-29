@@ -62,14 +62,14 @@ export default function DashboardPage() {
           <p className="text-sm text-muted-foreground">
             {signedIn ? `Welcome back, ${firstName}` : "Welcome to go-quiz"}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Your dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your dashboard</h1>
           <p className="text-muted-foreground">
             {signedIn
               ? "A quick look at where you stand and what to tackle next."
               : "Sign in to track your progress across every attempt."}
           </p>
         </div>
-        <Link href="/practice" className={cn(buttonVariants())}>
+        <Link href="/practice" className={cn(buttonVariants(), "w-full sm:w-auto")}>
           <Play /> Continue practising
         </Link>
       </header>
@@ -220,7 +220,7 @@ export default function DashboardPage() {
       </Card>
 
       {profile && (
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="break-words text-center text-xs text-muted-foreground">
           Signed in as {profile.email} ·{" "}
           <span className="inline-flex items-center gap-1">
             <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">

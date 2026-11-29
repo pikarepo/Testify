@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMe } from '../auth/auth.hook';
+import { useAuthStatus, useMe } from '../auth/auth.hook';
 import type { PracticeInput } from './quiz.service';
 import { quizService } from './quiz.service';
 
@@ -11,9 +11,14 @@ export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string
   // The blueprint is scoped by the signed-in profile's class, so the cache key
   // must include the profile. Without this, an admin's or another student's
   // blueprint is reused after signing in as a different user.
+  const signedIn = useAuthStatus();
   const { data: profile } = useMe();
   const viewer = profile?.id ?? 'anonymous';
   const viewerClass = profile?.classId ?? '';
+  // The API requires a session and, for students, an enrolled class. Skipping
+  // the request avoids a guaranteed 401/403 and a loading state that can never
+  // resolve; the pages show a sign-in or class prompt instead.
+  const eligible = signedIn && (!profile || profile.role === 'admin' || Boolean(profile.classId));
 
   return useQuery({
     queryKey: [
@@ -26,6 +31,7 @@ export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string
       scope.midtermId,
     ],
     queryFn: () => quizService.getBlueprint(scope),
+    enabled: eligible,
     // Refresh on every mount/reload; keep cached data only to avoid a blank
     // frame while the scoped request is in flight.
     staleTime: 0,

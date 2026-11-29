@@ -307,6 +307,21 @@ Deploy only `apps/web`; the Bun/Hono API stays on its own host.
 If `API_ORIGIN` is missing, the site builds but API calls proxy to `localhost:8000`
 and fail. No API code is deployed to Vercel.
 
+## Search visibility
+
+The web app generates `/sitemap.xml` and `/robots.txt` automatically. Only the public
+home, privacy and terms pages are in the sitemap; signed-in pages are disallowed in
+`robots.txt` and marked `noindex` in their metadata.
+
+1. Set `NEXT_PUBLIC_SITE_URL` to the production domain (for example
+   `https://go-quiz.example.com`). Without it, Vercel's own URL is used, and local
+   development falls back to `http://localhost:3000`. Canonical links, Open Graph
+   URLs and the sitemap are built from this value.
+2. After deploying, open `/sitemap.xml` and `/robots.txt` to confirm the URLs are
+   correct, then submit the sitemap in Google Search Console.
+3. The home page includes `WebSite` structured data and an app icon; legal pages
+   have their own descriptions and canonical URLs.
+
 ## Notes and limitations
 
 - Practice answers are returned by the practice endpoint on purpose; graded attempts never

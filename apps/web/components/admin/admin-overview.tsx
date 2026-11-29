@@ -46,7 +46,7 @@ export function AdminOverview() {
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Class overview</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Class overview</h2>
           <p className="text-sm text-muted-foreground">
             Live analytics across every student and attempt.
           </p>

@@ -91,7 +91,9 @@ export function AdminSettings() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Access &amp; rate limits</h2>
+        <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          Access &amp; rate limits
+        </h2>
         <p className="text-sm text-muted-foreground">
           Control who can sign in and how much traffic the API accepts.
         </p>
@@ -225,7 +227,7 @@ export function AdminSettings() {
                 </p>
               )}
             </div>
-            <Button size="lg" onClick={save} disabled={update.isPending || !form}>
+            <Button size="lg" className="w-full sm:w-auto" onClick={save} disabled={update.isPending || !form}>
               <Save /> {update.isPending ? "Saving…" : "Save settings"}
             </Button>
           </div>

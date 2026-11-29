@@ -19,16 +19,16 @@ export function LandingPreview() {
     <div className="relative">
       <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-primary/10 via-transparent to-accent/20 blur-2xl" />
       <Card className="relative overflow-hidden shadow-xl">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2 text-sm font-medium">
             <span className="size-2 rounded-full bg-destructive/70" />
             <span className="size-2 rounded-full bg-warning" />
             <span className="size-2 rounded-full bg-success" />
-            <span className="ml-3 text-muted-foreground">Practice session</span>
+            <span className="ml-2 text-muted-foreground sm:ml-3">Practice session</span>
           </div>
           <Badge variant="success">Instant feedback</Badge>
         </div>
-        <CardContent className="space-y-5 pt-5">
+        <CardContent className="space-y-4 pt-5 sm:space-y-5">
           <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span className="truncate">{preview.categoryName}</span>
             <Badge variant="muted">{preview.difficulty}</Badge>
