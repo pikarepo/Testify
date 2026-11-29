@@ -17,7 +17,6 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +44,6 @@ type Step = "setup" | "quiz" | "result";
 const lengths = [10, 30, 50];
 
 export function PracticeFlow() {
-  const searchParams = useSearchParams();
   const [subjectId, setSubjectId] = useState<string>("");
   const [chapterId, setChapterId] = useState<string>("");
   const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
@@ -60,14 +58,16 @@ export function PracticeFlow() {
   const [setupStep, setSetupStep] = useState<SetupStep>("details");
   const isMobile = useIsMobile();
   const [count, setCount] = useState(10);
-  const [selected, setSelected] = useState<string[]>(() => {
-    const topic = searchParams.get("topic");
-    return topic ? [topic] : [];
-  });
+  const [selected, setSelected] = useState<string[]>([]);
   const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [position, setPosition] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const topic = new URLSearchParams(window.location.search).get("topic");
+    if (topic) queueMicrotask(() => setSelected([topic]));
+  }, []);
 
   useEffect(() => {
     if (step !== "quiz") return;

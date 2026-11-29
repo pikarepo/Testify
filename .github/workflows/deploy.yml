@@ -36,11 +36,11 @@ jobs:
             bun run build
 
             # Stop only the production stack. No dev server is ever started.
-            pkill -f 'apps/api/dist/api/internal/index.js' || true
-            pkill -f 'apps/web/node_modules/.bin/next start' || true
-            pkill -f 'bun run start:all' || true
-            pkill -f 'bun run start:api' || true
-            pkill -f 'bun run start:web' || true
+            # fuser targets the listeners, so this never matches the deploy script itself.
+            fuser -k 3000/tcp 8000/tcp || true
+            for pattern in '[b]un run start:all' '[b]un run start:api' '[b]un run start:web'; do
+              pgrep -f "$pattern" | xargs -r kill || true
+            done
 
             for port in 3000 8000; do
               for i in $(seq 1 60); do
