@@ -2,6 +2,7 @@
 
 import { beginGoogleSignIn } from "app-frontend";
 import {
+  BookOpen,
   ChartNoAxesCombined,
   ChevronRight,
   GraduationCap,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -26,20 +27,27 @@ import { useAuthView } from "@/lib/use-auth-view";
 
 const navigation = [
   {
-    label: "Learn",
+    label: "Overview",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/practice", label: "Practice", icon: Target },
-      { href: "/test", label: "Graded test", icon: ShieldCheck },
-      { href: "/questions", label: "Question bank", icon: LibraryBig },
-      { href: "/results", label: "Results", icon: ChartNoAxesCombined },
-      { href: "/topics", label: "Topics", icon: ChevronRight },
+      { href: "/subjects", label: "My subjects", icon: LibraryBig },
+      { href: "/assignments", label: "Assignments", icon: GraduationCap },
+      { href: "/progress", label: "My progress", icon: ChartNoAxesCombined },
     ],
   },
   {
-    label: "Workspace",
+    label: "Study",
     items: [
-      { href: "/admin", label: "Admin", icon: ShieldCheck },
+      { href: "/practice", label: "Practice", icon: Target },
+      { href: "/test", label: "Graded test", icon: ShieldCheck },
+      { href: "/questions", label: "Question bank", icon: BookOpen },
+      { href: "/topics", label: "Topics", icon: ChevronRight },
+      { href: "/results", label: "Results", icon: ChartNoAxesCombined },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
       { href: "/settings", label: "Settings", icon: Settings2 },
     ],
   },
@@ -48,6 +56,7 @@ const navigation = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const { signedIn, profile, signOut, signingOut } = useAuthView();
 
   const needsClass = signedIn && profile?.role === "student" && !profile.classId;
@@ -56,7 +65,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigation.flatMap((group) => group.items).find((item) => item.href === pathname)?.label ??
     "Workspace";
 
-  useEffect(() => setOpen(false), [pathname]);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
 
   const initials =
     profile?.fullName
@@ -109,6 +121,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </div>
         ))}
+        {profile?.role === "admin" && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Admin</p>
+            <Link
+              href="/admin"
+              onClick={() => setOpen(false)}
+              aria-current={pathname === "/admin" ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
+                pathname === "/admin" ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <ShieldCheck className="size-4" />
+              Admin console
+            </Link>
+          </div>
+        )}
       </nav>
 
       <div className="space-y-3 border-t border-border pt-4">
@@ -139,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => beginGoogleSignIn("/")}
             className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <LogOut className="size-4" />
+            <LogIn className="size-4" />
             Sign in
           </button>
         )}
