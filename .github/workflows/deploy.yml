@@ -36,29 +36,46 @@ jobs:
             bun run build
 
             # Stop only the production stack. No dev server is ever started.
-            # fuser targets the listeners, so this never matches the deploy script itself.
-            fuser -k 3000/tcp 8000/tcp || true
-            for pattern in '[b]un run start:all' '[b]un run start:api' '[b]un run start:web'; do
-              pgrep -f "$pattern" | xargs -r kill || true
-            done
-
-            for port in 3000 8000; do
+            stop_stack() {
+              for pattern in \
+                '[b]un --env-file=.env run ./index.ts' \
+                '[b]un --env-file=apps/api/.env apps/api/dist/api/internal/index.js' \
+                '[n]ode /home/abdul/Testify/apps/web/node_modules/.bin/next start' \
+                '[b]un run start:all' \
+                '[b]un run start:api' \
+                '[b]un run start:web' \
+                '[b]un run start'; do
+                for pid in $(pgrep -f "$pattern" || true); do
+                  if [ "$pid" != "$$" ] && [ "$pid" != "$PPID" ]; then
+                    kill "$pid" 2>/dev/null || true
+                  fi
+                done
+              done
               for i in $(seq 1 60); do
-                if ! ss -ltnp | grep -q ":$port"; then break; fi
+                if ! ss -ltnp | grep -q -E ':(3000|8000)'; then return 0; fi
                 sleep 0.25
               done
-            done
+            }
 
-            setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
+            healthy() {
+              curl -fsS http://127.0.0.1:8000/health >/dev/null && \
+                curl -fsS http://127.0.0.1:3000/practice >/dev/null && \
+                curl -fsS https://go-quiz.duckdns.org/practice >/dev/null
+            }
 
-            for i in $(seq 1 90); do
-              if curl -fsS http://127.0.0.1:8000/health >/dev/null && \
-                 curl -fsS http://127.0.0.1:3000/practice >/dev/null && \
-                 curl -fsS https://go-quiz.duckdns.org/practice >/dev/null; then
-                echo "Production restarted at $(git rev-parse --short HEAD)"
-                exit 0
-              fi
-              sleep 1
+            stop_stack
+            for attempt in 1 2 3; do
+              setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
+              for i in $(seq 1 90); do
+                if healthy; then
+                  echo "Production restarted at $(git rev-parse --short HEAD)"
+                  exit 0
+                fi
+                if grep -q 'EADDRINUSE' "$HOME/go-quiz-production.log" 2>/dev/null; then break; fi
+                sleep 1
+              done
+              stop_stack
+              sleep 2
             done
 
             echo "Production health check failed"
