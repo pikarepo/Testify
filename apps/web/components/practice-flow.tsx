@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessGate } from "@/components/access-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -31,7 +31,12 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScopePicker } from "@/components/scope-picker";
+import { SetupPanel, SetupTabs, type SetupStep } from "@/components/setup-tabs";
+import { TopicPicker } from "@/components/topic-picker";
 import { formatDuration } from "@/lib/format";
+import { resolveTopicFilter, splitTopicLabel } from "@/lib/topics";
+import { useIsMobile } from "@/lib/use-is-mobile";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +48,6 @@ export function PracticeFlow() {
   const searchParams = useSearchParams();
   const [subjectId, setSubjectId] = useState<string>("");
   const [chapterId, setChapterId] = useState<string>("");
-  const scopeTouched = useRef(false);
   const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
     subjectId: subjectId || undefined,
     chapterId: chapterId || undefined,
@@ -53,6 +57,8 @@ export function PracticeFlow() {
   const { data: profile } = useMe();
 
   const [step, setStep] = useState<Step>("setup");
+  const [setupStep, setSetupStep] = useState<SetupStep>("details");
+  const isMobile = useIsMobile();
   const [count, setCount] = useState(10);
   const [selected, setSelected] = useState<string[]>(() => {
     const topic = searchParams.get("topic");
@@ -69,21 +75,28 @@ export function PracticeFlow() {
     return () => window.clearInterval(timer);
   }, [step]);
 
-  useEffect(() => {
-    if (scopeTouched.current) setSelected([]);
-  }, [subjectId, chapterId]);
-
   const current = questions[position];
   const answered = Object.keys(answers).length;
   const correct = questions.filter((q) => answers[q.id] === q.correctOption).length;
+  const topicFilter = resolveTopicFilter(
+    selected,
+    blueprint?.categories.map((category) => category.id) ?? [],
+    "practice",
+  );
+  const subjectLabel =
+    blueprint?.subjects.find((subject) => subject.id === subjectId)?.name ?? "All subjects";
+  const chapterLabel =
+    blueprint?.chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Whole subject";
 
   async function begin() {
+    if (topicFilter.error) return;
+    const topicIds = topicFilter.ids;
     const result = await startPractice.mutateAsync({
       count,
       subjectId: subjectId || undefined,
       chapterId: chapterId || undefined,
-      categoryIds: selected.length ? selected : undefined,
-      topicIds: selected.length ? selected : undefined,
+      categoryIds: topicIds,
+      topicIds,
     });
     setQuestions(result.questions);
     setAnswers({});
@@ -94,6 +107,7 @@ export function PracticeFlow() {
 
   function reset() {
     setStep("setup");
+    setSetupStep("details");
     setQuestions([]);
     setAnswers({});
     setPosition(0);
@@ -129,18 +143,8 @@ export function PracticeFlow() {
   }
 
   if (step === "setup") {
-    return (
-      <div className="mx-auto max-w-4xl space-y-6">
-        <header className="space-y-1">
-          <Badge variant="primary">Practice mode</Badge>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Set up your practice set
-          </h1>
-          <p className="text-muted-foreground">
-            Answers are revealed as you go, with the concept behind each one.
-          </p>
-        </header>
-
+    const detailsContent = (
+      <>
         <Card>
           <CardHeader>
             <CardTitle>How many questions?</CardTitle>
@@ -177,107 +181,185 @@ export function PracticeFlow() {
               <CardTitle>Subject &amp; chapter</CardTitle>
               <CardDescription>Narrow the bank before choosing topics.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <select
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
-                value={subjectId}
-                onChange={(event) => {
-                  scopeTouched.current = true;
-                  setSubjectId(event.target.value);
+            <CardContent>
+              <ScopePicker
+                subjects={blueprint?.subjects ?? []}
+                chapters={blueprint?.chapters ?? []}
+                subjectId={subjectId}
+                chapterId={chapterId}
+                onSubjectChange={(id) => {
+                  setSubjectId(id);
                   setChapterId("");
+                  setSelected([]);
                 }}
-              >
-                <option value="">Default subject</option>
-                {blueprint?.subjects?.map((subject) => (
-                  <option key={subject.id} value={subject.id}>{subject.name}</option>
-                ))}
-              </select>
-              <select
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
-                value={chapterId}
-                onChange={(event) => {
-                  scopeTouched.current = true;
-                  setChapterId(event.target.value);
+                onChapterChange={(id) => {
+                  setChapterId(id);
+                  setSelected([]);
                 }}
-                disabled={!blueprint?.chapters?.length}
-              >
-                <option value="">Whole subject</option>
-                {blueprint?.chapters?.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>{chapter.title}</option>
-                ))}
-              </select>
+              />
             </CardContent>
           </Card>
         ) : null}
 
+        {isMobile && (
+          <Button
+            className="w-full"
+            onClick={() => setSetupStep("topics")}
+          >
+            Next: topics <ArrowRight />
+          </Button>
+        )}
+      </>
+    );
+
+    const topicsContent = (
+      <>
         {(loadingBlueprint || Boolean(blueprint?.categories?.length)) && (
           <Card>
             <CardHeader>
               <CardTitle>Topic areas</CardTitle>
               <CardDescription>
-                Leave everything unselected for a mixed set.
+                Topics are grouped by chapter. Choose a few boxes, or keep all topics for a mixed set.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {loadingBlueprint ? (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-14 rounded-lg" />
+                <div className="space-y-2">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-24 rounded-lg" />
                   ))}
                 </div>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {blueprint?.categories.map((category) => {
-                    const active = selected.includes(category.id);
-                    return (
-                      <button
-                        key={category.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleTopic(category.id)}
-                        className={cn(
-                          "flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
-                          active
-                            ? "border-primary bg-primary-soft text-primary"
-                            : "border-border hover:bg-muted",
-                        )}
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">{category.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {category.questionCount} available
-                          </span>
-                        </span>
-                        <span
-                          className={cn(
-                            "grid size-5 shrink-0 place-items-center rounded border",
-                            active ? "border-primary bg-primary text-primary-foreground" : "border-input",
-                          )}
-                        >
-                          {active && <Check className="size-3.5" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <TopicPicker
+                  topics={blueprint?.categories ?? []}
+                  selected={selected}
+                  onToggle={toggleTopic}
+                  onSelectAll={() => setSelected([])}
+                  mode="practice"
+                />
               )}
             </CardContent>
           </Card>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            {selected.length ? `${selected.length} topic areas selected` : "Mixed set across all topics"}
+        {isMobile && (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setSetupStep("details")}
+            >
+              <ArrowLeft /> Back
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => setSetupStep("start")}
+              disabled={Boolean(topicFilter.error)}
+            >
+              Review <ArrowRight />
+            </Button>
+          </div>
+        )}
+      </>
+    );
+
+    const reviewContent = (
+      <Card>
+        <CardHeader>
+          <CardTitle>Ready to start?</CardTitle>
+          <CardDescription>Check your choices before the questions load.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="rounded-lg border border-border p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Questions
+              </p>
+              <p className="mt-1 text-sm font-semibold tabular-nums">{count}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Subject
+              </p>
+              <p className="mt-1 break-words text-sm font-semibold">{subjectLabel}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Chapter
+              </p>
+              <p className="mt-1 break-words text-sm font-semibold">{chapterLabel}</p>
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-muted p-3 text-sm">
+            <span className="text-muted-foreground">Topics: </span>
+            <span className="font-medium">
+              {topicFilter.isAll
+                ? "All topics (mixed)"
+                : `${topicFilter.ids?.length ?? 0} selected`}
+            </span>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">
+              Answers are revealed as you go, with the concept behind each one.
+            </p>
+            <Button
+              size="lg"
+              className="w-full sm:w-auto"
+              onClick={begin}
+              disabled={startPractice.isPending || Boolean(topicFilter.error)}
+            >
+              {startPractice.isPending ? "Preparing..." : "Start practice"}
+              <ArrowRight />
+            </Button>
+          </div>
+          {startPractice.isError && (
+            <p className="text-sm text-destructive" role="alert">
+              {startPractice.error instanceof Error && startPractice.error.message
+                ? startPractice.error.message
+                : "Could not load a practice set. Please try again."}
+            </p>
+          )}
+          {isMobile && (
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => setSetupStep("topics")}
+            >
+              <ArrowLeft /> Back to topics
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+
+    return (
+      <div className="mx-auto max-w-4xl space-y-6">
+        <header className="space-y-1">
+          <Badge variant="primary">Practice mode</Badge>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Set up your practice set
+          </h1>
+          <p className="text-muted-foreground">
+            Answers are revealed as you go, with the concept behind each one.
           </p>
-          <Button size="lg" className="w-full sm:w-auto" onClick={begin} disabled={startPractice.isPending}>
-            {startPractice.isPending ? "Preparing..." : "Start practice"}
-            <ArrowRight />
-          </Button>
-        </div>
-        {startPractice.isError && (
-          <p className="text-sm text-destructive" role="alert">
-            Could not load a practice set. Please try again.
-          </p>
+        </header>
+
+        {isMobile && <SetupTabs step={setupStep} onChange={setSetupStep} />}
+
+        {isMobile ? (
+          <SetupPanel step={setupStep}>
+            {setupStep === "details"
+              ? detailsContent
+              : setupStep === "topics"
+                ? topicsContent
+                : reviewContent}
+          </SetupPanel>
+        ) : (
+          <div className="space-y-6">
+            {detailsContent}
+            {topicsContent}
+            {reviewContent}
+          </div>
         )}
       </div>
     );
@@ -339,7 +421,9 @@ export function PracticeFlow() {
                         {isCorrect ? "Correct" : "Incorrect"}
                       </Badge>
                     </div>
-                    <span className="text-xs text-muted-foreground">{question.categoryName}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {splitTopicLabel(question.categoryName).topicName}
+                    </span>
                   </div>
                   <p className="text-sm font-medium leading-relaxed">{question.prompt}</p>
                   <div className="grid gap-1.5 sm:grid-cols-2">
@@ -378,6 +462,51 @@ export function PracticeFlow() {
     );
   }
 
+  const palette = (
+    <div className="grid grid-cols-5 gap-2">
+      {questions.map((question, index) => (
+        <button
+          key={question.id}
+          type="button"
+          aria-label={`Go to question ${index + 1}`}
+          onClick={() => setPosition(index)}
+          className={cn(
+            "grid size-8 place-items-center rounded-md border text-xs font-medium transition-colors",
+            index === position
+              ? "border-primary bg-primary text-primary-foreground"
+              : answers[question.id] !== undefined
+                ? "border-primary/40 bg-primary-soft text-primary"
+                : "border-border hover:bg-muted",
+          )}
+        >
+          {index + 1}
+        </button>
+      ))}
+    </div>
+  );
+
+  const navigation = (
+    <>
+      <Button
+        variant="outline"
+        className="flex-1 sm:flex-none"
+        onClick={() => setPosition((value) => Math.max(0, value - 1))}
+        disabled={position === 0}
+      >
+        <ArrowLeft /> Previous
+      </Button>
+      {position === questions.length - 1 ? (
+        <Button variant="success" className="flex-1 sm:flex-none" onClick={() => setStep("result")}>
+          <Flag /> Finish set
+        </Button>
+      ) : (
+        <Button className="flex-1 sm:flex-none" onClick={() => setPosition((value) => value + 1)}>
+          Next <ArrowRight />
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -399,7 +528,7 @@ export function PracticeFlow() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-3">
-              <Badge variant="muted">{current.categoryName}</Badge>
+              <Badge variant="muted">{splitTopicLabel(current.categoryName).topicName}</Badge>
               <Badge variant="outline">{current.difficulty}</Badge>
             </div>
           </CardHeader>
@@ -443,53 +572,24 @@ export function PracticeFlow() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit">
+        <Card className="hidden h-fit lg:block">
           <CardHeader>
             <CardTitle className="text-sm">Question palette</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-5 gap-2">
-              {questions.map((question, index) => (
-                <button
-                  key={question.id}
-                  type="button"
-                  aria-label={`Go to question ${index + 1}`}
-                  onClick={() => setPosition(index)}
-                  className={cn(
-                    "grid size-8 place-items-center rounded-md border text-xs font-medium transition-colors",
-                    index === position
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : answers[question.id] !== undefined
-                        ? "border-primary/40 bg-primary-soft text-primary"
-                        : "border-border hover:bg-muted",
-                  )}
-                >
-                  {index + 1}
-                </button>
-              ))}
-            </div>
-          </CardContent>
+          <CardContent>{palette}</CardContent>
         </Card>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="outline"
-          onClick={() => setPosition((value) => Math.max(0, value - 1))}
-          disabled={position === 0}
-        >
-          <ArrowLeft /> Previous
-        </Button>
-        {position === questions.length - 1 ? (
-          <Button variant="success" onClick={() => setStep("result")}>
-            <Flag /> Finish set
-          </Button>
-        ) : (
-          <Button onClick={() => setPosition((value) => value + 1)}>
-            Next <ArrowRight />
-          </Button>
-        )}
-      </div>
+      <div className="flex gap-2 sm:hidden">{navigation}</div>
+
+      <details className="rounded-lg border border-border bg-card p-3 sm:hidden">
+        <summary className="cursor-pointer text-sm font-medium">
+          Question list ({questions.length})
+        </summary>
+        <div className="mt-3 max-h-64 overflow-y-auto">{palette}</div>
+      </details>
+
+      <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">{navigation}</div>
     </div>
   );
 }

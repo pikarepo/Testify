@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  beginGoogleSignIn,
   useAbandonAttempt,
   useActiveAttempt,
   useMe,
@@ -42,7 +41,12 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScopePicker } from "@/components/scope-picker";
+import { SetupPanel, SetupTabs, type SetupStep } from "@/components/setup-tabs";
+import { TopicPicker } from "@/components/topic-picker";
 import { formatDuration, formatPercent } from "@/lib/format";
+import { resolveTopicFilter } from "@/lib/topics";
+import { useIsMobile } from "@/lib/use-is-mobile";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +58,7 @@ type AnswerPayload = {
   timeSpentSeconds: number;
 };
 
-const lengths = [30, 50, 70, 100];
+const lengths = [10, 30, 50];
 
 export function TestFlow() {
   const signedIn = useSignedIn();
@@ -82,6 +86,8 @@ export function TestFlow() {
   const submitAttempt = useSubmitAttempt();
 
   const [step, setStep] = useState<Step>("setup");
+  const [setupStep, setSetupStep] = useState<SetupStep>("details");
+  const isMobile = useIsMobile();
   const [attempt, setAttempt] = useState<StartedAttempt | null>(null);
   const [result, setResult] = useState<SubmittedAttempt | null>(null);
   const [questionCount, setQuestionCount] = useState(30);
@@ -126,6 +132,16 @@ export function TestFlow() {
   const questions = attempt?.questions ?? [];
   const current = questions[position];
   const answered = questions.filter((q) => answers[q.id] !== undefined).length;
+  const topicFilter = resolveTopicFilter(
+    selected,
+    blueprint?.categories.map((category) => category.id) ?? [],
+    "test",
+  );
+  const subjectLabel =
+    blueprint?.subjects.find((subject) => subject.id === subjectId)?.name ?? "All subjects";
+  const chapterLabel =
+    blueprint?.chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Whole subject";
+  const midtermLabel = midterms.find((midterm) => midterm.id === midtermId)?.name ?? "All midterms";
 
   function loadAttempt(next: StartedAttempt) {
     setAttempt(next);
@@ -142,6 +158,8 @@ export function TestFlow() {
     setConfirmSubmit(false);
     const seconds = Math.max(
       0,
+      // Reading the clock here sets the initial countdown for a live attempt.
+      // eslint-disable-next-line react-hooks/purity
       Math.floor((new Date(next.expiresAt).getTime() - Date.now()) / 1000),
     );
     setRemaining(seconds);
@@ -149,12 +167,14 @@ export function TestFlow() {
   }
 
   async function begin(assignmentId?: string) {
+    if (!assignmentId && topicFilter.error) return;
+    const topicIds = assignmentId ? undefined : topicFilter.ids;
     const started = await startAttempt.mutateAsync({
       questionCount,
       subjectId: subjectId || undefined,
       chapterId: chapterId || undefined,
-      categoryIds: selected.length ? selected : undefined,
-      topicIds: selected.length ? selected : undefined,
+      categoryIds: topicIds,
+      topicIds,
       midtermId: midtermId || undefined,
       assignmentId,
     });
@@ -175,6 +195,7 @@ export function TestFlow() {
     if (!attempt) return;
     await abandonAttempt.mutateAsync(attempt.id);
     setAttempt(null);
+    setSetupStep("details");
     setStep("setup");
   }
 
@@ -185,6 +206,7 @@ export function TestFlow() {
     setTimeSpent({});
     setPosition(0);
     setConfirmSubmit(false);
+    setSetupStep("details");
     setStep("setup");
   }
 
@@ -345,6 +367,68 @@ export function TestFlow() {
   }
 
   if (step === "quiz" && attempt) {
+    const palette = (
+      <div className="grid grid-cols-5 gap-2">
+        {questions.map((question, index) => (
+          <button
+            key={question.id}
+            type="button"
+            aria-label={`Go to question ${index + 1}`}
+            onClick={() => setPosition(index)}
+            className={cn(
+              "grid size-8 place-items-center rounded-md border text-xs font-medium transition-colors",
+              index === position
+                ? "border-primary bg-primary text-primary-foreground"
+                : answers[question.id] !== undefined
+                  ? "border-primary/40 bg-primary-soft text-primary"
+                  : "border-border hover:bg-muted",
+            )}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
+    );
+
+    const navigation = (
+      <>
+        <Button
+          variant="outline"
+          className="flex-1 sm:flex-none"
+          onClick={() => setPosition((value) => Math.max(0, value - 1))}
+          disabled={position === 0}
+        >
+          <ArrowLeft />
+          <span className="hidden sm:inline">Previous</span>
+          <span className="sm:hidden">Prev</span>
+        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            className="flex-1 sm:flex-none"
+            onClick={quit}
+            disabled={abandonAttempt.isPending}
+          >
+            <span className="hidden sm:inline">Quit test</span>
+            <span className="sm:hidden">Quit</span>
+          </Button>
+          {position === questions.length - 1 ? (
+            <Button variant="success" className="flex-1 sm:flex-none" onClick={() => setConfirmSubmit(true)}>
+              <Flag />
+              <span className="hidden sm:inline">Submit test</span>
+              <span className="sm:hidden">Submit</span>
+            </Button>
+          ) : (
+            <Button className="flex-1 sm:flex-none" onClick={() => setPosition((value) => value + 1)}>
+              <span className="sm:hidden">Next</span>
+              <span className="hidden sm:inline">Next question</span>
+              <ArrowRight />
+            </Button>
+          )}
+        </div>
+      </>
+    );
+
     return (
       <div className="space-y-5">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -423,31 +507,12 @@ export function TestFlow() {
             </CardContent>
           </Card>
 
-          <Card className="h-fit">
+          <Card className="hidden h-fit lg:block">
             <CardHeader>
               <CardTitle className="text-sm">Question palette</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-5 gap-2">
-                {questions.map((question, index) => (
-                  <button
-                    key={question.id}
-                    type="button"
-                    aria-label={`Go to question ${index + 1}`}
-                    onClick={() => setPosition(index)}
-                    className={cn(
-                      "grid size-8 place-items-center rounded-md border text-xs font-medium transition-colors",
-                      index === position
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : answers[question.id] !== undefined
-                          ? "border-primary/40 bg-primary-soft text-primary"
-                          : "border-border hover:bg-muted",
-                    )}
-                  >
-                    {index + 1}
-                  </button>
-                ))}
-              </div>
+              {palette}
               {saveProgress.isPending && (
                 <p className="pt-3 text-center text-xs text-muted-foreground">Saving…</p>
               )}
@@ -455,25 +520,19 @@ export function TestFlow() {
           </Card>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="outline" onClick={() => setPosition((value) => Math.max(0, value - 1))} disabled={position === 0}>
-            <ArrowLeft /> Previous
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={quit} disabled={abandonAttempt.isPending}>
-              Quit test
-            </Button>
-            {position === questions.length - 1 ? (
-              <Button variant="success" onClick={() => setConfirmSubmit(true)}>
-                <Flag /> Submit test
-              </Button>
-            ) : (
-              <Button onClick={() => setPosition((value) => value + 1)}>
-                Next <ArrowRight />
-              </Button>
-            )}
-          </div>
-        </div>
+        <div className="flex gap-2 sm:hidden">{navigation}</div>
+
+        <details className="rounded-lg border border-border bg-card p-3 sm:hidden">
+          <summary className="cursor-pointer text-sm font-medium">
+            Question list ({questions.length})
+          </summary>
+          <div className="mt-3 max-h-64 overflow-y-auto">{palette}</div>
+          {saveProgress.isPending && (
+            <p className="pt-2 text-center text-xs text-muted-foreground">Saving…</p>
+          )}
+        </details>
+
+        <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">{navigation}</div>
 
         {confirmSubmit && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4 backdrop-blur-sm">
@@ -511,38 +570,8 @@ export function TestFlow() {
   }
 
   // Setup step
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header className="space-y-1">
-        <Badge variant="primary"><ShieldCheck className="size-3" /> Graded mode</Badge>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Set up your test</h1>
-        <p className="text-muted-foreground">
-          Timed, saved as you go, graded when you submit. Requires sign-in.
-        </p>
-      </header>
-
-      {loadingActive ? (
-        <Skeleton className="h-32 w-full rounded-xl" />
-      ) : activeAttempt ? (
-        <Card className="border-primary/30 bg-primary-soft">
-          <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="size-5 shrink-0 text-primary" />
-              <div>
-                <p className="font-medium">You have a test in progress</p>
-                <p className="text-sm text-muted-foreground">
-                  {activeAttempt.questionCount} questions · expires{" "}
-                  {new Date(activeAttempt.expiresAt).toLocaleString()}
-                </p>
-              </div>
-            </div>
-            <Button onClick={() => loadAttempt(activeAttempt)}>
-              <Play /> Resume test
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
+  const detailsContent = (
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Midterm</CardTitle>
@@ -620,10 +649,10 @@ export function TestFlow() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Paper length</CardTitle>
-          <CardDescription>Choose how many questions your test contains.</CardDescription>
+          <CardTitle>Number of questions</CardTitle>
+          <CardDescription>Pick a length that fits your revision.</CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
+        <CardContent className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {lengths.map((value) => (
             <button
               key={value}
@@ -652,110 +681,204 @@ export function TestFlow() {
             <CardTitle>Subject &amp; chapter</CardTitle>
             <CardDescription>Narrow the paper before choosing topics.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <select
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
-              value={subjectId}
-              onChange={(event) => {
-                setSubjectId(event.target.value);
+          <CardContent>
+            <ScopePicker
+              subjects={blueprint?.subjects ?? []}
+              chapters={blueprint?.chapters ?? []}
+              subjectId={subjectId}
+              chapterId={chapterId}
+              onSubjectChange={(id) => {
+                setSubjectId(id);
                 setChapterId("");
                 setSelected([]);
               }}
-            >
-              <option value="">Default subject</option>
-              {blueprint?.subjects?.map((subject) => (
-                <option key={subject.id} value={subject.id}>{subject.name}</option>
-              ))}
-            </select>
-            <select
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto"
-              value={chapterId}
-              onChange={(event) => {
-                setChapterId(event.target.value);
+              onChapterChange={(id) => {
+                setChapterId(id);
                 setSelected([]);
               }}
-              disabled={!blueprint?.chapters?.length}
-            >
-              <option value="">Whole subject</option>
-              {blueprint?.chapters?.map((chapter) => (
-                <option key={chapter.id} value={chapter.id}>{chapter.title}</option>
-              ))}
-            </select>
+            />
           </CardContent>
         </Card>
       ) : null}
 
+      {isMobile && (
+        <Button className="w-full" onClick={() => setSetupStep("topics")}>
+          Next: topics <ArrowRight />
+        </Button>
+      )}
+    </>
+  );
+
+  const topicsContent = (
+    <>
       {(loadingBlueprint || Boolean(blueprint?.categories?.length)) && (
         <Card>
           <CardHeader>
             <CardTitle>Topic areas</CardTitle>
-            <CardDescription>Leave unselected for a mixed paper across all topics.</CardDescription>
+            <CardDescription>
+              Topics are grouped by chapter. Choose a few boxes, or keep all topics for a mixed paper.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {loadingBlueprint ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-lg" />)}
               </div>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {blueprint?.categories.map((category) => {
-                  const active = selected.includes(category.id);
-                  return (
-                    <button
-                      key={category.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleTopic(category.id)}
-                      className={cn(
-                        "flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
-                        active
-                          ? "border-primary bg-primary-soft text-primary"
-                          : "border-border hover:bg-muted",
-                      )}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{category.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {category.questionCount} available
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          "grid size-5 shrink-0 place-items-center rounded border",
-                          active ? "border-primary bg-primary text-primary-foreground" : "border-input",
-                        )}
-                      >
-                        {active && <Check className="size-3.5" />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <TopicPicker
+                topics={blueprint?.categories ?? []}
+                selected={selected}
+                onToggle={toggleTopic}
+                onSelectAll={() => setSelected([])}
+                mode="test"
+              />
             )}
           </CardContent>
         </Card>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {selected.length ? `${selected.length} topic areas selected` : "Mixed paper across all topics"}
+      {isMobile && (
+        <div className="flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={() => setSetupStep("details")}>
+            <ArrowLeft /> Back
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => setSetupStep("start")}
+            disabled={Boolean(topicFilter.error)}
+          >
+            Review <ArrowRight />
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  const reviewContent = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Ready to start?</CardTitle>
+        <CardDescription>Check your choices before the timer begins.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-border p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Questions
+            </p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{questionCount}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Midterm
+            </p>
+            <p className="mt-1 break-words text-sm font-semibold">{midtermLabel}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Subject
+            </p>
+            <p className="mt-1 break-words text-sm font-semibold">{subjectLabel}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Chapter
+            </p>
+            <p className="mt-1 break-words text-sm font-semibold">{chapterLabel}</p>
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-surface-muted p-3 text-sm">
+          <span className="text-muted-foreground">Topics: </span>
+          <span className="font-medium">
+            {topicFilter.isAll
+              ? "All topics (mixed)"
+              : `${topicFilter.ids?.length ?? 0} selected`}
+          </span>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            Your answers save automatically while the test is running.
+          </p>
+          <Button
+            size="lg"
+            className="w-full sm:w-auto"
+            onClick={() => void begin()}
+            disabled={
+              startAttempt.isPending || Boolean(activeAttempt) || Boolean(topicFilter.error)
+            }
+          >
+            {startAttempt.isPending ? "Preparing…" : "Start graded test"}
+            <ArrowRight />
+          </Button>
+        </div>
+        {startAttempt.isError && (
+          <p className="text-sm text-destructive" role="alert">
+            {startAttempt.error instanceof Error && startAttempt.error.message
+              ? startAttempt.error.message
+              : "Could not start a test. You may have reached your attempt limit or already have an active attempt."}
+          </p>
+        )}
+        {isMobile && (
+          <Button
+            variant="ghost"
+            className="w-full"
+            onClick={() => setSetupStep("topics")}
+          >
+            <ArrowLeft /> Back to topics
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header className="space-y-1">
+        <Badge variant="primary"><ShieldCheck className="size-3" /> Graded mode</Badge>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Set up your test</h1>
+        <p className="text-muted-foreground">
+          Timed, saved as you go, graded when you submit. Requires sign-in.
         </p>
-        <Button
-          size="lg"
-          className="w-full sm:w-auto"
-          onClick={() => void begin()}
-          disabled={startAttempt.isPending || Boolean(activeAttempt)}
-        >
-          {startAttempt.isPending ? "Preparing…" : "Start graded test"}
-          <ArrowRight />
-        </Button>
-      </div>
-      {startAttempt.isError && (
-        <p className="text-sm text-destructive" role="alert">
-          {startAttempt.error instanceof Error && startAttempt.error.message
-            ? startAttempt.error.message
-            : "Could not start a test. You may have reached your attempt limit or already have an active attempt."}
-        </p>
+      </header>
+
+      {loadingActive ? (
+        <Skeleton className="h-32 w-full rounded-xl" />
+      ) : activeAttempt ? (
+        <Card className="border-primary/30 bg-primary-soft">
+          <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="size-5 shrink-0 text-primary" />
+              <div>
+                <p className="font-medium">You have a test in progress</p>
+                <p className="text-sm text-muted-foreground">
+                  {activeAttempt.questionCount} questions · expires{" "}
+                  {new Date(activeAttempt.expiresAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+            <Button onClick={() => loadAttempt(activeAttempt)}>
+              <Play /> Resume test
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isMobile && <SetupTabs step={setupStep} onChange={setSetupStep} />}
+
+      {isMobile ? (
+        <SetupPanel step={setupStep}>
+          {setupStep === "details"
+            ? detailsContent
+            : setupStep === "topics"
+              ? topicsContent
+              : reviewContent}
+        </SetupPanel>
+      ) : (
+        <div className="space-y-6">
+          {detailsContent}
+          {topicsContent}
+          {reviewContent}
+        </div>
       )}
     </div>
   );

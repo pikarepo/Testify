@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, ChartNoAxesCombined, CircleHelp, Sparkles } from "lucide-react";
+import {
+  BadgeCheck,
+  ChartNoAxesCombined,
+  CircleHelp,
+  ShieldCheck,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import Link from "next/link";
 import { LandingPreview } from "@/components/landing-preview";
 import { LandingStats } from "@/components/landing-stats";
@@ -93,16 +100,21 @@ export default function Home() {
                 into one calm workspace. Choose your subjects, work through
                 questions, and see exactly where you stand.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Link href="/practice" className={cn(buttonVariants({ size: "lg" }))}>
-                  Start practising <ArrowRight />
-                </Link>
-                <Link
-                  href="/test"
-                  className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-                >
-                  Take a graded test
-                </Link>
+              <div className="space-y-2">
+                <div className="grid max-w-md grid-cols-2 gap-2 sm:flex sm:max-w-none sm:gap-3">
+                  <Link href="/practice" className={cn(buttonVariants(), "w-full")}>
+                    <Target /> Practice
+                  </Link>
+                  <Link
+                    href="/test"
+                    className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+                  >
+                    <ShieldCheck /> Graded test
+                  </Link>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Practice gives instant feedback. Graded tests are timed and saved as you go.
+                </p>
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2.5 pt-2 text-sm text-muted-foreground sm:grid sm:grid-cols-2">
                 {[
@@ -168,9 +180,6 @@ export default function Home() {
                 A simple routine that turns mistakes into progress instead of
                 frustration.
               </p>
-              <Link href="/practice" className={cn(buttonVariants(), "mt-4 w-full sm:w-fit")}>
-                Try a practice set <ArrowRight />
-              </Link>
             </div>
             <div className="space-y-4">
               {steps.map((step) => (
