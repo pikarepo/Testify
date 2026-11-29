@@ -158,15 +158,45 @@ export class ProfileRepository implements IProfileRepository {
 
   async deleteById(id: string): Promise<void> {
     const admin = getSupabaseAdmin();
-    const { error: authError } = await admin.auth.admin.deleteUser(id);
-    if (authError) {
-      // If auth user already missing, still try to clean profile row.
-      const msg = authError.message?.toLowerCase() ?? '';
-      if (!msg.includes('not found')) {
-        failOnDbError({ ...authError, code: authError.status?.toString() ?? 'AUTH_ERROR' } as any, 'Could not delete the user.');
-      }
-    }
+    // Keep a snapshot so a failed Auth deletion can be compensated instead of
+    // leaving no profile row for an account that still exists.
+    const snapshot = await this.findById(id);
+
+    // Remove the dependent row first: if the Auth user is deleted first and
+    // this fails, the profile stays visible in listings with no way to log in.
     const { error } = await admin.from('profiles').delete().eq('id', id);
     failOnDbError(error, 'Could not delete the user profile.');
+
+    const { error: authError } = await admin.auth.admin.deleteUser(id);
+    if (authError) {
+      // An Auth user that is already gone still counts as a successful delete.
+      const msg = authError.message?.toLowerCase() ?? '';
+      if (!msg.includes('not found')) {
+        console.error('[api] could not delete the auth user after profile removal:', authError);
+        if (snapshot) {
+          const row: Record<string, unknown> = {
+            id: snapshot.id,
+            email: snapshot.email,
+            full_name: snapshot.fullName,
+            role: snapshot.role,
+            created_at: snapshot.createdAt,
+          };
+          if ((await profileColumns()).includes('class_id')) {
+            row.class_id = snapshot.classId;
+            row.semester_id = snapshot.semesterId;
+          }
+          const { error: restoreError } = await admin
+            .from('profiles')
+            .upsert(row, { onConflict: 'id' });
+          if (restoreError) {
+            console.error('[api] could not restore the profile after auth deletion failure:', restoreError);
+          }
+        }
+        failOnDbError(
+          { ...authError, code: authError.status?.toString() ?? 'AUTH_ERROR' } as any,
+          'Could not delete the user.',
+        );
+      }
+    }
   }
 }

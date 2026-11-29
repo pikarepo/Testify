@@ -41,7 +41,8 @@ export class AnalyticsAppService {
     private readonly profiles: IProfileRepository,
     private readonly attempts: IAttemptRepository,
     private readonly responses: IResponseRepository,
-    private readonly questions: IQuestionRepository,
+    /** Category/topic lookup for report labels, backed by the live catalog. */
+    private readonly categoryLookup: IQuestionRepository,
   ) {}
 
   async getOverview(): Promise<ClassOverview> {
@@ -49,7 +50,7 @@ export class AnalyticsAppService {
       this.profiles.listStudents(),
       this.attempts.listAll(),
       this.responses.listAll(),
-      this.questions.listCategories(),
+      this.categoryLookup.listCategories(),
     ]);
     return buildOverview({
       students,
@@ -181,7 +182,7 @@ export class AnalyticsAppService {
       this.profiles.findById(studentId),
       this.attempts.listByStudent(studentId),
       this.responses.listByStudent(studentId),
-      this.questions.listCategories(),
+      this.categoryLookup.listCategories(),
     ]);
 
     if (!student) throw new NotFoundError('Student not found.');
@@ -211,7 +212,11 @@ export class AnalyticsAppService {
     return this.attempts.listByStudent(studentId);
   }
 
-  /** Add time to a live attempt, e.g. after a network outage or approved accommodation. */
+  /**
+   * Add time to a live attempt, e.g. after a network outage or approved accommodation.
+   * The target expiry is derived from the attempt's own state, so repeating the same
+   * request returns the existing extension instead of granting it twice.
+   */
   async extendAttempt(
     attemptId: string,
     dto: ExtendAttemptDTO,
@@ -223,16 +228,33 @@ export class AnalyticsAppService {
       throw new ConflictError('Only an in-progress attempt can be extended.');
     }
 
-    const currentExpiry = attempt.expiresAt ? Date.parse(attempt.expiresAt) : Number.NaN;
-    const base = Number.isFinite(currentExpiry)
-      ? Math.max(Date.now(), currentExpiry)
+    const currentExpiryMs = attempt.expiresAt ? Date.parse(attempt.expiresAt) : Number.NaN;
+    const currentExtendedSeconds = attempt.extendedSeconds ?? 0;
+    const extensionMs = dto.minutes * 60_000;
+
+    // Once an extension exists, `extendedSeconds` tells us where the pre-extension
+    // expiry was. Computing an absolute target from that base makes retries with
+    // the same request land on the same expiry rather than stacking the minutes.
+    const base = Number.isFinite(currentExpiryMs)
+      ? currentExtendedSeconds > 0
+        ? currentExpiryMs - currentExtendedSeconds * 1_000
+        : Math.max(Date.now(), currentExpiryMs)
       : Date.now();
-    const expiresAt = new Date(base + dto.minutes * 60_000);
+    const targetMs = base + extensionMs;
+
+    if (Number.isFinite(currentExpiryMs) && Math.abs(targetMs - currentExpiryMs) < 1_000) {
+      return attempt;
+    }
+
+    const addedSeconds = Number.isFinite(currentExpiryMs)
+      ? Math.max(0, Math.round((targetMs - currentExpiryMs) / 1_000))
+      : dto.minutes * 60;
+    const expiresAt = new Date(targetMs);
 
     const updated = await this.attempts.extend({
       attemptId,
       expiresAt,
-      extendedSeconds: (attempt.extendedSeconds ?? 0) + dto.minutes * 60,
+      extendedSeconds: currentExtendedSeconds + addedSeconds,
     });
     if (!updated) {
       throw new ConflictError('The attempt changed while it was being extended. Try again.');

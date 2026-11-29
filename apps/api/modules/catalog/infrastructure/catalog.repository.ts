@@ -9,6 +9,7 @@ import type {
   SubjectTree,
 } from 'app-shared';
 import { BadRequestError, NotFoundError } from 'app-domain';
+import { fetchAllPages, MAX_LIST_ROWS } from '../../../lib/pagination';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
 
@@ -228,8 +229,8 @@ export class CatalogRepository {
   async updateSemester(id: string, input: Partial<{
     code: string;
     name: string;
-    startsOn?: string;
-    endsOn?: string;
+    startsOn?: string | null;
+    endsOn?: string | null;
     isActive: boolean;
   }>): Promise<Semester> {
     const patch: Record<string, unknown> = {};
@@ -429,28 +430,44 @@ export class CatalogRepository {
 
   listChapters(subjectId: string, limit = 1_000, offset = 0): Promise<CatalogChapter[]> {
     return softRead(async () => {
-      const { data, error } = await getSupabaseAdmin()
-        .from('chapters')
-        .select(CHAPTER_COLUMNS)
-        .eq('subject_id', subjectId)
-        .order('position')
-        .range(offset, offset + limit - 1)
-        .returns<ChapterRow[]>();
-      failOnDbError(error, 'Could not load chapters.');
-      return (data ?? []).map(toChapter);
+      // A single PostgREST response can silently stop at 1000 rows, so request
+      // bounded pages and honour both the requested window and the hard cap.
+      const rows = await fetchAllPages<ChapterRow>(
+        async (pageOffset, pageLimit) => {
+          const { data, error } = await getSupabaseAdmin()
+            .from('chapters')
+            .select(CHAPTER_COLUMNS)
+            .eq('subject_id', subjectId)
+            .order('position')
+            .order('id')
+            .range(offset + pageOffset, offset + pageOffset + pageLimit - 1)
+            .returns<ChapterRow[]>();
+          failOnDbError(error, 'Could not load chapters.');
+          return data ?? [];
+        },
+        Math.min(limit, MAX_LIST_ROWS),
+      );
+      return rows.map(toChapter);
     }, 'chapters');
   }
 
   listAllChapters(limit = 1_000, offset = 0): Promise<CatalogChapter[]> {
     return softRead(async () => {
-      const { data, error } = await getSupabaseAdmin()
-        .from('chapters')
-        .select(CHAPTER_COLUMNS)
-        .order('position')
-        .range(offset, offset + limit - 1)
-        .returns<ChapterRow[]>();
-      failOnDbError(error, 'Could not load chapters.');
-      return (data ?? []).map(toChapter);
+      const rows = await fetchAllPages<ChapterRow>(
+        async (pageOffset, pageLimit) => {
+          const { data, error } = await getSupabaseAdmin()
+            .from('chapters')
+            .select(CHAPTER_COLUMNS)
+            .order('position')
+            .order('id')
+            .range(offset + pageOffset, offset + pageOffset + pageLimit - 1)
+            .returns<ChapterRow[]>();
+          failOnDbError(error, 'Could not load chapters.');
+          return data ?? [];
+        },
+        Math.min(limit, MAX_LIST_ROWS),
+      );
+      return rows.map(toChapter);
     }, 'chapters');
   }
 
@@ -509,23 +526,33 @@ export class CatalogRepository {
     offset = 0,
   ): Promise<CatalogTopic[]> {
     return softRead(async () => {
-      let query = getSupabaseAdmin().from('topics').select(TOPIC_COLUMNS);
-      if (chapterId) {
-        query = query.eq('chapter_id', chapterId);
-      } else if (subjectId) {
-        const chapters = await this.listChapters(subjectId);
-        if (chapters.length === 0) return [];
-        query = query.in(
-          'chapter_id',
-          chapters.map((chapter) => chapter.id),
-        );
-      }
-      const { data, error } = await query
-        .order('position')
-        .range(offset, offset + limit - 1)
-        .returns<TopicRow[]>();
-      failOnDbError(error, 'Could not load topics.');
-      return (data ?? []).map(toTopic);
+      // The subject scope must include chapters past the default 1000-row
+      // window, otherwise their topics would be dropped entirely.
+      const subjectChapterIds =
+        subjectId && !chapterId
+          ? (await this.listChapters(subjectId, MAX_LIST_ROWS)).map((chapter) => chapter.id)
+          : null;
+      if (subjectChapterIds?.length === 0) return [];
+
+      const rows = await fetchAllPages<TopicRow>(
+        async (pageOffset, pageLimit) => {
+          let query = getSupabaseAdmin().from('topics').select(TOPIC_COLUMNS);
+          if (chapterId) {
+            query = query.eq('chapter_id', chapterId);
+          } else if (subjectChapterIds) {
+            query = query.in('chapter_id', subjectChapterIds);
+          }
+          const { data, error } = await query
+            .order('position')
+            .order('id')
+            .range(offset + pageOffset, offset + pageOffset + pageLimit - 1)
+            .returns<TopicRow[]>();
+          failOnDbError(error, 'Could not load topics.');
+          return data ?? [];
+        },
+        Math.min(limit, MAX_LIST_ROWS),
+      );
+      return rows.map(toTopic);
     }, 'topics');
   }
 
@@ -631,12 +658,14 @@ export class CatalogRepository {
         if (scope.includeTotal && total > 0 && offset + items.length >= total) break;
         pageOffset += pageLimit;
       }
-      const limit = scope.limit ?? PAGE_SIZE;
+      // With no explicit limit every matching row is returned, so metadata
+      // must not advertise the internal 500-row page size as the limit.
+      const limit = scope.limit ?? items.length;
       if (scope.includeTotal) return { items, total: total || items.length, limit, offset };
       return items;
     } catch (error) {
       console.warn('[catalog] could not read questions:', error instanceof Error ? error.message : error);
-      if (scope.includeTotal) return { items: [], total: 0, limit: scope.limit ?? 500, offset: scope.offset ?? 0 };
+      if (scope.includeTotal) return { items: [], total: 0, limit: scope.limit ?? 0, offset: scope.offset ?? 0 };
       return [];
     }
   }

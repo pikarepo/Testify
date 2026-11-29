@@ -65,6 +65,15 @@ describe('buildStudentReport', () => {
     });
 
     expect(report.totals.attempts).toBe(1);
+    expect(report.totals.questions).toBe(4);
+    expect(report.totals.correct).toBe(2);
+    // The fixture has one wrong answer and one unanswered question persisted as
+    // isCorrect=false. Totals must come from the attempt, not the response rows.
+    expect(report.totals.wrong).toBe(1);
+    expect(report.totals.unanswered).toBe(1);
+    expect(
+      report.totals.correct + report.totals.wrong + report.totals.unanswered,
+    ).toBe(report.totals.questions);
     expect(report.totals.accuracy).toBe(50);
     expect(report.weakestConcepts.map((concept) => concept.concept)).toEqual([
       'drift direction',

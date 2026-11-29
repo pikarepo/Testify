@@ -1,5 +1,6 @@
 import { ProfileRepository } from './modules/auth/infrastructure/profile.repository';
 import { createAnalyticsModule } from './modules/analytics/analytics.module';
+import { CatalogCategoryRepository } from './modules/analytics/infrastructure/catalog-category.repository';
 import { createAttemptModule } from './modules/attempt/attempt.module';
 import { createAuthModule } from './modules/auth/auth.module';
 import { createCatalogModule } from './modules/catalog/catalog.module';
@@ -23,7 +24,9 @@ export async function createApplication() {
   const analytics = createAnalyticsModule({
     profiles,
     attempts: attempt.attempts,
-    questions: quiz.questions,
+    // Attempt responses carry catalog topic ids; resolve their labels from the
+    // live catalog instead of the legacy file bank.
+    questions: new CatalogCategoryRepository(catalog.appService),
   });
   const settings = createSettingsModule();
 
@@ -38,11 +41,18 @@ export async function createApplication() {
   }
 
   // Blocked users are denied on every authenticated route. The list lives in
-  // app_settings so it survives restarts without a profiles schema change.
+  // public.blocked_users so it survives restarts without a profiles schema change.
+  // Fail closed: an empty blocklist must never be treated as authoritative, or
+  // a blocked user could keep minting/refreshing tokens until the next reload.
   try {
     await auth.blocklist.refresh();
   } catch (error) {
-    console.warn('[blocklist] could not load blocked users:', error);
+    console.error('[blocklist] initial refresh failed; refusing to start:', error);
+    throw new Error(
+      `[blocklist] initial refresh failed; refusing to start with an empty blocklist: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
   configureBlocklistChecker((userId) => auth.blocklist.isBlocked(userId));
 

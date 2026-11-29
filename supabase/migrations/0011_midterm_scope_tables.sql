@@ -48,6 +48,8 @@ drop view if exists public.midterm_overview;
 -- One-time backfill, guarded so this migration is safe to re-run after the
 -- array columns have already been removed.
 do $$
+declare
+  v_skipped bigint;
 begin
   if exists (
     select 1 from information_schema.columns
@@ -61,6 +63,17 @@ begin
       where exists (select 1 from public.subjects where id = s)
       on conflict do nothing
     $sql$;
+
+    execute $sql$
+      select count(*)
+      from public.midterms m
+      cross join lateral unnest(coalesce(m.subject_ids, '{}'::uuid[])) as s
+      where not exists (select 1 from public.subjects where id = s)
+    $sql$ into v_skipped;
+    if v_skipped > 0 then
+      raise notice '0011: skipped % legacy subject id(s) with no matching public.subjects row', v_skipped;
+    end if;
+
     execute 'alter table public.midterms drop column subject_ids';
   end if;
 
@@ -76,6 +89,17 @@ begin
       where exists (select 1 from public.chapters where id = c)
       on conflict do nothing
     $sql$;
+
+    execute $sql$
+      select count(*)
+      from public.midterms m
+      cross join lateral unnest(coalesce(m.chapter_ids, '{}'::uuid[])) as c
+      where not exists (select 1 from public.chapters where id = c)
+    $sql$ into v_skipped;
+    if v_skipped > 0 then
+      raise notice '0011: skipped % legacy chapter id(s) with no matching public.chapters row', v_skipped;
+    end if;
+
     execute 'alter table public.midterms drop column chapter_ids';
   end if;
 end;

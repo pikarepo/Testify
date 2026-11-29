@@ -24,6 +24,12 @@ export const SubmitAttemptDTOSchema = z.object({
 
 export const SaveProgressDTOSchema = z.object({
   answers: z.array(SubmittedAnswerSchema).max(200),
+  /**
+   * Optional etag from the caller's last successful save. When supplied, the
+   * repository also applies a monotonic `updated_at > savedAt` guard (once that
+   * column is present); the draft compare-and-set guard always applies.
+   */
+  savedAt: z.iso.datetime().optional(),
 });
 
 export const ExtendAttemptDTOSchema = z.object({

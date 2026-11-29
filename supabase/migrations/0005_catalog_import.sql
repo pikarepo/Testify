@@ -5,12 +5,23 @@
 -- chapters, topics and questions in one transaction. Reuses existing rows by
 -- id or by natural key within scope for incremental imports.
 
-create or replace function public.import_catalog_bulk(payload jsonb)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
+-- Replay guard: 0015 owns the hardened importer. Replaying this historical
+-- function after 0015 would reinstall the app_settings-backed variant, which
+-- no longer works once app_settings is dropped.
+do $mig$
+begin
+  if to_regclass('public.questions_subject_topic_prompt_key') is not null then
+    raise notice '0005: hardened schema present; skipping legacy import_catalog_bulk';
+    return;
+  end if;
+
+  execute $ddl$
+  create or replace function public.import_catalog_bulk(payload jsonb)
+  returns jsonb
+  language plpgsql
+  security definer
+  set search_path = public
+  as $$
 declare
   v_semester_id uuid;
   v_class_id uuid;
@@ -401,6 +412,9 @@ begin
   return v_result;
 end;
 $$;
+  $ddl$;
 
-revoke all on function public.import_catalog_bulk(jsonb) from anon, authenticated;
-grant execute on function public.import_catalog_bulk(jsonb) to service_role;
+  revoke all on function public.import_catalog_bulk(jsonb) from anon, authenticated;
+  grant execute on function public.import_catalog_bulk(jsonb) to service_role;
+end
+$mig$;

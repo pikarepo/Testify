@@ -13,8 +13,9 @@ const BLOCKED_MESSAGE =
  * refresh endpoint. Auth-bearing routes are already checked by `authMiddleware`;
  * refresh has no access token, so the refresh token is resolved here instead.
  *
- * The rotated session is placed on the context so the controller does not
- * refresh the same token a second time.
+ * Supabase refresh tokens are opaque, so the account can only be identified by
+ * rotating the token. The rotated session is placed on the context so the
+ * controller does not refresh the same token a second time.
  */
 export const refreshBlocklistMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   const path = c.req.path;
@@ -43,16 +44,17 @@ export const refreshBlocklistMiddleware = createMiddleware<AppEnv>(async (c, nex
     return;
   }
 
-  const { data, error } = await getSupabaseAnon().auth.refreshSession({
+  const supabase = getSupabaseAnon();
+  const { data, error } = await supabase.auth.refreshSession({
     refresh_token: refreshToken,
   });
 
   // Invalid tokens are left to the controller so it can return the usual 401.
   if (!error && data.session) {
+    c.set('refreshedSession', toSession(data.session));
     if (isUserBlocked(data.session.user.id)) {
       throw new ForbiddenError(BLOCKED_MESSAGE);
     }
-    c.set('refreshedSession', toSession(data.session));
   }
 
   await next();

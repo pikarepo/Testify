@@ -104,8 +104,13 @@ export function buildStudentReport(input: {
   );
   const submittedIds = new Set(submitted.map((attempt) => attempt.id));
   const responses = input.responses.filter((response) => submittedIds.has(response.attemptId));
-  const questions = responses.length;
-  const correct = responses.filter((response) => response.isCorrect).length;
+  // Unanswered questions are persisted as `isCorrect=false` response rows, so
+  // response counts cannot distinguish them from wrong answers. Attempt totals
+  // are authoritative for the headline numbers.
+  const questions = submitted.reduce((sum, attempt) => sum + attempt.questionCount, 0);
+  const correct = submitted.reduce((sum, attempt) => sum + attempt.correctCount, 0);
+  const wrong = submitted.reduce((sum, attempt) => sum + attempt.wrongCount, 0);
+  const unanswered = submitted.reduce((sum, attempt) => sum + attempt.unansweredCount, 0);
   const averageScore =
     submitted.length === 0
       ? 0
@@ -119,8 +124,8 @@ export function buildStudentReport(input: {
       attempts: submitted.length,
       questions,
       correct,
-      wrong: questions - correct,
-      unanswered: submitted.reduce((sum, attempt) => sum + attempt.unansweredCount, 0),
+      wrong,
+      unanswered,
       accuracy: pct(correct, questions),
       averageScore,
       bestScore,

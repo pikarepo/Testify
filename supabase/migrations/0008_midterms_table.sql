@@ -49,6 +49,8 @@ comment on table public.midterms is
 
 -- Migrate the existing app_settings JSON. Arrays are converted with explicit
 -- casts so malformed legacy ids fail loudly instead of being stored silently.
+-- Insert-only: replaying this file must never overwrite API edits (or a row
+-- that now owns the same semester + code) with stale JSON from app_settings.
 insert into public.midterms (
   id, semester_id, code, name, position, is_active,
   subject_ids, chapter_ids, created_at, updated_at
@@ -67,15 +69,9 @@ select
 from public.app_settings settings
 cross join lateral jsonb_array_elements(coalesce(settings.value->'midterms', '[]'::jsonb)) as elem
 where settings.key = 'midterms'
-on conflict (id) do update set
-  semester_id = excluded.semester_id,
-  code = excluded.code,
-  name = excluded.name,
-  position = excluded.position,
-  is_active = excluded.is_active,
-  subject_ids = excluded.subject_ids,
-  chapter_ids = excluded.chapter_ids,
-  updated_at = excluded.updated_at;
+-- A bare DO NOTHING covers both unique keys (id and semester_id + code).
+-- Existing rows are the source of truth on every replay.
+on conflict do nothing;
 
 -- The import RPC still writes the legacy JSON row. Keep it mirrored into the
 -- relational table until that RPC is rewritten; the app itself reads/writes

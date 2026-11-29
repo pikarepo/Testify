@@ -62,6 +62,11 @@ export class AuthAppService {
     if (actorId === targetId && role !== 'admin') {
       throw new BadRequestError('You cannot remove your own administrator role.');
     }
+    const target = await this.profiles.findById(targetId);
+    if (!target) throw new NotFoundError('User profile not found.');
+    if (role === 'student' && isBootstrapAdmin(target.email)) {
+      throw new BadRequestError('A bootstrap administrator cannot be demoted.');
+    }
     const updated = await this.profiles.updateRole(targetId, role);
     if (!updated) throw new NotFoundError('User profile not found.');
     return updated;

@@ -27,33 +27,37 @@ export class BlocklistRepository {
     };
   }
 
-  /** Blocking is security-sensitive: never report success when persistence failed. */
-  async write(value: BlockedUsers, updatedBy: string): Promise<void> {
-    const ids = [...new Set(value.userIds)];
-    const now = new Date().toISOString();
+  /**
+   * Apply a single admin decision with one atomic statement. Only the target row
+   * is written, so concurrent decisions cannot overwrite each other via a stale
+   * full-list snapshot, and unrelated rows keep their original metadata.
+   */
+  async setOne(
+    userId: string,
+    blocked: boolean,
+    reason: string | undefined,
+    updatedBy: string,
+  ): Promise<void> {
     const db = getSupabaseAdmin();
 
-    if (ids.length === 0) {
-      const { error } = await db.from('blocked_users').delete().not('user_id', 'is', 'null');
-      failOnDbError(error, 'Could not clear the blocklist.');
+    if (!blocked) {
+      const { error } = await db
+        .from('blocked_users')
+        .delete()
+        .eq('user_id', userId);
+      failOnDbError(error, 'Could not unblock the user.');
       return;
     }
 
-    const { error: upsertError } = await db.from('blocked_users').upsert(
-      ids.map((userId) => ({
+    const { error } = await db.from('blocked_users').upsert(
+      {
         user_id: userId,
+        reason: reason ?? null,
         created_by: updatedBy,
-        updated_at: now,
-      })),
+        updated_at: new Date().toISOString(),
+      },
       { onConflict: 'user_id' },
     );
-    failOnDbError(upsertError, 'Could not save the blocklist.');
-
-    // PostgREST expects the `in` value list as a parenthesised string.
-    const { error: pruneError } = await db
-      .from('blocked_users')
-      .delete()
-      .not('user_id', 'in', `(${ids.join(',')})`);
-    failOnDbError(pruneError, 'Could not prune the blocklist.');
+    failOnDbError(error, 'Could not block the user.');
   }
 }

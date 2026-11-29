@@ -51,6 +51,44 @@ interface ResponseRow {
 const ATTEMPT_COLUMNS =
   'id, student_id, status, questions, question_count, correct_count, wrong_count, unanswered_count, percentage, duration_seconds, started_at, submitted_at, expires_at, draft_answers, voided_at, void_reason, extended_seconds';
 
+/** Guard fields accepted by the concrete repository in addition to the domain port. */
+interface SaveProgressInput {
+  attemptId: string;
+  studentId: string;
+  answers: SubmittedAnswer[];
+  savedAt: Date;
+  expectedAnswers?: SubmittedAnswer[];
+  expectedSavedAt?: Date;
+}
+
+interface MarkVoidedInput {
+  attemptId: string;
+  voidedAt: Date;
+  reason: string | null;
+  onlyInProgress?: boolean;
+}
+
+function hasDatabaseCode(error: unknown, code: string): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { databaseCode?: unknown; code?: unknown };
+  return candidate.databaseCode === code || candidate.code === code;
+}
+
+function isMissingRevisionColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    (typeof error.message === 'string' && error.message.includes('updated_at'))
+  );
+}
+
+/**
+ * Attempts predate a revision column. Remember the probe result so autosaves do
+ * not keep paying for a failed update once the schema is known to lack it.
+ */
+let attemptsRevisionColumnAvailable: boolean | null = null;
+
 /**
  * The submit_attempt SQL function reads these fields from JSON with
  * jsonb_to_recordset, so the payload must use the database's snake_case names.
@@ -103,7 +141,19 @@ export class AttemptRepository implements IAttemptRepository {
       expires_at: state.expiresAt?.toISOString() ?? null,
       draft_answers: state.draftAnswers,
     });
-    failOnDbError(error, 'Could not create the attempt.');
+    try {
+      failOnDbError(error, 'Could not create the attempt.');
+    } catch (cause) {
+      // The partial unique index on live attempts is the final guard against
+      // two concurrent starts; map its 23505 to the same conflict as the
+      // pre-check so the client never sees a generic database 500.
+      if (hasDatabaseCode(cause, '23505')) {
+        throw new ConflictError(
+          'You already have an attempt in progress. Resume it before starting another.',
+        );
+      }
+      throw cause;
+    }
   }
 
   async findById(id: string): Promise<AttemptState | null> {
@@ -132,24 +182,49 @@ export class AttemptRepository implements IAttemptRepository {
     return data ? this.toState(data) : null;
   }
 
-  async saveProgress(input: {
-    attemptId: string;
-    studentId: string;
-    answers: SubmittedAnswer[];
-    savedAt: Date;
-  }): Promise<void> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('attempts')
-      .update({ draft_answers: input.answers })
-      .eq('id', input.attemptId)
-      .eq('student_id', input.studentId)
-      .eq('status', 'in_progress')
-      .is('voided_at', null)
-      .select('id')
-      .maybeSingle<{ id: string }>();
+  async saveProgress(input: SaveProgressInput): Promise<void> {
+    const writeDraft = (useRevisionColumn: boolean) => {
+      const savedAt = input.savedAt.toISOString();
+      // Keep the revision monotonic on every save, not only etag-bearing ones,
+      // so a client's savedAt stays usable as a precondition.
+      const payload = useRevisionColumn
+        ? { draft_answers: input.answers, updated_at: savedAt }
+        : { draft_answers: input.answers };
+      let query = getSupabaseAdmin()
+        .from('attempts')
+        .update(payload)
+        .eq('id', input.attemptId)
+        .eq('student_id', input.studentId)
+        .eq('status', 'in_progress')
+        .is('voided_at', null);
+
+      // Draft compare-and-set: the caller's read must still be the current
+      // draft, otherwise a newer autosave must win.
+      if (input.expectedAnswers) {
+        query = query.eq('draft_answers', input.expectedAnswers);
+      }
+      // When the client supplies an etag, also require a strictly newer
+      // revision. Limitation: attempts may not have `updated_at` yet; the
+      // compare-and-set alone still guards concurrent autosaves.
+      if (useRevisionColumn && input.expectedSavedAt) {
+        query = query.gt('updated_at', input.expectedSavedAt.toISOString());
+      }
+      return query.select('id').maybeSingle<{ id: string }>();
+    };
+
+    const useRevisionColumn = attemptsRevisionColumnAvailable !== false;
+    let { data, error } = await writeDraft(useRevisionColumn);
+    if (useRevisionColumn && isMissingRevisionColumn(error)) {
+      attemptsRevisionColumnAvailable = false;
+      ({ data, error } = await writeDraft(false));
+    } else if (!error) {
+      attemptsRevisionColumnAvailable = true;
+    }
 
     failOnDbError(error, 'Could not save your progress.');
-    if (!data) throw new ConflictError('This attempt is no longer open for answers.');
+    if (!data) {
+      throw new ConflictError('Your draft has changed. Reload the attempt before saving again.');
+    }
   }
 
   async extend(input: {
@@ -173,20 +248,22 @@ export class AttemptRepository implements IAttemptRepository {
     return data ? toSummary(data) : null;
   }
 
-  async markVoided(input: {
-    attemptId: string;
-    voidedAt: Date;
-    reason: string | null;
-  }): Promise<AttemptSummary | null> {
-    const { data, error } = await getSupabaseAdmin()
+  async markVoided(input: MarkVoidedInput): Promise<AttemptSummary | null> {
+    let query = getSupabaseAdmin()
       .from('attempts')
       .update({
         voided_at: input.voidedAt.toISOString(),
         void_reason: input.reason,
       })
       .eq('id', input.attemptId)
-      .select(ATTEMPT_COLUMNS)
-      .maybeSingle<AttemptRow>();
+      // Never overwrite an existing reason, even after a stale read.
+      .is('voided_at', null);
+    if (input.onlyInProgress) {
+      // Abandon/expiry must not void an attempt that a concurrent submit graded.
+      query = query.eq('status', 'in_progress');
+    }
+
+    const { data, error } = await query.select(ATTEMPT_COLUMNS).maybeSingle<AttemptRow>();
 
     failOnDbError(error, 'Could not void the attempt.');
     return data ? toSummary(data) : null;

@@ -61,6 +61,33 @@ function useAdminAction() {
   };
 }
 
+/** Validate the chapter/topic pair locally before posting a question. */
+function resolveQuestionScope(
+  subjectId: string,
+  chapterId: string,
+  topicId: string,
+  chapters: CatalogChapter[],
+  topics: CatalogTopic[],
+  action: ReturnType<typeof useAdminAction>,
+): string | null {
+  const topic = topics.find((item) => item.id === topicId);
+  if (!subjectId || !topic) {
+    action.fail(new Error("Select a subject and topic first."));
+    return null;
+  }
+  const resolvedChapterId = chapterId || topic.chapterId;
+  const chapter = chapters.find((item) => item.id === resolvedChapterId);
+  if (!chapter || chapter.subjectId !== subjectId) {
+    action.fail(new Error("Choose a chapter that belongs to the selected subject."));
+    return null;
+  }
+  if (topic.chapterId !== resolvedChapterId) {
+    action.fail(new Error("The selected topic does not belong to that chapter."));
+    return null;
+  }
+  return resolvedChapterId;
+}
+
 interface EditorField {
   name: string;
   label?: string;
@@ -171,35 +198,65 @@ function MidtermForm({
   onSubmit: (values: MidtermValues) => void;
   onCancel: () => void;
 }) {
-  const [values, setValues] = useState<MidtermValues>(() => ({
-    ...initial,
-    subjectIds: [...initial.subjectIds],
-    chapterIds: [...initial.chapterIds],
-  }));
   const chaptersBySubject = new Map<string, CatalogChapter[]>();
   for (const chapter of chapters) {
     const list = chaptersBySubject.get(chapter.subjectId) ?? [];
     list.push(chapter);
     chaptersBySubject.set(chapter.subjectId, list);
   }
+  const [values, setValues] = useState<MidtermValues>(() => ({
+    ...initial,
+    subjectIds: [...initial.subjectIds],
+    chapterIds: [...initial.chapterIds],
+  }));
+  // Remember each subject's chapter selection so toggling the subject off and
+  // back on doesn't undo chapters the admin deselected by hand.
+  const [preservedChapters, setPreservedChapters] = useState<Record<string, string[]>>(() => {
+    const selected = new Set(initial.chapterIds);
+    const selections: Record<string, string[]> = {};
+    for (const subjectId of initial.subjectIds) {
+      selections[subjectId] = (chaptersBySubject.get(subjectId) ?? [])
+        .filter((chapter) => selected.has(chapter.id))
+        .map((chapter) => chapter.id);
+    }
+    return selections;
+  });
 
   function toggleSubject(subjectId: string) {
-    setValues((current) => {
-      const has = current.subjectIds.includes(subjectId);
-      const owned = (chaptersBySubject.get(subjectId) ?? []).map((chapter) => chapter.id);
-      return {
-        ...current,
-        subjectIds: has
-          ? current.subjectIds.filter((id) => id !== subjectId)
-          : [...current.subjectIds, subjectId],
-        chapterIds: has
-          ? current.chapterIds.filter((id) => !owned.includes(id))
-          : [...new Set([...current.chapterIds, ...owned])],
-      };
-    });
+    const has = values.subjectIds.includes(subjectId);
+    const owned = (chaptersBySubject.get(subjectId) ?? []).map((chapter) => chapter.id);
+    const ownedSet = new Set(owned);
+    const ownedSelected = values.chapterIds.filter((id) => ownedSet.has(id));
+    if (has) {
+      setPreservedChapters((current) => ({ ...current, [subjectId]: ownedSelected }));
+    }
+    // First-time selection still starts with every chapter; a return visit
+    // restores only the chapters that were selected when the subject was turned off.
+    const restore = has ? ownedSelected : (preservedChapters[subjectId] ?? owned);
+    setValues((current) => ({
+      ...current,
+      subjectIds: has
+        ? current.subjectIds.filter((id) => id !== subjectId)
+        : [...current.subjectIds, subjectId],
+      chapterIds: has
+        ? current.chapterIds.filter((id) => !ownedSet.has(id))
+        : [...new Set([...current.chapterIds, ...restore])],
+    }));
   }
 
   function toggleChapter(chapterId: string) {
+    const ownerId = chapters.find((chapter) => chapter.id === chapterId)?.subjectId;
+    const selected = values.chapterIds.includes(chapterId);
+    const nextSelected = selected
+      ? values.chapterIds.filter((id) => id !== chapterId)
+      : [...values.chapterIds, chapterId];
+    if (ownerId) {
+      const ownedIds = new Set((chaptersBySubject.get(ownerId) ?? []).map((chapter) => chapter.id));
+      setPreservedChapters((current) => ({
+        ...current,
+        [ownerId]: nextSelected.filter((id) => ownedIds.has(id)),
+      }));
+    }
     setValues((current) => ({
       ...current,
       chapterIds: current.chapterIds.includes(chapterId)
@@ -606,8 +663,8 @@ function SetupPanel() {
                         patch: {
                           code: values.code,
                           name: values.name,
-                          startsOn: values.startsOn || undefined,
-                          endsOn: values.endsOn || undefined,
+                          startsOn: values.startsOn || null,
+                          endsOn: values.endsOn || null,
                           isActive: values.isActive === "true",
                         },
                       },
@@ -1564,7 +1621,16 @@ function QuestionRow({
           topicId: question.topicId,
           position: String(question.position),
         }}
-        onSave={(values) =>
+        onSave={(values) => {
+          const chapterId = resolveQuestionScope(
+            question.subjectId,
+            values.chapterId,
+            values.topicId,
+            chapters,
+            topics,
+            action,
+          );
+          if (!chapterId) return;
           update.mutate(
             {
               id: question.id,
@@ -1575,7 +1641,7 @@ function QuestionRow({
                 concept: values.concept,
                 difficulty: values.difficulty,
                 type: values.type,
-                chapterId: values.chapterId,
+                chapterId,
                 topicId: values.topicId,
                 position: Number(values.position),
               },
@@ -1587,8 +1653,8 @@ function QuestionRow({
                 action.done("Question updated.");
               },
             },
-          )
-        }
+          );
+        }}
         onCancel={() => setEditing(false)}
       />
     );
@@ -1711,7 +1777,10 @@ function QuestionPanel() {
   const [subjectId, setSubjectId] = useState("");
   const { data: chapters = [] } = useChapters(subjectId || undefined);
   const [chapterId, setChapterId] = useState("");
-  const { data: topics = [] } = useTopics({ subjectId: subjectId || undefined });
+  const { data: topics = [] } = useTopics({
+    subjectId: subjectId || undefined,
+    chapterId: chapterId || undefined,
+  });
   const [topicId, setTopicId] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 50;
@@ -1802,17 +1871,18 @@ function QuestionPanel() {
               const formElement = event.currentTarget;
               const form = new FormData(formElement);
               try {
-                if (!subjectId || !topicId) {
-                  throw new Error("Select a subject and topic first.");
-                }
+                const resolvedChapterId = resolveQuestionScope(
+                  subjectId,
+                  chapterId,
+                  topicId,
+                  chapters,
+                  topics,
+                  action,
+                );
+                if (!resolvedChapterId) return;
                 const raw = JSON.parse(String(form.get("quizJson") ?? ""));
                 if (!Array.isArray(raw) || raw.length === 0) {
                   throw new Error("Paste a JSON array with at least one question.");
-                }
-                const topic = topics.find((item) => item.id === topicId);
-                const resolvedChapterId = chapterId || topic?.chapterId || "";
-                if (!resolvedChapterId) {
-                  throw new Error("Choose a chapter so each question has a valid parent.");
                 }
                 const questionsToCreate = raw.map((item: Record<string, unknown>, index: number) => ({
                   subjectId,
@@ -1872,14 +1942,23 @@ function QuestionPanel() {
               const options = [1, 2, 3, 4].map((index) =>
                 String(form.get(`option${index}`) ?? ""),
               );
-              if (!subjectId || !chapterId || !topicId || options.some((option) => !option.trim())) {
-                action.fail(new Error("Select subject, chapter and topic, and fill all four options."));
+              if (options.some((option) => !option.trim())) {
+                action.fail(new Error("Fill all four options."));
                 return;
               }
+              const resolvedChapterId = resolveQuestionScope(
+                subjectId,
+                chapterId,
+                topicId,
+                chapters,
+                topics,
+                action,
+              );
+              if (!resolvedChapterId) return;
               createQuestion.mutate(
                 {
                   subjectId,
-                  chapterId,
+                  chapterId: resolvedChapterId,
                   topicId,
                   prompt: String(form.get("prompt") ?? ""),
                   concept: String(form.get("concept") ?? ""),
@@ -2159,15 +2238,18 @@ function AssignmentFields({
           </option>
         ))}
       </select>
-      <input
-        className={compactInput}
-        type="number"
-        min="1"
-        max="100"
-        value={value.questionCount}
-        onChange={(event) => onChange({ ...value, questionCount: event.target.value })}
-        aria-label="Question count"
-      />
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        Questions (1-100)
+        <input
+          className={compactInput}
+          type="number"
+          min="1"
+          max="100"
+          value={value.questionCount}
+          onChange={(event) => onChange({ ...value, questionCount: event.target.value })}
+          aria-label="Question count (1-100)"
+        />
+      </label>
       <input
         className={compactInput}
         type="datetime-local"
@@ -2329,7 +2411,10 @@ function AssignmentsPanel() {
             }}
           >
             <AssignmentFields value={values} onChange={setValues} />
-            <Button type="submit" disabled={!values.title || !values.classId || !values.subjectId}>
+            <Button
+              type="submit"
+              disabled={create.isPending || !values.title || !values.classId || !values.subjectId}
+            >
               <Plus /> Assign quiz
             </Button>
           </form>
@@ -2342,7 +2427,10 @@ function AssignmentsPanel() {
         </CardHeader>
         <CardContent className="space-y-2">
           {assignments.map((assignment) => (
-            <AssignmentRow key={assignment.id} assignment={assignment} />
+            <AssignmentRow
+              key={`${assignment.id}:${assignment.updatedAt}`}
+              assignment={assignment}
+            />
           ))}
           {assignments.length === 0 && (
             <p className="text-sm text-muted-foreground">No quizzes assigned yet.</p>
@@ -2568,7 +2656,7 @@ function ImportPanel() {
               <option value="">Semester (optional)</option>
               {semesters.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <select className={inputClass} value={classId} onChange={(e) => { setClassId(e.target.value); setSubjectId(""); }} disabled={!semesterId}>
+            <select className={inputClass} value={classId} onChange={(e) => { setClassId(e.target.value); setSubjectId(""); setMidtermId(""); }} disabled={!semesterId}>
               <option value="">Class (optional)</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

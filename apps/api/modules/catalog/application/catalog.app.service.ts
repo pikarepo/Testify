@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   type ProfileSnapshot,
@@ -18,19 +19,35 @@ import type {
   Subject,
   SubjectTree,
 } from 'app-shared';
+import { getSupabaseAdmin } from '../../../lib/supabase';
+import { failOnDbError } from '../../../lib/supabase-errors';
 import { AssignmentRepository } from '../infrastructure/assignment.repository';
 import { CatalogRepository, assertFound } from '../infrastructure/catalog.repository';
 import { contentStorage } from '../infrastructure/content-storage';
 import { MidtermRepository } from '../infrastructure/midterm.repository';
 import { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
 
+function sameIdSet(next: string[], current: string[]): boolean {
+  const ids = new Set(current);
+  const incoming = new Set(next);
+  return ids.size === incoming.size && [...incoming].every((id) => ids.has(id));
+}
+
 function isMidtermCodeConflict(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
-  const value = error as { code?: unknown; message?: unknown };
-  return (
-    value.code === '23505' ||
-    (typeof value.message === 'string' && value.message.includes('midterms_code_unique'))
-  );
+  // failOnDbError wraps PostgREST errors in an AppError; the SQLSTATE is kept
+  // in `databaseCode` (with `code` retained for legacy/raw errors).
+  const value = error as { databaseCode?: unknown; code?: unknown; cause?: unknown };
+  if (value.databaseCode === '23505' || value.code === '23505') return true;
+  const cause = value.cause as { code?: unknown; message?: unknown } | undefined;
+  if (cause?.code === '23505') return true;
+  const message =
+    typeof cause?.message === 'string'
+      ? cause.message
+      : typeof (value as { message?: unknown }).message === 'string'
+        ? (value as { message: string }).message
+        : '';
+  return message.includes('midterms_code_unique');
 }
 
 export class CatalogAppService {
@@ -87,10 +104,10 @@ export class CatalogAppService {
 
   async deleteSubject(id: string): Promise<void> {
     const chapters = await this.repository.listChapters(id);
-    for (const chapter of chapters) {
-      await this.clearChapterFiles(chapter.id);
-    }
+    const contentPaths = await this.collectContentPaths(chapters.map((chapter) => chapter.id));
+    const assetPaths = await this.questionAssets.collectPathsForScope({ subjectId: id });
     await this.repository.deleteSubject(id);
+    await this.removeStoragePaths([...contentPaths, ...assetPaths]);
   }
 
   assignSubject(classId: string, subjectId: string) {
@@ -118,8 +135,10 @@ export class CatalogAppService {
   }
 
   async deleteChapter(id: string): Promise<void> {
-    await this.clearChapterFiles(id);
+    const contentPaths = await this.collectContentPaths([id]);
+    const assetPaths = await this.questionAssets.collectPathsForScope({ chapterId: id });
     await this.repository.deleteChapter(id);
+    await this.removeStoragePaths([...contentPaths, ...assetPaths]);
   }
 
   listTopics(chapterId?: string, subjectId?: string, limit = 1_000, offset = 0) {
@@ -134,8 +153,10 @@ export class CatalogAppService {
     return this.repository.updateTopic(id, input);
   }
 
-  deleteTopic(id: string) {
-    return this.repository.deleteTopic(id);
+  async deleteTopic(id: string): Promise<void> {
+    const assetPaths = await this.questionAssets.collectPathsForScope({ topicId: id });
+    await this.repository.deleteTopic(id);
+    await this.removeStoragePaths(assetPaths);
   }
 
   async listQuestions(
@@ -151,31 +172,24 @@ export class CatalogAppService {
   }
 
   async deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string }) {
-    // Read/write the asset map once, not once per question (the previous
-    // implementation did 2 full JSON blob round trips for every deleted row).
-    const questions = await this.repository.listQuestions(scope);
-    const items = Array.isArray(questions) ? questions : questions.items;
-    const assets = await this.questionAssets.list();
-    const storagePaths: string[] = [];
-    let changed = false;
-    for (const question of items) {
-      const attached = assets[question.id];
-      if (!attached) continue;
-      if (attached.image) storagePaths.push(attached.image.path);
-      if (attached.pdf) storagePaths.push(attached.pdf.path);
-      delete assets[question.id];
-      changed = true;
-    }
-    if (changed) await this.questionAssets.saveAll(assets);
-    await Promise.all(storagePaths.map((path) => contentStorage.remove(path)));
-    return this.repository.deleteQuestions(scope);
+    // Use the strict read: catalog.repository.listQuestions() deliberately
+    // swallows DB errors, and deleting with an empty question map would strand
+    // attachments for rows that are about to be removed. Only read paths here;
+    // the asset rows themselves are removed by the questions' FK cascade after
+    // the delete succeeds.
+    const storagePaths = await this.questionAssets.collectPathsForScope(scope);
+    const deleted = await this.repository.deleteQuestions(scope);
+    await this.removeStoragePaths(storagePaths);
+    return deleted;
   }
 
-  createQuestion(input: Omit<CatalogQuestion, 'id'>) {
+  async createQuestion(input: Omit<CatalogQuestion, 'id'>): Promise<CatalogQuestion> {
+    await this.assertQuestionScopes([input]);
     return this.repository.createQuestion(input);
   }
 
-  createQuestions(inputs: Array<Omit<CatalogQuestion, 'id'>>) {
+  async createQuestions(inputs: Array<Omit<CatalogQuestion, 'id'>>): Promise<CatalogQuestion[]> {
+    await this.assertQuestionScopes(inputs);
     return this.repository.createQuestions(inputs);
   }
 
@@ -183,17 +197,28 @@ export class CatalogAppService {
     return this.repository.importBulk(input);
   }
 
-  async updateQuestion(id: string, input: Partial<Omit<CatalogQuestion, 'id' | 'subjectId'>>) {
+  async updateQuestion(
+    id: string,
+    input: Partial<Omit<CatalogQuestion, 'id' | 'subjectId'>>,
+  ): Promise<CatalogQuestion> {
+    const existing = await this.repository.findQuestion(id);
+    if (!existing) throw new NotFoundError('Question not found.');
+    const chapterId = input.chapterId ?? existing.chapterId;
+    const topicId = input.topicId ?? existing.topicId;
+    if (input.chapterId !== undefined || input.topicId !== undefined) {
+      await this.assertQuestionScopes([
+        { subjectId: existing.subjectId, chapterId, topicId },
+      ]);
+    }
     return this.repository.updateQuestion(id, input);
   }
 
   async deleteQuestion(id: string): Promise<void> {
-    const assets = await this.questionAssets.remove(id);
+    // Read the paths first but leave the asset row alone until the question is
+    // gone; the FK cascade removes the row only on a successful delete.
+    const assets = await this.questionAssets.get(id);
     await this.repository.deleteQuestion(id);
-    await Promise.all([
-      contentStorage.remove(assets?.image?.path),
-      contentStorage.remove(assets?.pdf?.path),
-    ]);
+    await this.removeStoragePaths([assets.image?.path, assets.pdf?.path]);
   }
 
   /** Upload an image or PDF and connect it to a specific question. */
@@ -322,6 +347,10 @@ export class CatalogAppService {
     if (requestedId) {
       const subject = await this.repository.findSubject(requestedId);
       if (!subject || !subject.isActive) return null;
+      if (profile && profile.role !== 'admin') {
+        if (!profile.classId) return null;
+        if (!(await this.repository.isSubjectAssigned(profile.classId, requestedId))) return null;
+      }
       return subject;
     }
     if (profile?.classId) {
@@ -355,7 +384,21 @@ export class CatalogAppService {
     if (classroom.semesterId !== semesterId) {
       throw new BadRequestError('That class does not belong to the selected semester.');
     }
-    await this.repository.setClassroom(userId, semesterId, classId);
+    if (current.classId === classId) return;
+
+    // Compare-and-set: two concurrent requests must not both pass the
+    // one-time-choice check and let the later write silently win.
+    const { data, error } = await getSupabaseAdmin()
+      .from('profiles')
+      .update({ semester_id: semesterId, class_id: classId })
+      .eq('id', userId)
+      .is('class_id', null)
+      .select('id')
+      .maybeSingle<{ id: string }>();
+    failOnDbError(error, 'Could not save your class selection.');
+    if (!data) {
+      throw new ConflictError('Your class was changed by another request. Reload and try again.');
+    }
   }
 
   // ── Midterm exam periods ─────────────────────────────────────────────────────
@@ -404,6 +447,17 @@ export class CatalogAppService {
   async updateMidterm(id: string, patch: MidtermUpdateDTO): Promise<Midterm> {
     const existing = await this.midterms.findById(id);
     if (!existing) throw new NotFoundError('Midterm not found.');
+    const scopeChanged =
+      (patch.semesterId !== undefined && patch.semesterId !== existing.semesterId) ||
+      (patch.subjectIds !== undefined &&
+        !sameIdSet(patch.subjectIds, existing.subjectIds)) ||
+      (patch.chapterIds !== undefined &&
+        !sameIdSet(patch.chapterIds, existing.chapterIds));
+    if (scopeChanged && (await this.assignments.hasMidtermReference(id, true))) {
+      throw new BadRequestError(
+        'Move or delete the quizzes assigned to this midterm before changing its semester or scope.',
+      );
+    }
     const updated: Midterm = {
       ...existing,
       ...patch,
@@ -424,8 +478,7 @@ export class CatalogAppService {
     const existing = await this.midterms.findById(id);
     if (!existing) throw new NotFoundError('Midterm not found.');
 
-    const assignments = await this.assignments.list();
-    if (assignments.some((item) => item.midtermId === id)) {
+    if (await this.assignments.hasMidtermReference(id)) {
       throw new BadRequestError(
         'Move or delete the quizzes assigned to this midterm before deleting it.',
       );
@@ -476,10 +529,12 @@ export class CatalogAppService {
     midtermId?: string,
   ): Promise<QuizAssignment[]> {
     if (!profile.classId) return [];
+    const visibleMidterms = await this.activeMidtermIdsForClass(profile.classId);
     const rows = (await this.assignments.list()).filter(
       (assignment) =>
         assignment.isActive &&
         assignment.classId === profile.classId &&
+        (!assignment.midtermId || visibleMidterms.has(assignment.midtermId)) &&
         (!midtermId || assignment.midtermId === midtermId) &&
         (!assignment.studentId || assignment.studentId === profile.id) &&
         (!assignment.dueAt || Date.parse(assignment.dueAt) >= Date.now()),
@@ -493,15 +548,23 @@ export class CatalogAppService {
     profile: ProfileSnapshot,
     midtermId?: string,
   ): Promise<QuizAssignment> {
-    const assignment = (await this.assignments.list()).find((item) => item.id === id);
+    const assignment = await this.assignments.findById(id);
     if (!assignment || !assignment.isActive) {
       throw new NotFoundError('That quiz assignment is not available.');
     }
     if (!profile.classId || assignment.classId !== profile.classId) {
       throw new ForbiddenError('That quiz is not assigned to your class.');
     }
-    if (midtermId && assignment.midtermId && assignment.midtermId !== midtermId) {
+    // A supplied midtermId must match exactly, including an assignment with
+    // no midterm link: otherwise visibility differs from listMyAssignments().
+    if (midtermId && assignment.midtermId !== midtermId) {
       throw new ForbiddenError('That quiz belongs to a different midterm.');
+    }
+    if (assignment.midtermId) {
+      const visibleMidterms = await this.activeMidtermIdsForClass(profile.classId);
+      if (!visibleMidterms.has(assignment.midtermId)) {
+        throw new ForbiddenError('That quiz belongs to a different midterm.');
+      }
     }
     if (assignment.studentId && assignment.studentId !== profile.id) {
       throw new ForbiddenError('That quiz is assigned to another student.');
@@ -570,10 +633,20 @@ export class CatalogAppService {
   }
 
   private async assertValidAssignment(assignment: QuizAssignment): Promise<void> {
+    // The DTO permits 200 but the database check caps question_count at 100.
+    // Reject here so the API never forwards a value the database will refuse.
+    if (
+      !Number.isInteger(assignment.questionCount) ||
+      assignment.questionCount < 1 ||
+      assignment.questionCount > 100
+    ) {
+      throw new BadRequestError('Choose between 1 and 100 questions for this quiz.');
+    }
     const classroom = await this.repository.findClass(assignment.classId);
     if (!classroom || !classroom.isActive) {
       throw new BadRequestError('Choose an active class for this assignment.');
     }
+    let midtermChapterIds: Set<string> | null = null;
     if (assignment.midtermId) {
       const midterm = (await this.midterms.list()).find((item) => item.id === assignment.midtermId);
       if (!midterm || !midterm.isActive) {
@@ -592,6 +665,7 @@ export class CatalogAppService {
       ) {
         throw new BadRequestError('That chapter is not part of the selected midterm.');
       }
+      if (midterm.chapterIds.length > 0) midtermChapterIds = new Set(midterm.chapterIds);
     }
     const subject = await this.repository.findSubject(assignment.subjectId);
     if (!subject || !subject.isActive) {
@@ -613,13 +687,19 @@ export class CatalogAppService {
       }
     }
     if (assignment.topicIds.length > 0) {
-      const topics = await this.repository.listTopics(
-        assignment.chapterId ?? undefined,
-        assignment.subjectId,
-      );
-      const allowed = new Set(topics.map((topic) => topic.id));
-      if (assignment.topicIds.some((id) => !allowed.has(id))) {
-        throw new BadRequestError('One of the selected topics is outside this quiz scope.');
+      // Load the subject's topics (not only the optional chapter filter) so
+      // each topic's chapter can also be checked against the midterm scope.
+      const topics = await this.repository.listTopics(undefined, assignment.subjectId);
+      const byId = new Map(topics.map((topic) => [topic.id, topic]));
+      for (const topicId of new Set(assignment.topicIds)) {
+        const topic = byId.get(topicId);
+        if (
+          !topic ||
+          (assignment.chapterId && topic.chapterId !== assignment.chapterId) ||
+          (midtermChapterIds && !midtermChapterIds.has(topic.chapterId))
+        ) {
+          throw new BadRequestError('One of the selected topics is outside this quiz scope.');
+        }
       }
     }
   }
@@ -662,10 +742,65 @@ export class CatalogAppService {
     }));
   }
 
-  private async clearChapterFiles(chapterId: string): Promise<void> {
-    const contents = await this.repository.listContents(chapterId);
-    for (const content of contents) {
-      await contentStorage.remove(content.storagePath);
+  /** Active midterms that belong to the student's class semester. */
+  private async activeMidtermIdsForClass(classId: string): Promise<Set<string>> {
+    const classroom = await this.repository.findClass(classId);
+    if (!classroom) return new Set();
+    const midterms = (await this.midterms.list(classroom.semesterId)).filter(
+      (midterm) => midterm.isActive,
+    );
+    return new Set(midterms.map((midterm) => midterm.id));
+  }
+
+  /** Reject question writes whose chapter/topic IDs do not match their parents. */
+  private async assertQuestionScopes(
+    inputs: Array<{ subjectId: string; chapterId: string; topicId: string }>,
+  ): Promise<void> {
+    const chapters = new Map<string, Awaited<ReturnType<CatalogRepository['findChapter']>>>();
+    const topics = new Map<string, Awaited<ReturnType<CatalogRepository['listTopics']>>>();
+    for (const input of inputs) {
+      if (!chapters.has(input.chapterId)) {
+        chapters.set(input.chapterId, await this.repository.findChapter(input.chapterId));
+      }
+      const chapter = chapters.get(input.chapterId);
+      if (!chapter || chapter.subjectId !== input.subjectId) {
+        throw new BadRequestError('That chapter does not belong to the selected subject.');
+      }
+      if (!topics.has(input.chapterId)) {
+        // Page explicitly: a single listTopics() call can be capped by
+        // PostgREST and hide a valid topic in a very large chapter.
+        const inChapter: Awaited<ReturnType<CatalogRepository['listTopics']>> = [];
+        let offset = 0;
+        while (true) {
+          const page = await this.repository.listTopics(input.chapterId, undefined, 500, offset);
+          inChapter.push(...page);
+          if (page.length < 500) break;
+          offset += 500;
+        }
+        topics.set(input.chapterId, inChapter);
+      }
+      const inChapter = topics.get(input.chapterId) ?? [];
+      if (!inChapter.some((topic) => topic.id === input.topicId)) {
+        throw new BadRequestError('That topic does not belong to the selected chapter.');
+      }
     }
+  }
+
+  private async collectContentPaths(chapterIds: string[]): Promise<string[]> {
+    const paths: string[] = [];
+    for (const chapterId of new Set(chapterIds)) {
+      const contents = await this.repository.listContents(chapterId);
+      paths.push(
+        ...contents.flatMap((content) =>
+          content.storagePath ? [content.storagePath] : [],
+        ),
+      );
+    }
+    return paths;
+  }
+
+  private async removeStoragePaths(paths: Array<string | null | undefined>): Promise<void> {
+    const unique = [...new Set(paths.filter((path): path is string => Boolean(path)))];
+    await Promise.all(unique.map((path) => contentStorage.remove(path)));
   }
 }

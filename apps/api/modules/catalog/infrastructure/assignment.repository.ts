@@ -1,4 +1,5 @@
 import type { QuizAssignment } from 'app-shared';
+import { fetchAllPages } from '../../../lib/pagination';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
 
@@ -79,14 +80,42 @@ function toRow(assignment: QuizAssignment): Record<string, unknown> {
 
 /** Admin-created quizzes are first-class rows with relational topic scope. */
 export class AssignmentRepository {
+  /** PostgREST silently caps a single response at 1000 rows, so page the full set. */
   async list(): Promise<QuizAssignment[]> {
+    const rows = await fetchAllPages<AssignmentRow>(async (offset, limit) => {
+      const { data, error } = await getSupabaseAdmin()
+        .from('quiz_assignments')
+        .select(COLUMNS)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + limit - 1)
+        .returns<AssignmentRow[]>();
+      failOnDbError(error, 'Could not load quiz assignments.');
+      return data ?? [];
+    });
+    return rows.map(toAssignment);
+  }
+
+  async findById(id: string): Promise<QuizAssignment | null> {
     const { data, error } = await getSupabaseAdmin()
       .from('quiz_assignments')
       .select(COLUMNS)
-      .order('created_at', { ascending: true })
-      .returns<AssignmentRow[]>();
-    failOnDbError(error, 'Could not load quiz assignments.');
-    return (data ?? []).map(toAssignment);
+      .eq('id', id)
+      .maybeSingle<AssignmentRow>();
+    failOnDbError(error, 'Could not load the quiz assignment.');
+    return data ? toAssignment(data) : null;
+  }
+
+  /** Direct lookup so scope checks are never affected by list truncation. */
+  async hasMidtermReference(midtermId: string, activeOnly = false): Promise<boolean> {
+    let query = getSupabaseAdmin()
+      .from('quiz_assignments')
+      .select('id')
+      .eq('midterm_id', midtermId);
+    if (activeOnly) query = query.eq('is_active', true);
+    const { data, error } = await query.limit(1).returns<Array<{ id: string }>>();
+    failOnDbError(error, 'Could not check quiz assignments for this midterm.');
+    return (data?.length ?? 0) > 0;
   }
 
   /** Synchronises the full assignment set with the rows supplied by the app service. */
@@ -103,13 +132,6 @@ export class AssignmentRepository {
       .upsert(assignments.map(toRow), { onConflict: 'id' });
     failOnDbError(upsertError, 'Could not save quiz assignments.');
 
-    const ids = assignments.map((assignment) => assignment.id);
-    const { error: clearTopicsError } = await db
-      .from('quiz_assignment_topics')
-      .delete()
-      .in('assignment_id', ids);
-    failOnDbError(clearTopicsError, 'Could not clear quiz assignment topics.');
-
     const topicRows = assignments.flatMap((assignment) =>
       [...new Set(assignment.topicIds)].map((topicId) => ({
         assignment_id: assignment.id,
@@ -117,15 +139,58 @@ export class AssignmentRepository {
       })),
     );
     if (topicRows.length > 0) {
+      // Write the new scopes before pruning. A failed upsert must not leave
+      // assignments without any topic rows at all.
       const { error: topicError } = await db.from('quiz_assignment_topics').upsert(topicRows);
       failOnDbError(topicError, 'Could not save quiz assignment topics.');
     }
 
-    // PostgREST expects the `in` value list as a parenthesised string.
-    const { error: pruneError } = await db
-      .from('quiz_assignments')
-      .delete()
-      .not('id', 'in', `(${ids.join(',')})`);
-    failOnDbError(pruneError, 'Could not prune quiz assignments.');
+    // Prune only rows that belong to the assignments being synchronised and
+    // that are no longer in those assignments' desired topic sets. Grouping by
+    // topic set keeps the number of round trips small for large assignment sets.
+    const groups = new Map<string, { ids: string[]; topics: string[] }>();
+    for (const assignment of assignments) {
+      const topics = [...new Set(assignment.topicIds)].sort((a, b) => a.localeCompare(b));
+      const key = topics.join(',');
+      const group = groups.get(key) ?? { ids: [], topics };
+      group.ids.push(assignment.id);
+      groups.set(key, group);
+    }
+    for (const group of groups.values()) {
+      for (let i = 0; i < group.ids.length; i += 100) {
+        let query = db
+          .from('quiz_assignment_topics')
+          .delete()
+          .in('assignment_id', group.ids.slice(i, i + 100));
+        // PostgREST expects the `in` value list as a parenthesised string.
+        if (group.topics.length > 0) {
+          query = query.not('topic_id', 'in', `(${group.topics.join(',')})`);
+        }
+        const { error: pruneTopicsError } = await query;
+        failOnDbError(pruneTopicsError, 'Could not prune quiz assignment topics.');
+      }
+    }
+
+    // Delete only IDs that are actually obsolete. A `.not('id','in',...)`
+    // filter with thousands of UUIDs would exceed PostgREST's URL limits.
+    const keep = new Set(assignments.map((assignment) => assignment.id));
+    const currentIds = await fetchAllPages<{ id: string }>(async (offset, limit) => {
+      const { data, error } = await db
+        .from('quiz_assignments')
+        .select('id')
+        .order('id', { ascending: true })
+        .range(offset, offset + limit - 1)
+        .returns<Array<{ id: string }>>();
+      failOnDbError(error, 'Could not inspect quiz assignments before pruning.');
+      return data ?? [];
+    });
+    const obsolete = currentIds.map((row) => row.id).filter((id) => !keep.has(id));
+    for (let i = 0; i < obsolete.length; i += 100) {
+      const { error: pruneError } = await db
+        .from('quiz_assignments')
+        .delete()
+        .in('id', obsolete.slice(i, i + 100));
+      failOnDbError(pruneError, 'Could not prune quiz assignments.');
+    }
   }
 }

@@ -1,6 +1,7 @@
 import {
   SecuritySettingsSchema,
   type SecuritySettings,
+  type UpdateSecuritySettingsDTO,
 } from 'app-shared';
 import {
   defaultSecuritySettings,
@@ -14,7 +15,7 @@ export class SettingsAppService {
   constructor(private readonly repository: SettingsRepository) {}
 
   async get(): Promise<SecuritySettings> {
-    return this.apply(await this.repository.read());
+    return (await this.load()).settings;
   }
 
   /** Startup/periodic refresh; keeps serving the last-known settings if the DB is unavailable. */
@@ -44,11 +45,49 @@ export class SettingsAppService {
     }
   }
 
-  async update(input: SecuritySettings, updatedBy: string): Promise<SecuritySettings> {
-    const settings = normalizeSecuritySettings(input);
-    await this.repository.write(settings, updatedBy);
+  async update(
+    input: UpdateSecuritySettingsDTO,
+    updatedBy: string,
+  ): Promise<SecuritySettings> {
+    // A PATCH only changes the fields it supplies. Merge over the current
+    // stored document first so omitted fields (e.g. the allowlist or rate
+    // limits) keep their saved values instead of being replaced by defaults.
+    // Keep the version read alongside it for the repository's compare-and-set.
+    const { settings: current, expectedUpdatedAt } = await this.load();
+    const patch = input ?? {};
+    const rateLimitPatch = patch.rateLimit ?? {};
+    const merged = {
+      ...current,
+      allowedEmailDomains: patch.allowedEmailDomains ?? current.allowedEmailDomains,
+      rateLimit: {
+        enabled: rateLimitPatch.enabled ?? current.rateLimit.enabled,
+        windowMs: rateLimitPatch.windowMs ?? current.rateLimit.windowMs,
+        max: rateLimitPatch.max ?? current.rateLimit.max,
+        ipMax: rateLimitPatch.ipMax ?? current.rateLimit.ipMax,
+        overallMax: rateLimitPatch.overallMax ?? current.rateLimit.overallMax,
+        authMax: rateLimitPatch.authMax ?? current.rateLimit.authMax,
+        submitMax: rateLimitPatch.submitMax ?? current.rateLimit.submitMax,
+      },
+    };
+
+    // Validate/clamp the fully merged document before it reaches the DB or the
+    // in-memory cache used by the rate limiter.
+    const settings = normalizeSecuritySettings(SecuritySettingsSchema.parse(merged));
+    await this.repository.write(settings, updatedBy, expectedUpdatedAt);
     setSecuritySettings(settings);
     return settings;
+  }
+
+  /** Loads settings plus the version token used by the repository's CAS write. */
+  private async load(): Promise<{
+    settings: SecuritySettings;
+    expectedUpdatedAt: string | null;
+  }> {
+    const snapshot = await this.repository.read();
+    return {
+      settings: this.apply(snapshot?.settings ?? null),
+      expectedUpdatedAt: snapshot?.updatedAt ?? null,
+    };
   }
 
   private apply(stored: Partial<SecuritySettings> | null): SecuritySettings {

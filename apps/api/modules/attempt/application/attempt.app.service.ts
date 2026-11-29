@@ -31,6 +31,26 @@ export interface StartedAttempt {
   questions: Array<Omit<QuestionSnapshot, 'correctOption'>>;
 }
 
+/** Extra guard fields accepted by the concrete repository but not the domain port. */
+interface ProgressSaveInput {
+  attemptId: string;
+  studentId: string;
+  answers: SubmittedAnswer[];
+  savedAt: Date;
+  /** Draft snapshot the caller based this save on (compare-and-set). */
+  expectedAnswers?: SubmittedAnswer[];
+  /** Client's last successful save time, when it sends an etag. */
+  expectedSavedAt?: Date;
+}
+
+interface ConditionalVoidInput {
+  attemptId: string;
+  voidedAt: Date;
+  reason: string | null;
+  /** Abandon/expiry must never void an attempt that has already been graded. */
+  onlyInProgress?: boolean;
+}
+
 export class AttemptAppService {
   constructor(
     private readonly questions: IQuestionRepository,
@@ -51,10 +71,13 @@ export class AttemptAppService {
       );
     }
 
-    const [active, usedAttempts] = await Promise.all([
+    let [active, usedAttempts] = await Promise.all([
       this.attempts.findActiveByStudent(studentId),
       this.countUsedAttempts(studentId),
     ]);
+    // An attempt past the grace deadline can no longer be submitted. Leave it in
+    // history as voided so it stops occupying the single active-attempt slot.
+    if (active && (await this.clearExpiredActive(active))) active = null;
     if (active) {
       throw new ConflictError(
         'You already have an attempt in progress. Resume it before starting another.',
@@ -103,23 +126,37 @@ export class AttemptAppService {
       }
       selected = pool.questions;
     } else {
+      const hasCatalogScope = Boolean(
+        dto.assignmentId ||
+          scope.subjectId ||
+          scope.chapterId ||
+          (scope.topicIds && scope.topicIds.length > 0) ||
+          scope.midtermId,
+      );
+      if (hasCatalogScope) {
+        // The file-backed bank cannot resolve assignment/midterm/subject scope.
+        // Refuse to start rather than silently picking from the whole bank.
+        throw new BadRequestError(
+          'This quiz is restricted to a catalog scope that is unavailable. Try again later.',
+        );
+      }
       const categories = await this.questions.listCategories();
       const bank = await this.questions.listQuestions();
       if (bank.length === 0) {
         throw new BadRequestError('The question bank is empty.');
       }
       selected = selectQuestions({
-        count: dto.questionCount,
+        count: scope.questionCount,
         categories,
         questions: bank,
-        categoryIds: dto.categoryIds,
+        categoryIds: scope.categoryIds,
       });
     }
 
     const now = new Date();
-    // Graded tests allow 1 minute per question.
-    const durationMinutes = selected.length;
-    const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
+    const expiresAt = new Date(
+      now.getTime() + this.gradedDurationMinutes(selected.length) * 60_000,
+    );
     const attempt = Attempt.start({
       id: crypto.randomUUID(),
       studentId,
@@ -152,8 +189,10 @@ export class AttemptAppService {
   async getActive(studentId: string): Promise<StartedAttempt | null> {
     const active = await this.attempts.findActiveByStudent(studentId);
     if (!active) return null;
+    if (await this.clearExpiredActive(active)) return null;
     const usedAttempts = await this.countUsedAttempts(studentId);
-    return this.present(active, Math.max(0, this.policy.maxAttempts - usedAttempts));
+    // Exclude the live attempt itself, matching start()'s remaining count.
+    return this.present(active, this.policy.maxAttempts - usedAttempts - 1);
   }
 
   async saveProgress(
@@ -173,12 +212,16 @@ export class AttemptAppService {
     const attempt = Attempt.restore(state);
     const saved = attempt.saveDraft(dto.answers);
     const savedAt = new Date();
-    await this.attempts.saveProgress({
+    const input: ProgressSaveInput = {
       attemptId,
       studentId,
       answers: saved,
       savedAt,
-    });
+      // Guard against a newer autosave landing between findById and this write.
+      expectedAnswers: state.draftAnswers,
+      expectedSavedAt: this.parseExpectedSavedAt(dto.savedAt),
+    };
+    await this.attempts.saveProgress(input);
 
     return {
       savedAt: savedAt.toISOString(),
@@ -198,11 +241,13 @@ export class AttemptAppService {
       throw new ConflictError('Only an in-progress attempt can be abandoned.');
     }
 
-    const updated = await this.attempts.markVoided({
+    const input: ConditionalVoidInput = {
       attemptId,
       voidedAt: new Date(),
       reason: 'Abandoned by student',
-    });
+      onlyInProgress: true,
+    };
+    const updated = await this.attempts.markVoided(input);
     if (!updated) {
       throw new ConflictError('The attempt changed while it was being abandoned. Try again.');
     }
@@ -258,20 +303,61 @@ export class AttemptAppService {
   }
 
   private assertWithinTime(state: AttemptState): void {
-    if (!state.expiresAt) return;
-    const deadline =
-      state.expiresAt.getTime() + this.policy.lateGraceSeconds * 1000;
-    if (Date.now() > deadline) {
+    if (this.isPastLateGrace(state)) {
       throw new ConflictError(
         'The time limit for this attempt has expired. Ask your instructor to extend it.',
       );
     }
   }
 
+  /** Same deadline used by submit(); once passed, the attempt cannot be graded. */
+  private isPastLateGrace(state: AttemptState): boolean {
+    if (!state.expiresAt) return false;
+    const deadline = state.expiresAt.getTime() + this.policy.lateGraceSeconds * 1000;
+    return Date.now() > deadline;
+  }
+
+  /** Frees the active slot by voiding an attempt that can no longer be submitted. */
+  private async clearExpiredActive(state: AttemptState): Promise<boolean> {
+    if (!this.isPastLateGrace(state)) return false;
+    if (state.status !== 'in_progress' || state.voidedAt) return true;
+
+    const input: ConditionalVoidInput = {
+      attemptId: state.id,
+      voidedAt: new Date(),
+      reason: 'Expired before submission',
+      onlyInProgress: true,
+    };
+    if (await this.attempts.markVoided(input)) return true;
+
+    // Another request may have voided/submitted it first; that is fine as long
+    // as it no longer occupies the active slot.
+    const current = await this.attempts.findById(state.id);
+    if (!current || current.status !== 'in_progress' || current.voidedAt) return true;
+    throw new ConflictError('The attempt changed while it was expiring. Try again.');
+  }
+
+  private parseExpectedSavedAt(savedAt: string | undefined): Date | undefined {
+    if (!savedAt) return undefined;
+    const parsed = new Date(savedAt);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestError('savedAt must be an ISO timestamp.');
+    }
+    return parsed;
+  }
+
+  /** Graded tests use one policy duration; fall back only for malformed policies. */
+  private gradedDurationMinutes(questionCount: number): number {
+    const minutes = this.policy.durationMinutes;
+    return Number.isFinite(minutes) && minutes > 0 ? minutes : Math.max(1, questionCount);
+  }
+
   private present(state: AttemptState, remainingAttempts: number): StartedAttempt {
     const expiresAt =
       state.expiresAt ??
-      new Date(state.startedAt.getTime() + state.questions.length * 60_000);
+      new Date(
+        state.startedAt.getTime() + this.gradedDurationMinutes(state.questions.length) * 60_000,
+      );
 
     return {
       id: state.id,

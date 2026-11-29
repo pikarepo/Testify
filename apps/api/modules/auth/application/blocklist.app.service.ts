@@ -4,12 +4,30 @@ import { BlocklistRepository } from '../infrastructure/blocklist.repository';
 
 export class BlocklistAppService {
   private blocked = new Set<string>();
+  private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(private readonly repository: BlocklistRepository) {}
 
+  /**
+   * Serialize DB-backed cache changes so concurrent same-process requests cannot
+   * race on the in-memory snapshot. This is only a local ordering safeguard:
+   * correctness across instances comes from the repository's targeted statements.
+   */
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation, operation);
+    // A failed operation must not poison the queue for subsequent writes.
+    this.writeQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
   async refresh(): Promise<void> {
-    const stored = await this.repository.read();
-    this.blocked = new Set(stored.userIds);
+    await this.enqueue(async () => {
+      const stored = await this.repository.read();
+      this.blocked = new Set(stored.userIds);
+    });
   }
 
   isBlocked(userId: string): boolean {
@@ -26,18 +44,19 @@ export class BlocklistAppService {
     blocked: boolean,
     reason?: string,
   ): Promise<{ userIds: string[]; reason?: string }> {
-    if (actorId === targetId) {
+    if (blocked && actorId === targetId) {
       throw new BadRequestError('You cannot block your own account.');
     }
 
-    const next = new Set(this.blocked);
-    if (blocked) next.add(targetId);
-    else next.delete(targetId);
+    return this.enqueue<{ userIds: string[]; reason?: string }>(async () => {
+      await this.repository.setOne(targetId, blocked, reason, actorId);
 
-    const value = { userIds: [...next], reason: reason ?? null };
-    await this.repository.write({ userIds: value.userIds }, actorId);
-    this.blocked = next;
-    return { userIds: [...next], ...(reason ? { reason } : {}) };
+      // Only mutate the cache after persistence succeeds, and only for the target.
+      if (blocked) this.blocked.add(targetId);
+      else this.blocked.delete(targetId);
+
+      return { userIds: [...this.blocked], ...(reason ? { reason } : {}) };
+    });
   }
 
   /** Bootstrap admins can never be locked out by a UI action. */

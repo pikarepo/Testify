@@ -8,7 +8,7 @@ import {
   type ProfileSnapshot,
   type QuestionSnapshot,
 } from 'app-domain';
-import type { BankQuestion, PracticeQueryDTO, QuizScopeDTO } from 'app-shared';
+import type { BankQuestion, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
 import { examPolicy } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { loadQuestionBank } from '../infrastructure/question-bank.file';
@@ -53,6 +53,8 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+type QuestionStatRow = { topicId: string; difficulty: string; type: string; count: number };
+
 export class QuizAppService {
   constructor(
     private readonly questions: IQuestionRepository,
@@ -81,6 +83,34 @@ export class QuizAppService {
     };
   }
 
+  /** Resolve a subject that is actually inside the selected midterm's scope. */
+  private async resolveScopedSubject(
+    midterm: { subjectIds?: Set<string> } | null,
+    requestedId: string | undefined,
+    profile?: ProfileSnapshot,
+  ): Promise<Subject | null> {
+    if (!this.catalog) return null;
+    const allowed = midterm?.subjectIds;
+
+    if (requestedId) {
+      const subject = await this.catalog.resolveSubject(profile, requestedId);
+      if (subject && allowed && !allowed.has(subject.id)) {
+        throw new BadRequestError('The selected subject is not part of this midterm.');
+      }
+      return subject;
+    }
+
+    if (allowed && allowed.size > 0) {
+      const classSubjects = await this.catalog.listSubjects(profile?.classId ?? undefined);
+      const inScope = classSubjects.find((subject) => subject.isActive && allowed.has(subject.id));
+      if (inScope) return inScope;
+      const allSubjects = await this.catalog.listSubjects();
+      return allSubjects.find((subject) => subject.isActive && allowed.has(subject.id)) ?? null;
+    }
+
+    return this.catalog.resolveSubject(profile, undefined);
+  }
+
   async getBlueprint(profile?: ProfileSnapshot, scope: QuizScopeDTO = {}): Promise<QuizBlueprintResult> {
     const midterm = await this.midtermScope(scope.midtermId, profile);
     const catalogSubjects = this.catalog
@@ -96,8 +126,8 @@ export class QuizAppService {
       .map((subject) => ({ id: subject.id, slug: subject.slug, name: subject.name }));
 
     if (this.catalog) {
-      const subject = await this.catalog.resolveSubject(profile, scope.subjectId);
-      if (subject && (!midterm?.subjectIds || midterm.subjectIds.has(subject.id))) {
+      const subject = await this.resolveScopedSubject(midterm, scope.subjectId, profile);
+      if (subject) {
         const tree = await this.catalog.getSubjectTree(subject.id);
         const chapters = tree.chapters
           .filter((chapter) => !scope.chapterId || chapter.id === scope.chapterId)
@@ -137,6 +167,19 @@ export class QuizAppService {
       }
     }
 
+    if (this.catalog) {
+      // The catalog is available: never show the legacy file bank here, and
+      // never show subjects/topics outside the selected midterm.
+      return {
+        subject: '',
+        totalQuestions: 0,
+        categories: [],
+        chapters: [],
+        subjects: subjectOptions,
+        policy: { ...examPolicy },
+      };
+    }
+
     const [categories, questions] = await Promise.all([
       this.questions.listCategories(),
       this.questions.listQuestions(),
@@ -165,8 +208,8 @@ export class QuizAppService {
   ): Promise<{ count: number; questions: PracticeQuestion[] }> {
     const midterm = await this.midtermScope(query.midtermId, profile);
     if (this.catalog) {
-      const subject = await this.catalog.resolveSubject(profile, query.subjectId);
-      if (subject && (!midterm?.subjectIds || midterm.subjectIds.has(subject.id))) {
+      const subject = await this.resolveScopedSubject(midterm, query.subjectId, profile);
+      if (subject) {
         const tree = await this.catalog.getSubjectTree(subject.id);
         const chapters = tree.chapters
           .filter((chapter) => !query.chapterId || chapter.id === query.chapterId)
@@ -237,6 +280,12 @@ export class QuizAppService {
       }
     }
 
+    if (this.catalog) {
+      // A midterm/subject scope with no catalog match must not silently return
+      // the whole legacy bank.
+      return { count: 0, questions: [] };
+    }
+
     const categories = await this.questions.listCategories();
     const categoryIds = parseCsv(query.categories);
     const inScope = categoryIds ? new Set(categoryIds) : null;
@@ -273,45 +322,82 @@ export class QuizAppService {
     byDifficulty: Array<{ difficulty: string; count: number }>;
     byType: Array<{ type: string; count: number }>;
   }> {
-    if (subjectId && this.catalog) {
-      // One grouped SQL call: never download and sign the whole question bank
-      // just to tally topic/difficulty/type counts.
-      const grouped = await this.catalog.getQuestionStats(subjectId);
-      if (grouped) {
-        const categoryCounts = new Map<string, number>();
-        const difficultyCounts = new Map<string, number>();
-        const typeCounts = new Map<string, number>();
-        let total = 0;
-        for (const row of grouped) {
-          total += row.count;
-          categoryCounts.set(row.topicId, (categoryCounts.get(row.topicId) ?? 0) + row.count);
-          difficultyCounts.set(row.difficulty, (difficultyCounts.get(row.difficulty) ?? 0) + row.count);
-          typeCounts.set(row.type, (typeCounts.get(row.type) ?? 0) + row.count);
-        }
-        return {
-          total,
-          byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
-          byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
-          byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
-        };
-      }
+    if (this.catalog) {
+      // Grouped SQL calls keep the bank off the wire. Without a subjectId,
+      // aggregate every live subject instead of falling back to the legacy file.
+      const grouped = subjectId
+        ? await this.catalog.getQuestionStats(subjectId)
+        : await this.allCatalogQuestionStats();
+      if (grouped) return this.tallyGrouped(grouped);
+
+      // RPC not deployed: fall back to the paged catalog read. Stats only need
+      // raw fields; the decorated list still signs attachment URLs per question.
+      return this.tallyStats(await this.catalogQuestionRows(subjectId));
     }
 
-    // RPC not deployed: fall back to the paged catalog read. Stats only need
-    // raw fields; the decorated list still signs attachment URLs per question.
-    let questions: Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>>;
-    if (subjectId && this.catalog) {
-      const res = await this.catalog.listQuestions({ subjectId });
-      const rows = Array.isArray(res) ? res : res.items;
-      questions = rows.map((question) => ({
-        categoryId: question.topicId,
-        difficulty: question.difficulty,
-        type: question.type,
-      }));
-    } else {
-      questions = loadQuestionBank().questions;
+    if (!subjectId) {
+      throw new BadRequestError('Choose a subject to view bank statistics.');
     }
-    return this.tallyStats(questions);
+    return this.tallyStats(loadQuestionBank().questions);
+  }
+
+  private async allCatalogQuestionStats(): Promise<QuestionStatRow[] | null> {
+    const catalog = this.catalog!;
+    const subjects = await catalog.listSubjects();
+    const grouped: QuestionStatRow[] = [];
+    for (const subject of subjects) {
+      const rows = await catalog.getQuestionStats(subject.id);
+      if (rows) {
+        grouped.push(...rows);
+        continue;
+      }
+      const questions = await this.catalogQuestionRows(subject.id);
+      grouped.push(
+        ...questions.map((question) => ({
+          topicId: question.categoryId,
+          difficulty: question.difficulty,
+          type: question.type,
+          count: 1,
+        })),
+      );
+    }
+    return grouped;
+  }
+
+  private async catalogQuestionRows(
+    subjectId?: string,
+  ): Promise<Array<Pick<BankQuestion, 'categoryId' | 'difficulty' | 'type'>>> {
+    const result = await this.catalog!.listQuestions(subjectId ? { subjectId } : {});
+    const rows = Array.isArray(result) ? result : result.items;
+    return rows.map((question) => ({
+      categoryId: question.topicId,
+      difficulty: question.difficulty,
+      type: question.type,
+    }));
+  }
+
+  private tallyGrouped(rows: QuestionStatRow[]): {
+    total: number;
+    byCategory: Array<{ categoryId: string; count: number }>;
+    byDifficulty: Array<{ difficulty: string; count: number }>;
+    byType: Array<{ type: string; count: number }>;
+  } {
+    const categoryCounts = new Map<string, number>();
+    const difficultyCounts = new Map<string, number>();
+    const typeCounts = new Map<string, number>();
+    let total = 0;
+    for (const row of rows) {
+      total += row.count;
+      categoryCounts.set(row.topicId, (categoryCounts.get(row.topicId) ?? 0) + row.count);
+      difficultyCounts.set(row.difficulty, (difficultyCounts.get(row.difficulty) ?? 0) + row.count);
+      typeCounts.set(row.type, (typeCounts.get(row.type) ?? 0) + row.count);
+    }
+    return {
+      total,
+      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
+      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
+      byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
+    };
   }
 
   private tallyStats(

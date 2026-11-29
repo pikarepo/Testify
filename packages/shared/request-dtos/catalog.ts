@@ -3,6 +3,49 @@ import { z } from 'zod';
 const weight = () => z.coerce.number().min(0).max(100);
 const position = () => z.coerce.number().int().min(0).max(10_000);
 
+/** Query strings need explicit parsing: z.coerce.boolean() treats "false"/"0" as true. */
+const booleanQuery = z.preprocess((value) => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value !== 'string') return value;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === '') return false;
+  if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+  if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+  return value;
+}, z.boolean().default(false));
+
+const normalizeTextKey = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+
+const normalizeOptionKey = (value: string) => {
+  const text = normalizeTextKey(value);
+  // "5", "5.0", "+5" (and other numeric spellings) must not be ambiguous.
+  if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) {
+    const numeric = Number(text);
+    if (Number.isFinite(numeric)) return `number:${numeric}`;
+  }
+  return `text:${text}`;
+};
+
+/** Shared by create, update, bulk and import question DTOs. */
+function refineUniqueOptions(input: { options?: string[] }, ctx: z.core.$RefinementCtx): void {
+  if (!Array.isArray(input.options)) return;
+  const seen = new Set<string>();
+  for (const option of input.options) {
+    if (typeof option !== 'string') continue;
+    const key = normalizeOptionKey(option);
+    if (seen.has(key)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message:
+          'Options must be unique after trimming, collapsing whitespace, case-folding and numeric normalization (e.g. "5" and "5.0").',
+      });
+      return;
+    }
+    seen.add(key);
+  }
+}
+
 /**
  * Every list endpoint is bounded so a growing database cannot turn one request
  * into an unbounded read. Callers can page with `offset` and raise `limit` up
@@ -15,14 +58,19 @@ export const PaginationQuerySchema = z.object({
 
 export type PaginationQueryDTO = z.infer<typeof PaginationQuerySchema>;
 
+const semesterDate = () => z.string().date();
+
 export const SemesterCreateDTOSchema = z.object({
   code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
   name: z.string().trim().min(2).max(120),
-  startsOn: z.string().date().optional(),
-  endsOn: z.string().date().optional(),
+  startsOn: semesterDate().optional(),
+  endsOn: semesterDate().optional(),
 });
 
 export const SemesterUpdateDTOSchema = SemesterCreateDTOSchema.partial().extend({
+  // A form can clear a date by sending null; undefined still means "unchanged".
+  startsOn: semesterDate().nullable().optional(),
+  endsOn: semesterDate().nullable().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -98,7 +146,7 @@ export const TopicCreateDTOSchema = z.object({
 
 export const TopicUpdateDTOSchema = TopicCreateDTOSchema.partial().omit({ chapterId: true });
 
-export const QuestionCreateDTOSchema = z.object({
+const QuestionBaseSchema = z.object({
   subjectId: z.uuid(),
   chapterId: z.uuid(),
   topicId: z.uuid(),
@@ -111,9 +159,11 @@ export const QuestionCreateDTOSchema = z.object({
   position: position().default(0),
 });
 
-export const QuestionUpdateDTOSchema = QuestionCreateDTOSchema.partial().omit({
-  subjectId: true,
-});
+export const QuestionCreateDTOSchema = QuestionBaseSchema.superRefine(refineUniqueOptions);
+
+export const QuestionUpdateDTOSchema = QuestionBaseSchema.partial()
+  .omit({ subjectId: true })
+  .superRefine(refineUniqueOptions);
 
 export const QuestionBulkDTOSchema = z.object({
   questions: z.array(QuestionCreateDTOSchema).min(1).max(1000),
@@ -127,7 +177,7 @@ const ImportQuestionSchema = z.object({
   options: z.array(z.string().trim().min(1).max(200)).length(4),
   correctOption: z.coerce.number().int().min(0).max(3),
   position: z.coerce.number().int().min(0).max(10_000).optional(),
-});
+}).superRefine(refineUniqueOptions);
 
 const ImportTopicSchema = z.object({
   id: z.uuid().optional(),
@@ -197,7 +247,35 @@ export const CatalogImportDTOSchema = z.object({
   midtermId: z.uuid().optional(),
   midterm: ImportMidtermSchema.optional(),
   chapters: z.array(ImportChapterSchema).min(1).max(200),
-}).refine((v) => Boolean(v.subjectId || v.subject), 'subjectId or subject is required');
+})
+  .refine((v) => Boolean(v.subjectId || v.subject), 'subjectId or subject is required')
+  .superRefine((payload, ctx) => {
+    const chapterTitles = new Set<string>();
+    payload.chapters.forEach((chapter, chapterIndex) => {
+      const chapterKey = normalizeTextKey(chapter.title);
+      if (chapterTitles.has(chapterKey)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['chapters', chapterIndex, 'title'],
+          message: `Duplicate chapter title "${chapter.title}" in this subject.`,
+        });
+      }
+      chapterTitles.add(chapterKey);
+
+      const topicTitles = new Set<string>();
+      chapter.topics.forEach((topic, topicIndex) => {
+        const topicKey = normalizeTextKey(topic.title);
+        if (topicTitles.has(topicKey)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters', chapterIndex, 'topics', topicIndex, 'title'],
+            message: `Duplicate topic title "${topic.title}" in chapter "${chapter.title}".`,
+          });
+        }
+        topicTitles.add(topicKey);
+      });
+    });
+  });
 
 export type CatalogImportDTO = z.infer<typeof CatalogImportDTOSchema>;
 
@@ -270,7 +348,7 @@ export const QuestionListQuerySchema = PaginationQuerySchema.extend({
   subjectId: z.uuid().optional(),
   chapterId: z.uuid().optional(),
   topicId: z.uuid().optional(),
-  includeTotal: z.coerce.boolean().optional().default(false),
+  includeTotal: booleanQuery,
 });
 
 export const QuestionBulkDeleteQuerySchema = z.object({

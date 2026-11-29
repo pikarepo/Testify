@@ -82,14 +82,24 @@ on conflict (id) do nothing;
 
 -- ── Bulk importer without the JSON midterm path ──────────────────────────────
 
-drop function if exists public.import_catalog_bulk_legacy(jsonb);
+-- Replay guard: 0015 owns the hardened importer. Replaying 0014 after 0015
+-- would otherwise restore an older importer definition.
+do $mig$
+begin
+  if to_regclass('public.questions_subject_topic_prompt_key') is not null then
+    raise notice '0014: hardened schema present; skipping bulk importer replacement';
+    return;
+  end if;
 
-create or replace function public.import_catalog_bulk(payload jsonb)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
+  execute $ddl$
+  drop function if exists public.import_catalog_bulk_legacy(jsonb);
+
+  create or replace function public.import_catalog_bulk(payload jsonb)
+  returns jsonb
+  language plpgsql
+  security definer
+  set search_path = public
+  as $$
 declare
   v_semester_id uuid;
   v_class_id uuid;
@@ -578,10 +588,32 @@ begin
   return v_result;
 end;
 $$;
+  $ddl$;
 
-revoke all on function public.import_catalog_bulk(jsonb) from public, anon, authenticated;
-grant execute on function public.import_catalog_bulk(jsonb) to service_role;
+  revoke all on function public.import_catalog_bulk(jsonb) from public, anon, authenticated;
+  grant execute on function public.import_catalog_bulk(jsonb) to service_role;
+end
+$mig$;
 
 -- No application code reads app_settings any more; the remaining table would
 -- only preserve orphaned JSON that can drift from the relational tables.
-drop table if exists public.app_settings;
+-- Keep it on partial databases until every relational replacement exists
+-- (same guard as 0016).
+do $mig$
+begin
+  if to_regclass('public.app_settings') is null then
+    return;
+  end if;
+
+  if to_regclass('public.midterms') is not null
+     and to_regclass('public.blocked_users') is not null
+     and to_regclass('public.quiz_assignments') is not null
+     and to_regclass('public.question_assets') is not null
+     and to_regclass('public.security_settings') is not null then
+    drop table if exists public.app_settings;
+  else
+    raise notice
+      '0014: app_settings retained because one or more relational replacements are missing';
+  end if;
+end
+$mig$;
