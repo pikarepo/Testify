@@ -53,7 +53,7 @@ export default function TermsPage() {
           heading: "5. Practice and graded tests",
           paragraphs: [
             "Practice mode returns questions with instant feedback and does not create a graded attempt. Graded tests are timed, store your answers in our database and produce a result that you and administrators can review.",
-            "The default graded rules are a 45-minute duration, up to 3 attempts, a 50% pass mark and a 60-second grace period for slow connections. These values are set by the app's operator and only affect attempts started after a change.",
+            "Graded tests allow 1 minute per question (for example, 100 questions = 100 minutes), with up to 3 attempts, a 50% pass mark and a 60-second grace period for slow connections. These values are set by the app's operator and only affect attempts started after a change.",
           ],
           bullets: [
             "An attempt cannot be started for another student or for a quiz that is not assigned to you.",

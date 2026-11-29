@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const StartAttemptDTOSchema = z.object({
-  questionCount: z.coerce.number().int().min(1).max(100).default(30),
+  questionCount: z.coerce.number().int().min(1).max(200).default(30),
   categoryIds: z.array(z.string().min(1).max(80)).max(30).optional(),
   subjectId: z.uuid().optional(),
   chapterId: z.uuid().optional(),

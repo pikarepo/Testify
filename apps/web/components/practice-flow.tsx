@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 
 type Step = "setup" | "quiz" | "result";
 
-const lengths = [10, 30, 50];
+const lengths = [10, 30, 50, 100, 150, 200];
 
 export function PracticeFlow() {
   const [subjectId, setSubjectId] = useState<string>("");

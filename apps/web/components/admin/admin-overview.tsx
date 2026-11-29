@@ -48,10 +48,13 @@ export function AdminOverview() {
         <div>
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Class overview</h2>
           <p className="text-sm text-muted-foreground">
-            Live analytics across every student and attempt.
+            Live analytics across students, subjects, and graded attempts.
           </p>
         </div>
-        <Badge variant="primary">{blueprint?.categories.length ?? 0} topic areas</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="primary">{blueprint?.subjects?.length ?? 0} subjects</Badge>
+          <Badge variant="muted">{blueprint?.categories.length ?? 0} topics</Badge>
+        </div>
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -154,12 +157,20 @@ export function AdminOverview() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Question bank</CardTitle>
-          <CardDescription>Topic areas and their availability in a paper</CardDescription>
+          <CardTitle className="text-lg">Subjects and question bank</CardTitle>
+          <CardDescription>Coverage across subjects and topics in the current blueprint.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {blueprint?.categories.map((category) => (
+            {(blueprint?.subjects ?? []).map((subject) => (
+              <div key={subject.id} className="rounded-lg border border-border px-3 py-3">
+                <p className="truncate text-sm font-medium">{subject.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Active in class blueprint</p>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {blueprint?.categories.slice(0, 9).map((category) => (
               <div
                 key={category.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
@@ -169,8 +180,8 @@ export function AdminOverview() {
               </div>
             ))}
           </div>
-          <Link href="/questions" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4")}>
-            View question bank
+          <Link href="/admin" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1")}>
+            Manage catalog
           </Link>
         </CardContent>
       </Card>

@@ -58,7 +58,7 @@ type AnswerPayload = {
   timeSpentSeconds: number;
 };
 
-const lengths = [10, 30, 50];
+const lengths = [10, 30, 50, 100, 150, 200];
 
 export function TestFlow() {
   const signedIn = useSignedIn();
@@ -818,7 +818,7 @@ export function TestFlow() {
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            Your answers save automatically while the test is running.
+            Time limit: <span className="font-medium text-foreground">{questionCount} minutes</span> (1 min/question). Progress saves when you move between questions.
           </p>
           <Button
             size="lg"

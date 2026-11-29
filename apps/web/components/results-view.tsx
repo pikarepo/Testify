@@ -69,7 +69,7 @@ export function ResultsView() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">My results</h1>
         <p className="text-muted-foreground">
-          Every graded attempt, broken down into concepts you can act on.
+          Track graded attempts, topic accuracy, and concept gaps across your enrolled subjects.
         </p>
       </header>
 

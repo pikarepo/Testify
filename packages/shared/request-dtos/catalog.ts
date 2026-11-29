@@ -222,7 +222,7 @@ const QuizAssignmentBaseSchema = z.object({
   subjectId: z.uuid(),
   chapterId: z.uuid().nullable(),
   topicIds: z.array(z.uuid()).max(30),
-  questionCount: z.coerce.number().int().min(1).max(100),
+  questionCount: z.coerce.number().int().min(1).max(200),
   dueAt: dueAtSchema.nullable(),
   isActive: z.boolean(),
 });

@@ -114,7 +114,9 @@ export class AttemptAppService {
     }
 
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + this.policy.durationMinutes * 60_000);
+    // Graded tests allow 1 minute per question.
+    const durationMinutes = selected.length;
+    const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
     const attempt = Attempt.start({
       id: crypto.randomUUID(),
       studentId,
@@ -265,7 +267,7 @@ export class AttemptAppService {
   private present(state: AttemptState, remainingAttempts: number): StartedAttempt {
     const expiresAt =
       state.expiresAt ??
-      new Date(state.startedAt.getTime() + this.policy.durationMinutes * 60_000);
+      new Date(state.startedAt.getTime() + state.questions.length * 60_000);
 
     return {
       id: state.id,
