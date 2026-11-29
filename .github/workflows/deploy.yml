@@ -1,0 +1,67 @@
+name: Deploy main to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and restart production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild and restart on VPS
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          command_timeout: 20m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            export PATH="$HOME/.bun/bin:$PATH"
+            REPO="${{ secrets.VPS_REPO_PATH || '/home/abdul/Testify' }}"
+            cd "$REPO"
+
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+
+            bun install --frozen-lockfile
+            bun run build
+
+            # Stop only the production stack. No dev server is ever started.
+            pkill -f 'apps/api/dist/api/internal/index.js' || true
+            pkill -f 'apps/web/node_modules/.bin/next start' || true
+            pkill -f 'bun run start:all' || true
+            pkill -f 'bun run start:api' || true
+            pkill -f 'bun run start:web' || true
+
+            for port in 3000 8000; do
+              for i in $(seq 1 60); do
+                if ! ss -ltnp | grep -q ":$port"; then break; fi
+                sleep 0.25
+              done
+            done
+
+            setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
+
+            for i in $(seq 1 90); do
+              if curl -fsS http://127.0.0.1:8000/health >/dev/null && \
+                 curl -fsS http://127.0.0.1:3000/practice >/dev/null && \
+                 curl -fsS https://go-quiz.duckdns.org/practice >/dev/null; then
+                echo "Production restarted at $(git rev-parse --short HEAD)"
+                exit 0
+              fi
+              sleep 1
+            done
+
+            echo "Production health check failed"
+            tail -100 "$HOME/go-quiz-production.log"
+            exit 1
