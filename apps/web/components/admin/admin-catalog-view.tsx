@@ -3277,17 +3277,14 @@ function UsersPanel() {
   );
 }
 
+// Sample body of the bulk-import editor. Subject and midterm are not part of
+// it: they are filled from the filters above by buildImportTemplate(), so
+// loading the template can never invent an unrelated subject.
 const IMPORT_TEMPLATE = {
   subject: {
-    slug: "applied-physics",
-    name: "Applied Physics",
-    description: "Electricity & semiconductors",
-  },
-  midterm: {
-    code: "mid-1",
-    name: "Midterm 1",
-    position: 0,
-    isActive: true,
+    slug: "",
+    name: "",
+    description: "",
   },
   chapters: [
     {
@@ -3329,6 +3326,30 @@ const IMPORT_TEMPLATE = {
   ],
 };
 
+/**
+ * Builds the template for the scope currently selected in the filters.
+ *
+ * The editor used to load a hardcoded "Applied Physics" payload whatever the
+ * filters said, so importing into a chosen subject still carried that stray
+ * subject (and a stray "Midterm 1"). The subject now comes from the selection;
+ * with nothing selected the placeholders are empty so the API rejects the
+ * import instead of creating a subject nobody asked for.
+ */
+function buildImportTemplate(
+  subject?: { slug: string; name: string; description?: string },
+  midterm?: { code: string; name: string },
+) {
+  return {
+    ...IMPORT_TEMPLATE,
+    subject: subject
+      ? { slug: subject.slug, name: subject.name, description: subject.description ?? "" }
+      : IMPORT_TEMPLATE.subject,
+    ...(midterm
+      ? { midterm: { code: midterm.code, name: midterm.name, position: 0, isActive: true } }
+      : {}),
+  };
+}
+
 function ImportPanel() {
   const { data: semesters = [] } = useSemesters();
   const [semesterId, setSemesterId] = useState("");
@@ -3338,8 +3359,12 @@ function ImportPanel() {
   const [subjectId, setSubjectId] = useState("");
   const { data: midterms = [] } = useMidterms({ semesterId: semesterId || undefined, classId: classId || undefined });
   const [midtermId, setMidtermId] = useState("");
-  const [jsonText, setJsonText] = useState(JSON.stringify(IMPORT_TEMPLATE, null, 2));
+  const [jsonText, setJsonText] = useState(() => JSON.stringify(buildImportTemplate(), null, 2));
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
+  const selectedSubject = subjects.find((subject) => subject.id === subjectId);
+  const selectedMidterm = midterms.find((midterm) => midterm.id === midtermId);
+  const loadTemplate = () =>
+    setJsonText(JSON.stringify(buildImportTemplate(selectedSubject, selectedMidterm), null, 2));
   const action = useAdminAction();
   const importCatalog = useCatalogMutation((payload: Record<string, unknown>) => catalogService.importCatalog(payload));
 
@@ -3374,7 +3399,7 @@ function ImportPanel() {
             </select>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setJsonText(JSON.stringify(IMPORT_TEMPLATE, null, 2))}>Load template</Button>
+            <Button size="sm" variant="outline" onClick={loadTemplate}>Load template</Button>
             <Button size="sm" variant="outline" onClick={() => {
               const blob = new Blob([jsonText], { type: "application/json" });
               const a = document.createElement("a");
@@ -3384,6 +3409,11 @@ function ImportPanel() {
               URL.revokeObjectURL(a.href);
             }}>Download JSON</Button>
           </div>
+          <p className="text-sm text-muted-foreground">
+            Loading the template fills <code>subject</code> (and <code>midterm</code>) from the filters above.
+            With no subject selected those fields stay empty and the import is rejected, instead of silently
+            creating a subject.
+          </p>
           <textarea className={`${inputClass} min-h-[min(320px,45vh)] font-mono text-sm`} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} />
           <p className="text-sm text-muted-foreground">
             The template includes one MCQ (<code>questionKind: "mcq"</code> with four{" "}
@@ -3397,8 +3427,16 @@ function ImportPanel() {
                 const parsed = JSON.parse(jsonText) as Record<string, unknown>;
                 if (semesterId) parsed.semesterId = semesterId;
                 if (classId) parsed.classId = classId;
-                if (subjectId) parsed.subjectId = subjectId;
-                if (midtermId) parsed.midtermId = midtermId;
+                // The selected scope wins; drop any subject/midterm still in the
+                // pasted JSON so it cannot create a second, unrelated subject.
+                if (subjectId) {
+                  parsed.subjectId = subjectId;
+                  delete parsed.subject;
+                }
+                if (midtermId) {
+                  parsed.midtermId = midtermId;
+                  delete parsed.midterm;
+                }
                 setResult(null);
                 importCatalog.mutate(parsed, {
                   onError: action.fail,

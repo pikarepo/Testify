@@ -1,12 +1,4 @@
 {
-  "semester": {
-    "code": "fall-2026",
-    "name": "Fall 2026"
-  },
-  "class": {
-    "code": "bs-cs-1a",
-    "name": "BS CS 1A"
-  },
   "subject": {
     "slug": "applied-physics",
     "name": "Applied Physics",
@@ -14,7 +6,7 @@
   },
   "midterm": {
     "code": "mid-1",
-    "name": "Midterm 1",
+    "name": "Mid 1",
     "position": 0,
     "isActive": true
   },
