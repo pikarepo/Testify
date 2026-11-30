@@ -7,7 +7,13 @@
  * Each server runs this with its own credentials, so every environment keeps
  * its own database and its own progress:
  *
- *   SUPABASE_DB_URL=postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres
+ *   SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+ *
+ * Use the Supavisor **session pooler**, not `db.<ref>.supabase.co`: newer
+ * Supabase projects publish that host as IPv6-only, so a VPS without IPv6
+ * gets `ECONNREFUSED` / `Failed to connect`. The pooler is IPv4, needs the
+ * username `postgres.<ref>` and TLS (`sslmode=require`). Its region is in
+ * Project Settings → General.
  *
  * Put it in `apps/api/.env` (the deploy workflow loads that file) or export it
  * for a one-off run. This is the Postgres connection string from
@@ -41,7 +47,7 @@ if (!url) {
       'SUPABASE_DB_URL is not set, so no migration can be applied.',
       '',
       'Add the Postgres connection string to apps/api/.env on this server:',
-      '  SUPABASE_DB_URL=postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres',
+      '  SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require',
       '',
       'Use Project Settings → Database → Connection string. The service-role',
       'key (SUPABASE_SECRET_KEY) is an API key and cannot create tables.',
@@ -168,7 +174,22 @@ try {
     }
   }
 } catch (error) {
-  console.error(`Migration failed: ${error instanceof Error ? error.message : String(error)}`);
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`Migration failed: ${message}`);
+  if (/failed to connect|ECONNREFUSED|ENOTFOUND|tenant\/user|ERR_POSTGRES_CONNECTION/i.test(message)) {
+    console.error(
+      [
+        '',
+        'The database could not be reached with these credentials. Common causes:',
+        '  - db.<ref>.supabase.co is IPv6-only on newer projects. Use the session pooler:',
+        '    postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require',
+        '    The region is in Project Settings → General; the username is postgres.<ref>.',
+        '    "tenant/user not found" means the pooler region is wrong.',
+        '  - The database password is wrong (reset it in Project Settings → Database).',
+        '  - The project is paused (restore it from the Supabase dashboard).',
+      ].join('\n'),
+    );
+  }
   process.exitCode = 1;
 } finally {
   await sql.close();

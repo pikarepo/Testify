@@ -205,9 +205,14 @@ previous commit, rebuilds it and restarts it, then reports the deploy as failed.
 Set this once per server in `apps/api/.env`:
 
 ```bash
-# Project Settings → Database → Connection string (URI). Needs the database password.
-SUPABASE_DB_URL=postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres
+# Project Settings → Database → Connection string → "Session pooler". Needs the database password.
+SUPABASE_DB_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
 ```
+
+Use the **session pooler**, not `db.<project-ref>.supabase.co`. Newer Supabase projects publish that
+direct host as IPv6-only, so a VPS without IPv6 fails with `ECONNREFUSED` / `Failed to connect`. The
+pooler is IPv4, expects the username `postgres.<project-ref>` (not plain `postgres`) and requires TLS.
+The region is in Project Settings → General; `tenant/user not found` means the region is wrong.
 
 `SUPABASE_SECRET_KEY` (the service-role API key) cannot create tables — it only reaches PostgREST,
 so it is not a substitute. Until `SUPABASE_DB_URL` exists the deploy prints a warning, skips
