@@ -279,6 +279,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             collapsed ? "flex-col" : "justify-between px-4",
           )}
         >
+
           {!collapsed && <Brand className="text-xl" />}
           <button
             type="button"
