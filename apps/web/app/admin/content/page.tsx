@@ -6,13 +6,6 @@ import { Suspense } from "react";
 
 export const metadata = { title: "Manage content", robots: noIndex };
 
-// The manager reads ?subject and ?chapter, which only exist at request time.
-// Next 16 still reported it as blocked when prerendering (even though the page
-// wraps the component in <Suspense>, and only when the build prerendered with a
-// single worker), so opt this route into blocking rendering explicitly:
-// https://nextjs.org/docs/messages/blocking-prerender-client-hook
-export const instant = false;
-
 function ContentManagerFallback() {
   return (
     <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm">
@@ -21,15 +14,28 @@ function ContentManagerFallback() {
   );
 }
 
-export default function AdminContentPage() {
+// ?subject and ?chapter are read here, on the server, inside the Suspense
+// boundary. The client component used to call useSearchParams() itself, which
+// Next 16 reported as "outside of <Suspense>" while prerendering with a single
+// worker even though this boundary existed, so the URL data is resolved before
+// the manager renders instead.
+type ContentSearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function ContentManagerForParams({ searchParams }: { searchParams: ContentSearchParams }) {
+  const params = await searchParams;
+  const subject = typeof params.subject === "string" ? params.subject : "";
+  const chapter = typeof params.chapter === "string" ? params.chapter : "";
+  return <AdminContentManager initialSubjectId={subject} initialChapterId={chapter} />;
+}
+
+export default function AdminContentPage({ searchParams }: { searchParams: ContentSearchParams }) {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 bg-surface/60 py-6 sm:py-10">
         <div className="container-page">
-          {/* The manager reads ?subject and ?chapter with useSearchParams. */}
           <Suspense fallback={<ContentManagerFallback />}>
-            <AdminContentManager />
+            <ContentManagerForParams searchParams={searchParams} />
           </Suspense>
         </div>
       </main>
