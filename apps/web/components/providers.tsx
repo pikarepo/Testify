@@ -3,7 +3,7 @@
 import { createQueryClient } from "app-frontend";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { ClassSelector } from "@/components/class-selector";
+import { ClassGate } from "@/components/workspace/class-gate";
 import { OAuthCallback } from "@/components/oauth-callback";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/toast-provider";
@@ -19,7 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ThemeProvider>
         <ToastProvider>
           <OAuthCallback />
-          <ClassSelector />
+          <ClassGate />
           {children}
         </ToastProvider>
       </ThemeProvider>

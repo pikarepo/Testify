@@ -6,7 +6,9 @@ import {
   type ProfileSnapshot,
 } from 'app-domain';
 import type {
+  CatalogChapter,
   CatalogQuestion,
+  CatalogTopic,
   ChapterContent,
   ClassRoom,
   Midterm,
@@ -15,6 +17,7 @@ import type {
   QuizAssignment,
   QuizAssignmentCreateDTO,
   QuizAssignmentUpdateDTO,
+  QuestionTypeValue,
   Semester,
   Subject,
   SubjectTree,
@@ -22,10 +25,52 @@ import type {
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
 import { AssignmentRepository } from '../infrastructure/assignment.repository';
-import { CatalogRepository, assertFound } from '../infrastructure/catalog.repository';
+import {
+  ALL_QUESTION_TYPES,
+  assertFound,
+  CatalogRepository,
+  normalizeQuestionTypes,
+  type QuestionListScope,
+  type QuestionUpdateInput,
+  type QuestionWriteInput,
+} from '../infrastructure/catalog.repository';
 import { contentStorage } from '../infrastructure/content-storage';
 import { MidtermRepository } from '../infrastructure/midterm.repository';
 import { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
+import {
+  type DifficultyModeValue,
+  normalizeDifficultyMode,
+  normalizeQuestionKinds,
+  type QuestionKindValue,
+} from '../infrastructure/question-kind';
+
+/** Legacy assignments are MCQ-only and never force a difficulty mix. */
+function assignmentKinds(value: unknown): QuestionKindValue[] {
+  const kinds = normalizeQuestionKinds(value);
+  return kinds.length > 0 ? kinds : ['mcq'];
+}
+
+function assignmentDifficultyMode(value: unknown): DifficultyModeValue {
+  return normalizeDifficultyMode(value) ?? 'mixed';
+}
+
+/** Empty/unknown style lists mean every style, matching migration 0020's default. */
+function assignmentTypes(value: unknown): QuestionTypeValue[] {
+  const types = normalizeQuestionTypes(value);
+  return types.length > 0 ? types : [...ALL_QUESTION_TYPES];
+}
+
+/** Live practice and student lists must never carry grading fields. */
+function withoutAnswers(question: CatalogQuestion): CatalogQuestion {
+  const { correctOption: _option, expectedAnswer: _answer, answerHint: _hint, ...safe } = question;
+  return safe as CatalogQuestion;
+}
+
+interface StudentCatalogScope {
+  classId: string;
+  subjectIds: Set<string>;
+  chapterIds?: Set<string>;
+}
 
 function sameIdSet(next: string[], current: string[]): boolean {
   const ids = new Set(current);
@@ -90,7 +135,14 @@ export class CatalogAppService {
     return this.repository.deleteClass(id);
   }
 
-  listSubjects(classId?: string): Promise<Subject[]> {
+  async listSubjects(classId?: string, profile?: ProfileSnapshot): Promise<Subject[]> {
+    if (profile && profile.role !== 'admin') {
+      const scope = await this.studentCatalogScope(profile);
+      const rows = await this.repository.listSubjects(scope.classId);
+      // The caller's class filter is never trusted; only the signed-in
+      // profile's class (and current midterm) decides what is visible.
+      return rows.filter((subject) => subject.isActive && scope.subjectIds.has(subject.id));
+    }
     return this.repository.listSubjects(classId);
   }
 
@@ -118,7 +170,22 @@ export class CatalogAppService {
     return this.repository.unassignSubject(classId, subjectId);
   }
 
-  listChapters(subjectId: string, limit = 1_000, offset = 0) {
+  async listChapters(
+    subjectId: string | undefined,
+    limit = 1_000,
+    offset = 0,
+    profile?: ProfileSnapshot,
+  ): Promise<CatalogChapter[]> {
+    if (profile && profile.role !== 'admin') {
+      const scope = await this.studentCatalogScope(profile);
+      if (subjectId) this.assertStudentSubject(scope, subjectId);
+      const ids = subjectId ? [subjectId] : [...scope.subjectIds];
+      const chapters = await this.repository.listChaptersInSubjects(ids, limit, offset);
+      return scope.chapterIds
+        ? chapters.filter((chapter) => scope.chapterIds!.has(chapter.id))
+        : chapters;
+    }
+    if (!subjectId) return this.repository.listAllChapters(limit, offset);
     return this.repository.listChapters(subjectId, limit, offset);
   }
 
@@ -141,7 +208,33 @@ export class CatalogAppService {
     await this.removeStoragePaths([...contentPaths, ...assetPaths]);
   }
 
-  listTopics(chapterId?: string, subjectId?: string, limit = 1_000, offset = 0) {
+  async listTopics(
+    chapterId?: string,
+    subjectId?: string,
+    limit = 1_000,
+    offset = 0,
+    profile?: ProfileSnapshot,
+  ): Promise<CatalogTopic[]> {
+    if (profile && profile.role !== 'admin') {
+      const scope = await this.studentCatalogScope(profile);
+      if (subjectId) this.assertStudentSubject(scope, subjectId);
+      const chapters = await this.allowedChapters(scope);
+      const byId = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+      if (chapterId) {
+        const chapter = byId.get(chapterId);
+        if (!chapter || (subjectId && chapter.subjectId !== subjectId)) {
+          throw new NotFoundError('Topic not found.');
+        }
+      }
+      const rows = chapterId
+        ? await this.repository.listTopics(chapterId, undefined, limit, offset)
+        : subjectId
+          ? await this.repository.listTopics(undefined, subjectId, limit, offset)
+          : await this.repository.listTopicsInChapters([...byId.keys()], limit, offset);
+      return scope.chapterIds
+        ? rows.filter((topic) => scope.chapterIds!.has(topic.chapterId))
+        : rows;
+    }
     return this.repository.listTopics(chapterId, subjectId, limit, offset);
   }
 
@@ -160,11 +253,41 @@ export class CatalogAppService {
   }
 
   async listQuestions(
-    scope: Parameters<CatalogRepository['listQuestions']>[0] = {},
+    scope: QuestionListScope = {},
+    options: { includeAnswers?: boolean } = {},
+    profile?: ProfileSnapshot,
   ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
-    const result = await this.repository.listQuestions(scope);
-    if (Array.isArray(result)) return this.decorateQuestions(result);
-    return { ...result, items: await this.decorateQuestions(result.items) };
+    let effectiveScope = scope;
+    if (profile && profile.role !== 'admin') {
+      const student = await this.studentCatalogScope(profile);
+      if (scope.subjectId) this.assertStudentSubject(student, scope.subjectId);
+      const chapters = await this.allowedChapters(student);
+      const chapterIds = [...new Set(chapters.map((chapter) => chapter.id))];
+      if (scope.chapterId && !chapterIds.includes(scope.chapterId)) {
+        throw new NotFoundError('Question not found.');
+      }
+      if (scope.topicId) {
+        const topics = await this.repository.listTopicsInChapters(chapterIds);
+        const topic = topics.find((item) => item.id === scope.topicId);
+        if (!topic || (scope.chapterId && topic.chapterId !== scope.chapterId)) {
+          throw new NotFoundError('Question not found.');
+        }
+      }
+      // Subject/chapter predicates are derived from the profile; a forged
+      // subjectId was already rejected above instead of being forwarded.
+      effectiveScope = {
+        ...scope,
+        subjectIds: scope.subjectId ? undefined : [...student.subjectIds],
+        chapterIds,
+      };
+    }
+    const result = await this.repository.listQuestions(effectiveScope);
+    const present = (questions: CatalogQuestion[]): Promise<CatalogQuestion[]> =>
+      this.decorateQuestions(questions).then((rows) =>
+        options.includeAnswers ? rows : rows.map(withoutAnswers),
+      );
+    if (Array.isArray(result)) return present(result);
+    return { ...result, items: await present(result.items) };
   }
 
   async getQuestionStats(subjectId: string) {
@@ -183,12 +306,12 @@ export class CatalogAppService {
     return deleted;
   }
 
-  async createQuestion(input: Omit<CatalogQuestion, 'id'>): Promise<CatalogQuestion> {
+  async createQuestion(input: QuestionWriteInput): Promise<CatalogQuestion> {
     await this.assertQuestionScopes([input]);
     return this.repository.createQuestion(input);
   }
 
-  async createQuestions(inputs: Array<Omit<CatalogQuestion, 'id'>>): Promise<CatalogQuestion[]> {
+  async createQuestions(inputs: QuestionWriteInput[]): Promise<CatalogQuestion[]> {
     await this.assertQuestionScopes(inputs);
     return this.repository.createQuestions(inputs);
   }
@@ -197,10 +320,7 @@ export class CatalogAppService {
     return this.repository.importBulk(input);
   }
 
-  async updateQuestion(
-    id: string,
-    input: Partial<Omit<CatalogQuestion, 'id' | 'subjectId'>>,
-  ): Promise<CatalogQuestion> {
+  async updateQuestion(id: string, input: QuestionUpdateInput): Promise<CatalogQuestion> {
     const existing = await this.repository.findQuestion(id);
     if (!existing) throw new NotFoundError('Question not found.');
     const chapterId = input.chapterId ?? existing.chapterId;
@@ -260,8 +380,16 @@ export class CatalogAppService {
     await contentStorage.remove(existing.path);
   }
 
-  async listContents(chapterId: string): Promise<ChapterContent[]> {
-    const rows = await this.repository.listContents(chapterId);
+  async listContents(chapterId: string, profile?: ProfileSnapshot): Promise<ChapterContent[]> {
+    let allowedChapters: string[] | undefined;
+    if (profile && profile.role !== 'admin') {
+      const chapters = await this.allowedChapters(await this.studentCatalogScope(profile));
+      allowedChapters = [...chapters.map((chapter) => chapter.id)];
+      if (!allowedChapters.includes(chapterId)) {
+        throw new NotFoundError('Chapter content not found.');
+      }
+    }
+    const rows = await this.repository.listContents(chapterId, allowedChapters);
     return Promise.all(
       rows.map(async (row) => ({
         id: row.id,
@@ -322,6 +450,54 @@ export class CatalogAppService {
     }
   }
 
+  async createZipContent(
+    chapterId: string,
+    title: string,
+    file: File,
+    uploadedBy: string,
+    filename?: string,
+  ): Promise<ChapterContent> {
+    const uploaded = await contentStorage.uploadZip(chapterId, file, filename);
+    try {
+      return await this.repository.createContent({
+        chapterId,
+        title,
+        // Persisted as `pdf` by the repository to satisfy the DB kind check;
+        // toContent() exposes it as `zip` via its mime type.
+        kind: 'zip',
+        storagePath: uploaded.path,
+        mimeType: uploaded.mimeType,
+        sizeBytes: uploaded.sizeBytes,
+        uploadedBy,
+      });
+    } catch (error) {
+      await contentStorage.remove(uploaded.path);
+      throw error;
+    }
+  }
+
+  /** Bytes plus headers for the authenticated, enrollment-gated download proxy. */
+  async downloadContent(
+    id: string,
+    profile?: ProfileSnapshot,
+  ): Promise<{ title: string; mimeType: string; bytes: ArrayBuffer }> {
+    let allowedChapters: string[] | undefined;
+    if (profile && profile.role !== 'admin') {
+      const chapters = await this.allowedChapters(await this.studentCatalogScope(profile));
+      allowedChapters = [...chapters.map((chapter) => chapter.id)];
+    }
+    const content = await this.repository.findContent(id, allowedChapters);
+    if (!content || !content.storagePath) {
+      throw new NotFoundError('Chapter content not found.');
+    }
+    if (content.kind !== 'pdf' && content.kind !== 'zip') {
+      throw new BadRequestError('Only PDF and ZIP content can be downloaded.');
+    }
+    const mimeType =
+      content.mimeType ?? (content.kind === 'zip' ? 'application/zip' : 'application/pdf');
+    return { title: content.title, mimeType, bytes: await contentStorage.download(content.storagePath) };
+  }
+
   async createLinkContent(input: {
     chapterId: string;
     title: string;
@@ -338,8 +514,58 @@ export class CatalogAppService {
     await contentStorage.remove(existing.storagePath);
   }
 
-  async getSubjectTree(subjectId: string): Promise<SubjectTree> {
-    return assertFound(await this.repository.getSubjectTree(subjectId), 'Subject not found.');
+  /**
+   * Reused by progress/reporting callers. When topic summaries are supplied
+   * the tree is narrowed to those topics; omitting them keeps the full tree.
+   */
+  async getSubjectTree(
+    subjectId: string,
+    topicSummaries?: Array<{ id: string; subjectId: string }>,
+    profile?: ProfileSnapshot,
+  ): Promise<SubjectTree> {
+    let visible: Set<string> | null = null;
+    if (profile && profile.role !== 'admin') {
+      const scope = await this.studentCatalogScope(profile);
+      this.assertStudentSubject(scope, subjectId);
+      const chapters = await this.allowedChapters(scope);
+      visible = new Set(
+        chapters.filter((chapter) => chapter.subjectId === subjectId).map((chapter) => chapter.id),
+      );
+    }
+    let tree = assertFound(await this.repository.getSubjectTree(subjectId), 'Subject not found.');
+    if (visible) {
+      tree = { ...tree, chapters: tree.chapters.filter((chapter) => visible!.has(chapter.id)) };
+    }
+    if (!topicSummaries) return tree;
+    const allowed = new Set(
+      topicSummaries
+        .filter((topic) => !topic.subjectId || topic.subjectId === subjectId)
+        .map((topic) => topic.id),
+    );
+    return {
+      ...tree,
+      chapters: tree.chapters.map((chapter) => ({
+        ...chapter,
+        topics: chapter.topics.filter((topic) => allowed.has(topic.id)),
+      })),
+    };
+  }
+
+  /** Topic -> subject lookups for progress without adding a new HTTP route. */
+  async listTopicSummaries(
+    subjectIds?: string[],
+  ): Promise<Array<{ id: string; subjectId: string }>> {
+    const subjects = subjectIds ?? (await this.repository.listSubjects()).map((subject) => subject.id);
+    const summaries: Array<{ id: string; subjectId: string }> = [];
+    for (const subjectId of new Set(subjects)) {
+      const tree = await this.getSubjectTree(subjectId);
+      for (const chapter of tree.chapters) {
+        for (const topic of chapter.topics) {
+          summaries.push({ id: topic.id, subjectId });
+        }
+      }
+    }
+    return summaries;
   }
 
   /** Choose the subject available to the signed-in student's class. */
@@ -530,6 +756,9 @@ export class CatalogAppService {
   ): Promise<QuizAssignment[]> {
     if (!profile.classId) return [];
     const visibleMidterms = await this.activeMidtermIdsForClass(profile.classId);
+    if (midtermId && !visibleMidterms.has(midtermId)) {
+      throw new NotFoundError('Midterm not found.');
+    }
     const rows = (await this.assignments.list()).filter(
       (assignment) =>
         assignment.isActive &&
@@ -580,7 +809,8 @@ export class CatalogAppService {
     input: QuizAssignmentCreateDTO,
   ): Promise<QuizAssignment> {
     const now = new Date().toISOString();
-    const assignment: QuizAssignment = {
+    const source = input as unknown as Record<string, unknown>;
+    const assignment = {
       ...input,
       description: input.description ?? '',
       classId: input.classId,
@@ -590,13 +820,16 @@ export class CatalogAppService {
       chapterId: input.chapterId ?? null,
       topicIds: input.topicIds ?? [],
       questionCount: input.questionCount ?? 30,
+      questionKinds: assignmentKinds(source.questionKinds),
+      difficultyMode: assignmentDifficultyMode(source.difficultyMode),
+      types: assignmentTypes(source.types),
       dueAt: input.dueAt ?? null,
       isActive: input.isActive ?? true,
       id: crypto.randomUUID(),
       createdAt: now,
       updatedAt: now,
       createdBy: actorId,
-    };
+    } as QuizAssignment;
     await this.assertValidAssignment(assignment);
     const rows = await this.assignments.list();
     rows.push(assignment);
@@ -608,15 +841,26 @@ export class CatalogAppService {
     const rows = await this.assignments.list();
     const index = rows.findIndex((item) => item.id === id);
     if (index < 0) throw new NotFoundError('Quiz assignment not found.');
-    const updated: QuizAssignment = {
-      ...rows[index]!,
+    const existing = rows[index]!;
+    const source = patch as unknown as Record<string, unknown>;
+    const previous = existing as unknown as Record<string, unknown>;
+    const updated = {
+      ...existing,
       ...patch,
-      studentId: patch.studentId === undefined ? rows[index]!.studentId : patch.studentId,
-      chapterId: patch.chapterId === undefined ? rows[index]!.chapterId : patch.chapterId,
-      dueAt: patch.dueAt === undefined ? rows[index]!.dueAt : patch.dueAt,
-      topicIds: patch.topicIds ?? rows[index]!.topicIds,
+      studentId: patch.studentId === undefined ? existing.studentId : patch.studentId,
+      chapterId: patch.chapterId === undefined ? existing.chapterId : patch.chapterId,
+      dueAt: patch.dueAt === undefined ? existing.dueAt : patch.dueAt,
+      topicIds: patch.topicIds ?? existing.topicIds,
+      questionKinds: assignmentKinds(
+        source.questionKinds === undefined ? previous.questionKinds : source.questionKinds,
+      ),
+      difficultyMode: assignmentDifficultyMode(
+        source.difficultyMode === undefined ? previous.difficultyMode : source.difficultyMode,
+      ),
+      // Omitting `types` leaves the saved scope alone; null/[] means all styles.
+      types: assignmentTypes(source.types === undefined ? previous.types : source.types),
       updatedAt: new Date().toISOString(),
-    };
+    } as QuizAssignment;
     await this.assertValidAssignment(updated);
     rows[index] = updated;
     await this.assignments.save(rows);
@@ -735,11 +979,52 @@ export class CatalogAppService {
     return rows.map((row) => ({
       ...row,
       topicIds: [...row.topicIds],
+      types: assignmentTypes((row as { types?: unknown }).types),
       className: classNames.get(row.classId),
       midtermName: row.midtermId ? midtermNames.get(row.midtermId) : undefined,
       subjectName: subjectNames.get(row.subjectId),
       studentName: row.studentId ? userNames.get(row.studentId) : undefined,
     }));
+  }
+
+  /**
+   * Single source of truth for student catalog reads. Class, semester and the
+   * current midterm all come from the signed-in profile (or its class row);
+   * request parameters can only narrow this set, never widen it.
+   */
+  private async studentCatalogScope(profile: ProfileSnapshot): Promise<StudentCatalogScope> {
+    if (!profile.classId) {
+      throw new ForbiddenError('Select your class to view catalog materials.');
+    }
+    const assigned = await this.repository.listSubjects(profile.classId);
+    let subjectIds = new Set(
+      assigned.filter((subject) => subject.isActive).map((subject) => subject.id),
+    );
+    const classroom = await this.repository.findClass(profile.classId);
+    const midterm = classroom
+      ? (await this.midterms.list(classroom.semesterId)).find((item) => item.isActive)
+      : undefined;
+    if (midterm?.subjectIds.length) {
+      const inMidterm = new Set(midterm.subjectIds);
+      subjectIds = new Set([...subjectIds].filter((id) => inMidterm.has(id)));
+    }
+    return {
+      classId: profile.classId,
+      subjectIds,
+      chapterIds: midterm?.chapterIds.length ? new Set(midterm.chapterIds) : undefined,
+    };
+  }
+
+  private async allowedChapters(scope: StudentCatalogScope): Promise<CatalogChapter[]> {
+    const chapters = await this.repository.listChaptersInSubjects([...scope.subjectIds]);
+    return scope.chapterIds
+      ? chapters.filter((chapter) => scope.chapterIds!.has(chapter.id))
+      : chapters;
+  }
+
+  /** Generic 404 for every out-of-scope id, so existence is never revealed. */
+  private assertStudentSubject(scope: StudentCatalogScope, subjectId: string): void {
+    if (!scope.subjectIds.has(subjectId)) throw new NotFoundError('Catalog item not found.');
   }
 
   /** Active midterms that belong to the student's class semester. */

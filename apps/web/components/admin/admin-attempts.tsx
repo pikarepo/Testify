@@ -1,28 +1,189 @@
 "use client";
 
 import {
-  getApiBaseUrl,
+  analyticsService,
   useAdminAttemptDetail,
   useAllAttempts,
   useExtendAttempt,
+  useReviewAttemptResponse,
   useVoidAttempt,
 } from "app-frontend";
 import { ChevronLeft, ChevronRight, Download, ShieldAlert, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatDuration, formatPercent, initials } from "@/lib/format";
-import { cn } from "@/lib/utils";
+
+type AttemptDetail = NonNullable<ReturnType<typeof useAdminAttemptDetail>["data"]>;
+type GradedResponse = AttemptDetail["responses"][number];
+type ReviewMutation = ReturnType<typeof useReviewAttemptResponse>;
+
+const RESPONSE_PAGE_SIZE = 25;
+
+const QUESTION_KIND_LABELS: Record<string, string> = {
+  mcq: "MCQs",
+  short_answer: "Short Q/A",
+  long_answer: "Long Q/A",
+};
+
+function questionKindLabel(response: GradedResponse) {
+  const kind = response.questionKind ?? "mcq";
+  return QUESTION_KIND_LABELS[kind] ?? kind.replaceAll("_", " ");
+}
+
+function isWrittenResponse(response: GradedResponse) {
+  const kind = String(response.questionKind ?? "mcq");
+  return kind !== "mcq" && kind !== "multiple_choice";
+}
+
+function safeExportFilename(status: string, includeVoided: boolean): string {
+  const parts = [
+    "physics-attempts",
+    new Date().toISOString().slice(0, 10),
+    status.replace(/[^a-z0-9_-]/gi, ""),
+    includeVoided ? "voided" : "",
+  ].filter(Boolean);
+  return `${parts.join("-")}.csv`;
+}
+
+function WrittenResponseCard({
+  response,
+  attemptId,
+  review,
+  number,
+}: {
+  response: GradedResponse;
+  attemptId: string;
+  review: ReviewMutation;
+  number: number;
+}) {
+  const [marks, setMarks] = useState(String(response.awardedMarks ?? 0));
+  const [feedback, setFeedback] = useState(response.feedback ?? "");
+  const pending = response.gradingStatus === "pending_review";
+  const parsedMarks = Number(marks);
+  const marksValid =
+    marks.trim() !== "" &&
+    Number.isFinite(parsedMarks) &&
+    parsedMarks >= 0 &&
+    parsedMarks <= 100;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm font-medium">
+          <span className="mr-1 text-muted-foreground">{number}.</span>
+          {response.prompt}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          <Badge variant="muted">{questionKindLabel(response)}</Badge>
+          {pending ? (
+            <Badge variant="warning">Pending review</Badge>
+          ) : (
+            <Badge variant={response.isCorrect ? "success" : "destructive"}>
+              {response.isCorrect ? "Correct" : "Wrong"}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Student answer</p>
+          <p className="min-h-10 whitespace-pre-wrap rounded-md bg-muted p-2 text-sm">
+            {response.answerText?.trim() || "—"}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Expected answer</p>
+          <p className="min-h-10 whitespace-pre-wrap rounded-md bg-muted p-2 text-sm">
+            {response.expectedAnswer?.trim() || "—"}
+          </p>
+        </div>
+      </div>
+
+      {response.feedback && (
+        <p className="rounded-md bg-primary-soft p-2 text-xs text-primary">
+          Feedback: {response.feedback}
+        </p>
+      )}
+
+      {pending ? (
+        <form
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!marksValid || review.isPending) return;
+            review.mutate({
+              attemptId,
+              body: {
+                awardedMarks: parsedMarks,
+                questionId: response.questionId,
+                ...(feedback.trim() ? { feedback: feedback.trim() } : {}),
+              },
+            });
+          }}
+        >
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Marks (0–100)
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={marks}
+              onChange={(event) => setMarks(event.target.value)}
+              aria-label={`Marks out of 100 for answer ${number}`}
+              className="h-11 w-full sm:w-28"
+            />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+            Feedback (optional)
+            <Input
+              value={feedback}
+              maxLength={500}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="Add guidance for the student"
+              aria-label={`Feedback for answer ${number}`}
+              className="h-11 w-full"
+            />
+          </label>
+          <Button
+            type="submit"
+            size="sm"
+            className="min-h-11 sm:self-end"
+            disabled={!marksValid || review.isPending}
+          >
+            {review.isPending ? "Saving…" : "Save review"}
+          </Button>
+          {review.isError && (
+            <p className="text-xs text-destructive" role="alert">
+              Could not save the review. Please try again.
+            </p>
+          )}
+        </form>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Awarded marks:{" "}
+          <span className="font-semibold text-foreground">{response.awardedMarks}/100</span>
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function AdminAttempts() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<"" | "in_progress" | "submitted">("");
   const [includeVoided, setIncludeVoided] = useState(false);
+  const [needsReview, setNeedsReview] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [voidReason, setVoidReason] = useState("");
+  const [responsePage, setResponsePage] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   const { data, isLoading } = useAllAttempts({
     page,
@@ -33,11 +194,53 @@ export function AdminAttempts() {
   const { data: detail, isLoading: loadingDetail } = useAdminAttemptDetail(detailId ?? "");
   const extend = useExtendAttempt();
   const voidAttempt = useVoidAttempt();
+  const review = useReviewAttemptResponse();
 
-  const filters = new URLSearchParams();
-  if (status) filters.set("status", status);
-  if (includeVoided) filters.set("includeVoided", "true");
-  const exportUrl = `${getApiBaseUrl()}/analytics/export.csv${filters.size ? `?${filters}` : ""}`;
+  useEffect(() => {
+    if (!detailId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDetailId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailId]);
+
+  const attempts = needsReview
+    ? (data?.data ?? []).filter((attempt) => (attempt.pendingReviewCount ?? 0) > 0)
+    : (data?.data ?? []);
+  const responses = detail?.responses ?? [];
+  const totalResponsePages = Math.max(1, Math.ceil(responses.length / RESPONSE_PAGE_SIZE));
+  const visibleResponses = responses.slice(
+    (responsePage - 1) * RESPONSE_PAGE_SIZE,
+    responsePage * RESPONSE_PAGE_SIZE,
+  );
+
+  async function exportCsv() {
+    setExporting(true);
+    setExportError("");
+    let objectUrl: string | undefined;
+    try {
+      const blob = await analyticsService.exportAttemptsCsv({
+        ...(status ? { status } : {}),
+        includeVoided,
+      });
+      objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = safeExportFilename(status, includeVoided);
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch {
+      setExportError("Could not export CSV. Please try again.");
+    } finally {
+      if (objectUrl) {
+        const urlToRevoke = objectUrl;
+        window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 1000);
+      }
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -48,16 +251,33 @@ export function AdminAttempts() {
             Audit every attempt, extend a deadline or void a paper.
           </p>
         </div>
-        <a href={exportUrl} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-          <Download /> Export CSV
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            disabled={exporting}
+            onClick={exportCsv}
+          >
+            <Download /> {exporting ? "Exporting…" : "Export CSV"}
+          </Button>
+          {exportError && (
+            <p className="text-xs text-destructive" role="alert">
+              {exportError}
+            </p>
+          )}
+        </div>
       </header>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-lg">All attempts</CardTitle>
-            <CardDescription>{data?.meta.total ?? 0} matching records</CardDescription>
+            <CardDescription>
+              {needsReview
+                ? `${attempts.length} needs review on this page`
+                : `${data?.meta.total ?? 0} matching records`}
+            </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -67,13 +287,25 @@ export function AdminAttempts() {
                 setPage(1);
               }}
               aria-label="Filter by status"
-              className="h-10 rounded-md border border-input bg-surface px-3 text-sm"
+              className="h-11 rounded-md border border-input bg-surface px-3 text-sm"
             >
               <option value="">All statuses</option>
               <option value="in_progress">In progress</option>
               <option value="submitted">Submitted</option>
             </select>
-            <label className="flex items-center gap-2 text-sm">
+            <Button
+              variant={needsReview ? "default" : "outline"}
+              size="sm"
+              className="min-h-11"
+              aria-pressed={needsReview}
+              onClick={() => {
+                setNeedsReview((value) => !value);
+                setPage(1);
+              }}
+            >
+              Needs review
+            </Button>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={includeVoided}
@@ -81,7 +313,7 @@ export function AdminAttempts() {
                   setIncludeVoided(event.target.checked);
                   setPage(1);
                 }}
-                className="size-4 accent-[var(--color-primary)]"
+                className="size-5 accent-[var(--color-primary)]"
               />
               Include voided
             </label>
@@ -92,7 +324,7 @@ export function AdminAttempts() {
             <div className="space-y-2">
               {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 w-full" />)}
             </div>
-          ) : data?.data.length ? (
+          ) : attempts.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -106,7 +338,7 @@ export function AdminAttempts() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {data.data.map((attempt) => (
+                  {attempts.map((attempt) => (
                     <tr key={attempt.id} className="hover:bg-muted/50">
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
@@ -131,13 +363,26 @@ export function AdminAttempts() {
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap gap-1">
                           {attempt.voidedAt && <Badge variant="muted">Voided</Badge>}
+                          {Boolean(attempt.pendingReviewCount) && (
+                            <Badge variant="warning">
+                              {attempt.pendingReviewCount} needs review
+                            </Badge>
+                          )}
                           <Badge variant={attempt.status === "submitted" ? "success" : "warning"}>
                             {attempt.status.replace("_", " ")}
                           </Badge>
                         </div>
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <Button variant="ghost" size="sm" onClick={() => setDetailId(attempt.id)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-11"
+                          onClick={() => {
+                            setResponsePage(1);
+                            setDetailId(attempt.id);
+                          }}
+                        >
                           Open
                         </Button>
                       </td>
@@ -156,10 +401,22 @@ export function AdminAttempts() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-sm text-muted-foreground">
               <span>Page {data.meta.page} of {data.meta.totalPages}</span>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={!data.meta.hasPrevPage} onClick={() => setPage((v) => v - 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={!data.meta.hasPrevPage}
+                  onClick={() => setPage((v) => v - 1)}
+                >
                   <ChevronLeft /> Previous
                 </Button>
-                <Button variant="outline" size="sm" disabled={!data.meta.hasNextPage} onClick={() => setPage((v) => v + 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={!data.meta.hasNextPage}
+                  onClick={() => setPage((v) => v + 1)}
+                >
                   Next <ChevronRight />
                 </Button>
               </div>
@@ -169,23 +426,44 @@ export function AdminAttempts() {
       </Card>
 
       {detailId && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
-          <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between gap-2">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-4">
+          <Card
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-attempt-detail-title"
+            className="mx-auto max-w-3xl"
+          >
+            <CardHeader className="sticky top-0 z-10 flex-row items-center justify-between gap-2 rounded-t-xl border-b border-border bg-card px-3 py-3 sm:px-5 sm:py-4">
               <div className="min-w-0">
-                <CardTitle className="text-lg">Attempt detail</CardTitle>
+                <CardTitle id="admin-attempt-detail-title" className="text-lg">
+                  Attempt detail
+                </CardTitle>
                 <CardDescription>
                   {detail?.student?.fullName ?? "Student"} ·{" "}
                   {detail?.attempt
                     ? `${formatDuration(detail.attempt.durationSeconds)} · ${formatPercent(detail.attempt.percentage)}`
                     : "Loading…"}
+                  {Boolean(detail?.attempt?.pendingReviewCount) && (
+                    <>
+                      {" · "}
+                      <span className="text-warning">
+                        {detail?.attempt?.pendingReviewCount} needs review
+                      </span>
+                    </>
+                  )}
                 </CardDescription>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setDetailId(null)} aria-label="Close detail">
+              <Button
+                variant="outline"
+                size="icon"
+                className="min-h-11 min-w-11 shrink-0"
+                onClick={() => setDetailId(null)}
+                aria-label="Close detail"
+              >
                 <X />
               </Button>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               {loadingDetail ? (
                 [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full" />)
               ) : detail ? (
@@ -200,6 +478,7 @@ export function AdminAttempts() {
                       </div>
                       <Button
                         size="sm"
+                        className="min-h-11"
                         disabled={extend.isPending}
                         onClick={() =>
                           extend.mutate({ attemptId: detailId, dto: { minutes: 10 } })
@@ -220,10 +499,12 @@ export function AdminAttempts() {
                         onChange={(event) => setVoidReason(event.target.value)}
                         placeholder="Reason (optional, min 3 characters if provided)"
                         aria-label="Void reason"
+                        className="h-11"
                       />
                       <Button
                         variant="destructive"
                         size="sm"
+                        className="min-h-11"
                         disabled={voidAttempt.isPending}
                         onClick={() => {
                           voidAttempt.mutate(
@@ -248,24 +529,68 @@ export function AdminAttempts() {
 
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold">Responses</h3>
-                    {detail.responses.map((response) => (
-                      <div key={response.questionId} className="rounded-lg border border-border p-3">
-                        <div className="mb-1 flex items-start justify-between gap-3">
-                          <p className="text-sm font-medium">{response.prompt}</p>
-                          <Badge variant={response.isCorrect ? "success" : "destructive"}>
-                            {response.isCorrect ? "Correct" : "Wrong"}
-                          </Badge>
+                    {visibleResponses.map((response, index) =>
+                      isWrittenResponse(response) ? (
+                        <WrittenResponseCard
+                          key={`${detailId}-${response.questionId}`}
+                          response={response}
+                          attemptId={detailId}
+                          review={review}
+                          number={(responsePage - 1) * RESPONSE_PAGE_SIZE + index + 1}
+                        />
+                      ) : (
+                        <div
+                          key={`${detailId}-${response.questionId}`}
+                          className="rounded-lg border border-border p-3"
+                        >
+                          <div className="mb-1 flex items-start justify-between gap-3">
+                            <p className="text-sm font-medium">{response.prompt}</p>
+                            <Badge variant={response.isCorrect ? "success" : "destructive"}>
+                              {response.isCorrect ? "Correct" : "Wrong"}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Correct: {String.fromCharCode(65 + response.correctOption)} · Selected:{" "}
+                            {response.selectedOption === null
+                              ? "—"
+                              : String.fromCharCode(65 + response.selectedOption)}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Correct: {String.fromCharCode(65 + response.correctOption)} · Selected:{" "}
-                          {response.selectedOption === null
-                            ? "—"
-                            : String.fromCharCode(65 + response.selectedOption)}
-                        </p>
-                      </div>
-                    ))}
-                    {!detail.responses.length && (
+                      ),
+                    )}
+                    {!responses.length && (
                       <p className="text-sm text-muted-foreground">No responses recorded.</p>
+                    )}
+                    {totalResponsePages > 1 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm text-muted-foreground">
+                        <span>
+                          Responses {Math.min((responsePage - 1) * RESPONSE_PAGE_SIZE + 1, responses.length)}–
+                          {Math.min(responsePage * RESPONSE_PAGE_SIZE, responses.length)} of {responses.length}
+                          {" · "}Page {responsePage} of {totalResponsePages}
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            disabled={responsePage <= 1}
+                            onClick={() => setResponsePage((value) => Math.max(1, value - 1))}
+                          >
+                            <ChevronLeft /> Previous
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            disabled={responsePage >= totalResponsePages}
+                            onClick={() =>
+                              setResponsePage((value) => Math.min(totalResponsePages, value + 1))
+                            }
+                          >
+                            Next <ChevronRight />
+                          </Button>
+                        </div>
+                      </div>
                     )}
                   </div>
                 </>

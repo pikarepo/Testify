@@ -1,6 +1,7 @@
 import type { ProfileSnapshot, Role } from 'app-domain';
 import {
   type QueryClient,
+  type QueryKey,
   useMutation,
   useQuery,
   useQueryClient,
@@ -15,6 +16,52 @@ import {
 } from './auth.service';
 
 export const AUTH_QUERY_KEY = ['auth'] as const;
+
+/**
+ * Drops every viewer-scoped cache on sign-in, sign-out, refresh and account
+ * switch. Public caches stay untouched on purpose: catalog structure reads
+ * (semesters, classes, midterms, subjects, tree, chapters, topics, questions,
+ * content) are not private, and the theme is a local preference. Only the
+ * viewer-dependent catalog subtrees (assignments, blocked) are removed.
+ * Pass `preserveCurrentProfile` when the `me` entry will be overwritten in the
+ * same tick, so mounted observers are not torn down and refetched.
+ */
+export function clearUserScopedQueries(
+  queryClient: QueryClient,
+  options: { preserveCurrentProfile?: boolean } = {},
+): void {
+  const namespaces: QueryKey[] = [
+    ['quiz'],
+    ['analytics'],
+    ['attempts'],
+    ['catalog', 'assignments'],
+    ['catalog', 'blocked'],
+    ['admin', 'settings'],
+    options.preserveCurrentProfile ? [...AUTH_QUERY_KEY, 'users'] : AUTH_QUERY_KEY,
+  ];
+  for (const queryKey of namespaces) {
+    queryClient.removeQueries({ queryKey });
+  }
+}
+
+/**
+ * Appends the authenticated viewer id to a user-scoped key. It is the last
+ * segment so existing prefix invalidations (e.g. `['attempts', 'my']`) keep
+ * working, while two accounts can never resolve to the same cache entry.
+ */
+export function viewerQueryKey(
+  namespace: readonly unknown[],
+  viewerId: string,
+  ...parts: unknown[]
+): QueryKey {
+  return [...namespace, ...parts, viewerId || 'anonymous'];
+}
+
+/** Viewer id for key scoping; 'anonymous' until the profile is available. */
+export function useViewerId(): string {
+  const { data: profile } = useMe();
+  return profile?.id ?? 'anonymous';
+}
 
 function subscribeAuth(onStoreChange: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
@@ -45,9 +92,8 @@ async function persistSession(queryClient: QueryClient, result: AuthResult): Pro
   // Seed the freshly fetched profile. Do NOT clear the whole cache here: that
   // tears down every active query and makes them all refetch at once, which is
   // what produces the "unstable cache" / repeated /api/auth/me calls.
+  clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
   queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
-  // Blueprint data is profile-scoped; drop the previous viewer's copy.
-  queryClient.removeQueries({ queryKey: ['quiz'] });
 }
 
 /** Call on the page Supabase redirects back to after Google sign-in. */
@@ -68,6 +114,8 @@ export function useRefreshSession() {
     onSuccess: async ({ session }) => {
       await authAdapter.updateSession(session);
       const profile = await authAdapter.getProfile();
+      // A refresh can accompany an account switch; never reuse the old viewer's data.
+      clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
       if (profile) {
         queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], profile);
       }
@@ -81,12 +129,8 @@ export function useLogout() {
     mutationFn: () => authService.logout(),
     onSettled: async () => {
       await authAdapter.clear();
-      // Drop user-scoped data. The blueprint is class-scoped too, so it must
-      // not survive a sign-out and be reused by the next viewer.
-      queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
-      queryClient.removeQueries({ queryKey: ['quiz'] });
-      queryClient.removeQueries({ queryKey: ['analytics'] });
-      queryClient.removeQueries({ queryKey: ['attempts'] });
+      // Drop every viewer-scoped namespace so the next account starts clean.
+      clearUserScopedQueries(queryClient);
     },
   });
 }
@@ -141,11 +185,12 @@ export function useSelectClassroom() {
       if (current) {
         await authAdapter.updateProfile({ ...current, ...input });
       }
+      // The classroom changes the scope of quizzes, analytics and attempts.
+      clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
       queryClient.setQueryData<ProfileSnapshot | undefined>(
         [...AUTH_QUERY_KEY, 'me'],
         (profile) => (profile ? { ...profile, ...input } : profile),
       );
-      await queryClient.invalidateQueries({ queryKey: ['quiz'] });
     },
   });
 }

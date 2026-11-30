@@ -1,7 +1,7 @@
 "use client";
 
 import { useAnalyticsOverview, useQuizBlueprint } from "app-frontend";
-import { BookOpen, ChartNoAxesCombined, Target, Users } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, ClipboardCheck, Target, Users } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,9 +11,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const QUESTION_KIND_LABELS: Record<string, string> = {
+  mcq: "MCQs",
+  multiple_choice: "MCQs",
+  short_answer: "Short Q/A",
+  long_answer: "Long Q/A",
+};
+
+function questionKindLabel(key: string, fallback: string) {
+  return QUESTION_KIND_LABELS[key] ?? fallback;
+}
+
 export function AdminOverview() {
   const { data: overview, isLoading } = useAnalyticsOverview();
   const { data: blueprint } = useQuizBlueprint();
+  // Optional until every analytics backend exposes the review backlog.
+  const pendingReviewCount = (
+    overview as (typeof overview & { pendingReviewCount?: number }) | undefined
+  )?.pendingReviewCount;
 
   const cards = [
     {
@@ -40,6 +55,16 @@ export function AdminOverview() {
       icon: BookOpen,
       tone: "bg-secondary text-secondary-foreground",
     },
+    ...(typeof pendingReviewCount === "number"
+      ? [
+          {
+            label: "Pending review",
+            value: String(pendingReviewCount),
+            icon: ClipboardCheck,
+            tone: "bg-warning-soft text-warning",
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -92,7 +117,7 @@ export function AdminOverview() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{concept.concept}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-sm text-muted-foreground">
                       {concept.categoryName}
                     </p>
                   </div>
@@ -152,6 +177,28 @@ export function AdminOverview() {
               )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Accuracy by question kind</CardTitle>
+              <CardDescription>Multiple choice and written answers compared</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {overview?.byQuestionKind?.length ? (
+                overview.byQuestionKind.map((stat) => (
+                  <div key={stat.key} className="space-y-1.5">
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span>{questionKindLabel(stat.key, stat.label)}</span>
+                      <span className="text-muted-foreground">{formatPercent(stat.percentage)}</span>
+                    </div>
+                    <Progress value={stat.percentage} />
+                  </div>
+                ))
+              ) : (
+                <p className="py-4 text-center text-sm text-muted-foreground">No data yet.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
 
@@ -165,7 +212,7 @@ export function AdminOverview() {
             {(blueprint?.subjects ?? []).map((subject) => (
               <div key={subject.id} className="rounded-lg border border-border px-3 py-3">
                 <p className="truncate text-sm font-medium">{subject.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">Active in class blueprint</p>
+                <p className="mt-1 text-sm text-muted-foreground">Active in class blueprint</p>
               </div>
             ))}
           </div>
@@ -180,7 +227,10 @@ export function AdminOverview() {
               </div>
             ))}
           </div>
-          <Link href="/admin" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1")}>
+          <Link
+            href="/admin"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}
+          >
             Manage catalog
           </Link>
         </CardContent>

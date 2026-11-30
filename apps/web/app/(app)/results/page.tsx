@@ -1,8 +1,9 @@
-import { ResultsView } from "@/components/results-view";
+import type { Metadata } from "next";
+import { ResultsPage } from "@/components/workspace/results";
 import { noIndex } from "@/lib/seo";
 
-export const metadata = { title: "Results", robots: noIndex };
+export const metadata: Metadata = { title: "Results", robots: noIndex };
 
-export default function ResultsPage() {
-  return <ResultsView />;
+export default function Page() {
+  return <ResultsPage />;
 }

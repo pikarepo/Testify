@@ -1,7 +1,9 @@
 /**
  * Prints per-topic progress for the Applied Physics bank by aggregating every
  * contributor's .tsv file. Run with `bun scripts/bank-status.ts`.
- * Add `--remaining` to list only topics that still need questions.
+ * Add `--remaining` to list only topics that still need questions. Incomplete
+ * topics are a data state, not a script failure: both modes exit 0 after a
+ * successful read. Add `--strict` to exit 1 while any questions are remaining.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +36,17 @@ for (const file of readdirSync(SOURCE_DIR).filter((f) => f.endsWith('.tsv')).sor
   }
 }
 
+const chapterTargetSum = targets.chapters.reduce(
+  (sum, chapter) => sum + chapter.topics.reduce((topicSum, topic) => topicSum + topic.target, 0),
+  0,
+);
+if (chapterTargetSum !== targets.totalQuestions) {
+  console.error(`targets.json: chapter targets total ${chapterTargetSum}, expected ${targets.totalQuestions}`);
+  process.exit(1);
+}
+
 const onlyRemaining = process.argv.includes('--remaining');
+const strict = process.argv.includes('--strict');
 let done = 0;
 let target = 0;
 
@@ -67,4 +79,4 @@ for (const chapter of targets.chapters) {
 }
 
 console.log(`\nTOTAL: ${done}/${target} authored, ${Math.max(0, target - done)} remaining`);
-if (done !== target) process.exitCode = 1;
+if (strict && done !== target) process.exitCode = 1;

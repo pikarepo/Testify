@@ -113,8 +113,8 @@ All responses use `{ success, data }` or `{ success, error: { code, message, iss
 | POST | `/api/auth/logout` | student/admin | Revoke the current token |
 | GET | `/api/auth/me` | student/admin | Current profile |
 | PATCH | `/api/auth/users/:id/role` | admin | Promote/demote a user |
-| GET | `/api/quiz/blueprint` | public | Categories, weights, question counts |
-| GET | `/api/quiz/practice?count=&categories=` | public | Practice set **with** answers |
+| GET | `/api/quiz/blueprint` | auth + enrollment | Categories, weights, question counts |
+| GET | `/api/quiz/practice?count=&categories=` | auth + enrollment | Practice set **with** answers |
 | GET | `/api/quiz/admin/stats` | admin | Bank distribution |
 | POST | `/api/attempts` | student/admin | Start a graded attempt (answers withheld, deadline + attempt cap enforced) |
 | GET | `/api/attempts/active` | student/admin | Live attempt with saved draft answers, for resume |
@@ -192,8 +192,9 @@ requests therefore cannot overrun the limit.
 ## Standardised test controls
 
 A graded test is not an open practice set: the API enforces one live attempt per student, a
-deadline, and a cap on graded attempts. Defaults are 45 minutes, 3 attempts, 50% pass mark and
-a 60-second network grace period; override them with `EXAM_DURATION_MINUTES`,
+deadline, and a cap on graded attempts. By default the deadline is one minute per question
+(`EXAM_DURATION_MINUTES` unset/0); 3 attempts, 50% pass mark and a 60-second network grace
+period are the other defaults. Override them with `EXAM_DURATION_MINUTES`,
 `EXAM_MAX_ATTEMPTS`, `EXAM_PASS_PERCENTAGE` and `EXAM_LATE_GRACE_SECONDS`. The policy is
 returned by `GET /api/quiz/blueprint` and on every attempt start, so the client can show the
 same rules the server enforces.

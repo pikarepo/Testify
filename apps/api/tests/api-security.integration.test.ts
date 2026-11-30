@@ -287,7 +287,9 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
         })).status).toBe(204);
       }
     }
-  });
+    // Live Supabase writes are latency-bound; the default 5s cap is too tight
+    // for the list -> create -> patch -> list -> delete round trips above.
+  }, 30_000);
 
   test('a student cannot switch classes after the initial selection', async () => {
     if (!ready || !otherClassId) return;

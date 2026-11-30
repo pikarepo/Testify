@@ -134,7 +134,7 @@ export function AdminSettings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <label className="flex items-center gap-3">
+              <label className="flex min-h-11 items-center gap-3">
                 <input
                   type="checkbox"
                   checked={values.enabled}
@@ -155,7 +155,7 @@ export function AdminSettings() {
                     value={values.windowMs}
                     onChange={(event) => patch({ windowMs: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">1,000 – 3,600,000</p>
+                  <p className="text-sm text-muted-foreground">1,000 – 3,600,000</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="max">Per user / route max</Label>
@@ -166,7 +166,7 @@ export function AdminSettings() {
                     value={values.max}
                     onChange={(event) => patch({ max: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">Default for all route buckets.</p>
+                  <p className="text-sm text-muted-foreground">Default for all route buckets.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ipMax">Per IP max</Label>
@@ -177,7 +177,7 @@ export function AdminSettings() {
                     value={values.ipMax}
                     onChange={(event) => patch({ ipMax: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">Shared by every route from one IP.</p>
+                  <p className="text-sm text-muted-foreground">Shared by every route from one IP.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="overallMax">Overall max</Label>
@@ -188,7 +188,7 @@ export function AdminSettings() {
                     value={values.overallMax}
                     onChange={(event) => patch({ overallMax: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">Shared by the whole app.</p>
+                  <p className="text-sm text-muted-foreground">Shared by the whole app.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="authMax">Auth max</Label>
@@ -199,7 +199,7 @@ export function AdminSettings() {
                     value={values.authMax}
                     onChange={(event) => patch({ authMax: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">Overrides the route max on sign-in.</p>
+                  <p className="text-sm text-muted-foreground">Overrides the route max on sign-in.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="submitMax">Submit max</Label>
@@ -210,7 +210,7 @@ export function AdminSettings() {
                     value={values.submitMax}
                     onChange={(event) => patch({ submitMax: Number(event.target.value) })}
                   />
-                  <p className="text-xs text-muted-foreground">Overrides the route max on submit.</p>
+                  <p className="text-sm text-muted-foreground">Overrides the route max on submit.</p>
                 </div>
               </div>
             </CardContent>

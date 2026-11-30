@@ -3,12 +3,14 @@
 import { beginGoogleSignIn, useMe } from "app-frontend";
 import {
   ClipboardList,
+  FolderOpen,
   LayoutDashboard,
   LibraryBig,
   LockKeyhole,
   Settings2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AdminAttempts } from "@/components/admin/admin-attempts";
 import { AdminCatalogView } from "@/components/admin/admin-catalog-view";
@@ -100,7 +102,10 @@ export function AdminView() {
         <Badge variant="primary">Administrator</Badge>
       </header>
 
-      <nav className="flex flex-wrap gap-1.5 border-b border-border pb-3 sm:gap-2" aria-label="Admin sections">
+      <nav
+        className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain border-b border-border px-4 pb-3 sm:mx-0 sm:gap-2 sm:px-0"
+        aria-label="Admin sections"
+      >
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -108,7 +113,7 @@ export function AdminView() {
             onClick={() => setTab(item.id)}
             aria-current={tab === item.id ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
+              "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:min-h-9",
               tab === item.id
                 ? "bg-primary-soft text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -118,6 +123,13 @@ export function AdminView() {
             {item.label}
           </button>
         ))}
+        <Link
+          href="/admin/content"
+          className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
+        >
+          <FolderOpen className="size-4" />
+          Content
+        </Link>
       </nav>
 
       {tab === "overview" && <AdminOverview />}

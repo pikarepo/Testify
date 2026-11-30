@@ -4,6 +4,8 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  normalizeQuestionKind,
+  normalizeQuestionType,
   selectQuestions,
   type AttemptGrade,
   type AttemptState,
@@ -14,12 +16,38 @@ import {
   type IQuestionRepository,
   type ProfileSnapshot,
   type QuestionSnapshot,
+  type QuestionType,
   type SubmittedAnswer,
 } from 'app-domain';
-import type { SaveProgressDTO, StartAttemptDTO, SubmitAttemptDTO } from 'app-shared';
+import type {
+  SaveProgressDTO,
+  StartAttemptDTO,
+  SubmitAttemptDTO,
+  SubmittedAnswerDTO,
+} from 'app-shared';
 import { examPolicy } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import type { QuizAppService } from '../../quiz/application/quiz.app.service';
+
+/** An answer snapshot shown to the student. Never carries grading evidence. */
+interface StartedAnswer {
+  questionId: string;
+  selectedOption: number | null;
+  timeSpentSeconds: number;
+  answerText?: string | null;
+}
+
+/** Deliberately omits grading keys from live attempts. */
+interface StartedQuestion {
+  id: string;
+  categoryId: string;
+  concept: string;
+  difficulty: QuestionSnapshot['difficulty'];
+  type: NonNullable<QuestionSnapshot['type']>;
+  questionKind: QuestionSnapshot['questionKind'];
+  prompt: string;
+  options: string[];
+}
 
 export interface StartedAttempt {
   id: string;
@@ -27,9 +55,19 @@ export interface StartedAttempt {
   expiresAt: string;
   questionCount: number;
   remainingAttempts: number;
-  draftAnswers: SubmittedAnswer[];
-  questions: Array<Omit<QuestionSnapshot, 'correctOption'>>;
+  draftAnswers: StartedAnswer[];
+  questions: StartedQuestion[];
 }
+
+/** Attribution stored on the attempt row but not part of the domain port. */
+interface AttemptScopeMeta {
+  subjectId?: string | null;
+  chapterId?: string | null;
+  midtermId?: string | null;
+  assignmentId?: string | null;
+}
+
+type StoredAttemptState = AttemptState & AttemptScopeMeta;
 
 /** Extra guard fields accepted by the concrete repository but not the domain port. */
 interface ProgressSaveInput {
@@ -43,12 +81,47 @@ interface ProgressSaveInput {
   expectedSavedAt?: Date;
 }
 
+type SaveSubmissionInput = Parameters<IAttemptRepository['saveSubmission']>[0] & {
+  subjectId?: string | null;
+  midtermId?: string | null;
+};
+
 interface ConditionalVoidInput {
   attemptId: string;
   voidedAt: Date;
   reason: string | null;
   /** Abandon/expiry must never void an attempt that has already been graded. */
   onlyInProgress?: boolean;
+}
+
+/**
+ * Assignment rows may expose the style filter as `types` or `question_types`;
+ * absent, null and empty values all mean "every style". Legacy spellings are
+ * normalised through the same domain helper used by the practice selector.
+ */
+function assignmentQuestionTypes(assignment: unknown): QuestionType[] | undefined {
+  if (!assignment || typeof assignment !== 'object') return undefined;
+  const row = assignment as Record<string, unknown>;
+  const raw = row.types ?? row.question_types;
+  if (!Array.isArray(raw)) return undefined;
+  const types = [
+    ...new Set(
+      raw
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => normalizeQuestionType(value)),
+    ),
+  ];
+  return types.length > 0 ? types : undefined;
+}
+
+/** The shared DTO makes `selectedOption` optional for written answers. */
+function toDomainAnswers(answers: SubmittedAnswerDTO[]): SubmittedAnswer[] {
+  return answers.map((answer) => ({
+    questionId: answer.questionId,
+    selectedOption: answer.selectedOption ?? null,
+    timeSpentSeconds: answer.timeSpentSeconds,
+    answerText: answer.answerText === undefined ? undefined : answer.answerText,
+  }));
 }
 
 export class AttemptAppService {
@@ -66,9 +139,7 @@ export class AttemptAppService {
     profile?: ProfileSnapshot,
   ): Promise<StartedAttempt> {
     if (profile?.role === 'student' && !profile.classId) {
-      throw new BadRequestError(
-        'Select your class before starting a graded test. You can do this once after signing in.',
-      );
+      throw new BadRequestError('Ask an administrator to assign your class.');
     }
 
     let [active, usedAttempts] = await Promise.all([
@@ -91,10 +162,16 @@ export class AttemptAppService {
     }
 
     let scope: StartAttemptDTO = dto;
+    let trustedMidtermId: string | undefined;
     if (dto.assignmentId) {
       if (!this.catalog) throw new BadRequestError('Quiz assignments are not available.');
       if (!profile) throw new ForbiddenError('Sign in to take an assigned quiz.');
-      const assignment = await this.catalog.getAssignable(dto.assignmentId, profile, dto.midtermId);
+      // Never pass a caller-supplied midterm into resolution: the assignment's
+      // own midterm is the only authority for its scope.
+      const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
+      trustedMidtermId = assignment.midtermId ?? undefined;
+      // The assignment is authoritative for both scope and question mix; a
+      // legacy assignment without a mix falls back to the caller's request.
       scope = {
         ...dto,
         questionCount: assignment.questionCount,
@@ -103,8 +180,23 @@ export class AttemptAppService {
         topicIds: assignment.topicIds.length > 0 ? assignment.topicIds : undefined,
         categoryIds: undefined,
         midtermId: assignment.midtermId ?? undefined,
+        questionKinds:
+          assignment.questionKinds && assignment.questionKinds.length > 0
+            ? assignment.questionKinds
+            : dto.questionKinds,
+        types: assignmentQuestionTypes(assignment) ?? dto.types,
+        difficultyMode: assignment.difficultyMode ?? dto.difficultyMode ?? 'mixed',
       };
+    } else if (this.quiz) {
+      // Self-started tests use the active midterm of the signed-in class and
+      // semester; a caller-supplied midtermId is never trusted.
+      scope = { ...scope, midtermId: await this.quiz.resolveCurrentMidtermId(profile) };
+      trustedMidtermId = scope.midtermId;
     }
+
+    // getPractice expects CSV filters, matching the public quiz API.
+    const questionKindsCsv = scope.questionKinds?.length ? scope.questionKinds.join(',') : undefined;
+    const typesCsv = scope.types?.length ? scope.types.join(',') : undefined;
 
     let selected: QuestionSnapshot[];
     if (this.quiz) {
@@ -116,8 +208,12 @@ export class AttemptAppService {
           chapterId: scope.chapterId,
           topicIds: scope.topicIds?.join(','),
           midtermId: scope.midtermId,
+          questionKinds: questionKindsCsv,
+          types: typesCsv,
+          difficultyMode: scope.difficultyMode ?? 'mixed',
         },
         profile,
+        trustedMidtermId ? { trustedMidtermId } : undefined,
       );
       if (pool.questions.length === 0) {
         throw new BadRequestError(
@@ -150,6 +246,9 @@ export class AttemptAppService {
         categories,
         questions: bank,
         categoryIds: scope.categoryIds,
+        questionKinds: scope.questionKinds,
+        types: scope.types,
+        difficultyMode: scope.difficultyMode,
       });
     }
 
@@ -171,18 +270,32 @@ export class AttemptAppService {
         concept: question.concept,
         difficulty: question.difficulty,
         type: question.type,
+        questionKind: normalizeQuestionKind(question.questionKind),
+        expectedAnswer: question.expectedAnswer ?? null,
+        answerHint: question.answerHint ?? null,
         prompt: question.prompt,
         options: [...question.options],
-        correctOption: question.correctOption,
+        // Written questions have no option index; keep a stable non-option value.
+        correctOption: question.correctOption ?? -1,
         imageUrl: question.imageUrl,
         attachmentUrl: question.attachmentUrl,
         attachmentTitle: question.attachmentTitle,
       })),
     });
 
-    await this.attempts.create(attempt.snapshot);
+    // Attribution is needed later for response progress rows. It lives on the
+    // database attempt, not in the domain aggregate, so keep it as extra state.
+    const snapshot: StoredAttemptState = {
+      ...attempt.snapshot,
+      subjectId: selected.find((question) => question.subjectId)?.subjectId ?? scope.subjectId ?? null,
+      chapterId: scope.chapterId ?? null,
+      midtermId: scope.midtermId ?? null,
+      assignmentId: dto.assignmentId ?? null,
+    };
 
-    return this.present(attempt.snapshot, this.policy.maxAttempts - usedAttempts - 1);
+    await this.attempts.create(snapshot);
+
+    return this.present(snapshot, this.policy.maxAttempts - usedAttempts - 1);
   }
 
   /** Returns the live attempt so the client can resume after a refresh/crash. */
@@ -210,7 +323,7 @@ export class AttemptAppService {
     this.assertWithinTime(state);
 
     const attempt = Attempt.restore(state);
-    const saved = attempt.saveDraft(dto.answers);
+    const saved = attempt.saveDraft(toDomainAnswers(dto.answers));
     const savedAt = new Date();
     const input: ProgressSaveInput = {
       attemptId,
@@ -225,7 +338,9 @@ export class AttemptAppService {
 
     return {
       savedAt: savedAt.toISOString(),
-      answeredCount: saved.filter((answer) => answer.selectedOption !== null).length,
+      answeredCount: saved.filter(
+        (answer) => answer.selectedOption !== null || Boolean(answer.answerText?.trim()),
+      ).length,
     };
   }
 
@@ -268,13 +383,17 @@ export class AttemptAppService {
 
     const attempt = Attempt.restore(state);
     const submittedAt = new Date();
-    const grade = attempt.submit(dto.answers, submittedAt);
-    await this.attempts.saveSubmission({
+    const grade = attempt.submit(toDomainAnswers(dto.answers), submittedAt);
+    const stored = state as StoredAttemptState;
+    const input: SaveSubmissionInput = {
       attemptId,
       studentId,
       grade,
       submittedAt,
-    });
+      subjectId: stored.subjectId ?? state.questions[0]?.subjectId ?? null,
+      midtermId: stored.midtermId ?? null,
+    };
+    await this.attempts.saveSubmission(input);
 
     return { ...grade, attemptId };
   }
@@ -365,16 +484,28 @@ export class AttemptAppService {
       expiresAt: expiresAt.toISOString(),
       questionCount: state.questions.length,
       remainingAttempts: Math.max(0, remainingAttempts),
-      draftAnswers: state.draftAnswers.map((answer) => ({ ...answer })),
-      questions: state.questions.map((question) => ({
-        id: question.questionId,
-        categoryId: question.categoryId,
-        concept: question.concept,
-        difficulty: question.difficulty,
-        type: question.type ?? 'conceptual',
-        prompt: question.prompt,
-        options: [...question.options],
+      // Draft answers only carry the student's own input, never grading keys.
+      draftAnswers: state.draftAnswers.map((answer) => ({
+        questionId: answer.questionId,
+        selectedOption: answer.selectedOption ?? null,
+        timeSpentSeconds: answer.timeSpentSeconds,
+        ...(answer.answerText === undefined ? {} : { answerText: answer.answerText }),
       })),
+      questions: state.questions.map((question) => {
+        const questionKind = normalizeQuestionKind(question.questionKind);
+        // Answers (and answer hints) stay in the stored snapshot for grading,
+        // but must never reach the live attempt payload.
+        return {
+          id: question.questionId,
+          categoryId: question.categoryId,
+          concept: question.concept,
+          difficulty: question.difficulty,
+          type: question.type ?? 'conceptual',
+          questionKind,
+          prompt: question.prompt,
+          options: [...question.options],
+        };
+      }),
     };
   }
 }

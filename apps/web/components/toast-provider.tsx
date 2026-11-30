@@ -52,7 +52,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+        className="pointer-events-none fixed bottom-0 right-0 z-[100] flex w-[min(24rem,100vw)] flex-col gap-2 p-safe"
         role="region"
         aria-label="Notifications"
       >
@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={item.id}
               role={item.tone === "error" ? "alert" : "status"}
               className={cn(
-                "pointer-events-auto flex items-start gap-3 rounded-lg border bg-background p-3 text-sm shadow-lg",
+                "pointer-events-auto flex items-start gap-3 rounded-lg border bg-background p-4 text-sm shadow-lg",
                 toneStyle[item.tone],
               )}
             >
@@ -71,11 +71,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <span className="flex-1 leading-snug">{item.message}</span>
               <button
                 type="button"
-                className="rounded p-0.5 text-muted-foreground hover:bg-muted"
+                className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
                 aria-label="Dismiss notification"
                 onClick={() => dismiss(item.id)}
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             </div>
           );

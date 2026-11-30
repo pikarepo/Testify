@@ -1,8 +1,9 @@
-import { TestFlow } from "@/components/test-flow";
+import type { Metadata } from "next";
+import { TestPage } from "@/components/workspace/test";
 import { noIndex } from "@/lib/seo";
 
-export const metadata = { title: "Graded test", robots: noIndex };
+export const metadata: Metadata = { title: "Graded test", robots: noIndex };
 
-export default function TestPage() {
-  return <TestFlow />;
+export default function Page() {
+  return <TestPage />;
 }

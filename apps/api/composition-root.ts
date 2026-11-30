@@ -27,6 +27,7 @@ export async function createApplication() {
     // Attempt responses carry catalog topic ids; resolve their labels from the
     // live catalog instead of the legacy file bank.
     questions: new CatalogCategoryRepository(catalog.appService),
+    catalog: catalog.appService,
   });
   const settings = createSettingsModule();
 

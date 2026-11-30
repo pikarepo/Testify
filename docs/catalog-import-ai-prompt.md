@@ -55,6 +55,7 @@ Generate chapters, topics, and MCQs covering the whole subject/scope. Make MCQs 
               "concept": "Short concept label",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
               "options": ["Option A", "Option B", "Option C", "Option D"],
               "correctOption": 0,
               "position": 0
@@ -74,11 +75,14 @@ Generate chapters, topics, and MCQs covering the whole subject/scope. Make MCQs 
 4. `correctOption` is 0-based index: 0=first option, 1=second, 2=third, 3=fourth. It must point to the correct option.
 5. `difficulty`: only `"easy"`, `"moderate"`, or `"difficult"`.
 6. `type`: only `"conceptual"`, `"scenario"`, `"application"`, or `"analytical"`.
-7. `prompt`: 10-600 chars. `concept`: 0-120 chars. Each option: 1-200 chars.
-8. `position`: integer >= 0. Use sequential positions within each topic/question list.
-9. `weightPercent`: 0-100. Make chapter weights sum to ~100 within the subject; topic weights sum to ~100 within a chapter.
-10. Do not include IDs unless I provide existing UUIDs. The system creates/reuses records by code/slug/title.
-11. Keep chapter/topic/question counts reasonable per batch: max 200 chapters, 200 topics per chapter, 5000 questions per topic. For large subjects, split into multiple JSON files/batches.
+7. `questionKind`: only `"mcq"`, `"short_answer"`, or `"long_answer"`. Default to `"mcq"` for all generated questions — this prompt generates MCQs unless I explicitly ask for written answers.
+8. MCQ questions require exactly 4 `options` and a 0-based `correctOption`; do not include `expectedAnswer` or `answerHint` on MCQs.
+9. Written-answer questions (`"short_answer"` / `"long_answer"`) require `expectedAnswer` (the accepted model answer text) and should omit `options`/`correctOption`; `answerHint` is optional. Example: `{"prompt": "State Ohm's law.", "concept": "ohm's law", "difficulty": "easy", "type": "conceptual", "questionKind": "short_answer", "expectedAnswer": "V = IR", "answerHint": "Relate voltage, current, resistance.", "position": 0}`. For `"long_answer"`, use a fuller expected answer. Only generate these if requested; written answers normally come from the admin UI or other sources.
+10. `prompt`: 10-600 chars. `concept`: 0-120 chars. Each option: 1-200 chars.
+11. `position`: integer >= 0. Use sequential positions within each topic/question list.
+12. `weightPercent`: 0-100. Make chapter weights sum to ~100 within the subject; topic weights sum to ~100 within a chapter.
+13. Do not include IDs unless I provide existing UUIDs. The system creates/reuses records by code/slug/title.
+14. Keep chapter/topic/question counts reasonable per batch: max 200 chapters, 200 topics per chapter, 5000 questions per topic. For large subjects, split into multiple JSON files/batches.
 
 ## MCQ quality rules
 

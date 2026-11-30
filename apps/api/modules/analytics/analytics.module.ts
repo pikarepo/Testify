@@ -4,6 +4,7 @@ import type {
   IQuestionRepository,
   IResponseRepository,
 } from 'app-domain';
+import type { CatalogAppService } from '../catalog/application/catalog.app.service';
 import { AnalyticsAppService } from './application/analytics.app.service';
 import { ResponseRepository } from './infrastructure/response.repository';
 import { AnalyticsController } from './presentation/analytics.controller';
@@ -13,6 +14,8 @@ export function createAnalyticsModule(input: {
   attempts: IAttemptRepository;
   questions: IQuestionRepository;
   responses?: IResponseRepository;
+  /** Supplies class-scoped midterms, subjects and topics for progress views. */
+  catalog: CatalogAppService;
 }) {
   const responses = input.responses ?? new ResponseRepository();
   const appService = new AnalyticsAppService(
@@ -20,6 +23,7 @@ export function createAnalyticsModule(input: {
     input.attempts,
     responses,
     input.questions,
+    input.catalog,
   );
   const controller = new AnalyticsController(appService);
 

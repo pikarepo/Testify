@@ -25,16 +25,64 @@ export function beginGoogleSignIn(next: GoogleReturnPath = '/'): void {
   window.location.assign(googleAuthUrl(next));
 }
 
-const OAUTH_KEYS = [
+const TOKEN_KEYS = [
   'access_token',
   'refresh_token',
   'expires_in',
   'token_type',
-  'error',
-  'error_code',
-  'error_description',
 ] as const;
 
+const ERROR_KEYS = ['error', 'error_code', 'error_description'] as const;
+
+const OAUTH_KEYS = [...TOKEN_KEYS, ...ERROR_KEYS] as const;
+
+function deleteOAuthParams(params: URLSearchParams): boolean {
+  let removed = false;
+  for (const key of OAUTH_KEYS) {
+    if (params.has(key)) {
+      params.delete(key);
+      removed = true;
+    }
+  }
+  return removed;
+}
+
+/**
+ * Remove OAuth tokens/errors from both the fragment and the query string.
+ * This must run before any network request: query tokens would otherwise be
+ * sent in the Referer header, and fragments would linger in address-bar
+ * history.
+ */
+function scrubOAuthParamsFromUrl(): void {
+  if (typeof window === 'undefined') return;
+
+  const hash = new URLSearchParams(
+    window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '',
+  );
+  const search = new URLSearchParams(window.location.search);
+  const hashChanged = deleteOAuthParams(hash);
+  const searchChanged = deleteOAuthParams(search);
+  if (!hashChanged && !searchChanged) return;
+
+  const cleanHash = hash.toString();
+  const cleanSearch = search.toString();
+  const url =
+    window.location.pathname +
+    (cleanSearch ? `?${cleanSearch}` : '') +
+    (cleanHash ? `#${cleanHash}` : '');
+  window.history.replaceState(null, '', url);
+}
+
+/**
+ * Security note: the API's `/auth/google` route builds the Supabase authorize
+ * URL and does not generate or forward an OAuth `state`, so this frontend
+ * cannot verify state on callback. Tokens are therefore accepted only from the
+ * implicit-flow fragment (which browsers do not send in Referer), never from
+ * query parameters. Query/fragment OAuth params are scrubbed from URL and
+ * history before `/auth/me` is called. Residual limitation: without state, a
+ * valid token fragment delivered cross-site could still be replayed; full
+ * login-CSRF protection requires API-side state generation and verification.
+ */
 function takeOAuthParams(): URLSearchParams | null {
   if (typeof window === 'undefined') return null;
 
@@ -42,27 +90,26 @@ function takeOAuthParams(): URLSearchParams | null {
     window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '',
   );
   const search = new URLSearchParams(window.location.search);
-
-  // Supabase normally returns implicit-flow tokens in the fragment, but failed
-  // redirects can arrive as query params. Read both so the UI can show a toast.
   const params = new URLSearchParams();
-  for (const key of OAUTH_KEYS) {
+
+  // Tokens come only from the implicit-flow fragment. Failed redirects may put
+  // non-token diagnostics in the query string, so preserve those for the UI.
+  for (const key of TOKEN_KEYS) {
+    const value = hash.get(key);
+    if (value !== null) params.set(key, value);
+  }
+  for (const key of ERROR_KEYS) {
     const value = hash.get(key) ?? search.get(key);
     if (value !== null) params.set(key, value);
   }
 
+  // Scrub even when there is nothing to consume: a query-string token must
+  // never be accepted or left behind for later navigation/referrer leakage.
+  scrubOAuthParamsFromUrl();
+
   const hasToken = Boolean(params.get('access_token'));
   const hasError = Boolean(params.get('error') || params.get('error_description'));
   if (!hasToken && !hasError) return null;
-
-  const cleanSearch = new URLSearchParams(window.location.search);
-  for (const key of OAUTH_KEYS) cleanSearch.delete(key);
-  const query = cleanSearch.toString();
-  window.history.replaceState(
-    null,
-    '',
-    window.location.pathname + (query ? `?${query}` : ''),
-  );
   return params;
 }
 

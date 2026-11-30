@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStatus, useMe } from '../auth/auth.hook';
-import type { PracticeInput } from './quiz.service';
+import type { PracticeInput, QuizBlueprintScope } from './quiz.service';
+import { practiceQueryKey, quizBlueprintQueryKey, QUIZ_QUERY_KEY } from './quiz-query-keys';
 import { quizService } from './quiz.service';
 
-export const QUIZ_QUERY_KEY = ['quiz'] as const;
+export { QUIZ_QUERY_KEY } from './quiz-query-keys';
 
-export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string; midtermId?: string } = {}) {
+export function useQuizBlueprint(scope: QuizBlueprintScope = {}) {
   // The blueprint is scoped by the signed-in profile's class, so the cache key
   // must include the profile. Without this, an admin's or another student's
   // blueprint is reused after signing in as a different user.
@@ -21,15 +22,7 @@ export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string
   const eligible = signedIn && (!profile || profile.role === 'admin' || Boolean(profile.classId));
 
   return useQuery({
-    queryKey: [
-      ...QUIZ_QUERY_KEY,
-      'blueprint',
-      viewer,
-      viewerClass,
-      scope.subjectId,
-      scope.chapterId,
-      scope.midtermId,
-    ],
+    queryKey: quizBlueprintQueryKey(viewer, viewerClass, scope),
     queryFn: () => quizService.getBlueprint(scope),
     enabled: eligible,
     // Refresh on every mount/reload; keep cached data only to avoid a blank
@@ -42,7 +35,7 @@ export function useQuizBlueprint(scope: { subjectId?: string; chapterId?: string
 
 export function usePractice(input: PracticeInput) {
   return useQuery({
-    queryKey: [...QUIZ_QUERY_KEY, 'practice', input],
+    queryKey: practiceQueryKey(input),
     queryFn: () => quizService.getPractice(input),
     enabled: input.count > 0,
     staleTime: 1000 * 60,

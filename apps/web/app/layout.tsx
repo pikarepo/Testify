@@ -50,6 +50,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Required for env(safe-area-inset-*) utilities to resolve on notched devices.
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafafa" },
@@ -70,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <InlineScript html={themeScript} />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col ">
         <Providers>{children}</Providers>
       </body>
     </html>

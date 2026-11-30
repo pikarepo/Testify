@@ -6,7 +6,7 @@ import {
   useStudents,
 } from "app-frontend";
 import { ChevronLeft, ChevronRight, Search, Users, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatPercent, initials } from "@/lib/format";
+
+const QUESTION_KIND_LABELS: Record<string, string> = {
+  mcq: "MCQs",
+  multiple_choice: "MCQs",
+  short_answer: "Short Q/A",
+  long_answer: "Long Q/A",
+};
 
 export function AdminStudents() {
   const [search, setSearch] = useState("");
@@ -23,6 +30,15 @@ export function AdminStudents() {
   const { data, isLoading } = useStudents({ search, page, limit: 15 });
   const { data: report, isLoading: loadingReport } = useStudentReport(studentId ?? "");
   const { data: studentAttempts } = useStudentAttempts(studentId ?? "");
+
+  useEffect(() => {
+    if (!studentId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setStudentId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [studentId]);
 
   return (
     <div className="space-y-6">
@@ -51,7 +67,7 @@ export function AdminStudents() {
               }}
               placeholder="Search by name or email"
               aria-label="Search students"
-              className="pl-9"
+              className="h-11 pl-9"
             />
           </div>
         </CardHeader>
@@ -64,7 +80,7 @@ export function AdminStudents() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <tr className="border-b border-border text-left text-sm text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Student</th>
                     <th className="hidden px-3 py-2 font-medium sm:table-cell">Attempts</th>
                     <th className="hidden px-3 py-2 font-medium md:table-cell">Average</th>
@@ -78,12 +94,12 @@ export function AdminStudents() {
                     <tr key={item.student.id} className="hover:bg-muted/50">
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary sm:text-sm">
                             {initials(item.student.fullName)}
                           </span>
                           <div className="min-w-0">
                             <p className="truncate font-medium">{item.student.fullName}</p>
-                            <p className="truncate text-xs text-muted-foreground">
+                            <p className="truncate text-sm text-muted-foreground">
                               {item.student.email}
                             </p>
                           </div>
@@ -103,6 +119,7 @@ export function AdminStudents() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="min-h-11"
                           onClick={() => setStudentId(item.student.id)}
                         >
                           Report
@@ -127,6 +144,7 @@ export function AdminStudents() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-11"
                   disabled={!data.meta.hasPrevPage}
                   onClick={() => setPage((value) => value - 1)}
                 >
@@ -135,6 +153,7 @@ export function AdminStudents() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-11"
                   disabled={!data.meta.hasNextPage}
                   onClick={() => setPage((value) => value + 1)}
                 >
@@ -147,21 +166,34 @@ export function AdminStudents() {
       </Card>
 
       {studentId && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 backdrop-blur-sm sm:p-4">
-          <Card className="mx-auto max-w-3xl">
-            <CardHeader className="flex-row items-center justify-between gap-2">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-foreground/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-4">
+          <Card
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-student-report-title"
+            className="mx-auto max-w-3xl"
+          >
+            <CardHeader className="sticky top-0 z-10 flex-row items-center justify-between gap-2 rounded-t-xl border-b border-border bg-card px-3 py-3 sm:px-5 sm:py-4">
               <div className="min-w-0">
-                <CardTitle className="text-lg">Student report</CardTitle>
+                <CardTitle id="admin-student-report-title" className="text-lg">
+                  Student report
+                </CardTitle>
                 <CardDescription>
                   {report?.student.fullName ?? "Loading…"} ·{" "}
                   {report?.student.email ?? ""}
                 </CardDescription>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setStudentId(null)} aria-label="Close report">
+              <Button
+                variant="outline"
+                size="icon"
+                className="min-h-11 min-w-11 shrink-0"
+                onClick={() => setStudentId(null)}
+                aria-label="Close report"
+              >
                 <X />
               </Button>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               {loadingReport ? (
                 [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full" />)
               ) : report ? (
@@ -172,13 +204,27 @@ export function AdminStudents() {
                       { label: "Accuracy", value: `${Math.round(report.totals.accuracy)}%` },
                       { label: "Average", value: `${Math.round(report.totals.averageScore)}%` },
                       { label: "Best", value: `${Math.round(report.totals.bestScore)}%` },
+                      ...(typeof report.totals.pendingReviewCount === "number"
+                        ? [
+                            {
+                              label: "Pending review",
+                              value: report.totals.pendingReviewCount,
+                            },
+                          ]
+                        : []),
                     ].map((item) => (
                       <div key={item.label} className="rounded-lg bg-muted p-3 text-center">
                         <p className="text-xl font-semibold">{item.value}</p>
-                        <p className="text-xs text-muted-foreground">{item.label}</p>
+                        <p className="text-sm text-muted-foreground">{item.label}</p>
                       </div>
                     ))}
                   </div>
+
+                  {Boolean(report.totals.pendingReviewCount) && (
+                    <Badge variant="warning">
+                      {report.totals.pendingReviewCount} written answers awaiting review
+                    </Badge>
+                  )}
 
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold">Concept gaps</h3>
@@ -198,6 +244,25 @@ export function AdminStudents() {
                     )}
                   </div>
 
+                  {report.byQuestionKind?.length ? (
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-semibold">Accuracy by question kind</h3>
+                      {report.byQuestionKind.map((stat) => (
+                        <div key={stat.key} className="space-y-1.5">
+                          <div className="flex justify-between gap-3 text-sm">
+                            <span className="truncate">
+                              {QUESTION_KIND_LABELS[stat.key] ?? stat.label}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {formatPercent(stat.percentage)}
+                            </span>
+                          </div>
+                          <Progress value={stat.percentage} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold">Attempts</h3>
                     {studentAttempts?.length ? (
@@ -211,6 +276,11 @@ export function AdminStudents() {
                           </span>
                           <div className="flex items-center gap-2">
                             {attempt.voidedAt && <Badge variant="muted">Voided</Badge>}
+                            {Boolean(attempt.pendingReviewCount) && (
+                              <Badge variant="warning">
+                                {attempt.pendingReviewCount} to review
+                              </Badge>
+                            )}
                             <Badge variant={attempt.percentage >= 50 ? "success" : "destructive"}>
                               {formatPercent(attempt.percentage)}
                             </Badge>

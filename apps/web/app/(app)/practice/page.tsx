@@ -1,14 +1,9 @@
-import { Suspense } from "react";
-import { PracticeFlow } from "@/components/practice-flow";
-import { Skeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { PracticePage } from "@/components/workspace/practice";
 import { noIndex } from "@/lib/seo";
 
-export const metadata = { title: "Practice", robots: noIndex };
+export const metadata: Metadata = { title: "Practice", robots: noIndex };
 
-export default function PracticePage() {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <PracticeFlow />
-    </Suspense>
-  );
+export default function Page() {
+  return <PracticePage />;
 }

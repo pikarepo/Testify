@@ -4,8 +4,8 @@
     "name": "Fall 2026"
   },
   "class": {
-    "code": "bsse-1d",
-    "name": "BSSE 1D"
+    "code": "bs-cs-1a",
+    "name": "BS CS 1A"
   },
   "subject": {
     "slug": "applied-physics",
@@ -36,6 +36,9 @@
               "concept": "neutron charge",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "zero",
                 "negative like an electron",
@@ -50,6 +53,9 @@
               "concept": "bohr model",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a continuous spiral into the nucleus",
                 "specific orbits at certain distances",
@@ -64,6 +70,9 @@
               "concept": "hydrogen atom",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "Electron",
                 "Proton",
@@ -78,6 +87,9 @@
               "concept": "helium protons",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4",
                 "1",
@@ -92,6 +104,9 @@
               "concept": "neutral atom electrons",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3",
                 "2",
@@ -106,6 +121,9 @@
               "concept": "neutral atom protons",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9",
                 "8",
@@ -120,6 +138,9 @@
               "concept": "known elements",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "128",
                 "108",
@@ -134,6 +155,9 @@
               "concept": "charge equality",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "sign",
                 "magnitude",
@@ -148,6 +172,9 @@
               "concept": "bohr model",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "protons orbiting the electrons",
                 "a nucleus made only of electrons",
@@ -170,6 +197,9 @@
               "concept": "periodic table order",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "number of electrons in an ion",
                 "number of neutrons",
@@ -184,6 +214,9 @@
               "concept": "atomic number",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5",
                 "7",
@@ -198,6 +231,9 @@
               "concept": "atomic number",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9",
                 "10",
@@ -212,6 +248,9 @@
               "concept": "atomic number",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12",
                 "13",
@@ -226,6 +265,9 @@
               "concept": "neutral atom electrons",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9",
                 "18",
@@ -240,6 +282,9 @@
               "concept": "hydrogen atomic number",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "Hydrogen",
                 "Copper",
@@ -254,6 +299,9 @@
               "concept": "atomic number",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "16",
                 "14",
@@ -268,6 +316,9 @@
               "concept": "periodic table order",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "shell number",
                 "atomic mass",
@@ -290,6 +341,9 @@
               "concept": "orbital energy",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "no energy",
                 "greater potential energy",
@@ -304,6 +358,9 @@
               "concept": "shell energy",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "higher",
                 "lower",
@@ -318,6 +375,9 @@
               "concept": "electron orbits",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "specific allowed distances",
                 "the nucleus only",
@@ -332,6 +392,9 @@
               "concept": "energy absorption",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "lose a proton",
                 "emit energy",
@@ -346,6 +409,9 @@
               "concept": "shell energy",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "lower energy",
                 "equal energy",
@@ -360,6 +426,9 @@
               "concept": "shell distance",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1",
                 "3",
@@ -382,6 +451,9 @@
               "concept": "silicon valence",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4",
                 "3",
@@ -396,6 +468,9 @@
               "concept": "conductor valence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "loosely bound and free to move",
                 "tightly bound to atoms",
@@ -410,6 +485,9 @@
               "concept": "valence count category",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "semiconductor",
                 "ion",
@@ -424,6 +502,9 @@
               "concept": "semiconductor valence count",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one to three",
                 "five",
@@ -438,6 +519,9 @@
               "concept": "insulator valence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "insulators",
                 "conductors",
@@ -452,6 +536,9 @@
               "concept": "bonding role",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "electrons in the nucleus",
                 "valence electrons",
@@ -466,6 +553,9 @@
               "concept": "bonding role",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "protons",
                 "inner-shell electrons",
@@ -488,6 +578,9 @@
               "concept": "photon absorption condition",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "photon energy equals one level only",
                 "photon energy is zero",
@@ -502,6 +595,9 @@
               "concept": "ion formation",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "zero charge",
                 "positive charge",
@@ -516,6 +612,9 @@
               "concept": "photon absorption condition",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "equal to the energy of the lowest shell",
                 "exactly zero",
@@ -530,6 +629,9 @@
               "concept": "photon absorption condition",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "any arbitrary value",
                 "the exact difference between two of its levels",
@@ -544,6 +646,9 @@
               "concept": "photon absorption condition",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "be absorbed anyway",
                 "not be absorbed by the atom",
@@ -566,6 +671,9 @@
               "concept": "copper wiring",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "has fewer free electrons than silicon",
                 "contains no free electrons",
@@ -580,6 +688,9 @@
               "concept": "heating a metal",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "leaves resistance unchanged",
                 "makes it an insulator",
@@ -594,6 +705,9 @@
               "concept": "conductor valence count",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "semiconductor",
                 "conductor",
@@ -608,6 +722,9 @@
               "concept": "metal conduction",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "voltage sources",
                 "conductors",
@@ -622,6 +739,9 @@
               "concept": "conductor ranking",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "an equal conductor",
                 "a poorer conductor",
@@ -636,6 +756,9 @@
               "concept": "electron binding in metal",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "positive metal ions",
                 "other electrons",
@@ -650,6 +773,9 @@
               "concept": "positive end effect",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "repels free electrons",
                 "traps protons",
@@ -664,6 +790,9 @@
               "concept": "free electron count",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "conductor",
                 "compound insulator",
@@ -678,6 +807,9 @@
               "concept": "metallic free electrons",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "they are fixed to neutrons",
                 "they form a sea around positive ions",
@@ -700,6 +832,9 @@
               "concept": "germanium valence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3",
                 "6",
@@ -714,6 +849,9 @@
               "concept": "semiconductor valence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "metal",
                 "insulator",
@@ -728,6 +866,9 @@
               "concept": "elemental semiconductors",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "silicon",
                 "silver",
@@ -742,6 +883,9 @@
               "concept": "free electron count",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "no free electrons",
                 "only bound electrons",
@@ -756,6 +900,9 @@
               "concept": "semiconductor device",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "semiconductor material",
                 "teflon",
@@ -770,6 +917,9 @@
               "concept": "semiconductor device",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "an insulator",
                 "a compound insulator",
@@ -784,6 +934,9 @@
               "concept": "semiconductor identification",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "insulator",
                 "compound insulator",
@@ -798,6 +951,9 @@
               "concept": "free electron count",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "lower",
                 "zero in silicon",
@@ -812,6 +968,9 @@
               "concept": "semiconductor device",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "teflon or polyethylene",
                 "glass or porcelain",
@@ -834,6 +993,9 @@
               "concept": "insulator free electron count",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3",
                 "1",
@@ -848,6 +1010,9 @@
               "concept": "insulator valence",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "free",
                 "negative",
@@ -862,6 +1027,9 @@
               "concept": "insulator conduction",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "positive ions only",
                 "no free electrons",
@@ -876,6 +1044,9 @@
               "concept": "insulator classification",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "semiconductor",
                 "insulator",
@@ -890,6 +1061,9 @@
               "concept": "insulator use",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a semiconductor",
                 "an insulator",
@@ -904,6 +1078,9 @@
               "concept": "insulator comparison",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "many free electrons",
                 "no free electrons",
@@ -918,6 +1095,9 @@
               "concept": "insulator comparison",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "bound to the nucleus",
                 "free to drift",
@@ -932,6 +1112,9 @@
               "concept": "insulator free electron count",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "equal to that of silicon",
                 "high",
@@ -946,6 +1129,9 @@
               "concept": "insulator use",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "metals",
                 "conductors",
@@ -968,6 +1154,9 @@
               "concept": "proton interaction",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a positive elementary charge",
                 "a neutral charge",
@@ -982,6 +1171,9 @@
               "concept": "negative charging",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "gains electrons",
                 "loses electrons",
@@ -996,6 +1188,9 @@
               "concept": "net charge",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "−q",
                 "2q",
@@ -1010,6 +1205,9 @@
               "concept": "electron count for 4 c",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6.25 × 10¹⁸",
                 "1.25 × 10¹⁹",
@@ -1024,6 +1222,9 @@
               "concept": "electron count for 0.5 c",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3.125 × 10¹⁹",
                 "6.25 × 10¹⁸",
@@ -1038,6 +1239,9 @@
               "concept": "charge from electrons",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 C",
                 "0.5 C",
@@ -1052,6 +1256,9 @@
               "concept": "charge from electrons",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 C",
                 "5 C",
@@ -1066,6 +1273,9 @@
               "concept": "electron deficiency polarity",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "zero charge",
                 "positive charge",
@@ -1080,6 +1290,9 @@
               "concept": "opposite polarity",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "attract each other",
                 "exert no force",
@@ -1094,6 +1307,9 @@
               "concept": "static charge",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "potential difference only",
                 "magnetic field",
@@ -1116,6 +1332,9 @@
               "concept": "inverse-square law",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the cube of their separation",
                 "the product of the charges",
@@ -1130,6 +1349,9 @@
               "concept": "force scaling",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one third",
                 "one ninth",
@@ -1144,6 +1366,9 @@
               "concept": "force dependence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the charge magnitudes",
                 "the mass of the charges",
@@ -1158,6 +1383,9 @@
               "concept": "force scaling",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one ninth",
                 "unchanged",
@@ -1172,6 +1400,9 @@
               "concept": "force scaling",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one third",
                 "one ninth",
@@ -1186,6 +1417,9 @@
               "concept": "combined scaling",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "four times",
                 "unchanged",
@@ -1200,6 +1434,9 @@
               "concept": "combined scaling",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "nine times",
                 "one third",
@@ -1214,6 +1451,9 @@
               "concept": "combined scaling",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "unchanged",
                 "twice",
@@ -1228,6 +1468,9 @@
               "concept": "force dependence",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "increase",
                 "reverse direction",
@@ -1242,6 +1485,9 @@
               "concept": "force scaling scenario",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "four times as large",
                 "one half of before",
@@ -1264,6 +1510,9 @@
               "concept": "volt definition",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one coulomb per second",
                 "one ampere per ohm",
@@ -1278,6 +1527,9 @@
               "concept": "voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "300 V",
                 "12 V",
@@ -1292,6 +1544,9 @@
               "concept": "potential energy",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "qV²",
                 "qV",
@@ -1306,6 +1561,9 @@
               "concept": "voltage calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "147 V",
                 "28 V",
@@ -1320,6 +1578,9 @@
               "concept": "voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 V",
                 "405 V",
@@ -1334,6 +1595,9 @@
               "concept": "voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.125 V",
                 "8 V",
@@ -1348,6 +1612,9 @@
               "concept": "voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.2 V",
                 "5 V",
@@ -1362,6 +1629,9 @@
               "concept": "energy from voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "17 J",
                 "7.5 J",
@@ -1376,6 +1646,9 @@
               "concept": "energy from voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "36 J",
                 "36 V",
@@ -1390,6 +1663,9 @@
               "concept": "energy from voltage",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "27 J",
                 "12 J",
@@ -1404,6 +1680,9 @@
               "concept": "charge from energy",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "current",
                 "resistance",
@@ -1426,6 +1705,9 @@
               "concept": "conduction electron origin",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the surrounding air",
                 "the inner shells",
@@ -1440,6 +1722,9 @@
               "concept": "metallic conduction",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "bound protons",
                 "neutrons",
@@ -1454,6 +1739,9 @@
               "concept": "copper conductor use",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "copper wire",
                 "teflon",
@@ -1468,6 +1756,9 @@
               "concept": "random electron drift",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "directed into the nucleus",
                 "a steady drift toward one end",
@@ -1482,6 +1773,9 @@
               "concept": "electron attraction",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "deflecting them sideways",
                 "pulling them toward that end",
@@ -1496,6 +1790,9 @@
               "concept": "semiconductor free electrons",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "fewer free electrons",
                 "more free electrons",
@@ -1510,6 +1807,9 @@
               "concept": "copper conduction basis",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "free to move through the metal",
                 "fixed in the nucleus",
@@ -1524,6 +1824,9 @@
               "concept": "attraction source",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "gravity",
                 "the neutrons in the nucleus",
@@ -1538,6 +1841,9 @@
               "concept": "copper cost advantage",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a better conductor",
                 "unable to carry current",
@@ -1552,6 +1858,9 @@
               "concept": "establishing net drift",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "connect only one end",
                 "apply a voltage across it",
@@ -1574,6 +1883,9 @@
               "concept": "current unit",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "volt",
                 "ohm",
@@ -1588,6 +1900,9 @@
               "concept": "current from charge",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "16 A",
                 "3 A",
@@ -1602,6 +1917,9 @@
               "concept": "electron count",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3.125 × 10⁻¹⁹",
                 "5 × 10¹⁹",
@@ -1616,6 +1934,9 @@
               "concept": "charge from current",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "11 C",
                 "0.375 C",
@@ -1630,6 +1951,9 @@
               "concept": "charge from current",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.00625 C",
                 "160 C",
@@ -1644,6 +1968,9 @@
               "concept": "current from charge",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 A",
                 "1250 A",
@@ -1658,6 +1985,9 @@
               "concept": "current from charge",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "243 A",
                 "36 A",
@@ -1672,6 +2002,9 @@
               "concept": "electron flow to current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6.25 × 10¹⁸",
                 "2 × 10¹⁸",
@@ -1694,6 +2027,9 @@
               "concept": "current calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 A",
                 "288 A",
@@ -1708,6 +2044,9 @@
               "concept": "current definition",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "energy in joules",
                 "current in amperes",
@@ -1722,6 +2061,9 @@
               "concept": "ampere definition",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1 V",
                 "0.5 A",
@@ -1736,6 +2078,9 @@
               "concept": "ampere unit",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "current",
                 "resistance",
@@ -1750,6 +2095,9 @@
               "concept": "ampere dimensions",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "joule per coulomb",
                 "volt per ampere",
@@ -1764,6 +2112,9 @@
               "concept": "ampere rate",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.33 A",
                 "3 V",
@@ -1778,6 +2129,9 @@
               "concept": "ampere rate",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.1 C/s",
                 "10 V/s",
@@ -1800,6 +2154,9 @@
               "concept": "ohm definition",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one volt per coulomb",
                 "one volt per ampere",
@@ -1814,6 +2171,9 @@
               "concept": "metal resistance temperature dependence",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "falls to zero",
                 "increases",
@@ -1828,6 +2188,9 @@
               "concept": "resistance calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "28 Ω",
                 "16 Ω",
@@ -1842,6 +2205,9 @@
               "concept": "resistance calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.033 Ω",
                 "15.5 Ω",
@@ -1856,6 +2222,9 @@
               "concept": "resistance calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "75 Ω",
                 "0.083 Ω",
@@ -1870,6 +2239,9 @@
               "concept": "ohm definition",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 Ω",
                 "0.5 A",
@@ -1884,6 +2256,9 @@
               "concept": "resistance calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4.9 Ω",
                 "0.1 Ω",
@@ -1898,6 +2273,9 @@
               "concept": "resistance measurement",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "current by the voltage",
                 "charge by the time",
@@ -1920,6 +2298,9 @@
               "concept": "ohms law constant",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "charge",
                 "capacitance",
@@ -1934,6 +2315,9 @@
               "concept": "ohmic vi graph",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a parabola",
                 "an exponential curve",
@@ -1948,6 +2332,9 @@
               "concept": "voltage from ir",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "23 V",
                 "60 V",
@@ -1962,6 +2349,9 @@
               "concept": "ohms law rearrangement",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "R = V/I",
                 "R = VI",
@@ -1976,6 +2366,9 @@
               "concept": "voltage resistance relation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "become zero",
                 "decrease",
@@ -1990,6 +2383,9 @@
               "concept": "ohmic definition",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "decreases with voltage",
                 "remains constant as voltage changes",
@@ -2004,6 +2400,9 @@
               "concept": "ohms proportionality",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "charge density",
                 "temperature",
@@ -2018,6 +2417,9 @@
               "concept": "voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "37.5 V",
                 "15.4 V",
@@ -2032,6 +2434,9 @@
               "concept": "ohmic graph identification",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a straight line through the origin on V versus I",
                 "a curve with negative slope on V versus I",
@@ -2046,6 +2451,9 @@
               "concept": "voltage from ir",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "62.5 V",
                 "25.4 V",
@@ -2060,6 +2468,9 @@
               "concept": "resistance from vi",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 Ω",
                 "18 Ω",
@@ -2082,6 +2493,9 @@
               "concept": "constant temperature assumption",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "power",
                 "temperature",
@@ -2096,6 +2510,9 @@
               "concept": "ohms law validity",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "variable length",
                 "constant physical conditions including temperature",
@@ -2110,6 +2527,9 @@
               "concept": "non ohmic slope",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "is infinite everywhere",
                 "changes with operating point",
@@ -2124,6 +2544,9 @@
               "concept": "diode versus resistor",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "proportional current",
                 "a straight-line V-I graph",
@@ -2138,6 +2561,9 @@
               "concept": "transistor ratio",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "ohmic",
                 "linear",
@@ -2152,6 +2578,9 @@
               "concept": "non ohmic tripling",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "not necessarily triple the current",
                 "always triple the current",
@@ -2166,6 +2595,9 @@
               "concept": "temperature assumption",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "becomes zero",
                 "is unchanged",
@@ -2180,6 +2612,9 @@
               "concept": "constant resistance assumption",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "infinite",
                 "zero",
@@ -2194,6 +2629,9 @@
               "concept": "ohmic resistor ratio",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "no defined resistance",
                 "a curved V-I plot",
@@ -2216,6 +2654,9 @@
               "concept": "ohm law problem",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "30 V",
                 "18.6 V",
@@ -2230,6 +2671,9 @@
               "concept": "ohm law problem",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.045 Ω",
                 "3.45 Ω",
@@ -2244,6 +2688,9 @@
               "concept": "ohm law problem",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.33 A",
                 "64 A",
@@ -2258,6 +2705,9 @@
               "concept": "ohm law problem",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.068 V",
                 "14.67 V",
@@ -2272,6 +2722,9 @@
               "concept": "ohm law problem",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "36 A",
                 "2 A",
@@ -2286,6 +2739,9 @@
               "concept": "ohm law problem",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "35 A",
                 "2.5 A",
@@ -2300,6 +2756,9 @@
               "concept": "charge from current",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 C",
                 "80 C",
@@ -2314,6 +2773,9 @@
               "concept": "ohm law problem",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "15 Ω",
                 "0.067 Ω",
@@ -2344,6 +2806,9 @@
               "concept": "steady dc graph",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a horizontal line at a constant value",
                 "a triangular wave",
@@ -2358,6 +2823,9 @@
               "concept": "opposing series cells",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0 V",
                 "1.5 V",
@@ -2372,6 +2840,9 @@
               "concept": "dc source polarity",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a household outlet",
                 "a power plant generator",
@@ -2386,6 +2857,9 @@
               "concept": "photovoltaic source",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "dc power",
                 "alternating voltage",
@@ -2400,6 +2874,9 @@
               "concept": "dc transmission",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "unaffected by distance",
                 "efficient only over short distances",
@@ -2414,6 +2891,9 @@
               "concept": "dc voltage over time",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "rise and fall periodically",
                 "follow a sine wave",
@@ -2428,6 +2908,9 @@
               "concept": "unidirectional meaning",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "changes direction sinusoidally",
                 "has no defined direction",
@@ -2442,6 +2925,9 @@
               "concept": "solar power systems",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "panels generate only ac",
                 "they need alternating polarity",
@@ -2456,6 +2942,9 @@
               "concept": "dc power calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 W",
                 "0.042 W",
@@ -2470,6 +2959,9 @@
               "concept": "dc power rearranged",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "96 V",
                 "28 V",
@@ -2484,6 +2976,9 @@
               "concept": "dc polarity",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "reversing each half cycle",
                 "constant with time",
@@ -2498,6 +2993,9 @@
               "concept": "solar generated dc",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "alternating dc",
                 "ac from panels",
@@ -2512,6 +3010,9 @@
               "concept": "phone dc supply",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a household outlet",
                 "a power plant output",
@@ -2534,6 +3035,9 @@
               "concept": "ac cycle structure",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a single pulse",
                 "two positive half-cycles only",
@@ -2548,6 +3052,9 @@
               "concept": "sinusoidal ac",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "voltage held constant in time",
                 "resistance changing with time",
@@ -2562,6 +3069,9 @@
               "concept": "power plant source",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "ac generators",
                 "dc generators",
@@ -2576,6 +3086,9 @@
               "concept": "transmission comparison",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "dc over ac",
                 "both equally",
@@ -2590,6 +3103,9 @@
               "concept": "transformer benefit",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "reverse the current direction",
                 "minimise long-distance energy loss",
@@ -2604,6 +3120,9 @@
               "concept": "ac negative half",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "in the same forward direction",
                 "out of the circuit",
@@ -2618,6 +3137,9 @@
               "concept": "ac voltage vs dc",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "periodic variation",
                 "one-way flow",
@@ -2632,6 +3154,9 @@
               "concept": "ac sinusoidal wave",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a sinusoidal wave",
                 "a straight line",
@@ -2646,6 +3171,9 @@
               "concept": "efficient link",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "unidirectional current",
                 "ac at transformed voltage",
@@ -2660,6 +3188,9 @@
               "concept": "ac flow row",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one-way drift",
                 "stationary",
@@ -2674,6 +3205,9 @@
               "concept": "generator current type",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "dc",
                 "steady dc",
@@ -2688,6 +3222,9 @@
               "concept": "power plant row",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "dc",
                 "neither",
@@ -2702,6 +3239,9 @@
               "concept": "ac generator polarity",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "alternate in sign",
                 "flow one way",
@@ -2724,6 +3264,9 @@
               "concept": "ac waveform crossing",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "is always a straight line",
                 "never reaches zero",
@@ -2738,6 +3281,9 @@
               "concept": "grid versus portable",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "AC transforms easily; DC stores easily in batteries",
                 "neither needs conversion",
@@ -2752,6 +3298,9 @@
               "concept": "table voltage ac",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "varies periodically in a sinusoidal pattern",
                 "fixed in polarity",
@@ -2766,6 +3315,9 @@
               "concept": "unidirectional classification",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "alternating",
                 "AC",
@@ -2780,6 +3332,9 @@
               "concept": "dc polarity constancy",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "undefined",
                 "constant over time",
@@ -2794,6 +3349,9 @@
               "concept": "ac transmission table",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "both equally",
                 "DC",
@@ -2808,6 +3366,9 @@
               "concept": "smartphone dc reason",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "varying polarity",
                 "a stable and continuous voltage",
@@ -2822,6 +3383,9 @@
               "concept": "voltage pairing",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "both sinusoidal",
                 "both constant",
@@ -2836,6 +3400,9 @@
               "concept": "voltage contrast",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "conductor material",
                 "voltage",
@@ -2850,6 +3417,9 @@
               "concept": "dc sources set",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "batteries, dc generators, solar cells",
                 "power plants, ac generators, outlets",
@@ -2864,6 +3434,9 @@
               "concept": "source pairing",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "DC ac generators; AC solar cells",
                 "DC power plants; AC batteries",
@@ -2878,6 +3451,9 @@
               "concept": "transmission misconception",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "lossless",
                 "inefficient over long distances",
@@ -2892,6 +3468,9 @@
               "concept": "solar battery column",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "both",
                 "AC",
@@ -2914,6 +3493,9 @@
               "concept": "multiple voltage levels",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "batteries at each load",
                 "transformers at different network points",
@@ -2928,6 +3510,9 @@
               "concept": "grid standard",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "solar panels",
                 "grid power",
@@ -2942,6 +3527,9 @@
               "concept": "transmission comparison",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "efficient",
                 "identical",
@@ -2956,6 +3544,9 @@
               "concept": "large networks scope",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "single batteries",
                 "dc generators only",
@@ -2970,6 +3561,9 @@
               "concept": "reduced loss",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "direction of electron flow",
                 "energy stored in batteries",
@@ -2984,6 +3578,9 @@
               "concept": "ac economical statement",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "DC is cheaper to distribute",
                 "AC is easier and cheaper to generate and distribute",
@@ -2998,6 +3595,9 @@
               "concept": "loss current dependence",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1/I",
                 "I²",
@@ -3012,6 +3612,9 @@
               "concept": "step-up purpose",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "lower line loss",
                 "reduce voltage",
@@ -3026,6 +3629,9 @@
               "concept": "loss scaling x5",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10",
                 "25",
@@ -3040,6 +3646,9 @@
               "concept": "transformer misconception",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "transformers store charge",
                 "transformers only lower voltage",
@@ -3062,6 +3671,9 @@
               "concept": "solar generation type",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "AC",
                 "grid power",
@@ -3076,6 +3688,9 @@
               "concept": "battery dc tie",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "transmission lines",
                 "ac generators",
@@ -3090,6 +3705,9 @@
               "concept": "dc stability advantage",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "transformer stepping",
                 "high-voltage transmission",
@@ -3104,6 +3722,9 @@
               "concept": "solar dc storage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "store energy themselves",
                 "need transformers",
@@ -3118,6 +3739,9 @@
               "concept": "constant polarity device",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "transformer output",
                 "AC",
@@ -3132,6 +3756,9 @@
               "concept": "phone dc example",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "efficient long-distance transmission",
                 "voltage stepping advantage",
@@ -3146,6 +3773,9 @@
               "concept": "dc set",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "batteries, solar panels, dc generators",
                 "ac generators, batteries, solar panels",
@@ -3160,6 +3790,9 @@
               "concept": "dc renewable role",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "voltage stepping",
                 "energy storage and generation",
@@ -3174,6 +3807,9 @@
               "concept": "combined dc advantages",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "voltage stepping",
                 "economical distribution",
@@ -3196,6 +3832,9 @@
               "concept": "series resistance increase",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "increases the total resistance",
                 "decreases the total resistance",
@@ -3210,6 +3849,9 @@
               "concept": "series common quantity",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "power",
                 "voltage drop",
@@ -3224,6 +3866,9 @@
               "concept": "series identification",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "part of one series string",
                 "in series",
@@ -3238,6 +3883,9 @@
               "concept": "order independence",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the total resistance",
                 "the loop current direction",
@@ -3252,6 +3900,9 @@
               "concept": "loop identification",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "earthed",
                 "in series",
@@ -3266,6 +3917,9 @@
               "concept": "series drop ratio",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "no drop",
                 "the same drop",
@@ -3280,6 +3934,9 @@
               "concept": "series current reduction",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the loop gains an extra path",
                 "charge is consumed in the resistor",
@@ -3294,6 +3951,9 @@
               "concept": "wire between series resistors",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "equal to both",
                 "zero",
@@ -3308,6 +3968,9 @@
               "concept": "common current from voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.4 A",
                 "30 A",
@@ -3322,6 +3985,9 @@
               "concept": "added series resistor effect",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "falls because the loop current falls",
                 "rises because there is more resistance",
@@ -3336,6 +4002,9 @@
               "concept": "voltage ratio in series",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the whole supply",
                 "three quarters of the supply",
@@ -3358,6 +4027,9 @@
               "concept": "series resistance unit",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "volt",
                 "watt",
@@ -3372,6 +4044,9 @@
               "concept": "formula scope",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "ideal voltage sources",
                 "diodes in reverse bias",
@@ -3386,6 +4061,9 @@
               "concept": "resistor sum conversion",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "210 Ω",
                 "115 Ω",
@@ -3400,6 +4078,9 @@
               "concept": "summation meaning",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "only the first resistor",
                 "every resistor in the chain",
@@ -3414,6 +4095,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "27 Ω",
                 "7 Ω",
@@ -3428,6 +4112,9 @@
               "concept": "kiloohm equivalent",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 kΩ",
                 "0.5 kΩ",
@@ -3442,6 +4129,9 @@
               "concept": "label conversion",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4700 Ω",
                 "470 kΩ",
@@ -3456,6 +4146,9 @@
               "concept": "four resistor sum",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "24 Ω",
                 "100 Ω",
@@ -3470,6 +4163,9 @@
               "concept": "physical basis of sum",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "every resistor in turn",
                 "one resistor chosen at random",
@@ -3492,6 +4188,9 @@
               "concept": "equal voltage division",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "unevenly",
                 "only across the first one",
@@ -3506,6 +4205,9 @@
               "concept": "equal resistor graph",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a horizontal line",
                 "an exponential curve",
@@ -3520,6 +4222,9 @@
               "concept": "equal voltage drops",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.5 V",
                 "27 V",
@@ -3534,6 +4239,9 @@
               "concept": "power scaling with count",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "doubles the total power",
                 "halves the total power",
@@ -3548,6 +4256,9 @@
               "concept": "unequal after change",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "increases relative to the others",
                 "becomes zero",
@@ -3562,6 +4273,9 @@
               "concept": "graph slope",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the supply voltage",
                 "the total current",
@@ -3576,6 +4290,9 @@
               "concept": "count scaling",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3n",
                 "n/3",
@@ -3590,6 +4307,9 @@
               "concept": "tapped divider",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "only one voltage",
                 "equal voltage increments",
@@ -3604,6 +4324,9 @@
               "concept": "equal chain equivalent",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "R/4",
                 "R",
@@ -3626,6 +4349,9 @@
               "concept": "series break effect",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "flows through the remaining parts",
                 "doubles",
@@ -3640,6 +4366,9 @@
               "concept": "series current calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 A",
                 "40.5 A",
@@ -3654,6 +4383,9 @@
               "concept": "ohm law series loop",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "72 A",
                 "0.5 A",
@@ -3668,6 +4400,9 @@
               "concept": "series voltage calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 V",
                 "4.5 V",
@@ -3682,6 +4417,9 @@
               "concept": "current halving analysis",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one ampere",
                 "half the original total",
@@ -3696,6 +4434,9 @@
               "concept": "removed resistor analysis",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "90 Ω",
                 "10 Ω",
@@ -3710,6 +4451,9 @@
               "concept": "steady series current",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "has the same constant value",
                 "alternates direction",
@@ -3724,6 +4468,9 @@
               "concept": "voltage from series current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4.5 V",
                 "3 V",
@@ -3738,6 +4485,9 @@
               "concept": "voltage from milliamp current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 V",
                 "60 V",
@@ -3752,6 +4502,9 @@
               "concept": "equivalent chain current",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.067 A",
                 "0.2 A",
@@ -3774,6 +4527,9 @@
               "concept": "current from voltage",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.5 A",
                 "2 A",
@@ -3788,6 +4544,9 @@
               "concept": "simple series loop",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 A",
                 "1 A",
@@ -3802,6 +4561,9 @@
               "concept": "series current",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "20 A",
                 "0.33 A",
@@ -3816,6 +4578,9 @@
               "concept": "voltage division problem",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 V",
                 "18 V",
@@ -3830,6 +4595,9 @@
               "concept": "supply from current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "20 V",
                 "0.026 V",
@@ -3844,6 +4612,9 @@
               "concept": "series pair current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.5 A",
                 "1 A",
@@ -3858,6 +4629,9 @@
               "concept": "current from drop",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.5 A",
                 "3 A",
@@ -3872,6 +4646,9 @@
               "concept": "total power from current",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "20 W",
                 "8 W",
@@ -3886,6 +4663,9 @@
               "concept": "individual resistor voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "15 V",
                 "6 V",
@@ -3900,6 +4680,9 @@
               "concept": "power per resistor",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "300 W",
                 "12 W",
@@ -3914,6 +4697,9 @@
               "concept": "unknown from drop",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "30 Ω",
                 "40 Ω",
@@ -3928,6 +4714,9 @@
               "concept": "kiloohm voltage drop",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "7 V",
                 "0.003 V",
@@ -3942,6 +4731,9 @@
               "concept": "voltage across one resistor",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 V",
                 "9 V",
@@ -3964,6 +4756,9 @@
               "concept": "aiding source sum",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the arithmetic sum of all three",
                 "the product of the three",
@@ -3978,6 +4773,9 @@
               "concept": "cell count for pack",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4",
                 "6",
@@ -3992,6 +4790,9 @@
               "concept": "net emf across resistor",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4.5 V",
                 "1.5 V",
@@ -4006,6 +4807,9 @@
               "concept": "aiding sources current",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A",
                 "1.8 A",
@@ -4020,6 +4824,9 @@
               "concept": "cell count algebra",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "14",
                 "5",
@@ -4034,6 +4841,9 @@
               "concept": "mixed cell polarity",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "13 V",
                 "5 V",
@@ -4048,6 +4858,9 @@
               "concept": "reversed cell",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "doubles in magnitude",
                 "rises by twice the cell's emf",
@@ -4062,6 +4875,9 @@
               "concept": "algebraic emf sum",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "add along the path between the end terminals",
                 "are divided equally among the cells",
@@ -4076,6 +4892,9 @@
               "concept": "series emf and current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "stay exactly the same",
                 "alternate",
@@ -4090,6 +4909,9 @@
               "concept": "voltage target cells",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4",
                 "6",
@@ -4104,6 +4926,9 @@
               "concept": "extending a pack",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 in parallel",
                 "1 in series",
@@ -4126,6 +4951,9 @@
               "concept": "missing drop",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 V",
                 "14 V",
@@ -4140,6 +4968,9 @@
               "concept": "unaccounted drop",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 V",
                 "0 V",
@@ -4154,6 +4985,9 @@
               "concept": "unknown from drop",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 Ω",
                 "6 Ω",
@@ -4168,6 +5002,9 @@
               "concept": "kvl use",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the resistance of the wire only",
                 "the number of series cells needed",
@@ -4182,6 +5019,9 @@
               "concept": "kvl applicability",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "only circuits with one resistor",
                 "any closed conducting loop",
@@ -4196,6 +5036,9 @@
               "concept": "missing voltage",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 V",
                 "7 V",
@@ -4210,6 +5053,9 @@
               "concept": "aiding sources loop",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1 A",
                 "10 A",
@@ -4224,6 +5070,9 @@
               "concept": "loop balance",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 V",
                 "2 V",
@@ -4238,6 +5087,9 @@
               "concept": "net emf with opposition",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 A",
                 "1.8 A",
@@ -4252,6 +5104,9 @@
               "concept": "drop to resistance",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "7.5 Ω",
                 "4 Ω",
@@ -4266,6 +5121,9 @@
               "concept": "emf scaling",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "doubles",
                 "halves",
@@ -4280,6 +5138,9 @@
               "concept": "mixed source polarities",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0 A",
                 "12 A",
@@ -4302,6 +5163,9 @@
               "concept": "equal arm output",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "15 V",
                 "3.75 V",
@@ -4316,6 +5180,9 @@
               "concept": "upper arm drop",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "7.5 V",
                 "2.5 V",
@@ -4330,6 +5197,9 @@
               "concept": "lower arm from ratio",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "16 kΩ",
                 "4 kΩ",
@@ -4344,6 +5214,9 @@
               "concept": "smaller arm drop",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 V",
                 "4.5 V",
@@ -4358,6 +5231,9 @@
               "concept": "design from output",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "15 kΩ",
                 "8 kΩ",
@@ -4372,6 +5248,9 @@
               "concept": "divider construction",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "two sources in series",
                 "a single resistor across the source",
@@ -4386,6 +5265,9 @@
               "concept": "numeric equal divider",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 V",
                 "0 V",
@@ -4400,6 +5282,9 @@
               "concept": "equal divider numeric",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 V",
                 "12 V",
@@ -4414,6 +5299,9 @@
               "concept": "lower resistor effect",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "stays the same",
                 "becomes zero",
@@ -4428,6 +5316,9 @@
               "concept": "inverse divider problem",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 kΩ",
                 "4 kΩ",
@@ -4442,6 +5333,9 @@
               "concept": "fraction of supply",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1/3",
                 "1/4",
@@ -4456,6 +5350,9 @@
               "concept": "voltage conservation",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the output current",
                 "twice the supply",
@@ -4478,6 +5375,9 @@
               "concept": "ratio from formula",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1/2",
                 "1/4",
@@ -4492,6 +5392,9 @@
               "concept": "ratio design",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 kΩ",
                 "12 kΩ",
@@ -4506,6 +5409,9 @@
               "concept": "fraction bounds",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "negative",
                 "between zero and one",
@@ -4520,6 +5426,9 @@
               "concept": "numeric special case",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2.5 V",
                 "10 V",
@@ -4534,6 +5443,9 @@
               "concept": "solving for r2",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 kΩ",
                 "12 kΩ",
@@ -4548,6 +5460,9 @@
               "concept": "ratio form",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "R1 = k R2",
                 "R2 = k R1",
@@ -4562,6 +5477,9 @@
               "concept": "sanity check",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a resistive short",
                 "a reversed ground",
@@ -4576,6 +5494,9 @@
               "concept": "total from ratio",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 kΩ",
                 "4 kΩ",
@@ -4590,6 +5511,9 @@
               "concept": "inverse formula",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "Vs = Vout R2/(R1 + R2)",
                 "Vs = Vout R1/R2",
@@ -4604,6 +5528,9 @@
               "concept": "formula sensitivity",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "reducing Vs",
                 "increasing R2 while holding R1 fixed",
@@ -4626,6 +5553,9 @@
               "concept": "i squared r numeric",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 W",
                 "7 W",
@@ -4640,6 +5570,9 @@
               "concept": "v squared over r",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 W",
                 "40 W",
@@ -4654,6 +5587,9 @@
               "concept": "power from source voltage",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "15 W",
                 "45 W",
@@ -4668,6 +5604,9 @@
               "concept": "power definition",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "P = VI",
                 "P = I/V",
@@ -4682,6 +5621,9 @@
               "concept": "vi power",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.167 W",
                 "5 W",
@@ -4696,6 +5638,9 @@
               "concept": "power scaling with i",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2",
                 "1/2",
@@ -4710,6 +5655,9 @@
               "concept": "power ratio series",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1:4",
                 "2:1",
@@ -4724,6 +5672,9 @@
               "concept": "voltage from power",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 V",
                 "8 V",
@@ -4738,6 +5689,9 @@
               "concept": "power with added series resistance",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "P/4",
                 "P/2",
@@ -4768,6 +5722,9 @@
               "concept": "branch definition",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the shared wire before the split",
                 "the supply leads only",
@@ -4782,6 +5739,9 @@
               "concept": "series versus parallel paths",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "more than one path for current",
                 "only one path for current",
@@ -4796,6 +5756,9 @@
               "concept": "current splitting",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the smallest branch current",
                 "the sum of branch currents",
@@ -4810,6 +5773,9 @@
               "concept": "inverse current relation",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the same current",
                 "half the current",
@@ -4824,6 +5790,9 @@
               "concept": "parallel resistance meaning",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "doubles with each path",
                 "stays at the branch average",
@@ -4838,6 +5807,9 @@
               "concept": "parallel resistance calculation",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "7 ohm",
                 "12 ohm",
@@ -4852,6 +5824,9 @@
               "concept": "two-branch equivalent resistance",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "24 ohm",
                 "64 ohm",
@@ -4866,6 +5841,9 @@
               "concept": "shunt resistance calculation",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "200 ohm",
                 "37.5 ohm",
@@ -4880,6 +5858,9 @@
               "concept": "parallel current calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.3 A",
                 "1.2 A",
@@ -4894,6 +5875,9 @@
               "concept": "multi-branch current sum",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 A",
                 "2 A",
@@ -4908,6 +5892,9 @@
               "concept": "unknown branch from total current",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 ohm",
                 "24 ohm",
@@ -4922,6 +5909,9 @@
               "concept": "equal voltage reasoning",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "their resistances are equal",
                 "they span the same two nodes",
@@ -4936,6 +5926,9 @@
               "concept": "rail potential",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one quarter of the source",
                 "the negative terminal",
@@ -4950,6 +5943,9 @@
               "concept": "voltage invariance",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "at zero",
                 "reduced in proportion",
@@ -4964,6 +5960,9 @@
               "concept": "ladder analogy",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "loops",
                 "nodes",
@@ -4986,6 +5985,9 @@
               "concept": "node tracing",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a single loop",
                 "identical node pairs",
@@ -5000,6 +6002,9 @@
               "concept": "node count of bank",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "n+1",
                 "n",
@@ -5014,6 +6019,9 @@
               "concept": "branch independence",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "connected across the same nodes",
                 "connected in series",
@@ -5028,6 +6036,9 @@
               "concept": "counting branches",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "three series resistors",
                 "three parallel branches",
@@ -5042,6 +6053,9 @@
               "concept": "endpoint criterion",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the same current",
                 "its own source",
@@ -5056,6 +6070,9 @@
               "concept": "multi-branch recognition",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a shared node",
                 "a series resistor",
@@ -5070,6 +6087,9 @@
               "concept": "identification rule conditions",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the series test",
                 "no circuit rule",
@@ -5084,6 +6104,9 @@
               "concept": "endpoint tracing",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a single route",
                 "one series chain",
@@ -5098,6 +6121,9 @@
               "concept": "branch counting",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one",
                 "six",
@@ -5112,6 +6138,9 @@
               "concept": "topology test",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "whether they share both endpoints",
                 "whether one is larger",
@@ -5126,6 +6155,9 @@
               "concept": "current difference irrelevance",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "unconnected",
                 "series",
@@ -5140,6 +6172,9 @@
               "concept": "junction node",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "conductor only",
                 "node",
@@ -5162,6 +6197,9 @@
               "concept": "unequal branch voltage",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0 V",
                 "1.2 V",
@@ -5176,6 +6214,9 @@
               "concept": "resistance from branch readings",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 Ω",
                 "25 Ω",
@@ -5190,6 +6231,9 @@
               "concept": "supply scaling",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "doubles as well",
                 "stays the same",
@@ -5204,6 +6248,9 @@
               "concept": "rail voltage from branch current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 V",
                 "12 V",
@@ -5218,6 +6265,9 @@
               "concept": "branch design",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "30 Ω",
                 "1.2 Ω",
@@ -5232,6 +6282,9 @@
               "concept": "voltage from branch data",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "80 V",
                 "0 V",
@@ -5246,6 +6299,9 @@
               "concept": "source type dependence",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "both doubled",
                 "total current fixed while branch voltage falls",
@@ -5260,6 +6316,9 @@
               "concept": "branch voltage from current",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 V",
                 "7 V",
@@ -5274,6 +6333,9 @@
               "concept": "added parallel branch",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 V",
                 "3 V",
@@ -5288,6 +6350,9 @@
               "concept": "branch resistance from current",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "48 Ω",
                 "9 Ω",
@@ -5302,6 +6367,9 @@
               "concept": "branch design",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "8 Ω",
                 "20 Ω",
@@ -5316,6 +6384,9 @@
               "concept": "rail polarity difference",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "30 V across it",
                 "20 V across it",
@@ -5330,6 +6401,9 @@
               "concept": "unknown branch from totals",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "24 Ω",
                 "12 Ω",
@@ -5344,6 +6418,9 @@
               "concept": "cross-branch inference",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "8 A",
                 "4 A",
@@ -5366,6 +6443,9 @@
               "concept": "current summation",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 A",
                 "1 A",
@@ -5380,6 +6460,9 @@
               "concept": "merging currents",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1 A",
                 "6 A",
@@ -5394,6 +6477,9 @@
               "concept": "residual branch current",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A leaving",
                 "1 A entering",
@@ -5408,6 +6494,9 @@
               "concept": "kcl generality",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "ideal wires only",
                 "resistors only",
@@ -5422,6 +6511,9 @@
               "concept": "kcl versus kvl",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "voltages around a loop",
                 "power in a load",
@@ -5436,6 +6528,9 @@
               "concept": "balancing inflow",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "carries 4 A into the node",
                 "carries 10 A in",
@@ -5450,6 +6545,9 @@
               "concept": "node voltage from kcl",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 V",
                 "5 V",
@@ -5464,6 +6562,9 @@
               "concept": "node voltage from currents",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.975 V",
                 "0.4 V",
@@ -5478,6 +6579,9 @@
               "concept": "node voltage from split",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 V",
                 "3.6 V",
@@ -5492,6 +6596,9 @@
               "concept": "source total current",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 A",
                 "20 A",
@@ -5506,6 +6613,9 @@
               "concept": "multiple source node",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "be stored at the node",
                 "flow back into both lines",
@@ -5520,6 +6630,9 @@
               "concept": "nodal voltage solution",
               "difficulty": "difficult",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "24 V",
                 "12 V",
@@ -5534,6 +6647,9 @@
               "concept": "node design constraint",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 V and 5 branches",
                 "5 V and 10 branches",
@@ -5548,6 +6664,9 @@
               "concept": "node balance",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2.6 A",
                 "0.3 A",
@@ -5562,6 +6681,9 @@
               "concept": "summation shorthand",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "are always equal in each branch",
                 "sum to the node voltage",
@@ -5576,6 +6698,9 @@
               "concept": "algebraic check",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0 A",
                 "0.5 A",
@@ -5598,6 +6723,9 @@
               "concept": "three resistor total",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 Ω",
                 "5 Ω",
@@ -5612,6 +6740,9 @@
               "concept": "two resistor total",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "64 Ω",
                 "32 Ω",
@@ -5626,6 +6757,9 @@
               "concept": "three resistor total",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 Ω",
                 "22 Ω",
@@ -5640,6 +6774,9 @@
               "concept": "three resistor total kiloohm",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 kΩ",
                 "22 kΩ",
@@ -5654,6 +6791,9 @@
               "concept": "four resistor total",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 Ω",
                 "5 Ω",
@@ -5668,6 +6808,9 @@
               "concept": "total from v and i",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A",
                 "1 A",
@@ -5682,6 +6825,9 @@
               "concept": "parallel total bound",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "equal to r",
                 "less than r/n",
@@ -5696,6 +6842,9 @@
               "concept": "three resistor total kiloohm",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.25 kΩ",
                 "17 kΩ",
@@ -5710,6 +6859,9 @@
               "concept": "missing branch from total",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 Ω",
                 "8 Ω",
@@ -5724,6 +6876,9 @@
               "concept": "physical bound",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "above the largest branch",
                 "negative",
@@ -5738,6 +6893,9 @@
               "concept": "total from v and i",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "fall to zero",
                 "decrease",
@@ -5752,6 +6910,9 @@
               "concept": "limiting case",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 Ω",
                 "infinite, like an open circuit",
@@ -5766,6 +6927,9 @@
               "concept": "two resistor total",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "81 Ω",
                 "20 Ω",
@@ -5780,6 +6944,9 @@
               "concept": "equal branch formula",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "81 Ω",
                 "54 Ω",
@@ -5802,6 +6969,9 @@
               "concept": "product over sum scope",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "exactly two parallel resistors",
                 "any number of parallel resistors",
@@ -5816,6 +6986,9 @@
               "concept": "reciprocal rule numeric",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "32 Ω",
                 "12 Ω",
@@ -5830,6 +7003,9 @@
               "concept": "reciprocal to resistance",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2.5 Ω",
                 "4 Ω",
@@ -5844,6 +7020,9 @@
               "concept": "equal branch formula",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 Ω",
                 "4 Ω",
@@ -5858,6 +7037,9 @@
               "concept": "reciprocal sum kiloohm",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 kΩ",
                 "5 kΩ",
@@ -5872,6 +7054,9 @@
               "concept": "product over sum numeric",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "16 Ω",
                 "50 Ω",
@@ -5886,6 +7071,9 @@
               "concept": "formula algebra",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "combine the fractions over R1R2",
                 "multiply R1 by R2 only",
@@ -5900,6 +7088,9 @@
               "concept": "formula structure",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the reciprocal of its resistance",
                 "resistance alone",
@@ -5914,6 +7105,9 @@
               "concept": "reciprocal sum numeric",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 Ω",
                 "15 Ω",
@@ -5928,6 +7122,9 @@
               "concept": "series parallel formula contrast",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "multiplies resistances",
                 "subtracts reciprocals",
@@ -5942,6 +7139,9 @@
               "concept": "missing branch from total",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 Ω",
                 "4 Ω",
@@ -5956,6 +7156,9 @@
               "concept": "branch addition effect",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.25 Ω^-1",
                 "0.5 Ω^-1",
@@ -5970,6 +7173,9 @@
               "concept": "formula variant",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "half the parallel equivalent",
                 "the series equivalent",
@@ -5984,6 +7190,9 @@
               "concept": "equal branch formula",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 Ω",
                 "5 Ω",
@@ -6006,6 +7215,9 @@
               "concept": "parallel resistance bound",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "above the larger resistor value",
                 "equal to their difference",
@@ -6020,6 +7232,9 @@
               "concept": "two resistor calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "8 Ω total resistance",
                 "3 Ω total resistance",
@@ -6034,6 +7249,9 @@
               "concept": "parallel pair current",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A battery current",
                 "1 A battery current",
@@ -6048,6 +7266,9 @@
               "concept": "two resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "30 Ω equivalent resistance",
                 "20 Ω equivalent resistance",
@@ -6062,6 +7283,9 @@
               "concept": "two resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4.7 kΩ equivalent resistance",
                 "1.175 kΩ equivalent resistance",
@@ -6076,6 +7300,9 @@
               "concept": "parallel pair current",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 A source current",
                 "3 A source current",
@@ -6090,6 +7317,9 @@
               "concept": "parallel resistance misconception",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "45 Ω from arithmetic average",
                 "20 Ω from product over sum",
@@ -6104,6 +7334,9 @@
               "concept": "two resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.2 kΩ equivalent resistance",
                 "6 kΩ equivalent resistance",
@@ -6118,6 +7351,9 @@
               "concept": "reciprocal derivation",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "r squared over R minus r",
                 "r times R over r plus R",
@@ -6132,6 +7368,9 @@
               "concept": "parallel pair current",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.2 A battery current",
                 "0.3 A battery current",
@@ -6154,6 +7393,9 @@
               "concept": "equal resistor calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 Ω equivalent resistance",
                 "12 Ω equivalent resistance",
@@ -6168,6 +7410,9 @@
               "concept": "equal resistor calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "50 Ω equivalent resistance",
                 "25 Ω equivalent resistance",
@@ -6182,6 +7427,9 @@
               "concept": "equal resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 Ω equivalent resistance",
                 "6 Ω equivalent resistance",
@@ -6196,6 +7444,9 @@
               "concept": "equal resistor inverse",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "10 Ω individual resistance",
                 "9 Ω individual resistance",
@@ -6210,6 +7461,9 @@
               "concept": "equal branch current",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "8 A branch current",
                 "2 A branch current",
@@ -6224,6 +7478,9 @@
               "concept": "equal resistor condition",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "have different resistances",
                 "have equal resistance",
@@ -6238,6 +7495,9 @@
               "concept": "equal resistor scaling",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "r times n plus one over n",
                 "n times r",
@@ -6252,6 +7512,9 @@
               "concept": "equal resistor change",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 Ω to 1 Ω",
                 "1 Ω to 18 Ω",
@@ -6266,6 +7529,9 @@
               "concept": "equal resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 Ω equivalent resistance",
                 "72 Ω equivalent resistance",
@@ -6280,6 +7546,9 @@
               "concept": "equal resistor inverse",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0.67 Ω branch resistance",
                 "6 Ω branch resistance",
@@ -6302,6 +7571,9 @@
               "concept": "parallel resistance bound",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "smaller than either branch",
                 "equal to their sum",
@@ -6316,6 +7588,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "12 Ω unknown resistor",
                 "8 Ω unknown resistor",
@@ -6330,6 +7605,9 @@
               "concept": "missing resistor derivation",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "R_T minus R1 in ohms",
                 "one over R_T minus one over R1",
@@ -6344,6 +7622,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 Ω other resistor",
                 "30 Ω other resistor",
@@ -6358,6 +7639,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "16 Ω unknown resistor",
                 "6 Ω unknown resistor",
@@ -6372,6 +7656,9 @@
               "concept": "missing resistor from currents",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 Ω other branch",
                 "20 Ω other branch",
@@ -6386,6 +7673,9 @@
               "concept": "missing resistor ratio",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "half of R1",
                 "three times R1",
@@ -6400,6 +7690,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 kΩ other resistor",
                 "6 kΩ other resistor",
@@ -6414,6 +7707,9 @@
               "concept": "missing resistor limit",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "approach zero from above",
                 "approach half the known branch",
@@ -6428,6 +7724,9 @@
               "concept": "missing resistor from currents",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "18 Ω companion resistor",
                 "8 Ω companion resistor",
@@ -6442,6 +7741,9 @@
               "concept": "missing resistor calculation",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 Ω other resistor",
                 "54 Ω other resistor",
@@ -6464,6 +7766,9 @@
               "concept": "opposing source combination",
               "difficulty": "easy",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "an undefined current",
                 "one source current",
@@ -6478,6 +7783,9 @@
               "concept": "opposing source combination",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "0 A net current",
                 "7 A in the larger direction",
@@ -6492,6 +7800,9 @@
               "concept": "current source definition",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "a voltage source",
                 "a current divider",
@@ -6506,6 +7817,9 @@
               "concept": "current source load voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 V resistor voltage",
                 "0.3 V resistor voltage",
@@ -6520,6 +7834,9 @@
               "concept": "parallel source voltage",
               "difficulty": "difficult",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the largest source alone",
                 "the smallest source alone",
@@ -6534,6 +7851,9 @@
               "concept": "parallel source combination",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "64 mA supplied current",
                 "4 mA supplied current",
@@ -6548,6 +7868,9 @@
               "concept": "parallel source combination",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 A total",
                 "24 A total",
@@ -6562,6 +7885,9 @@
               "concept": "current source load voltage",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 V resulting voltage",
                 "2 V resulting voltage",
@@ -6576,6 +7902,9 @@
               "concept": "current source kcl",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "8 A leaving",
                 "2 A leaving",
@@ -6590,6 +7919,9 @@
               "concept": "parallel source combination",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the algebraic sum of the source currents",
                 "the largest source current",
@@ -6604,6 +7936,9 @@
               "concept": "current source load voltage",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.5 V output voltage",
                 "2 V output voltage",
@@ -6618,6 +7953,9 @@
               "concept": "parallel source combination",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3.5 A net delivered",
                 "2.5 A net delivered",
@@ -6640,6 +7978,9 @@
               "concept": "current resistance relation",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "the same current always",
                 "the larger branch current",
@@ -6654,6 +7995,9 @@
               "concept": "equal branch sharing",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "2 A branch current",
                 "4 A branch current",
@@ -6668,6 +8012,9 @@
               "concept": "two branch division",
               "difficulty": "easy",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "5 A branch current",
                 "4 A branch current",
@@ -6682,6 +8029,9 @@
               "concept": "two branch ratio",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "R2 divided by R1",
                 "the product R1 times R2",
@@ -6696,6 +8046,9 @@
               "concept": "two branch division",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 A branch current",
                 "2 A branch current",
@@ -6710,6 +8063,9 @@
               "concept": "two branch division",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 A branch current",
                 "2 A branch current",
@@ -6724,6 +8080,9 @@
               "concept": "four branch division",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 A branch current",
                 "4 A branch current",
@@ -6738,6 +8097,9 @@
               "concept": "voltage fed branches",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "halves to half its value",
                 "stays at its original value",
@@ -6752,6 +8114,9 @@
               "concept": "current fed branches",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "fall to zero",
                 "stay at their original values",
@@ -6766,6 +8131,9 @@
               "concept": "current resistance relation",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "both branches equally",
                 "the 30 Ω branch",
@@ -6780,6 +8148,9 @@
               "concept": "current fed branches",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "stays at its old value",
                 "doubles its old value",
@@ -6794,6 +8165,9 @@
               "concept": "divider inverse",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "36 Ω other branch",
                 "4 Ω other branch",
@@ -6808,6 +8182,9 @@
               "concept": "equal branch sharing",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "one quarter of I",
                 "half of I",
@@ -6822,6 +8199,9 @@
               "concept": "divider voltage",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4 A source current",
                 "1 A source current",
@@ -6844,6 +8224,9 @@
               "concept": "two branch formula",
               "difficulty": "easy",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "I_T times R2 over R1 plus R2",
                 "I_T times R1 over R2",
@@ -6858,6 +8241,9 @@
               "concept": "two branch formula",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "7.5 A branch current",
                 "5 A branch current",
@@ -6872,6 +8258,9 @@
               "concept": "two branch formula",
               "difficulty": "easy",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "6 mA branch current",
                 "4 mA branch current",
@@ -6886,6 +8275,9 @@
               "concept": "two branch formula",
               "difficulty": "moderate",
               "type": "conceptual",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "current is proportional to resistance",
                 "branch voltages differ across the pair",
@@ -6900,6 +8292,9 @@
               "concept": "two branch formula",
               "difficulty": "moderate",
               "type": "application",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "9 A branch current",
                 "3 A branch current",
@@ -6914,6 +8309,9 @@
               "concept": "two branch inverse",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 Ω other branch",
                 "8 Ω other branch",
@@ -6928,6 +8326,9 @@
               "concept": "two branch formula",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A branch current",
                 "5 A branch current",
@@ -6942,6 +8343,9 @@
               "concept": "divider voltage",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "96 V pair voltage",
                 "32 V pair voltage",
@@ -6956,6 +8360,9 @@
               "concept": "two branch limit",
               "difficulty": "moderate",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "an infinite current",
                 "half the total current",
@@ -6970,6 +8377,9 @@
               "concept": "two branch scaling",
               "difficulty": "difficult",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "3 A to 7.2 A",
                 "3 A to 6 A",
@@ -6984,6 +8394,9 @@
               "concept": "two branch inverse",
               "difficulty": "difficult",
               "type": "analytical",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "1.5 Ω pair resistance",
                 "6 Ω pair resistance",
@@ -6998,6 +8411,9 @@
               "concept": "two branch formula",
               "difficulty": "moderate",
               "type": "scenario",
+              "questionKind": "mcq",
+              "expectedAnswer": null,
+              "answerHint": null,
               "options": [
                 "4.5 A branch current",
                 "2.25 A branch current",

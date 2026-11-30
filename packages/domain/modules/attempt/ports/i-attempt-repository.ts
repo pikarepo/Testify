@@ -28,6 +28,22 @@ export interface IAttemptRepository {
   }): Promise<AttemptSummary | null>;
   findSummary(id: string): Promise<AttemptSummary | null>;
   findResponses(attemptId: string): Promise<GradedResponse[]>;
+  updateResponseReview(input: {
+    attemptId: string;
+    questionId: string;
+    awardedMarks: number;
+    feedback: string | null;
+  }): Promise<GradedResponse | null>;
+  /** Optional review-total write; older repositories/DBs may not expose it. */
+  updateReviewSummary?(input: {
+    attemptId: string;
+    correctCount: number;
+    wrongCount: number;
+    unansweredCount: number;
+    score: number;
+    percentage: number;
+    pendingReviewCount: number;
+  }): Promise<AttemptSummary | null>;
   saveSubmission(input: {
     attemptId: string;
     studentId: string;

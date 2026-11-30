@@ -9,10 +9,29 @@ import type {
   Semester,
   Subject,
   SubjectTree,
+  DifficultyModeValue,
+  QuestionKindValue,
+  QuestionTypeValue,
 } from 'app-shared';
 import { http } from '../../lib';
 
 type Patch = Record<string, unknown>;
+
+/** Question writes accept the grading fields while staying open to catalog fields. */
+type QuestionPatch = Patch & {
+  questionKind?: QuestionKindValue;
+  expectedAnswer?: string | null;
+  answerHint?: string | null;
+  questionKinds?: QuestionKindValue[];
+  difficultyMode?: DifficultyModeValue;
+};
+
+/** Assignment writes can constrain answer formats, question styles and difficulty. */
+type AssignmentPatch = Patch & {
+  questionKinds?: QuestionKindValue[];
+  types?: QuestionTypeValue[];
+  difficultyMode?: DifficultyModeValue;
+};
 
 function query(params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams();
@@ -117,19 +136,32 @@ export class CatalogService {
     return http.delete<null>(`/catalog/topics/${id}`);
   }
 
-  listQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; limit?: number; offset?: number; includeTotal?: boolean } = {}): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
-    return http.get<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }>(`/catalog/questions${query(scope as any)}`);
+  listQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; questionKinds?: QuestionKindValue[]; types?: QuestionTypeValue[]; difficultyMode?: DifficultyModeValue; limit?: number; offset?: number; includeTotal?: boolean } = {}): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+    // Arrays are serialised here so the wire format is explicitly CSV; other
+    // filters keep their existing string/number handling.
+    const params: Record<string, string | number | undefined> = {
+      subjectId: scope.subjectId,
+      chapterId: scope.chapterId,
+      topicId: scope.topicId,
+      questionKinds: scope.questionKinds?.length ? scope.questionKinds.join(',') : undefined,
+      types: scope.types?.length ? scope.types.join(',') : undefined,
+      difficultyMode: scope.difficultyMode,
+      limit: scope.limit,
+      offset: scope.offset,
+      includeTotal: scope.includeTotal === undefined ? undefined : String(scope.includeTotal),
+    };
+    return http.get<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }>(`/catalog/questions${query(params)}`);
   }
-  createQuestion(input: Patch): Promise<CatalogQuestion> {
+  createQuestion(input: QuestionPatch): Promise<CatalogQuestion> {
     return http.post<CatalogQuestion>('/catalog/questions', input);
   }
-  uploadQuestions(questions: Patch[]): Promise<{ count: number }> {
+  uploadQuestions(questions: QuestionPatch[]): Promise<{ count: number }> {
     return http.post<{ count: number }>('/catalog/questions/bulk', { questions });
   }
   importCatalog(payload: Patch): Promise<Record<string, unknown>> {
     return http.post<Record<string, unknown>>('/catalog/import', payload);
   }
-  updateQuestion(id: string, input: Patch): Promise<CatalogQuestion> {
+  updateQuestion(id: string, input: QuestionPatch): Promise<CatalogQuestion> {
     return http.patch<CatalogQuestion>(`/catalog/questions/${id}`, input);
   }
   deleteQuestion(id: string): Promise<null> {
@@ -162,6 +194,16 @@ export class CatalogService {
     form.set('file', file);
     return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/image`, form);
   }
+  /** Zip uploads accept (chapterId, file, title?) to match other file uploads. */
+  uploadZip(chapterId: string, file: File, title?: string): Promise<ChapterContent> {
+    const form = new FormData();
+    form.set('title', title?.trim() || file.name);
+    form.set('file', file);
+    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/zip`, form);
+  }
+  downloadContent(contentId: string): Promise<Blob> {
+    return http.download(`/catalog/content/${contentId}/download`);
+  }
   createLinkContent(chapterId: string, input: Patch): Promise<ChapterContent> {
     return http.post<ChapterContent>(`/catalog/chapters/${chapterId}/content/link`, input);
   }
@@ -175,10 +217,10 @@ export class CatalogService {
   listMyAssignments(midtermId?: string): Promise<QuizAssignment[]> {
     return http.get<QuizAssignment[]>(`/catalog/assignments/mine${query({ midtermId })}`);
   }
-  createAssignment(input: Patch): Promise<QuizAssignment> {
+  createAssignment(input: AssignmentPatch): Promise<QuizAssignment> {
     return http.post<QuizAssignment>('/catalog/assignments', input);
   }
-  updateAssignment(id: string, input: Patch): Promise<QuizAssignment> {
+  updateAssignment(id: string, input: AssignmentPatch): Promise<QuizAssignment> {
     return http.patch<QuizAssignment>(`/catalog/assignments/${id}`, input);
   }
   deleteAssignment(id: string): Promise<null> {

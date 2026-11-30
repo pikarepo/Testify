@@ -5,7 +5,13 @@ import type {
   QuestionSnapshot,
   SubmittedAnswer,
 } from 'app-domain';
-import type { SaveProgressDTO, StartAttemptDTO, SubmitAttemptDTO } from 'app-shared';
+import {
+  StartAttemptDTOSchema,
+  type QuestionTypeValue,
+  type SaveProgressDTO,
+  type StartAttemptDTO,
+  type SubmitAttemptDTO,
+} from 'app-shared';
 import { http } from '../../lib';
 
 /** The start/active endpoints deliberately omit `correctOption`. */
@@ -33,8 +39,25 @@ export interface SavedProgress {
   answeredCount: number;
 }
 
+/** `types` is the canonical style filter; the shared DTO does not know it yet. */
+export interface StartAttemptInput extends StartAttemptDTO {
+  types?: QuestionTypeValue[];
+}
+
+/**
+ * Validate with the shared schema, then re-attach `types` because Zod strips
+ * unknown keys. Safe with both current and future versions of the DTO.
+ */
+export function parseStartAttemptInput(input: StartAttemptInput): StartAttemptInput {
+  const parsed = StartAttemptDTOSchema.parse(input);
+  return {
+    ...parsed,
+    ...(input.types?.length ? { types: input.types } : {}),
+  };
+}
+
 export class AttemptService {
-  start(dto: StartAttemptDTO): Promise<StartedAttempt> {
+  start(dto: StartAttemptInput): Promise<StartedAttempt> {
     return http.post<StartedAttempt>('/attempts', dto);
   }
 
@@ -64,13 +87,23 @@ export class AttemptService {
     );
   }
 
-  listMine(): Promise<AttemptSummary[]> {
-    return http.get<AttemptSummary[]>('/attempts/my');
+  /** Optional midterm scope; older APIs ignore the query param. */
+  listMine(midtermId?: string): Promise<AttemptSummary[]> {
+    const query = midtermId ? `?midtermId=${encodeURIComponent(midtermId)}` : '';
+    return http.get<AttemptSummary[]>(`/attempts/my${query}`);
   }
 
   getById(attemptId: string): Promise<AttemptDetail> {
     return http.get<AttemptDetail>(`/attempts/${encodeURIComponent(attemptId)}`);
   }
 }
+
+/** Re-exported so consumers can reach the exact attempt payload contracts from the SDK root. */
+export type {
+  SaveProgressDTO,
+  StartAttemptDTO,
+  SubmitAttemptDTO,
+  SubmittedAnswerDTO,
+} from 'app-shared';
 
 export const attemptService = new AttemptService();

@@ -13,6 +13,32 @@ export interface TopicGroup<T extends TopicOption = TopicOption> {
 
 export type TopicMode = "practice" | "test";
 
+/** Answer formats supported by both setup flows. */
+export const QUESTION_KIND_FILTERS = ["mcq", "short_answer", "long_answer"] as const;
+export type QuestionKindFilter = (typeof QUESTION_KIND_FILTERS)[number];
+
+export const QUESTION_KIND_LABELS: Record<QuestionKindFilter, string> = {
+  mcq: "MCQs",
+  short_answer: "Short Q/A",
+  long_answer: "Long Q/A",
+};
+
+export const DIFFICULTY_MODES = ["mixed", "easy", "moderate", "difficult"] as const;
+export type DifficultyModeFilter = (typeof DIFFICULTY_MODES)[number];
+
+export interface QuizQueryFilters {
+  /** Supports repeated `subjectId` params and comma-separated values. */
+  subjectIds: string[];
+  chapterId: string;
+  midtermId: string;
+  topicIds: string[];
+  questionKinds: QuestionKindFilter[];
+  difficultyMode: DifficultyModeFilter;
+  /** Optional practice/test length from the URL; `0` means "not supplied". */
+  count: number;
+  assignmentId: string;
+}
+
 export interface TopicFilter {
   /** `undefined` means no topic filter: a mixed set across every topic. */
   ids?: string[];
@@ -25,6 +51,85 @@ const TOPIC_SEPARATOR = " · ";
 const PRACTICE_TOPIC_LIMIT = 13;
 /** Graded attempt DTO caps each topic-id array at 30 entries. */
 const TEST_TOPIC_LIMIT = 30;
+
+/** Reads a query parameter that may be repeated and/or comma-separated. */
+export function parseMultiParam(params: URLSearchParams, key: string): string[] {
+  const values = params
+    .getAll(key)
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return [...new Set(values)];
+}
+
+export function normalizeQuestionKind(value: string): QuestionKindFilter | undefined {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  switch (normalized) {
+    case "mcq":
+    case "mcqs":
+    case "multiple":
+    case "multiple_choice":
+    case "objective":
+      return "mcq";
+    case "short":
+    case "short_answer":
+    case "short_answers":
+    case "short_q_a":
+    case "qa":
+      return "short_answer";
+    case "long":
+    case "essay":
+    case "long_answer":
+    case "long_answers":
+      return "long_answer";
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Shared parser for the deep links used by the dashboard, assignment list and
+ * topic browser. Call from an effect/click handler (never during SSR).
+ */
+export function parseQuizQuery(search: string): QuizQueryFilters {
+  const params = new URLSearchParams(search);
+  const kindValues = [
+    ...parseMultiParam(params, "questionKinds"),
+    ...parseMultiParam(params, "questionKind"),
+  ];
+  const questionKinds = [
+    ...new Set(
+      kindValues
+        .map(normalizeQuestionKind)
+        .filter((value): value is QuestionKindFilter => Boolean(value)),
+    ),
+  ];
+  const rawMode = (params.get("difficultyMode") ?? "mixed").trim().toLowerCase();
+  const difficultyMode = (DIFFICULTY_MODES as readonly string[]).includes(rawMode)
+    ? (rawMode as DifficultyModeFilter)
+    : "mixed";
+  const parsedCount = Number((params.get("count") ?? "").trim());
+  const count = Number.isInteger(parsedCount) && parsedCount > 0 ? parsedCount : 0;
+
+  return {
+    subjectIds: parseMultiParam(params, "subjectId"),
+    chapterId: params.get("chapterId")?.trim() ?? "",
+    midtermId: params.get("midtermId")?.trim() ?? "",
+    topicIds: [
+      ...parseMultiParam(params, "topic"),
+      ...parseMultiParam(params, "topicIds"),
+      ...parseMultiParam(params, "categoryIds"),
+    ],
+    questionKinds,
+    difficultyMode,
+    count,
+    assignmentId: params.get("assignmentId")?.trim() ?? "",
+  };
+}
 
 export function splitTopicLabel(fullName: string): { chapter: string; topicName: string } {
   const index = fullName.indexOf(TOPIC_SEPARATOR);

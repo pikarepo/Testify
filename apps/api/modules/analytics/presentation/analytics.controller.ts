@@ -3,18 +3,36 @@ import {
   AttemptListQuerySchema,
   ExportAttemptsQuerySchema,
   ExtendAttemptDTOSchema,
+  ReviewResponseDTOSchema,
   StudentIdParamSchema,
   StudentListQuerySchema,
+  StudentProgressQuerySchema,
   VoidAttemptDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
+import { z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import type { AnalyticsAppService } from '../application/analytics.app.service';
+
+/**
+ * The review body is the shared decision DTO; `questionId` is accepted from the
+ * query string (or body for newer clients) to select the pending response.
+ */
+const AttemptReviewRequestSchema = ReviewResponseDTOSchema.extend({
+  questionId: z.string().min(1).optional(),
+});
 
 export class AnalyticsController extends BaseController<AnalyticsAppService> {
   myReport = async (c: Context) => {
     this.noCache(c);
     return this.ok(c, await this.service.getStudentReport(c.get('profile').id));
+  };
+
+  myProgress = async (c: Context) => {
+    const query = this.query(c, StudentProgressQuerySchema);
+    const profile = c.get('profile');
+    this.noCache(c);
+    return this.ok(c, await this.service.getMyProgress(profile.id, profile, query));
   };
 
   overview = async (c: Context) => {
@@ -63,6 +81,16 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     return this.ok(c, await this.service.getStudentReport(studentId));
   };
 
+  studentProgress = async (c: Context) => {
+    const studentId = this.param(c, 'studentId', StudentIdParamSchema);
+    const query = this.query(c, StudentProgressQuerySchema);
+    this.noCache(c);
+    return this.ok(
+      c,
+      await this.service.getStudentProgress(studentId, query, c.get('profile')),
+    );
+  };
+
   attemptDetail = async (c: Context) => {
     const attemptId = this.param(c, 'attemptId', AttemptIdParamSchema);
     this.noCache(c);
@@ -85,5 +113,13 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     const attemptId = this.param(c, 'attemptId', AttemptIdParamSchema);
     const dto = await this.body(c, VoidAttemptDTOSchema);
     return this.ok(c, await this.service.voidAttempt(attemptId, dto));
+  };
+
+  reviewAttemptResponse = async (c: Context) => {
+    const attemptId = this.param(c, 'attemptId', AttemptIdParamSchema);
+    const body = await this.body(c, AttemptReviewRequestSchema);
+    const questionId = body.questionId ?? c.req.query('questionId');
+    this.noCache(c);
+    return this.ok(c, await this.service.reviewAttemptResponse(attemptId, questionId, body));
   };
 }

@@ -8,7 +8,15 @@
 }
 
 @theme {
-  /* Surfaces & text */
+  /* ------------------------------------------------------------------
+     Breakpoints beyond Tailwind's defaults.
+     3xl = 1600px (large desktop), 4xl = 2080px (ultra-wide / 40" panels).
+     Layouts are authored from 375px (iPhone 6) upward.
+     ------------------------------------------------------------------ */
+  --breakpoint-3xl: 100rem;
+  --breakpoint-4xl: 130rem;
+
+  /* Palette copied from the project's c6f889c workspace theme (OKLCH). */
   --color-background: oklch(98.4% 0.004 260);
   --color-foreground: oklch(20% 0.035 265);
   --color-surface: oklch(100% 0 0);
@@ -18,7 +26,6 @@
   --color-muted: oklch(95.6% 0.008 262);
   --color-muted-foreground: oklch(51% 0.022 262);
 
-  /* Brand */
   --color-primary: oklch(52% 0.19 276);
   --color-primary-foreground: oklch(99% 0.008 276);
   --color-primary-soft: oklch(94.5% 0.038 276);
@@ -27,7 +34,6 @@
   --color-accent: oklch(93% 0.06 82);
   --color-accent-foreground: oklch(31% 0.09 70);
 
-  /* Feedback */
   --color-success: oklch(59% 0.15 155);
   --color-success-soft: oklch(94% 0.04 155);
   --color-warning: oklch(75% 0.16 75);
@@ -36,16 +42,42 @@
   --color-destructive-foreground: oklch(99% 0.01 25);
   --color-destructive-soft: oklch(94% 0.04 25);
 
-  /* Lines & focus */
   --color-border: oklch(89.5% 0.012 262);
   --color-input: oklch(89.5% 0.012 262);
   --color-ring: oklch(52% 0.19 276);
 
+  /* Radii */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+
+  /* Elevation — soft; the UI leans on hairlines, not shadows. */
+  --shadow-card: 0 1px 2px rgb(14 22 38 / 0.05), 0 8px 24px -16px rgb(14 22 38 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(14 22 38 / 0.06), 0 18px 40px -22px rgb(14 22 38 / 0.28);
+
+  /* ------------------------------------------------------------------
+     Fluid type scale (usable as `text-fluid-*`).
+     A 375px phone sits at the low end; a 40" panel tops out.
+     ------------------------------------------------------------------ */
+  --text-fluid-2xs: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
+  --text-fluid-2xs--line-height: 1.45;
+  --text-fluid-xs: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+  --text-fluid-xs--line-height: 1.45;
+  --text-fluid-sm: clamp(0.8125rem, 0.78rem + 0.16vw, 0.9375rem);
+  --text-fluid-sm--line-height: 1.5;
+  --text-fluid-base: clamp(0.875rem, 0.84rem + 0.2vw, 1.0625rem);
+  --text-fluid-base--line-height: 1.55;
+  --text-fluid-lg: clamp(1rem, 0.95rem + 0.28vw, 1.25rem);
+  --text-fluid-lg--line-height: 1.45;
+  --text-fluid-xl: clamp(1.125rem, 1.02rem + 0.45vw, 1.5rem);
+  --text-fluid-xl--line-height: 1.35;
+  --text-fluid-2xl: clamp(1.25rem, 1.06rem + 0.8vw, 1.875rem);
+  --text-fluid-2xl--line-height: 1.25;
+  --text-fluid-3xl: clamp(1.5rem, 1.16rem + 1.35vw, 2.5rem);
+  --text-fluid-3xl--line-height: 1.15;
 
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-fade-in: fade-in 0.35s ease-out both;
@@ -112,6 +144,9 @@
   --color-border: oklch(30% 0.03 265);
   --color-input: oklch(32% 0.03 265);
   --color-ring: oklch(70% 0.16 276);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -16px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 18px 40px -22px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -128,20 +163,252 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: clip;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
     background: color-mix(in oklab, var(--color-primary) 22%, transparent);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer utilities {
-  .container-page {
-    @apply mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8;
+  /* ------------------------------------------------------------------
+     One fluid gutter for every viewport: 16px on an iPhone 6, 24px on a
+     tablet, capped at 48px on a 40" panel.
+     ------------------------------------------------------------------ */
+  /* Matches the shipped workspace: 16px on phones, 24px from sm, then grows
+     only on very large panels so a 40" screen is not left with dead margins. */
+  .app-gutter {
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .app-gutter {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .app-gutter {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 100rem) {
+    .app-gutter {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  @media (min-width: 130rem) {
+    .app-gutter {
+      padding-inline: 3rem;
+    }
+  }
+
+  /* Calm, centered measure that still fills large screens. */
+  .app-container {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 96rem) {
+    .app-container {
+      max-width: 82rem;
+    }
+  }
+
+  @media (min-width: 100rem) {
+    .app-container {
+      max-width: 96rem;
+    }
+  }
+
+  @media (min-width: 130rem) {
+    .app-container {
+      max-width: 130rem;
+    }
+  }
+
+  .app-stack {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.25rem, 1.7vw, 2.5rem);
+  }
+
+  /* ------------------------------------------------------------------
+     One spacing + type rhythm for every workspace surface.
+     Padding is only ever 12/16px on cards and 10/16px on rows; headings
+     use a 3-step scale. Pages compose these instead of ad-hoc values.
+     ------------------------------------------------------------------ */
+  .surface {
+    @apply rounded-xl border border-border bg-card;
+  }
+
+  .card-head {
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4;
+  }
+
+  .card-body {
+    @apply min-w-0 p-5;
+  }
+
+  .list-row {
+    @apply min-w-0 px-4 py-3.5;
+  }
+
+  .card-foot {
+    @apply border-t border-border px-4 py-3.5;
+  }
+
+  /* Tablet and up get the shipped panel rhythm (20px), not a cramped 16px. */
+  @media (min-width: 40rem) {
+    .card-head {
+      padding-inline: 1.5rem;
+      padding-block: 1.125rem;
+    }
+
+    .card-body {
+      padding: 1.5rem;
+    }
+
+    .list-row {
+      padding-inline: 1.5rem;
+    }
+
+    .card-foot {
+      padding-inline: 1.5rem;
+      padding-block: 1.125rem;
+    }
+  }
+
+  /* Large and ultra-wide panels breathe a little more, never less. */
+  @media (min-width: 100rem) {
+    .card-head {
+      padding-inline: 1.5rem;
+      padding-block: 1.125rem;
+    }
+
+    .card-body {
+      padding: 1.5rem;
+    }
+
+    .list-row {
+      padding-inline: 1.5rem;
+      padding-block: 0.875rem;
+    }
+
+    .card-foot {
+      padding: 1.25rem 1.5rem;
+    }
+  }
+
+  .t-page {
+    font-size: clamp(1.25rem, 1rem + 0.7vw, 1.875rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+
+  .t-panel {
+    font-size: clamp(0.875rem, 0.82rem + 0.18vw, 1rem);
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .t-body {
+    font-size: clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem);
+    line-height: 1.5;
+  }
+
+  .t-meta {
+    font-size: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+    line-height: 1.45;
+  }
+
+  .t-label {
+    font-size: clamp(0.6875rem, 0.66rem + 0.1vw, 0.8125rem);
+    line-height: 1.4;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-muted-foreground);
+  }
+
+  /*
+   * 40" tier (>= 2080px): a 4K panel is physically large and often viewed
+   * from further away, so type and rhythm step up instead of shrinking into
+   * the corner. This is the only place sizes exceed the fluid scale.
+   */
+  @media (min-width: 130rem) {
+    .t-page {
+      font-size: 2.5rem;
+      line-height: 1.1;
+    }
+
+    .t-panel {
+      font-size: 1.125rem;
+    }
+
+    .t-body {
+      font-size: 1.0625rem;
+    }
+
+    .t-meta {
+      font-size: 0.875rem;
+    }
+
+    .t-label {
+      font-size: 0.8125rem;
+    }
+
+    .card-head {
+      padding: 1.125rem 1.75rem;
+    }
+
+    .card-body {
+      padding: 1.75rem;
+    }
+
+    .list-row {
+      padding: 1rem 1.75rem;
+    }
+
+    .card-foot {
+      padding: 1.25rem 1.75rem;
+    }
+  }
+
+  /* Horizontal table scroller that never widens its card. */
+  .data-scroll {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
 
   .text-balance {
     text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
   }
 
   .grid-dots {
@@ -151,13 +418,53 @@
     );
     background-size: 22px 22px;
   }
+
+  .page-wash {
+    background-image:
+      radial-gradient(
+        60rem 22rem at 8% -30%,
+        color-mix(in oklab, var(--color-primary) 14%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        45rem 18rem at 95% -60%,
+        color-mix(in oklab, var(--color-secondary) 45%, transparent),
+        transparent 70%
+      );
+  }
+
+  /* Safe-area helpers for sticky/fixed UI. */
+  .pt-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .pb-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .p-safe {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /*
  * iOS zooms the viewport whenever a focused form control is smaller than 16px.
- * Kept outside @layer base so it wins over the `text-sm` utilities.
+ * 639.98px avoids overlapping Tailwind's 640px `sm:` breakpoint and matches the
+ * `(max-width: 639px)` hook in lib/use-is-mobile.ts.
  */
-@media (max-width: 640px) {
+@media (max-width: 639.98px) {
   input,
   select,
   textarea {

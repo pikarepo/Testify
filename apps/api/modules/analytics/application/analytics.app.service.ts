@@ -1,10 +1,17 @@
 import {
+  Attempt,
+  BadRequestError,
   buildOverview,
   buildStudentList,
+  buildStudentProgress,
   buildStudentReport,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
+  reviewResponse,
   type AdminAttemptListItem,
+  type AttemptGrade,
+  type AttemptState,
   type AttemptSummary,
   type ClassOverview,
   type GradedResponse,
@@ -15,15 +22,19 @@ import {
   type ProfileSnapshot,
   type ResponseFact,
   type StudentListItem,
+  type StudentProgress,
   type StudentReport,
 } from 'app-domain';
 import type {
   AttemptListQueryDTO,
   ExportAttemptsQueryDTO,
   ExtendAttemptDTO,
+  ReviewResponseDTO,
   StudentListQueryDTO,
+  StudentProgressQueryDTO,
   VoidAttemptDTO,
 } from 'app-shared';
+import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 
 function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? '' : String(value);
@@ -36,6 +47,14 @@ export interface AttemptDetail {
   responses: GradedResponse[];
 }
 
+export interface ReviewedAttemptResponse {
+  attempt: AttemptSummary;
+  response: GradedResponse;
+}
+
+/** The review body may carry the response selector; the shared DTO does not. */
+type ReviewDecisionDTO = ReviewResponseDTO & { questionId?: string };
+
 export class AnalyticsAppService {
   constructor(
     private readonly profiles: IProfileRepository,
@@ -43,21 +62,32 @@ export class AnalyticsAppService {
     private readonly responses: IResponseRepository,
     /** Category/topic lookup for report labels, backed by the live catalog. */
     private readonly categoryLookup: IQuestionRepository,
+    /** Catalog-backed midterms, subjects and topics used by student progress. */
+    private readonly catalog: CatalogAppService,
   ) {}
 
-  async getOverview(): Promise<ClassOverview> {
+  async getOverview(): Promise<ClassOverview & { pendingReviewCount: number }> {
     const [students, attempts, allResponses, categories] = await Promise.all([
       this.profiles.listStudents(),
       this.attempts.listAll(),
       this.responses.listAll(),
       this.categoryLookup.listCategories(),
     ]);
-    return buildOverview({
+    const responses = this.usableResponses(attempts, allResponses);
+    const overview = buildOverview({
       students,
       attempts: attempts.filter((attempt) => !attempt.voidedAt),
-      responses: this.usableResponses(attempts, allResponses),
+      responses,
       categories,
-    });
+    }) as ClassOverview & { pendingReviewCount?: number };
+    // The domain overview already carries byQuestionKind; keep any domain
+    // pending count and supply one for repositories/domain versions that predate it.
+    return {
+      ...overview,
+      pendingReviewCount:
+        overview.pendingReviewCount ??
+        responses.filter((response) => response.gradingStatus === 'pending_review').length,
+    };
   }
 
   async listStudents(query: StudentListQueryDTO): Promise<{
@@ -125,11 +155,18 @@ export class AnalyticsAppService {
 
   /** One CSV row per attempt, using the same filters as the admin ledger. */
   async exportAttemptsCsv(query: ExportAttemptsQueryDTO): Promise<string> {
-    const [students, attempts] = await Promise.all([
+    const [students, attempts, allResponses] = await Promise.all([
       this.profiles.listStudents(),
       this.attempts.listAll(),
+      this.responses.listAll(),
     ]);
     const studentById = new Map(students.map((student) => [student.id, student]));
+    const responsesByAttempt = new Map<string, ResponseFact[]>();
+    for (const response of allResponses) {
+      const list = responsesByAttempt.get(response.attemptId) ?? [];
+      list.push(response);
+      responsesByAttempt.set(response.attemptId, list);
+    }
 
     const header = [
       'student_name',
@@ -148,10 +185,35 @@ export class AnalyticsAppService {
       'submitted_at',
       'expires_at',
       'extended_seconds',
+      'question_kind',
+      'grading_status',
+      'awarded_marks',
     ];
 
     const rows = this.scopedAttempts(attempts, query).map((attempt) => {
       const student = studentById.get(attempt.studentId);
+      // Response-level grading only exists on newer rows; legacy attempts get
+      // empty cells rather than a broken export or synthetic values.
+      const responses = responsesByAttempt.get(attempt.id) ?? [];
+      const questionKind = [
+        ...new Set(
+          responses
+            .map((response) => response.questionKind)
+            .filter((kind): kind is NonNullable<ResponseFact['questionKind']> => Boolean(kind)),
+        ),
+      ].join('|');
+      const gradingStatus = [
+        ...new Set(
+          responses
+            .map((response) => response.gradingStatus)
+            .filter(
+              (status): status is NonNullable<ResponseFact['gradingStatus']> => Boolean(status),
+            ),
+        ),
+      ].join('|');
+      const awardedMarks = responses.some((response) => response.awardedMarks !== undefined)
+        ? responses.reduce((total, response) => total + (response.awardedMarks ?? 0), 0)
+        : '';
       return [
         student?.fullName ?? '',
         student?.email ?? '',
@@ -169,6 +231,9 @@ export class AnalyticsAppService {
         attempt.submittedAt ?? '',
         attempt.expiresAt ?? '',
         attempt.extendedSeconds ?? 0,
+        questionKind,
+        gradingStatus,
+        awardedMarks,
       ];
     });
 
@@ -192,6 +257,125 @@ export class AnalyticsAppService {
       attempts: attempts.filter((attempt) => !attempt.voidedAt),
       responses: this.usableResponses(attempts, allResponses),
     });
+  }
+
+  /** Signed-in student view; the profile scopes midterms to the student's class. */
+  async getMyProgress(
+    studentId: string,
+    profile: ProfileSnapshot,
+    query: StudentProgressQueryDTO,
+  ): Promise<StudentProgress> {
+    // The "me" route never honors a caller-supplied midterm. The domain selects
+    // the active midterm from the catalog rows scoped to this student's class.
+    return this.buildStudentProgress(studentId, profile, query, {
+      honorMidtermFilter: false,
+    });
+  }
+
+  /** Admin view of one student, using that student's own catalog scope. */
+  async getStudentProgress(
+    studentId: string,
+    query: StudentProgressQueryDTO,
+    actor: ProfileSnapshot,
+  ): Promise<StudentProgress> {
+    // The route is admin-gated, but this endpoint reads another student's
+    // private data, so the service fails closed if the actor is missing or
+    // not an admin (including a role that could not be resolved).
+    if (!actor || actor.role !== 'admin') {
+      throw new ForbiddenError('Administrator access is required for this action.');
+    }
+    const student = await this.profiles.findById(studentId);
+    if (!student) throw new NotFoundError('Student not found.');
+    return this.buildStudentProgress(studentId, student, query, {
+      honorMidtermFilter: true,
+    });
+  }
+
+  private async buildStudentProgress(
+    studentId: string,
+    profile: ProfileSnapshot,
+    query: StudentProgressQueryDTO,
+    options: { honorMidtermFilter: boolean },
+  ): Promise<StudentProgress> {
+    const subjectFilter = this.subjectFilter(query.subjectIds);
+    const midtermFilter = options.honorMidtermFilter ? query.midtermId : undefined;
+    const [attempts, allResponses, midterms, subjects, currentSemester] = await Promise.all([
+      this.attempts.listByStudent(studentId),
+      this.responses.listByStudent(studentId),
+      // Passing the profile lets the catalog enforce the student's class scope
+      // instead of trusting caller-supplied semester/class filters.
+      this.catalog.listMidterms(undefined, undefined, profile),
+      this.catalog.listSubjects(profile.role === 'admin' ? undefined : profile.classId ?? undefined),
+      this.resolveCurrentSemester(profile),
+    ]);
+    // Topic summaries pair each catalog topic with its owning subject without
+    // exposing unscoped catalog topics to the progress builder.
+    const progressTopics = await this.catalog.listTopicSummaries(subjects.map((subject) => subject.id));
+    const topicToSubject = new Map(progressTopics.map((topic) => [topic.id, topic.subjectId]));
+    const scopedAttempts = attempts.filter((attempt) => {
+      if (midtermFilter && attempt.midtermId && attempt.midtermId !== midtermFilter) {
+        return false;
+      }
+      if (subjectFilter && attempt.subjectId && !subjectFilter.has(attempt.subjectId)) {
+        return false;
+      }
+      return true;
+    });
+    const attemptIds = new Set(scopedAttempts.map((attempt) => attempt.id));
+    const scopedResponses = allResponses.filter((response) => {
+      if (!attemptIds.has(response.attemptId)) return false;
+      if (midtermFilter && response.midtermId && response.midtermId !== midtermFilter) {
+        return false;
+      }
+      const subjectId = topicToSubject.get(response.categoryId) ?? response.subjectId;
+      if (subjectFilter && subjectId && !subjectFilter.has(subjectId)) return false;
+      return true;
+    });
+    const scopedMidterms = midtermFilter
+      ? midterms.filter((midterm) => midterm.id === midtermFilter)
+      : midterms;
+    const scopedSubjects = subjectFilter
+      ? subjects.filter((subject) => subjectFilter.has(subject.id))
+      : subjects;
+
+    // With no attempts or no catalog rows the domain builder still produces a
+    // well-formed payload with empty arrays/zeros.
+    return buildStudentProgress({
+      attempts: scopedAttempts,
+      responses: scopedResponses,
+      midterms: scopedMidterms,
+      subjects: scopedSubjects,
+      topics: progressTopics,
+      currentSemester,
+    });
+  }
+
+  /**
+   * The current semester is a server-side fact: `profile` comes from the auth
+   * resolver, and the class fallback uses catalog APIs only. Request data never
+   * participates in this resolution.
+   */
+  private async resolveCurrentSemester(
+    profile: ProfileSnapshot,
+  ): Promise<{ id: string; name: string | null } | null> {
+    let semesterId = profile.semesterId ?? null;
+    if (!semesterId && profile.classId) {
+      const classes = await this.catalog.listClasses();
+      semesterId = classes.find((item) => item.id === profile.classId)?.semesterId ?? null;
+    }
+    if (!semesterId) return null;
+    const semesters = await this.catalog.listSemesters();
+    const name = semesters.find((item) => item.id === semesterId)?.name ?? null;
+    return { id: semesterId, name };
+  }
+
+  /** `subjectIds` arrives as a comma-separated query string. */
+  private subjectFilter(value: string | undefined): Set<string> | null {
+    const ids = (value ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    return ids.length > 0 ? new Set(ids) : null;
   }
 
   async getAttemptDetail(attemptId: string): Promise<AttemptDetail> {
@@ -280,6 +464,143 @@ export class AnalyticsAppService {
       throw new ConflictError('The attempt changed while it was being voided. Try again.');
     }
     return updated;
+  }
+
+  /**
+   * Decide one written answer. The response is selected by `questionId`; when
+   * omitted (older clients), a single pending answer is resolved automatically.
+   */
+  async reviewAttemptResponse(
+    attemptId: string,
+    questionId: string | undefined,
+    dto: ReviewDecisionDTO,
+  ): Promise<ReviewedAttemptResponse> {
+    const stored = await this.attempts.findById(attemptId);
+    if (!stored) throw new NotFoundError('Attempt not found.');
+
+    const restored = Attempt.restore(await this.withGrade(stored));
+    const state = restored.snapshot;
+    const targetQuestionId = this.resolveReviewQuestion(state, questionId ?? dto.questionId);
+    const reviewed = reviewResponse(
+      state,
+      targetQuestionId,
+      dto.awardedMarks,
+      dto.feedback ?? null,
+    );
+    const grade = reviewed.grade!;
+
+    const persisted = await this.attempts.updateResponseReview({
+      attemptId,
+      questionId: targetQuestionId,
+      awardedMarks: dto.awardedMarks,
+      feedback: dto.feedback ?? null,
+    });
+    if (!persisted) {
+      throw new ConflictError('This response is no longer awaiting review. Reload and try again.');
+    }
+
+    // Keep the attempt totals in sync with the graded response so progress and
+    // reports do not stay stale. Repositories without the optional write still
+    // get the aggregate's recomputed summary in the response.
+    const updatedSummary = await this.persistReviewSummary(attemptId, grade);
+    const response =
+      grade.responses.find((item) => item.questionId === targetQuestionId) ?? persisted;
+    if (updatedSummary) return { attempt: updatedSummary, response };
+
+    const base = await this.attempts.findSummary(attemptId);
+    const attempt: AttemptSummary = {
+      ...(base ?? this.summaryFromState(reviewed, grade)),
+      correctCount: grade.correctCount,
+      wrongCount: grade.wrongCount,
+      unansweredCount: grade.unansweredCount,
+      percentage: grade.percentage,
+      pendingReviewCount: grade.pendingReviewCount,
+    };
+    return { attempt, response };
+  }
+
+  private resolveReviewQuestion(state: AttemptState, questionId: string | undefined): string {
+    const responses = state.grade?.responses ?? [];
+    if (questionId) {
+      const target = responses.find((response) => response.questionId === questionId);
+      if (!target) throw new NotFoundError('The response to review was not found.');
+      return questionId;
+    }
+    const pending = responses.filter((response) => response.gradingStatus === 'pending_review');
+    if (pending.length === 0) {
+      throw new ConflictError('No response in this attempt is awaiting review.');
+    }
+    if (pending.length > 1) {
+      throw new BadRequestError('Specify questionId when several responses await review.');
+    }
+    return pending[0]!.questionId;
+  }
+
+  /** Older stored attempts have no materialised grade; rebuild it from rows. */
+  private async withGrade(state: AttemptState): Promise<AttemptState> {
+    if (state.grade) return state;
+    const responses = await this.attempts.findResponses(state.id);
+    if (responses.length === 0) return state;
+    const grade: AttemptGrade = {
+      total: state.questions.length || responses.length,
+      correctCount: 0,
+      wrongCount: 0,
+      unansweredCount: 0,
+      pendingReviewCount: responses.filter((item) => item.gradingStatus === 'pending_review').length,
+      gradedCount: responses.filter((item) => item.gradingStatus !== 'pending_review').length,
+      score: 0,
+      percentage: 0,
+      durationSeconds: state.submittedAt
+        ? Math.max(
+            0,
+            Math.round((state.submittedAt.getTime() - state.startedAt.getTime()) / 1_000),
+          )
+        : 0,
+      concepts: [],
+      difficulties: [],
+      byQuestionKind: [],
+      responses,
+    };
+    return { ...state, grade };
+  }
+
+  private summaryFromState(state: AttemptState, grade: AttemptGrade): AttemptSummary {
+    return {
+      id: state.id,
+      studentId: state.studentId,
+      status: state.status,
+      questionCount: grade.total,
+      correctCount: grade.correctCount,
+      wrongCount: grade.wrongCount,
+      unansweredCount: grade.unansweredCount,
+      percentage: grade.percentage,
+      pendingReviewCount: grade.pendingReviewCount,
+      startedAt: state.startedAt.toISOString(),
+      submittedAt: state.submittedAt?.toISOString() ?? null,
+      durationSeconds: grade.durationSeconds,
+    };
+  }
+
+  private async persistReviewSummary(
+    attemptId: string,
+    grade: AttemptGrade,
+  ): Promise<AttemptSummary | null> {
+    if (!this.attempts.updateReviewSummary) return null;
+    try {
+      return await this.attempts.updateReviewSummary({
+        attemptId,
+        correctCount: grade.correctCount,
+        wrongCount: grade.wrongCount,
+        unansweredCount: grade.unansweredCount,
+        score: grade.score,
+        percentage: grade.percentage,
+        pendingReviewCount: grade.pendingReviewCount,
+      });
+    } catch {
+      // A database without the newer count columns must not undo a review
+      // that has already been persisted.
+      return null;
+    }
   }
 
   private scopedAttempts(

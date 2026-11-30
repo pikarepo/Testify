@@ -31,6 +31,12 @@ export function createCatalogRoutes(controller: CatalogController) {
     controller.listContent,
   );
   routes.get(
+    '/content/:id/download',
+    authMiddleware,
+    enrollmentMiddleware,
+    controller.downloadContent,
+  );
+  routes.get(
     '/assignments/mine',
     authMiddleware,
     enrollmentMiddleware,
@@ -90,6 +96,7 @@ export function createCatalogRoutes(controller: CatalogController) {
 
   routes.post('/chapters/:id/content', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadContent);
   routes.post('/chapters/:id/content/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadImage);
+  routes.post('/chapters/:id/content/zip', authMiddleware, adminMiddleware, uploadBodyLimit(60 * 1024 * 1024), controller.uploadZip);
   routes.post('/chapters/:id/content/link', authMiddleware, adminMiddleware, controller.createLinkContent);
   routes.delete('/content/:id', authMiddleware, adminMiddleware, controller.deleteContent);
 

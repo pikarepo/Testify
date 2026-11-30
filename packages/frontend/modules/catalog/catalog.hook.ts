@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { DifficultyModeValue, QuestionKindValue, QuestionTypeValue } from 'app-shared';
 import { catalogService } from './catalog.service';
 
 export const CATALOG_QUERY_KEY = ['catalog'] as const;
@@ -78,9 +79,9 @@ export function useTopics(params: { chapterId?: string; subjectId?: string }) {
   });
 }
 
-export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; limit?: number; offset?: number; includeTotal?: boolean }) {
+export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; questionKinds?: QuestionKindValue[]; types?: QuestionTypeValue[]; difficultyMode?: DifficultyModeValue; limit?: number; offset?: number; includeTotal?: boolean }) {
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId, scope.limit ?? null, scope.offset ?? null, scope.includeTotal ?? false],
+    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId, scope.questionKinds?.join(',') ?? null, scope.types?.join(',') ?? null, scope.difficultyMode ?? null, scope.limit ?? null, scope.offset ?? null, scope.includeTotal ?? false],
     queryFn: () => catalogService.listQuestions(scope),
     enabled: Boolean(scope.subjectId || scope.chapterId || scope.topicId),
     staleTime: 1000 * 30,
@@ -93,6 +94,27 @@ export function useChapterContent(chapterId?: string) {
     queryFn: () => catalogService.listContent(chapterId!),
     enabled: Boolean(chapterId),
     staleTime: 1000 * 30,
+  });
+}
+
+/** Content mutations refresh every `useChapterContent` query, including ZIPs. */
+const invalidateChapterContent = (client: ReturnType<typeof useQueryClient>) =>
+  client.invalidateQueries({ queryKey: [...CATALOG_QUERY_KEY, 'content'] });
+
+export function useUploadChapterZip() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { chapterId: string; file: File; title?: string }) =>
+      catalogService.uploadZip(input.chapterId, input.file, input.title),
+    onSuccess: () => invalidateChapterContent(client),
+  });
+}
+
+export function useDeleteChapterContent() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => catalogService.deleteContent(id),
+    onSuccess: () => invalidateChapterContent(client),
   });
 }
 

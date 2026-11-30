@@ -1,7 +1,8 @@
-import { SettingsView } from "@/components/settings-view";
+import type { Metadata } from "next";
+import { SettingsPage } from "@/components/workspace/settings";
 
-export const metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Settings" };
 
-export default function SettingsPage() {
-  return <SettingsView />;
+export default function Page() {
+  return <SettingsPage />;
 }

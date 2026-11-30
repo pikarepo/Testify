@@ -1,4 +1,4 @@
-import { BadRequestError } from 'app-domain';
+import { BadRequestError, type ProfileSnapshot } from 'app-domain';
 import {
   AssignSubjectDTOSchema,
   CatalogImportDTOSchema,
@@ -7,8 +7,8 @@ import {
   ChapterListQuerySchema,
   ChapterUpdateDTOSchema,
   ClassCreateDTOSchema,
-  ClassUpdateDTOSchema,
   ClassroomSelectDTOSchema,
+  ClassUpdateDTOSchema,
   ContentLinkDTOSchema,
   MidtermCreateDTOSchema,
   MidtermListQuerySchema,
@@ -31,11 +31,88 @@ import {
   TopicUpdateDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
-import { z } from 'zod';
+import { z, type ZodSchema } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import type { CatalogAppService } from '../application/catalog.app.service';
 
 const IdSchema = z.uuid();
+
+/**
+ * Only a signed-in student is scope-restricted here. Admins keep the explicit
+ * catalog filters; internal callers (no profile) keep their legacy behaviour.
+ */
+function studentProfile(c: Context): ProfileSnapshot | undefined {
+  const profile = c.get('profile') as ProfileSnapshot | undefined;
+  return profile && profile.role !== 'admin' ? profile : undefined;
+}
+
+/** Repeated .pdf/.zip suffixes (any case) are never meaningful in a title. */
+const REPEATED_CONTENT_EXTENSION = /\.(?:pdf|zip)(?:\.(?:pdf|zip))*$/i;
+
+function stripContentExtensions(title: string): string {
+  return title.replace(REPEATED_CONTENT_EXTENSION, '').trim();
+}
+
+/** Store titles without an extension; download headers and the UI add one. */
+function normalizeUploadTitle(title: string): string {
+  return stripContentExtensions(title) || 'content';
+}
+
+/** Keep the Content-Disposition filename safe for headers and file systems. */
+function downloadFilename(title: string, id: string, mimeType: string): string {
+  const extension = mimeType === 'application/zip' ? 'zip' : 'pdf';
+  const base = stripContentExtensions(title)
+    .replace(/[/\\\r\n"']/g, ' ')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  return `${base || `content-${id}`}.${extension}`;
+}
+
+/** Query/body values may arrive as arrays or comma-separated strings. */
+function csvQuery(value: unknown): string[] | undefined {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string');
+  }
+  if (typeof value === 'string') {
+    const items = value.split(',').map((item) => item.trim()).filter(Boolean);
+    return items.length > 0 ? items : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Shared assignment schemas may not carry `types` yet. Parse the typed body
+ * first, then forward the raw field so style filters survive until the DTO is
+ * updated. A CSV string is normalised to the array shape the DTO expects.
+ */
+async function parseAssignmentBody<T>(c: Context, schema: ZodSchema<T>): Promise<T> {
+  const raw: unknown = await c.req.json();
+  const source: Record<string, unknown> =
+    raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+      ? { ...(raw as Record<string, unknown>) }
+      : {};
+  const rawTypes = source.types;
+  if (rawTypes === null) source.types = [];
+  else if (typeof rawTypes === 'string') source.types = csvQuery(rawTypes) ?? [];
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = schema.parse(source) as unknown as Record<string, unknown>;
+  } catch (error) {
+    // The DTO enum only knows canonical styles; validate the rest of the body
+    // and let the catalog normalizer resolve aliases such as `diect`.
+    if (source.types === undefined) throw error;
+    const withoutTypes = { ...source };
+    delete withoutTypes.types;
+    parsed = schema.parse(withoutTypes) as unknown as Record<string, unknown>;
+    parsed.types = source.types;
+  }
+  if (parsed.types === undefined && source.types !== undefined) {
+    parsed.types = source.types;
+  }
+  return parsed as T;
+}
 
 export class CatalogController extends BaseController<CatalogAppService> {
   // ── Semesters & classes ─────────────────────────────────────────────────────
@@ -60,7 +137,15 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   listClasses = async (c: Context) => {
     const query = this.query(c, CatalogQuerySchema);
-    return this.ok(c, await this.service.listClasses(query.semesterId));
+    // Before classroom selection there is no profile semester yet, so the
+    // requested semester is only used for enrolment discovery. Once assigned,
+    // the signed-in semester wins and a forged filter cannot enumerate others.
+    const profile = c.get('profile') as ProfileSnapshot | undefined;
+    const semesterId =
+      profile && profile.role !== 'admin' && profile.semesterId
+        ? profile.semesterId
+        : query.semesterId;
+    return this.ok(c, await this.service.listClasses(semesterId));
   };
 
   createClass = async (c: Context) =>
@@ -115,7 +200,11 @@ export class CatalogController extends BaseController<CatalogAppService> {
   // ── Subjects ───────────────────────────────────────────────────────────────
   listSubjects = async (c: Context) => {
     const query = this.query(c, CatalogQuerySchema);
-    return this.ok(c, await this.service.listSubjects(query.classId));
+    const profile = studentProfile(c);
+    return this.ok(
+      c,
+      await this.service.listSubjects(profile ? undefined : query.classId, profile),
+    );
   };
 
   createSubject = async (c: Context) =>
@@ -152,14 +241,17 @@ export class CatalogController extends BaseController<CatalogAppService> {
     );
 
   subjectTree = async (c: Context) =>
-    this.ok(c, await this.service.getSubjectTree(this.param(c, 'id', IdSchema)));
+    this.ok(
+      c,
+      await this.service.getSubjectTree(this.param(c, 'id', IdSchema), undefined, studentProfile(c)),
+    );
 
   // ── Chapters & topics ──────────────────────────────────────────────────────
   listChapters = async (c: Context) => {
     const { subjectId, limit, offset } = this.query(c, ChapterListQuerySchema);
-    const chapters = subjectId
-      ? await this.service.listChapters(subjectId, limit, offset)
-      : await this.service.listAllChapters(limit, offset);
+    const profile = studentProfile(c);
+    // Students never reach the unscoped admin list, even without a subjectId.
+    const chapters = await this.service.listChapters(subjectId, limit, offset, profile);
     return this.ok(c, chapters);
   };
 
@@ -189,7 +281,13 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const query = this.query(c, TopicListQuerySchema);
     return this.ok(
       c,
-      await this.service.listTopics(query.chapterId, query.subjectId, query.limit, query.offset),
+      await this.service.listTopics(
+        query.chapterId,
+        query.subjectId,
+        query.limit,
+        query.offset,
+        studentProfile(c),
+      ),
     );
   };
 
@@ -213,18 +311,35 @@ export class CatalogController extends BaseController<CatalogAppService> {
   // ── Questions ──────────────────────────────────────────────────────────────
   listQuestions = async (c: Context) => {
     const query = this.query(c, QuestionListQuerySchema);
+    const extra = query as unknown as Record<string, unknown>;
+    // Read raw values too: older shared query schemas strip unknown keys.
+    const rawKinds = c.req.query('questionKinds');
+    const rawTypes = c.req.query('types');
+    const rawMode = c.req.query('difficultyMode');
+    const difficultyMode =
+      typeof extra.difficultyMode === 'string' ? extra.difficultyMode : rawMode ?? undefined;
+    const profile = c.get('profile') as { role?: string } | undefined;
     return this.ok(
       c,
-      await this.service.listQuestions({
-        subjectId: query.subjectId,
-        chapterId: query.chapterId,
-        topicId: query.topicId,
-        // An omitted limit means "all questions": the repository pages internally
-        // so Supabase's 1000-row response cap cannot truncate the bank.
-        limit: c.req.query('limit') === undefined ? undefined : query.limit,
-        offset: query.offset,
-        includeTotal: query.includeTotal,
-      }),
+      await this.service.listQuestions(
+        {
+          subjectId: query.subjectId,
+          chapterId: query.chapterId,
+          topicId: query.topicId,
+          questionKinds: csvQuery(extra.questionKinds) ?? csvQuery(rawKinds),
+          types: csvQuery(extra.types) ?? csvQuery(rawTypes),
+          difficultyMode,
+          // An omitted limit means "all questions": the repository pages internally
+          // so Supabase's 1000-row response cap cannot truncate the bank.
+          limit: c.req.query('limit') === undefined ? undefined : query.limit,
+          offset: query.offset,
+          includeTotal: query.includeTotal,
+        },
+        // Admins need grading fields to edit questions; every other caller
+        // (including the practice builder) gets a payload without answers.
+        { includeAnswers: profile?.role === 'admin' },
+        studentProfile(c),
+      ),
     );
   };
 
@@ -297,7 +412,10 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   // ── Chapter content ────────────────────────────────────────────────────────
   listContent = async (c: Context) =>
-    this.ok(c, await this.service.listContents(this.param(c, 'id', IdSchema)));
+    this.ok(
+      c,
+      await this.service.listContents(this.param(c, 'id', IdSchema), studentProfile(c)),
+    );
 
   uploadContent = async (c: Context) => {
     const chapterId = this.param(c, 'id', IdSchema);
@@ -306,14 +424,52 @@ export class CatalogController extends BaseController<CatalogAppService> {
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose a PDF file to upload.');
     }
-    const title =
+    const chosenTitle =
       typeof form['title'] === 'string' && form['title'].trim()
         ? form['title'].trim()
         : file.name;
     return this.created(
       c,
-      await this.service.createPdfContent(chapterId, title, file, c.get('userId')),
+      await this.service.createPdfContent(
+        chapterId,
+        normalizeUploadTitle(chosenTitle),
+        file,
+        c.get('userId'),
+      ),
     );
+  };
+
+  uploadZip = async (c: Context) => {
+    const chapterId = this.param(c, 'id', IdSchema);
+    const form = await c.req.parseBody();
+    const file = form['file'];
+    if (!(file instanceof File)) {
+      throw new BadRequestError('Choose a ZIP file to upload.');
+    }
+    const chosenTitle =
+      typeof form['title'] === 'string' && form['title'].trim()
+        ? form['title'].trim()
+        : file.name;
+    return this.created(
+      c,
+      await this.service.createZipContent(
+        chapterId,
+        normalizeUploadTitle(chosenTitle),
+        file,
+        c.get('userId'),
+        file.name,
+      ),
+    );
+  };
+
+  /** Authenticated byte proxy; the browser never receives a signed URL. */
+  downloadContent = async (c: Context) => {
+    const id = this.param(c, 'id', IdSchema);
+    const file = await this.service.downloadContent(id, studentProfile(c));
+    c.header('Content-Type', file.mimeType);
+    c.header('Content-Disposition', `attachment; filename="${downloadFilename(file.title, id, file.mimeType)}"`);
+    c.header('Cache-Control', 'no-store');
+    return c.body(file.bytes, 200);
   };
 
   createLinkContent = async (c: Context) => {
@@ -340,7 +496,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       c,
       await this.service.createAssignment(
         c.get('userId'),
-        await this.body(c, QuizAssignmentCreateDTOSchema),
+        await parseAssignmentBody(c, QuizAssignmentCreateDTOSchema),
       ),
     );
 
@@ -349,7 +505,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       c,
       await this.service.updateAssignment(
         this.param(c, 'id', IdSchema),
-        await this.body(c, QuizAssignmentUpdateDTOSchema),
+        await parseAssignmentBody(c, QuizAssignmentUpdateDTOSchema),
       ),
     );
 

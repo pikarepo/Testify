@@ -2,6 +2,13 @@ import type { QuizAssignment } from 'app-shared';
 import { fetchAllPages } from '../../../lib/pagination';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
+import { ALL_QUESTION_TYPES, normalizeQuestionTypes } from './catalog.repository';
+import {
+  type DifficultyModeValue,
+  normalizeDifficultyMode,
+  normalizeQuestionKinds,
+  type QuestionKindValue,
+} from './question-kind';
 
 interface AssignmentRow {
   id: string;
@@ -19,6 +26,11 @@ interface AssignmentRow {
   updated_at: string;
   created_by: string | null;
   quiz_assignment_topics?: Array<{ topic_id: string }>;
+  // Optional because databases predating migration 0018 do not have them.
+  question_kinds?: string[] | null;
+  difficulty_mode?: string | null;
+  // Optional because databases predating migration 0020 do not have it.
+  question_types?: string[] | null;
 }
 
 const COLUMNS = [
@@ -39,7 +51,72 @@ const COLUMNS = [
   'quiz_assignment_topics(topic_id)',
 ].join(', ');
 
+/** Migration columns are optional at runtime so old databases still work. */
+let assignmentExtrasSupported: boolean | null = null;
+let assignmentTypesSupported: boolean | null = null;
+
+async function hasAssignmentExtras(): Promise<boolean> {
+  if (assignmentExtrasSupported !== null) return assignmentExtrasSupported;
+  try {
+    const { error } = await getSupabaseAdmin()
+      .from('quiz_assignments')
+      .select('question_kinds, difficulty_mode')
+      .limit(1);
+    assignmentExtrasSupported = !error;
+  } catch {
+    assignmentExtrasSupported = false;
+  }
+  if (!assignmentExtrasSupported) {
+    console.warn('[catalog] assignment mix columns unavailable; using mcq/mixed defaults.');
+  }
+  return assignmentExtrasSupported;
+}
+
+async function hasAssignmentTypes(): Promise<boolean> {
+  if (assignmentTypesSupported !== null) return assignmentTypesSupported;
+  try {
+    const { error } = await getSupabaseAdmin()
+      .from('quiz_assignments')
+      .select('question_types')
+      .limit(1);
+    assignmentTypesSupported = !error;
+  } catch {
+    assignmentTypesSupported = false;
+  }
+  if (!assignmentTypesSupported) {
+    console.warn('[catalog] assignment question_types column unavailable; styles are unrestricted.');
+  }
+  return assignmentTypesSupported;
+}
+
+async function assignmentColumns(): Promise<string> {
+  const [extras, types] = await Promise.all([hasAssignmentExtras(), hasAssignmentTypes()]);
+  return [
+    COLUMNS,
+    extras ? 'question_kinds, difficulty_mode' : '',
+    types ? 'question_types' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function toKinds(value: unknown): QuestionKindValue[] {
+  const kinds = normalizeQuestionKinds(value);
+  return kinds.length > 0 ? kinds : ['mcq'];
+}
+
+function toMode(value: unknown): DifficultyModeValue {
+  return normalizeDifficultyMode(value) ?? 'mixed';
+}
+
+/** All styles is an explicit non-empty array so migration 0020's check passes. */
+function toTypes(value: unknown): string[] {
+  const types = normalizeQuestionTypes(value);
+  return types.length > 0 ? types : [...ALL_QUESTION_TYPES];
+}
+
 function toAssignment(row: AssignmentRow): QuizAssignment {
+  // Cast keeps this compatible with shared DTOs with or without the 0018/0020 fields.
   return {
     id: row.id,
     title: row.title,
@@ -56,11 +133,14 @@ function toAssignment(row: AssignmentRow): QuizAssignment {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     createdBy: row.created_by,
-  };
+    questionKinds: toKinds(row.question_kinds),
+    difficultyMode: toMode(row.difficulty_mode),
+    types: toTypes(row.question_types),
+  } as QuizAssignment;
 }
 
-function toRow(assignment: QuizAssignment): Record<string, unknown> {
-  return {
+async function toRow(assignment: QuizAssignment): Promise<Record<string, unknown>> {
+  const row: Record<string, unknown> = {
     id: assignment.id,
     title: assignment.title,
     description: assignment.description,
@@ -76,6 +156,17 @@ function toRow(assignment: QuizAssignment): Record<string, unknown> {
     updated_at: assignment.updatedAt,
     created_by: assignment.createdBy,
   };
+  const [extras, types] = await Promise.all([hasAssignmentExtras(), hasAssignmentTypes()]);
+  const source = assignment as unknown as Record<string, unknown>;
+  if (extras) {
+    row.question_kinds = toKinds(source.questionKinds);
+    row.difficulty_mode = toMode(source.difficultyMode);
+  }
+  if (types) {
+    // A missing/empty list must not narrow the quiz: write every style.
+    row.question_types = toTypes(source.types);
+  }
+  return row;
 }
 
 /** Admin-created quizzes are first-class rows with relational topic scope. */
@@ -85,7 +176,7 @@ export class AssignmentRepository {
     const rows = await fetchAllPages<AssignmentRow>(async (offset, limit) => {
       const { data, error } = await getSupabaseAdmin()
         .from('quiz_assignments')
-        .select(COLUMNS)
+        .select(await assignmentColumns())
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
         .range(offset, offset + limit - 1)
@@ -99,7 +190,7 @@ export class AssignmentRepository {
   async findById(id: string): Promise<QuizAssignment | null> {
     const { data, error } = await getSupabaseAdmin()
       .from('quiz_assignments')
-      .select(COLUMNS)
+      .select(await assignmentColumns())
       .eq('id', id)
       .maybeSingle<AssignmentRow>();
     failOnDbError(error, 'Could not load the quiz assignment.');
@@ -129,7 +220,7 @@ export class AssignmentRepository {
 
     const { error: upsertError } = await db
       .from('quiz_assignments')
-      .upsert(assignments.map(toRow), { onConflict: 'id' });
+      .upsert(await Promise.all(assignments.map(toRow)), { onConflict: 'id' });
     failOnDbError(upsertError, 'Could not save quiz assignments.');
 
     const topicRows = assignments.flatMap((assignment) =>

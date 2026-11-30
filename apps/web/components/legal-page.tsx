@@ -28,9 +28,9 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
       <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary sm:min-h-9 sm:py-1.5"
         >
-          <ArrowLeft className="size-3.5" /> Back to home
+          <ArrowLeft className="size-4" /> Back to home
         </Link>
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
@@ -81,14 +81,14 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
               ))}
             </div>
 
-            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground">
               This document describes how the go-quiz application is built and operated today.
             </p>
           </article>
 
           <aside className="hidden lg:block" aria-label="On this page">
             <nav className="sticky top-20 space-y-3">
-              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
                 On this page
               </p>
               <ol className="space-y-1 border-l border-border">
@@ -96,7 +96,7 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
                   <li key={section.heading}>
                     <a
                       href={`#${slugify(section.heading)}`}
-                      className="-ml-px block border-l border-transparent py-1.5 pl-3 text-xs leading-snug text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                      className="-ml-px flex min-h-11 items-center border-l border-transparent pl-3 text-sm leading-snug text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:min-h-0 lg:py-1.5"
                     >
                       {section.heading}
                     </a>

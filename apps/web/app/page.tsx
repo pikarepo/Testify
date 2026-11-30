@@ -78,9 +78,9 @@ export default function Home() {
       />
       <SiteHeader />
 
-      <main className="flex-1">
+      <main className="flex-1 ">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-border">
+        <section className="relative overflow-hidden border-b border-border px-15" >
           <div className="grid-dots pointer-events-none absolute inset-0 opacity-60" />
           <div className="pointer-events-none absolute -top-40 right-0 size-[32rem] max-w-full rounded-full bg-primary/10 blur-3xl" />
           <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-28">
@@ -140,16 +140,16 @@ export default function Home() {
         <LandingStats />
 
         {/* Features */}
-        <section id="platform" className="container-page py-14 sm:py-24">
+        <section id="platform" className="container-page py-14 sm:py-24 px-15" >
           <div className="max-w-2xl space-y-3">
             <Badge variant="primary">Why go-quiz</Badge>
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               Built for understanding, not guesswork.
             </h2>
-                          <p className="text-pretty text-muted-foreground">
-                Every screen is designed to help you make a clearer decision about
-                what to study next.
-              </p>
+            <p className="text-pretty text-muted-foreground">
+              Every screen is designed to help you make a clearer decision about
+              what to study next.
+            </p>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {features.map((feature) => (
@@ -169,7 +169,7 @@ export default function Home() {
         </section>
 
         {/* How it works */}
-        <section className="container-page py-14 sm:py-24">
+        <section className="container-page  py-14 sm:py-24 px-15">
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12">
             <div className="space-y-3">
               <Badge variant="primary">How it works</Badge>

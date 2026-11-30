@@ -1,0 +1,251 @@
+"use client";
+
+import { BarChart3, ChartNoAxesCombined, Layers3, Target, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useMyReport } from "app-frontend";
+
+import { Progress } from "@/components/ui/progress";
+import { formatPercent } from "@/lib/format";
+import { useSignedIn } from "@/lib/use-auth-view";
+import { cn } from "@/lib/utils";
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
+import { useWorkspaceScope } from "./scope";
+
+export function ProgressPage() {
+  const signedIn = useSignedIn();
+  const { progress, loadingProgress, currentMidtermName, currentMidtermId, needsClass } =
+    useWorkspaceScope();
+  const { data: report, isLoading: loadingReport } = useMyReport();
+  const [midtermId, setMidtermId] = useState("");
+
+  const midterms = useMemo(() => progress?.midterms ?? [], [progress]);
+  const selectedId = midtermId || currentMidtermId;
+  const selected = useMemo(
+    () => midterms.find((midterm) => midterm.midtermId === selectedId),
+    [midterms, selectedId],
+  );
+  const subjects = selected?.subjects ?? progress?.subjects ?? [];
+
+  if (!signedIn) {
+    return (
+      <AccessGate
+        title="Sign in to view progress"
+        description="Accuracy, weak concepts and exam-period history are available after sign-in."
+        action="signin"
+      />
+    );
+  }
+
+  if (needsClass) {
+    return (
+      <AccessGate
+        title="Class assignment required"
+        description="Progress is calculated from your class quizzes. Ask an administrator to assign it."
+        action="class"
+      />
+    );
+  }
+
+  const totals = progress?.totals;
+  const selectedAccuracy = selected?.accuracy ?? totals?.accuracy ?? 0;
+
+  return (
+    <WorkspacePage
+      icon={ChartNoAxesCombined}
+      title="My progress"
+      description="Accuracy by exam period, subject and concept — based on graded attempts only."
+      meta={
+        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
+          {currentMidtermName}
+        </span>
+      }
+      actions={
+        midterms.length > 1 ? (
+          <label className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5">
+            <Layers3 className="size-3.5 text-muted-foreground" aria-hidden />
+            <span className="sr-only">Exam period</span>
+            <select
+              value={selectedId}
+              onChange={(event) => setMidtermId(event.target.value)}
+              className="max-w-44 bg-transparent text-fluid-2xs outline-none"
+            >
+              {midterms.map((midterm) => (
+                <option key={midterm.midtermId} value={midterm.midtermId}>
+                  {midterm.midtermName}
+                  {midterm.current ? " (current)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : undefined
+      }
+    >
+      <KpiRow>
+        <Kpi label="Attempts" value={totals?.attempts ?? 0} icon={BarChart3} loading={loadingProgress} />
+        <Kpi label="Questions" value={totals?.questions ?? 0} icon={Target} tone="muted" loading={loadingProgress} />
+        <Kpi
+          label="Accuracy"
+          value={formatPercent(selectedAccuracy)}
+          icon={TrendingUp}
+          tone="success"
+          loading={loadingProgress}
+        />
+        <Kpi
+          label="Exam periods"
+          value={midterms.length}
+          icon={Layers3}
+          tone="primary"
+          loading={loadingProgress}
+        />
+      </KpiRow>
+
+      <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-3">
+        <Panel
+          className="lg:col-span-2"
+          title={selected?.midtermName ?? currentMidtermName}
+          description="Every subject in this period, including those without attempts."
+          count={subjects.length}
+          flush
+        >
+          {loadingProgress ? (
+            <div className="card-body space-y-2">
+              {[0, 1, 2].map((key) => (
+                <div key={key} className="h-12 animate-pulse rounded-lg bg-muted" />
+              ))}
+            </div>
+          ) : subjects.length === 0 ? (
+            <div className="card-body">
+              <Empty icon={Layers3} title="No subject progress in this period yet." />
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {subjects.map((subject) => (
+                <li key={subject.subjectId} className="min-w-0 px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="min-w-0 truncate text-fluid-2xs font-medium" title={subject.subjectName}>
+                      {subject.subjectName}
+                    </p>
+                    <span className="shrink-0 text-fluid-2xs font-medium tabular-nums">
+                      {formatPercent(subject.accuracy)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5">
+                    <Progress
+                      value={Math.min(100, subject.accuracy)}
+                      className="h-1.5"
+                      indicatorClassName={subject.accuracy < 50 ? "bg-warning" : "bg-primary"}
+                      label={`${subject.subjectName} accuracy`}
+                    />
+                  </div>
+                  <p className="mt-1 truncate t-meta text-muted-foreground">
+                    {subject.attempts} attempt{subject.attempts === 1 ? "" : "s"} ·{" "}
+                    {subject.questions} questions ·{" "}
+                    {subject.weakestConcept ? `weakest: ${subject.weakestConcept}` : "no weak concept"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <div className="app-stack">
+          <Panel title="Period history" description="Accuracy per exam period." count={midterms.length} flush>
+            {midterms.length === 0 ? (
+              <div className="card-body">
+                <Empty icon={Layers3} title="No exam periods yet." />
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {midterms.map((midterm) => (
+                  <li
+                    key={midterm.midtermId}
+                    className={cn(
+                      "min-w-0 px-4 py-2.5",
+                      midterm.midtermId === selectedId && "bg-primary-soft/40",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-fluid-2xs font-medium">
+                        {midterm.midtermName}
+                      </p>
+                      <span className="shrink-0 text-fluid-2xs tabular-nums text-muted-foreground">
+                        {formatPercent(midterm.accuracy)}
+                      </span>
+                    </div>
+                    <p className="truncate t-meta text-muted-foreground">
+                      {midterm.attempts} attempt{midterm.attempts === 1 ? "" : "s"}
+                      {midterm.current ? " · current" : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Weakest concepts" description="Where extra practice pays off most." flush>
+            {(report?.weakestConcepts ?? []).length === 0 ? (
+              <div className="card-body">
+                <Empty
+                  icon={Target}
+                  title="Not enough data yet."
+                  description="Finish a graded test to see concepts ranked by accuracy."
+                />
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {(report?.weakestConcepts ?? []).slice(0, 6).map((concept) => (
+                  <li key={concept.key} className="min-w-0 px-4 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-fluid-2xs" title={concept.concept}>
+                        {concept.concept}
+                      </p>
+                      <span className="shrink-0 text-fluid-2xs font-medium tabular-nums text-warning">
+                        {formatPercent(concept.percentage)}
+                      </span>
+                    </div>
+                    <p className="truncate t-meta text-muted-foreground">{concept.categoryName}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      </div>
+
+      <Panel title="Topic accuracy" description="Every topic that has graded responses." flush>
+        {loadingReport ? (
+          <div className="card-body space-y-2">
+            {[0, 1, 2].map((key) => (
+              <div key={key} className="h-10 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : (report?.byCategory ?? []).length === 0 ? (
+          <div className="card-body">
+            <Empty icon={BarChart3} title="No topic data yet." />
+          </div>
+        ) : (
+          <div className="gap-4 p-4 sm:columns-2 lg:columns-3">
+            {(report?.byCategory ?? []).map((stat) => (
+              <div key={stat.key} className="mb-3 min-w-0 break-inside-avoid">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-fluid-2xs" title={stat.label}>
+                    {stat.label}
+                  </p>
+                  <span className="shrink-0 text-fluid-2xs font-medium tabular-nums">
+                    {formatPercent(stat.percentage)}
+                  </span>
+                </div>
+                <Progress
+                  value={stat.percentage}
+                  className="mt-1.5 h-1.5"
+                  indicatorClassName={stat.percentage < 50 ? "bg-warning" : "bg-primary"}
+                  label={`${stat.label} accuracy`}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </WorkspacePage>
+  );
+}

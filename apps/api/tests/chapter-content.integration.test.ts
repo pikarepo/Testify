@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import {
+  adminEmail,
+  apiBase,
+  apiCall,
+  apiHealthy,
+  createUser,
+  deleteUser,
+  integrationConfigured,
+  signIn,
+  unwrap,
+} from './helpers/integration';
+import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
+
+/**
+ * Route wiring is covered offline. Live tests are opt-in via
+ * CATALOG_CONTENT_INTEGRATION=1 so `bun test` never touches the user's
+ * running dev API (localhost:8000) or a shared database by default.
+ */
+const liveContentTests = process.env.CATALOG_CONTENT_INTEGRATION === '1';
+
+interface User {
+  id: string;
+  token: string;
+  refreshToken: string;
+}
+
+let ready = false;
+let adminToken = '';
+let student: User | undefined;
+let chapterId = '';
+const createdContentIds: string[] = [];
+
+beforeAll(async () => {
+  if (!liveContentTests || !integrationConfigured || !(await apiHealthy())) return;
+
+  adminToken = await signIn(adminEmail);
+  const classes = unwrap<any[]>(await apiCall('/api/catalog/classes', { token: adminToken }));
+  const classroom = classes.find((item) => item.isActive) ?? classes[0];
+  if (!classroom) return;
+
+  const subjects = unwrap<any[]>(
+    await apiCall(`/api/catalog/subjects?classId=${classroom.id}`, { token: adminToken }),
+  );
+  const subjectId = subjects[0]?.id;
+  if (!subjectId) return;
+
+  const chapters = unwrap<any[]>(
+    await apiCall(`/api/catalog/chapters?subjectId=${subjectId}`, { token: adminToken }),
+  );
+  chapterId = chapters[0]?.id ?? '';
+  if (!chapterId) return;
+
+  const stamp = crypto.randomUUID();
+  student = await createUser({
+    email: `content-${stamp}@gmail.com`,
+    role: 'student',
+    fullName: 'Chapter Content Test Student',
+    classId: classroom.id,
+    semesterId: classroom.semesterId,
+  });
+  ready = true;
+}, 180_000);
+
+afterAll(async () => {
+  if (!ready) return;
+  for (const id of createdContentIds) {
+    await apiCall(`/api/catalog/content/${id}`, { token: adminToken, method: 'DELETE' }).catch(
+      () => {},
+    );
+  }
+  if (student) await deleteUser(student.id).catch(() => {});
+});
+
+describe('chapter content routes', () => {
+  test('zip upload and binary download endpoints are registered', () => {
+    const routes = createCatalogRoutes({} as never);
+    const registered = routes.routes.map((route) => `${route.method} ${route.path}`);
+    expect(registered).toContain('POST /chapters/:id/content/zip');
+    expect(registered).toContain('GET /content/:id/download');
+  });
+});
+
+describe.skipIf(!liveContentTests || !integrationConfigured)('chapter content (opt-in live)', () => {
+  test('admin can create link/note content and list it', async () => {
+    if (!ready) return;
+    const stamp = crypto.randomUUID().slice(0, 8);
+    for (const kind of ['link', 'note'] as const) {
+      const response = await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
+        token: adminToken,
+        method: 'POST',
+        body: {
+          title: `Content test ${kind} ${stamp}`,
+          kind,
+          url: kind === 'link' ? 'https://example.com' : undefined,
+        },
+      });
+      expect(response.status).toBe(201);
+      const created = unwrap<any>(response);
+      expect(created.kind).toBe(kind);
+      createdContentIds.push(created.id);
+    }
+
+    const listed = await apiCall(`/api/catalog/chapters/${chapterId}/content`, {
+      token: adminToken,
+    });
+    expect(listed.status).toBe(200);
+    const items = unwrap<any[]>(listed);
+    expect(createdContentIds.every((id) => items.some((item) => item.id === id))).toBe(true);
+  });
+
+  test('students cannot create or delete content', async () => {
+    if (!ready || !student) return;
+    expect(
+      (
+        await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
+          token: student.token,
+          method: 'POST',
+          body: { title: 'Forbidden content', kind: 'note' },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await apiCall(`/api/catalog/content/${crypto.randomUUID()}`, {
+          token: student.token,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  test('downloads require authentication', async () => {
+    if (!ready) return;
+    const anonymous = await apiCall(
+      `/api/catalog/content/${createdContentIds[0] ?? crypto.randomUUID()}/download`,
+    );
+    expect(anonymous.status).toBe(401);
+  });
+
+  test('zip uploads reject an invalid MIME type', async () => {
+    if (!ready) return;
+    const form = new FormData();
+    form.set('title', 'Invalid archive');
+    form.set('file', new File(['not a zip'], 'fake.zip', { type: 'text/plain' }));
+    const response = await fetch(`${apiBase}/api/catalog/chapters/${chapterId}/content/zip`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: form,
+    });
+    expect(response.status).toBe(400);
+  });
+});

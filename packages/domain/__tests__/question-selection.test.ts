@@ -2,9 +2,21 @@ import { describe, expect, test } from 'bun:test';
 import { BadRequestError } from '../errors/app-error';
 import {
   allocateQuestionsByWeight,
+  filterQuestionPool,
   selectQuestions,
 } from '../modules/quiz/question-selection';
-import type { CategorySnapshot, Difficulty, QuestionSnapshot } from '../modules/quiz/quiz.types';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LEVELS,
+  DIFFICULTY_MODES,
+  QUESTION_KIND_LABELS,
+  QUESTION_KINDS,
+  normalizeQuestionKind,
+  type CategorySnapshot,
+  type Difficulty,
+  type QuestionKind,
+  type QuestionSnapshot,
+} from '../modules/quiz/quiz.types';
 
 const categories: CategorySnapshot[] = [
   { id: 'a', name: 'A', description: 'Category A description', weightPercent: 50, sortOrder: 1 },
@@ -24,6 +36,7 @@ function bank(counts: Record<string, number>): QuestionSnapshot[] {
         concept: `${categoryId} concept ${i % 3}`,
         difficulty: difficulties[i % 3] ?? 'moderate',
         type: 'conceptual',
+        questionKind: 'mcq',
         prompt: `Question ${index} about ${categoryId}?`,
         options: ['One', 'Two', 'Three', 'Four'],
         correctOption: index % 4,
@@ -33,6 +46,197 @@ function bank(counts: Record<string, number>): QuestionSnapshot[] {
   }
   return questions;
 }
+
+/** Bank covering every kind/difficulty combination independently. */
+function labeledBank(): QuestionSnapshot[] {
+  return bank({ a: 30, b: 30 }).map((question, index) => ({
+    ...question,
+    questionKind: QUESTION_KINDS[Math.floor(index / 3) % QUESTION_KINDS.length] ?? 'mcq',
+    difficulty: DIFFICULTY_LEVELS[index % DIFFICULTY_LEVELS.length] ?? 'moderate',
+  }));
+}
+
+describe('question kind and difficulty contracts', () => {
+  test('exposes the documented constants and labels', () => {
+    expect(QUESTION_KINDS).toEqual(['mcq', 'short_answer', 'long_answer']);
+    expect(DIFFICULTY_LEVELS).toEqual(['easy', 'moderate', 'difficult']);
+    expect(DIFFICULTIES).toBe(DIFFICULTY_LEVELS);
+    expect(DIFFICULTY_MODES).toEqual(['easy', 'moderate', 'difficult', 'mixed']);
+    expect(QUESTION_KIND_LABELS).toEqual({
+      mcq: 'MCQs',
+      short_answer: 'Short Q/A',
+      long_answer: 'Long Q/A',
+    });
+  });
+
+  test('normalizeQuestionKind accepts canonical values, legacy aliases and defaults', () => {
+    const cases: Array<[unknown, QuestionKind]> = [
+      ['mcq', 'mcq'],
+      ['MCQ', 'mcq'],
+      ['multiple_choice', 'mcq'],
+      [' Multiple-Choice ', 'mcq'],
+      ['short', 'short_answer'],
+      ['SHORT_ANSWER', 'short_answer'],
+      ['qa', 'short_answer'],
+      ['Short Q/A', 'short_answer'],
+      ['long', 'long_answer'],
+      ['long answer', 'long_answer'],
+      ['LONG_ANSWER', 'long_answer'],
+      [undefined, 'mcq'],
+      [null, 'mcq'],
+      [42, 'mcq'],
+      ['something-else', 'mcq'],
+    ];
+    for (const [input, expected] of cases) {
+      expect(normalizeQuestionKind(input)).toBe(expected);
+    }
+  });
+
+  test('filterQuestionPool applies kinds, difficulty lists and modes', () => {
+    const questions = labeledBank();
+    const short = filterQuestionPool(questions, { questionKinds: ['short_answer'] });
+    expect(short.length).toBeGreaterThan(0);
+    expect(short.every((question) => question.questionKind === 'short_answer')).toBe(true);
+
+    const legacy = filterQuestionPool(questions, {
+      questionKinds: ['multiple_choice' as QuestionKind],
+    });
+    expect(legacy.length).toBeGreaterThan(0);
+    expect(legacy.every((question) => question.questionKind === 'mcq')).toBe(true);
+
+    const easyShort = filterQuestionPool(questions, {
+      questionKinds: ['short_answer'],
+      difficulties: ['easy'],
+    });
+    expect(easyShort.length).toBeGreaterThan(0);
+    expect(easyShort.every((question) => question.difficulty === 'easy')).toBe(true);
+
+    const difficult = filterQuestionPool(questions, { difficultyMode: 'difficult' });
+    expect(difficult.every((question) => question.difficulty === 'difficult')).toBe(true);
+  });
+});
+
+describe('question selection filters', () => {
+  test('selects only the requested question kinds', () => {
+    const selected = selectQuestions({
+      count: 10,
+      categories,
+      questions: labeledBank(),
+      filter: { questionKinds: ['long_answer'] },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(10);
+    expect(selected.every((question) => question.questionKind === 'long_answer')).toBe(true);
+  });
+
+  test('accepts multiple kinds and legacy aliases in the filter', () => {
+    const selected = selectQuestions({
+      count: 8,
+      categories,
+      questions: labeledBank(),
+      filter: {
+        questionKinds: ['multiple_choice' as QuestionKind, 'short_answer'],
+      },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(8);
+    expect(
+      selected.every((question) =>
+        ['mcq', 'short_answer'].includes(question.questionKind),
+      ),
+    ).toBe(true);
+  });
+
+  test('restricts the pool to a specific difficulty mode', () => {
+    const selected = selectQuestions({
+      count: 12,
+      categories,
+      questions: labeledBank(),
+      filter: { difficultyMode: 'easy' },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(12);
+    expect(selected.every((question) => question.difficulty === 'easy')).toBe(true);
+  });
+
+  test('combines a kind filter with a difficulty mode', () => {
+    const selected = selectQuestions({
+      count: 5,
+      categories,
+      questions: labeledBank(),
+      filter: { questionKinds: ['short_answer'], difficultyMode: 'difficult' },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(5);
+    expect(
+      selected.every(
+        (question) => question.questionKind === 'short_answer' && question.difficulty === 'difficult',
+      ),
+    ).toBe(true);
+  });
+
+  test('keeps the kind filter when the difficulty mode falls back', () => {
+    const selected = selectQuestions({
+      count: 10,
+      categories,
+      questions: labeledBank(),
+      filter: { questionKinds: ['short_answer'], difficultyMode: 'difficult' },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(10);
+    expect(selected.every((question) => question.questionKind === 'short_answer')).toBe(true);
+    expect(selected.some((question) => question.difficulty !== 'difficult')).toBe(true);
+  });
+
+  test('keeps the mixed spread by default and when explicitly requested', () => {
+    const questions = labeledBank();
+    for (const filter of [undefined, { difficultyMode: 'mixed' as const }]) {
+      const selected = selectQuestions({
+        count: 12,
+        categories,
+        questions,
+        filter,
+        random: () => 0.5,
+      });
+      expect(selected).toHaveLength(12);
+      expect(new Set(selected.map((question) => question.difficulty)).size).toBeGreaterThan(1);
+    }
+  });
+
+  test('falls back to the mixed pool when the requested level cannot fill the test', () => {
+    const questions = labeledBank().map((question, index) => ({
+      ...question,
+      difficulty: (index < 2 ? 'easy' : 'moderate') as Difficulty,
+    }));
+    const selected = selectQuestions({
+      count: 10,
+      categories,
+      questions,
+      filter: { difficultyMode: 'easy' },
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(10);
+    // Only two easy questions exist, so the fallback must supply the rest.
+    expect(selected.some((question) => question.difficulty !== 'easy')).toBe(true);
+  });
+
+  test('supports top-level kind and mode shorthands', () => {
+    const selected = selectQuestions({
+      count: 6,
+      categories,
+      questions: labeledBank(),
+      questionKinds: ['mcq'],
+      difficultyMode: 'moderate',
+      random: () => 0.4,
+    });
+    expect(selected).toHaveLength(6);
+    expect(
+      selected.every(
+        (question) => question.questionKind === 'mcq' && question.difficulty === 'moderate',
+      ),
+    ).toBe(true);
+  });
+});
 
 describe('allocateQuestionsByWeight', () => {
   test('allocates the full count using category weights', () => {

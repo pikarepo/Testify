@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { buildOverview, buildStudentReport } from '../modules/analytics/analytics.report';
 import type { AttemptSummary } from '../modules/attempt/attempt.types';
+import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../modules/quiz/quiz.types';
 import type { CategorySnapshot } from '../modules/quiz/quiz.types';
 import type { ResponseFact } from '../modules/analytics/analytics.types';
 
@@ -126,5 +127,62 @@ describe('buildOverview', () => {
     expect(overview.attemptCount).toBe(1);
     expect(overview.accuracy).toBe(50);
     expect(overview.hardestConcepts[0]?.concept).toBe('drift direction');
+  });
+
+  test('groups by question kind in canonical order and ignores pending review responses', () => {
+    const [first, second, third] = QUESTION_KINDS;
+    const mixed: ResponseFact[] = [
+      { ...fact('k1', 'voltage', 'obj-one', true), questionKind: first },
+      { ...fact('k2', 'voltage', 'obj-two', false), questionKind: first },
+      { ...fact('k3', 'current', 'short-one', true), questionKind: second },
+      { ...fact('k4', 'current', 'long-one', false), questionKind: third },
+      {
+        ...fact('k5', 'voltage', 'awaiting-review', false),
+        questionKind: second,
+        gradingStatus: 'pending_review',
+        awardedMarks: 0,
+      },
+    ];
+    const student = {
+      id: 'student-1',
+      email: 'student@example.com',
+      fullName: 'Student One',
+      role: 'student' as const,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const report = buildStudentReport({
+      student,
+      categories,
+      attempts: [attempt],
+      responses: mixed,
+    });
+    expect(report.byQuestionKind.map((row) => row.key)).toEqual([first, second, third]);
+    expect(report.byQuestionKind.map((row) => row.label)).toEqual([
+      QUESTION_KIND_LABELS[first],
+      QUESTION_KIND_LABELS[second],
+      QUESTION_KIND_LABELS[third],
+    ]);
+    expect(report.byQuestionKind.map((row) => [row.total, row.correct, row.percentage])).toEqual([
+      [2, 1, 50],
+      [1, 1, 100],
+      [1, 0, 0],
+    ]);
+    expect(report.totals.pendingReviewCount).toBe(1);
+    expect(report.byConcept.map((row) => row.concept)).not.toContain('awaiting-review');
+    expect(report.byCategory.find((row) => row.key === 'voltage')).toMatchObject({
+      total: 2,
+      correct: 1,
+      percentage: 50,
+    });
+
+    const overview = buildOverview({
+      students: [student],
+      attempts: [attempt],
+      responses: mixed,
+      categories,
+    });
+    expect(overview.byQuestionKind).toHaveLength(3);
+    expect(overview.accuracy).toBe(50);
   });
 });

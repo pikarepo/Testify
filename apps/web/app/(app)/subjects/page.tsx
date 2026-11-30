@@ -1,2 +1,8 @@
-import { SubjectsView } from "@/components/student/subjects-view";
-export default function SubjectsPage() { return <SubjectsView />; }
+import type { Metadata } from "next";
+import { SubjectsPage } from "@/components/workspace/subjects";
+
+export const metadata: Metadata = { title: "My subjects" };
+
+export default function Page() {
+  return <SubjectsPage />;
+}

@@ -1,6 +1,7 @@
 import { Score } from '../../value-objects/score.vo';
 import type { AttemptSummary } from '../attempt/attempt.types';
 import type { ProfileSnapshot } from '../profile/profile.types';
+import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../quiz/quiz.types';
 import type { CategorySnapshot, Difficulty } from '../quiz/quiz.types';
 import type {
   ClassOverview,
@@ -31,6 +32,42 @@ function gapLevel(percentage: number, total: number): GapLevel {
 
 function categoryName(categoryById: Map<string, CategorySnapshot>, id: string): string {
   return categoryById.get(id)?.name ?? id;
+}
+
+/** Pending-review answers must not be scored as wrong in accuracy denominators. */
+function gradedResponses(responses: ResponseFact[]): ResponseFact[] {
+  return responses.filter((response) => response.gradingStatus !== 'pending_review');
+}
+
+function questionKindStats(responses: ResponseFact[]): GroupStat[] {
+  const groups = new Map<string, GroupStat>();
+  const labels = QUESTION_KIND_LABELS as Record<string, string>;
+  for (const response of responses) {
+    const key = response.questionKind ?? 'unknown';
+    const entry =
+      groups.get(key) ??
+      ({
+        key,
+        label: labels[key] ?? (key === 'unknown' ? 'Unknown' : key),
+        total: 0,
+        correct: 0,
+        percentage: 0,
+      } satisfies GroupStat);
+    entry.total += 1;
+    if (response.isCorrect) entry.correct += 1;
+    groups.set(key, entry);
+  }
+
+  const order = new Map<string, number>(
+    QUESTION_KINDS.map((kind, index): [string, number] => [kind, index]),
+  );
+  return [...groups.values()]
+    .map((entry) => ({ ...entry, percentage: pct(entry.correct, entry.total) }))
+    .sort((a, b) => {
+      const aOrder = order.get(a.key) ?? Number.MAX_SAFE_INTEGER;
+      const bOrder = order.get(b.key) ?? Number.MAX_SAFE_INTEGER;
+      return aOrder - bOrder || a.label.localeCompare(b.label) || a.key.localeCompare(b.key);
+    });
 }
 
 function groupResponses(
@@ -103,7 +140,11 @@ export function buildStudentReport(input: {
     (attempt) => attempt.status === 'submitted' && !attempt.voidedAt,
   );
   const submittedIds = new Set(submitted.map((attempt) => attempt.id));
-  const responses = input.responses.filter((response) => submittedIds.has(response.attemptId));
+  const submittedResponses = input.responses.filter((response) =>
+    submittedIds.has(response.attemptId),
+  );
+  const responses = gradedResponses(submittedResponses);
+  const pendingReviewCount = submittedResponses.length - responses.length;
   // Unanswered questions are persisted as `isCorrect=false` response rows, so
   // response counts cannot distinguish them from wrong answers. Attempt totals
   // are authoritative for the headline numbers.
@@ -130,6 +171,7 @@ export function buildStudentReport(input: {
       averageScore,
       bestScore,
       totalTimeSeconds: submitted.reduce((sum, attempt) => sum + attempt.durationSeconds, 0),
+      pendingReviewCount,
     },
     byCategory: groupResponses(
       responses,
@@ -142,6 +184,7 @@ export function buildStudentReport(input: {
       (response) => response.difficulty,
       (response) => DIFFICULTY_LABEL[response.difficulty] ?? response.difficulty,
     ),
+    byQuestionKind: questionKindStats(responses),
     weakestConcepts: byConcept.filter((concept) => concept.percentage < 60).slice(0, 10),
     strongestConcepts: [...byConcept]
       .filter((concept) => concept.percentage >= 80)
@@ -181,7 +224,7 @@ export function buildStudentList(input: {
 
   return input.students
     .map((student) => {
-      const responses = responsesByStudent.get(student.id) ?? [];
+      const responses = gradedResponses(responsesByStudent.get(student.id) ?? []);
       const attempts = attemptsByStudent.get(student.id) ?? [];
       const correct = responses.filter((response) => response.isCorrect).length;
       const lastAttemptAt =
@@ -226,7 +269,9 @@ export function buildOverview(input: {
     (attempt) => attempt.status === 'submitted' && !attempt.voidedAt,
   );
   const submittedIds = new Set(submitted.map((attempt) => attempt.id));
-  const responses = input.responses.filter((response) => submittedIds.has(response.attemptId));
+  const responses = gradedResponses(
+    input.responses.filter((response) => submittedIds.has(response.attemptId)),
+  );
   const correct = responses.filter((response) => response.isCorrect).length;
   const concepts = conceptStats(responses, categoryById);
 
@@ -248,6 +293,7 @@ export function buildOverview(input: {
       (response) => response.difficulty,
       (response) => DIFFICULTY_LABEL[response.difficulty] ?? response.difficulty,
     ),
+    byQuestionKind: questionKindStats(responses),
     hardestConcepts: concepts.slice(0, 10),
   };
 }

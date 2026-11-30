@@ -3,7 +3,7 @@ import { Brand } from "@/components/brand";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-surface">
+    <footer className="border-t px-15 border-border bg-surface">
       <div className="container-page flex min-h-14 flex-wrap items-center justify-between gap-3 py-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-4">
           <Brand compact />

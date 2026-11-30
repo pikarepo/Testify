@@ -1,6 +1,7 @@
 import {
   AttemptListQuerySchema,
   ExtendAttemptDTOSchema,
+  ReviewResponseDTOSchema,
   StudentListQuerySchema,
   VoidAttemptDTOSchema,
   type AttemptListQueryDTO,
@@ -9,14 +10,29 @@ import {
   type VoidAttemptDTO,
 } from 'app-shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuthStatus } from '../auth/auth.hook';
-import { analyticsService } from './analytics.service';
+import {
+  useAuthStatus,
+  useViewerId,
+  viewerQueryKey,
+} from '../auth/auth.hook';
+import type { ProgressQuery, ReviewAttemptBody } from './analytics.service';
+import { analyticsService, subjectIdsCsv } from './analytics.service';
 
 export const ANALYTICS_QUERY_KEY = ['analytics'] as const;
+export const PROGRESS_QUERY_KEY = [...ANALYTICS_QUERY_KEY, 'progress'] as const;
+
+/** Stable, serializable cache key for the optional progress filters. */
+function progressFilters(query: ProgressQuery = {}) {
+  return {
+    midtermId: query.midtermId ?? '',
+    subjectIds: subjectIdsCsv(query.subjectIds),
+  };
+}
 
 export function useAnalyticsOverview() {
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'overview'],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'overview'),
     queryFn: () => analyticsService.getOverview(),
     staleTime: 1000 * 30,
   });
@@ -26,8 +42,9 @@ export type StudentListInput = Partial<StudentListQueryDTO>;
 
 export function useStudents(query: StudentListInput = {}) {
   const parsed = StudentListQuerySchema.parse(query);
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'students', parsed],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', parsed),
     queryFn: () => analyticsService.listStudents(parsed),
     staleTime: 1000 * 30,
   });
@@ -41,8 +58,9 @@ export interface StudentInfiniteFilters {
 /** Page-based infinite feed (the API paginates with page/limit, not cursors). */
 export function useInfiniteStudents(filters: StudentInfiniteFilters = {}) {
   const limit = filters.limit ?? 30;
+  const viewer = useViewerId();
   return useInfiniteQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'students', 'infinite', filters],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', 'infinite', filters),
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       analyticsService.listStudents({
@@ -61,16 +79,18 @@ export type AttemptListInput = Partial<AttemptListQueryDTO>;
 /** Admin attempt ledger, optionally scoped to one student or status. */
 export function useAllAttempts(query: AttemptListInput = {}) {
   const parsed = AttemptListQuerySchema.parse(query);
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'attempts', parsed],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempts', parsed),
     queryFn: () => analyticsService.listAllAttempts(parsed),
     staleTime: 1000 * 15,
   });
 }
 
 export function useStudentReport(studentId: string) {
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'student-report', studentId],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-report', studentId),
     queryFn: () => analyticsService.getStudentReport(studentId),
     enabled: Boolean(studentId),
     staleTime: 1000 * 30,
@@ -79,17 +99,48 @@ export function useStudentReport(studentId: string) {
 
 export function useMyReport() {
   const signedIn = useAuthStatus();
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'me', 'report'],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'me', 'report'),
     queryFn: () => analyticsService.getMyReport(),
     enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }
 
-export function useStudentAttempts(studentId: string) {
+/** Signed-in student's progress; filters are part of the cache key. */
+export function useMyProgress(query: ProgressQuery = {}) {
+  const signedIn = useAuthStatus();
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'student-attempts', studentId],
+    queryKey: viewerQueryKey(PROGRESS_QUERY_KEY, viewer, 'me', progressFilters(query)),
+    queryFn: () => analyticsService.getMyProgress(query),
+    enabled: signedIn,
+    staleTime: 1000 * 30,
+  });
+}
+
+/** Admin view of a single student's progress with the same filters. */
+export function useStudentProgress(studentId: string, query: ProgressQuery = {}) {
+  const viewer = useViewerId();
+  return useQuery({
+    queryKey: viewerQueryKey(
+      PROGRESS_QUERY_KEY,
+      viewer,
+      'student',
+      studentId,
+      progressFilters(query),
+    ),
+    queryFn: () => analyticsService.getStudentProgress(studentId, query),
+    enabled: Boolean(studentId),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useStudentAttempts(studentId: string) {
+  const viewer = useViewerId();
+  return useQuery({
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-attempts', studentId),
     queryFn: () => analyticsService.listStudentAttempts(studentId),
     enabled: Boolean(studentId),
     staleTime: 1000 * 30,
@@ -97,8 +148,9 @@ export function useStudentAttempts(studentId: string) {
 }
 
 export function useAdminAttemptDetail(attemptId: string) {
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'attempt-detail', attemptId],
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempt-detail', attemptId),
     queryFn: () => analyticsService.getAttemptDetail(attemptId),
     enabled: Boolean(attemptId),
     staleTime: 1000 * 60,
@@ -115,6 +167,7 @@ export function useExtendAttempt() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['attempts'] });
     },
   });
@@ -127,7 +180,28 @@ export function useVoidAttempt() {
       analyticsService.voidAttempt(input.attemptId, VoidAttemptDTOSchema.parse(input.dto)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['attempts'] });
+    },
+  });
+}
+
+/** Instructor grading decision for a written response; refreshes progress too. */
+export function useReviewAttemptResponse() {
+  const queryClient = useQueryClient();
+  const viewer = useViewerId();
+  return useMutation({
+    mutationFn: (input: { attemptId: string; body: ReviewAttemptBody }) =>
+      analyticsService.reviewAttemptResponse(input.attemptId, {
+        ...ReviewResponseDTOSchema.parse(input.body),
+        ...(input.body.questionId ? { questionId: input.body.questionId } : {}),
+      }),
+    onSuccess: (_result, input) => {
+      queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEY });
+      queryClient.invalidateQueries({
+        queryKey: viewerQueryKey(['attempts'], viewer, 'detail', input.attemptId),
+      });
     },
   });
 }

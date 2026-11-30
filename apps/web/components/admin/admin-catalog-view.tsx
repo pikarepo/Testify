@@ -25,11 +25,17 @@ import type {
   CatalogQuestion,
   CatalogTopic,
   ClassRoom,
+  DifficultyLevelValue,
+  DifficultyModeValue,
   Midterm,
+  QuestionKindValue,
+  QuestionTypeValue,
   QuizAssignment,
   Subject,
 } from "app-shared";
-import { FileText, Check, Image as ImageIcon, Link2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { QUESTION_TYPES } from "app-shared";
+import { FileText, Check, FolderOpen, Image as ImageIcon, Link2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/toast-provider";
 import { Badge } from "@/components/ui/badge";
@@ -37,9 +43,62 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const inputClass =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring";
-const compactInput =
-  "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-2 focus:ring-ring";
+  "w-full min-h-11 rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+const fieldInput =
+  "w-full min-h-11 rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+
+const QUESTION_KINDS: ReadonlyArray<{ value: QuestionKindValue; label: string }> = [
+  { value: "mcq", label: "MCQs" },
+  { value: "short_answer", label: "Short Q/A" },
+  { value: "long_answer", label: "Long Q/A" },
+];
+const DIFFICULTIES: ReadonlyArray<{ value: DifficultyLevelValue; label: string }> = [
+  { value: "easy", label: "Easy" },
+  { value: "moderate", label: "Moderate" },
+  { value: "difficult", label: "Difficult" },
+];
+const DIFFICULTY_MODES: ReadonlyArray<{ value: DifficultyModeValue; label: string }> = [
+  { value: "mixed", label: "Mixed" },
+  ...DIFFICULTIES,
+];
+const DIRECT_STYLE = "direct" as QuestionTypeValue;
+const STYLE_ALIASES: Readonly<Record<string, string>> = { diect: "direct" };
+const NON_STYLE_VALUES = new Set(["mcq", "mcqs"]);
+
+function normalizeStyleKey(value: string | null | undefined): string {
+  const key = value?.trim().toLowerCase() ?? "";
+  return STYLE_ALIASES[key] ?? key;
+}
+
+function normalizeQuestionType(value: string | null | undefined): QuestionTypeValue {
+  return normalizeStyleKey(value) as QuestionTypeValue;
+}
+
+// Derived from the canonical list so a backend `direct` addition appears
+// everywhere automatically. The explicit direct entry keeps legacy data and
+// new MCQs usable before that schema change lands. `mcq` is an answer format,
+// never a style.
+const STYLE_KEYS = Array.from(
+  new Set(
+    [...QUESTION_TYPES, DIRECT_STYLE]
+      .map((value) => normalizeStyleKey(String(value)))
+      .filter((value) => !NON_STYLE_VALUES.has(value)),
+  ),
+) as QuestionTypeValue[];
+const STYLE_OPTIONS: ReadonlyArray<{ value: QuestionTypeValue; label: string }> = STYLE_KEYS.map(
+  (value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }),
+);
+
+function questionKindLabel(value: string | null | undefined): string {
+  return QUESTION_KINDS.find((kind) => kind.value === value)?.label ?? "MCQs";
+}
+
+function questionTypeLabel(value: string | null | undefined): string {
+  const normalized = normalizeStyleKey(value);
+  const known = STYLE_OPTIONS.find((option) => option.value === normalized)?.label;
+  if (known) return known;
+  return normalized ? normalized.charAt(0).toUpperCase() + normalized.slice(1) : "";
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "That action failed. Please try again.";
@@ -109,7 +168,7 @@ function InlineEditor({
 }) {
   return (
     <form
-      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft/40 p-2"
+      className="grid w-full gap-3 rounded-lg border border-primary/30 bg-primary-soft/40 p-3 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -118,34 +177,33 @@ function InlineEditor({
         onSave(values);
       }}
     >
-      {fields.map((field) =>
-        field.options ? (
-          <select
-            key={field.name}
-            name={field.name}
-            defaultValue={initial[field.name] ?? ""}
-            className={compactInput}
-            aria-label={field.label ?? field.name}
-          >
-            {field.options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            key={field.name}
-            name={field.name}
-            type={field.type ?? "text"}
-            defaultValue={initial[field.name] ?? ""}
-            placeholder={field.placeholder ?? field.label ?? field.name}
-            className={compactInput}
-            aria-label={field.label ?? field.name}
-          />
-        ),
-      )}
-      <div className="ml-auto flex items-center gap-1">
+      {fields.map((field) => (
+        <label key={field.name} className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <span>{field.label ?? field.name}</span>
+          {field.options ? (
+            <select
+              name={field.name}
+              defaultValue={initial[field.name] ?? ""}
+              className={fieldInput}
+            >
+              {field.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name={field.name}
+              type={field.type ?? "text"}
+              defaultValue={initial[field.name] ?? ""}
+              placeholder={field.placeholder ?? field.label ?? field.name}
+              className={fieldInput}
+            />
+          )}
+        </label>
+      ))}
+      <div className="flex items-center gap-2 sm:col-span-2">
         <Button size="sm" type="submit">
           <Save /> Save
         </Button>
@@ -275,7 +333,7 @@ function MidtermForm({
     >
       <div className="grid gap-2 sm:grid-cols-4">
         <select
-          className={compactInput}
+          className={fieldInput}
           value={values.semesterId}
           onChange={(event) => setValues({ ...values, semesterId: event.target.value })}
           required
@@ -289,7 +347,7 @@ function MidtermForm({
           ))}
         </select>
         <input
-          className={compactInput}
+          className={fieldInput}
           value={values.code}
           placeholder="mid-1"
           onChange={(event) => setValues({ ...values, code: event.target.value })}
@@ -297,7 +355,7 @@ function MidtermForm({
           aria-label="Code"
         />
         <input
-          className={compactInput}
+          className={fieldInput}
           value={values.name}
           placeholder="Mid 1"
           onChange={(event) => setValues({ ...values, name: event.target.value })}
@@ -305,7 +363,7 @@ function MidtermForm({
           aria-label="Name"
         />
         <input
-          className={compactInput}
+          className={fieldInput}
           type="number"
           min={0}
           value={values.position}
@@ -313,9 +371,10 @@ function MidtermForm({
           aria-label="Position"
         />
       </div>
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm">
         <input
           type="checkbox"
+          className="size-4"
           checked={values.isActive === "true"}
           onChange={(event) =>
             setValues({ ...values, isActive: event.target.checked ? "true" : "false" })
@@ -325,15 +384,19 @@ function MidtermForm({
       </label>
 
       <div className="space-y-2">
-        <p className="text-xs font-medium">Subjects in this midterm</p>
+        <p className="text-sm font-medium">Subjects in this midterm</p>
         <div className="flex flex-wrap gap-2">
           {subjects.length === 0 ? (
-            <span className="text-xs text-muted-foreground">Add subjects first.</span>
+            <span className="text-sm text-muted-foreground">Add subjects first.</span>
           ) : (
             subjects.map((subject) => (
-              <label key={subject.id} className="flex items-center gap-1 text-xs">
+              <label
+                key={subject.id}
+                className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm"
+              >
                 <input
                   type="checkbox"
+                  className="size-4"
                   checked={values.subjectIds.includes(subject.id)}
                   onChange={() => toggleSubject(subject.id)}
                 />
@@ -345,16 +408,20 @@ function MidtermForm({
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-medium">Chapters in this midterm</p>
+        <p className="text-sm font-medium">Chapters in this midterm</p>
         <div className="flex flex-wrap gap-2">
           {values.subjectIds.length === 0 ? (
-            <span className="text-xs text-muted-foreground">Choose subjects to see chapters.</span>
+            <span className="text-sm text-muted-foreground">Choose subjects to see chapters.</span>
           ) : (
             values.subjectIds.flatMap((subjectId) =>
               (chaptersBySubject.get(subjectId) ?? []).map((chapter) => (
-                <label key={chapter.id} className="flex items-center gap-1 text-xs">
+                <label
+                  key={chapter.id}
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm"
+                >
                   <input
                     type="checkbox"
+                    className="size-4"
                     checked={values.chapterIds.includes(chapter.id)}
                     onChange={() => toggleChapter(chapter.id)}
                   />
@@ -399,7 +466,7 @@ function MidtermsPanel() {
         <CardTitle>Midterms</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Each midterm owns its own subjects, chapters and quizzes. Assign quizzes to a midterm in
           the Assignments tab.
         </p>
@@ -477,7 +544,7 @@ function MidtermsPanel() {
               <Row key={midterm.id}>
                 <div>
                   <p className="text-sm font-medium">{midterm.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {midterm.code} · {midterm.subjectIds.length} subjects ·{" "}
                     {midterm.chapterIds.length} chapters · {midterm.isActive ? "active" : "inactive"}
                   </p>
@@ -529,7 +596,7 @@ function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subje
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{classRoom.name}</span>
         <Badge variant="muted">{classRoom.code}</Badge>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {assigned.length} of {subjects.length} subjects
         </span>
       </div>
@@ -540,6 +607,7 @@ function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subje
           return (
             <Button
               key={subject.id}
+              className="min-h-11"
               size="sm"
               variant={active ? "default" : "outline"}
               disabled={assign.isPending || unassign.isPending}
@@ -916,14 +984,14 @@ function EnrollmentPanel() {
             </form>
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">
+              <p className="text-sm font-medium text-muted-foreground">
                 Enrolled students ({enrolled.length})
               </p>
               {enrolled.map((student) => (
                 <Row key={student.id}>
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{student.fullName || student.email}</p>
-                    <p className="text-xs text-muted-foreground">{student.email}</p>
+                    <p className="text-sm text-muted-foreground">{student.email}</p>
                   </div>
                   <Button
                     size="sm"
@@ -1073,11 +1141,11 @@ function SubjectPanel() {
                 <Row key={subject.id}>
                   <button
                     type="button"
-                    className={`text-sm font-medium ${subjectId === subject.id ? "text-primary" : ""}`}
+                    className={`min-h-11 text-sm font-medium ${subjectId === subject.id ? "text-primary" : ""}`}
                     onClick={() => setSubjectId(subject.id)}
                   >
                     {subject.name}{" "}
-                    <span className="text-xs text-muted-foreground">({subject.slug})</span>
+                    <span className="text-sm text-muted-foreground">({subject.slug})</span>
                   </button>
                   <div className="flex items-center gap-2">
                     <Button size="icon" variant="ghost" onClick={() => setEditing(subject.id)}>
@@ -1195,13 +1263,19 @@ function SubjectPanel() {
                     <Row key={chapter.id}>
                       <button
                         type="button"
-                        className={`text-sm ${chapterId === chapter.id ? "text-primary" : ""}`}
+                        className={`min-h-11 text-sm ${chapterId === chapter.id ? "text-primary" : ""}`}
                         onClick={() => setChapterId(chapter.id)}
                       >
                         {chapter.title}
                       </button>
                       <div className="flex items-center gap-2">
                         <Badge variant="muted">{chapter.weightPercent}%</Badge>
+                        <Link
+                          href={`/admin/content?subject=${encodeURIComponent(subjectId)}&chapter=${encodeURIComponent(chapter.id)}`}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
+                        >
+                          <FolderOpen className="size-4" /> Manage content
+                        </Link>
                         <Button size="icon" variant="ghost" onClick={() => setEditing(chapter.id)}>
                           <Pencil className="size-4" />
                         </Button>
@@ -1329,7 +1403,7 @@ function SubjectPanel() {
                     ),
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Whole-subject quiz weight = chapter weight × topic weight. Chapter quizzes use
                   topic weight alone.
                 </p>
@@ -1402,8 +1476,14 @@ function ContentPanel() {
 
       {chapterId && (
         <Card>
-          <CardHeader>
+          <CardHeader className="flex-row items-center justify-between gap-3">
             <CardTitle>Upload chapter content</CardTitle>
+            <Link
+              href={`/admin/content?subject=${encodeURIComponent(subjectId)}&chapter=${encodeURIComponent(chapterId)}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
+            >
+              <FolderOpen className="size-4" /> Manage content
+            </Link>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1412,7 +1492,7 @@ function ContentPanel() {
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="w-full text-xs"
+                  className="w-full min-h-11 px-3 py-2.5 text-sm"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
@@ -1429,7 +1509,7 @@ function ContentPanel() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="w-full text-xs"
+                  className="w-full min-h-11 px-3 py-2.5 text-sm"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
@@ -1521,7 +1601,7 @@ function ContentPanel() {
                 </p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Files are stored in the private Supabase bucket. Links expire one hour after the page
               loads; reopen the tab to refresh them.
             </p>
@@ -1540,6 +1620,197 @@ function ContentPanel() {
 }
 
 // ── Question manager ─────────────────────────────────────────────────────────
+
+interface QuestionEditorValues {
+  prompt: string;
+  questionKind: QuestionKindValue;
+  expectedAnswer: string;
+  answerHint: string;
+  options: string[];
+  correctOption: number;
+  concept: string;
+  difficulty: string;
+  type: string;
+  chapterId: string;
+  topicId: string;
+  position: number;
+}
+
+/** Stacked, labelled editor: touch-friendly and kind-aware (no 13-field inline wrap). */
+function QuestionEditor({
+  question,
+  chapters,
+  topics,
+  onSave,
+  onCancel,
+}: {
+  question: CatalogQuestion;
+  chapters: CatalogChapter[];
+  topics: CatalogTopic[];
+  onSave: (values: QuestionEditorValues) => void;
+  onCancel: () => void;
+}) {
+  const [kind, setKind] = useState<QuestionKindValue>(question.questionKind ?? "mcq");
+  const isMcq = kind === "mcq";
+
+  return (
+    <form
+      className="grid w-full gap-3 rounded-lg border border-primary/30 bg-primary-soft/30 p-3 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const read = (name: string) => String(form.get(name) ?? "");
+        onSave({
+          prompt: read("prompt"),
+          questionKind: kind,
+          expectedAnswer: isMcq ? "" : read("expectedAnswer"),
+          answerHint: isMcq ? "" : read("answerHint"),
+          options: isMcq ? [1, 2, 3, 4].map((index) => read(`option${index}`)) : [],
+          correctOption: isMcq ? Number(read("correctOption")) : 0,
+          concept: read("concept"),
+          difficulty: read("difficulty"),
+          type: normalizeQuestionType(read("type")),
+          chapterId: read("chapterId"),
+          topicId: read("topicId"),
+          position: Number(read("position")),
+        });
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+        <span className="text-sm text-muted-foreground">Prompt</span>
+        <input name="prompt" defaultValue={question.prompt} required className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Question kind</span>
+        <select
+          name="questionKind"
+          value={kind}
+          onChange={(event) => setKind(event.target.value as QuestionKindValue)}
+          className={inputClass}
+        >
+          {QUESTION_KINDS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Difficulty</span>
+        <select name="difficulty" defaultValue={question.difficulty} className={inputClass}>
+          {DIFFICULTIES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Style</span>
+        <select name="type" defaultValue={normalizeQuestionType(question.type)} className={inputClass}>
+          {STYLE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Concept</span>
+        <input name="concept" defaultValue={question.concept} className={inputClass} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Order</span>
+        <input
+          name="position"
+          type="number"
+          min="0"
+          defaultValue={question.position}
+          className={inputClass}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Chapter</span>
+        <select name="chapterId" defaultValue={question.chapterId} className={inputClass}>
+          {chapters.map((chapter) => (
+            <option key={chapter.id} value={chapter.id}>
+              {chapter.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-sm text-muted-foreground">Topic</span>
+        <select name="topicId" defaultValue={question.topicId} className={inputClass}>
+          {topics.map((topic) => (
+            <option key={topic.id} value={topic.id}>
+              {topic.title}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {isMcq ? (
+        <>
+          {[1, 2, 3, 4].map((index) => (
+            <label key={index} className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Option {index}</span>
+              <input
+                name={`option${index}`}
+                defaultValue={question.options[index - 1] ?? ""}
+                required
+                className={inputClass}
+              />
+            </label>
+          ))}
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-sm text-muted-foreground">Correct option</span>
+            <select
+              name="correctOption"
+              defaultValue={String(question.correctOption)}
+              className={inputClass}
+            >
+              {[0, 1, 2, 3].map((value) => (
+                <option key={value} value={value}>
+                  Option {value + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      ) : (
+        <>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="text-sm text-muted-foreground">Expected answer (required)</span>
+            <textarea
+              name="expectedAnswer"
+              defaultValue={question.expectedAnswer ?? ""}
+              required
+              className={`${inputClass} min-h-24`}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="text-sm text-muted-foreground">Answer hint</span>
+            <input
+              name="answerHint"
+              defaultValue={question.answerHint ?? ""}
+              className={inputClass}
+            />
+          </label>
+        </>
+      )}
+
+      <div className="flex items-center gap-2 sm:col-span-2">
+        <Button className="min-h-11" size="sm" type="submit">
+          <Save /> Save
+        </Button>
+        <Button className="min-h-11" size="sm" variant="ghost" type="button" onClick={onCancel}>
+          <X /> Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 function QuestionRow({
   question,
@@ -1569,58 +1840,13 @@ function QuestionRow({
     catalogService.removeQuestionAsset(question.id, kind),
   );
 
-  const chapterOptions = chapters.map((chapter) => ({
-    value: chapter.id,
-    label: chapter.title,
-  }));
-  const topicOptions = topics.map((topic) => ({ value: topic.id, label: topic.title }));
-  const difficultyOptions = ["easy", "moderate", "difficult"].map((value) => ({
-    value,
-    label: value,
-  }));
-  const typeOptions = ["conceptual", "scenario", "application", "analytical"].map((value) => ({
-    value,
-    label: value,
-  }));
-
   if (editing) {
     return (
-      <InlineEditor
-        fields={[
-          { name: "prompt", label: "Prompt" },
-          { name: "option1", label: "Option 1" },
-          { name: "option2", label: "Option 2" },
-          { name: "option3", label: "Option 3" },
-          { name: "option4", label: "Option 4" },
-          {
-            name: "correctOption",
-            label: "Correct option",
-            options: [0, 1, 2, 3].map((value) => ({
-              value: String(value),
-              label: String(value + 1),
-            })),
-          },
-          { name: "concept", label: "Concept" },
-          { name: "difficulty", label: "Difficulty", options: difficultyOptions },
-          { name: "type", label: "Type", options: typeOptions },
-          { name: "chapterId", label: "Chapter", options: chapterOptions },
-          { name: "topicId", label: "Topic", options: topicOptions },
-          { name: "position", label: "Order", type: "number" },
-        ]}
-        initial={{
-          prompt: question.prompt,
-          option1: question.options[0] ?? "",
-          option2: question.options[1] ?? "",
-          option3: question.options[2] ?? "",
-          option4: question.options[3] ?? "",
-          correctOption: String(question.correctOption),
-          concept: question.concept,
-          difficulty: question.difficulty,
-          type: question.type,
-          chapterId: question.chapterId,
-          topicId: question.topicId,
-          position: String(question.position),
-        }}
+      <QuestionEditor
+        question={question}
+        chapters={chapters}
+        topics={topics}
+        onCancel={() => setEditing(false)}
         onSave={(values) => {
           const chapterId = resolveQuestionScope(
             question.subjectId,
@@ -1631,21 +1857,35 @@ function QuestionRow({
             action,
           );
           if (!chapterId) return;
+          const patch: Record<string, unknown> = {
+            prompt: values.prompt,
+            questionKind: values.questionKind,
+            concept: values.concept,
+            difficulty: values.difficulty,
+            type: values.type,
+            chapterId,
+            topicId: values.topicId,
+            position: values.position,
+          };
+          if (values.questionKind === "mcq") {
+            if (values.options.some((option) => !option.trim())) {
+              action.fail(new Error("Fill all four options for an MCQ."));
+              return;
+            }
+            patch.options = values.options;
+            patch.correctOption = values.correctOption;
+            patch.expectedAnswer = null;
+            patch.answerHint = null;
+          } else {
+            if (!values.expectedAnswer.trim()) {
+              action.fail(new Error("An expected answer is required for short/long answer questions."));
+              return;
+            }
+            patch.expectedAnswer = values.expectedAnswer;
+            patch.answerHint = values.answerHint || null;
+          }
           update.mutate(
-            {
-              id: question.id,
-              patch: {
-                prompt: values.prompt,
-                options: [values.option1, values.option2, values.option3, values.option4],
-                correctOption: Number(values.correctOption),
-                concept: values.concept,
-                difficulty: values.difficulty,
-                type: values.type,
-                chapterId,
-                topicId: values.topicId,
-                position: Number(values.position),
-              },
-            },
+            { id: question.id, patch },
             {
               onError: action.fail,
               onSuccess: () => {
@@ -1655,7 +1895,6 @@ function QuestionRow({
             },
           );
         }}
-        onCancel={() => setEditing(false)}
       />
     );
   }
@@ -1665,8 +1904,12 @@ function QuestionRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm">{question.prompt}</p>
-          <p className="text-xs text-muted-foreground">
-            {question.difficulty} · correct option {question.correctOption + 1}
+          <p className="text-sm text-muted-foreground">
+            Kind: {questionKindLabel(question.questionKind)} · Difficulty: {question.difficulty} ·
+            Style: {questionTypeLabel(question.type)}
+            {question.questionKind === "mcq"
+              ? ` · correct option ${question.correctOption + 1}`
+              : ` · expected answer: ${question.expectedAnswer?.trim() || "none"}`}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -1696,7 +1939,7 @@ function QuestionRow({
         <input
           type="file"
           accept="image/*"
-          className="max-w-[150px] text-xs"
+          className="w-full min-h-11 px-3 py-2.5 text-sm"
           onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
         />
         <Button
@@ -1733,7 +1976,7 @@ function QuestionRow({
         <input
           type="file"
           accept="application/pdf"
-          className="max-w-[150px] text-xs"
+          className="w-full min-h-11 px-3 py-2.5 text-sm"
           onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)}
         />
         <Button
@@ -1782,6 +2025,15 @@ function QuestionPanel() {
     chapterId: chapterId || undefined,
   });
   const [topicId, setTopicId] = useState("");
+  const [kindFilter, setKindFilter] = useState<QuestionKindValue | "">("");
+  const [typeFilter, setTypeFilter] = useState<QuestionTypeValue[]>([]);
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevelValue | "mixed">("mixed");
+  const [newKind, setNewKind] = useState<QuestionKindValue>("mcq");
+  // Direct MCQs are the common case; an explicit style choice sticks until reset.
+  const [newStyle, setNewStyle] = useState<QuestionTypeValue>(DIRECT_STYLE);
+  const [bulkKind, setBulkKind] = useState<QuestionKindValue>("mcq");
+  const [bulkExpectedAnswer, setBulkExpectedAnswer] = useState("");
+  const [bulkAnswerHint, setBulkAnswerHint] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const offset = (page - 1) * pageSize;
@@ -1790,14 +2042,45 @@ function QuestionPanel() {
     chapterId: chapterId || undefined,
     topicId: topicId || undefined,
   };
-  const { data: questionData } = useCatalogQuestions({
+  const filtersActive =
+    Boolean(kindFilter) || typeFilter.length > 0 || difficultyFilter !== "mixed";
+  // The list endpoint accepts questionKinds (CSV/array), types (CSV/array) and
+  // difficultyMode. `types` is extended locally until the catalog hook/service
+  // expose it in their scope types; the service already serialises extra scope
+  // fields as query params. The local filter below remains the fallback.
+  type QuestionScope = Parameters<typeof useCatalogQuestions>[0] & {
+    types?: QuestionTypeValue[];
+  };
+  const questionScope: QuestionScope = {
     ...scope,
-    limit: pageSize,
-    offset,
+    ...(kindFilter ? { questionKinds: [kindFilter] } : {}),
+    ...(typeFilter.length ? { types: typeFilter } : {}),
+    ...(difficultyFilter !== "mixed" ? { difficultyMode: difficultyFilter } : {}),
+    limit: filtersActive ? 2000 : pageSize,
+    offset: filtersActive ? 0 : offset,
     includeTotal: true,
-  });
-  const questions = Array.isArray(questionData) ? questionData : (questionData?.items ?? []);
-  const total = Array.isArray(questionData) ? questions.length : (questionData?.total ?? questions.length);
+  };
+  const { data: questionData, refetch: refetchQuestions } = useCatalogQuestions(questionScope);
+  useEffect(() => {
+    if (filtersActive) void refetchQuestions();
+  }, [kindFilter, typeFilter, difficultyFilter, filtersActive, refetchQuestions]);
+  const fetchedQuestions = Array.isArray(questionData) ? questionData : (questionData?.items ?? []);
+  const matchingQuestions = filtersActive
+    ? fetchedQuestions.filter(
+        (question) =>
+          (!kindFilter || question.questionKind === kindFilter) &&
+          (typeFilter.length === 0 || typeFilter.includes(normalizeQuestionType(question.type))) &&
+          (difficultyFilter === "mixed" || question.difficulty === difficultyFilter),
+      )
+    : fetchedQuestions;
+  const questions = filtersActive
+    ? matchingQuestions.slice((page - 1) * pageSize, page * pageSize)
+    : fetchedQuestions;
+  const total = filtersActive
+    ? matchingQuestions.length
+    : Array.isArray(questionData)
+      ? fetchedQuestions.length
+      : (questionData?.total ?? fetchedQuestions.length);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const action = useAdminAction();
 
@@ -1808,54 +2091,132 @@ function QuestionPanel() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="flex flex-wrap gap-3 pt-6">
-          <select
-            className={inputClass}
-            value={subjectId}
-            onChange={(event) => {
-              setSubjectId(event.target.value);
-              setChapterId("");
-              setTopicId("");
-              setPage(1);
-            }}
-          >
-            <option value="">Select subject</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
-          <select
-            className={inputClass}
-            value={chapterId}
-            onChange={(event) => {
-              setChapterId(event.target.value);
-              setTopicId("");
-              setPage(1);
-            }}
-            disabled={!subjectId}
-          >
-            <option value="">All chapters</option>
-            {chapters.map((chapter) => (
-              <option key={chapter.id} value={chapter.id}>
-                {chapter.title}
-              </option>
-            ))}
-          </select>
-          <select
-            className={inputClass}
-            value={topicId}
-            onChange={(event) => { setTopicId(event.target.value); setPage(1); }}
-            disabled={!subjectId}
-          >
-            <option value="">All topics</option>
-            {topics.map((topic) => (
-              <option key={topic.id} value={topic.id}>
-                {topic.title}
-              </option>
-            ))}
-          </select>
+        <CardContent className="grid gap-3 pt-6 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Subject</span>
+            <select
+              className={inputClass}
+              value={subjectId}
+              onChange={(event) => {
+                setSubjectId(event.target.value);
+                setChapterId("");
+                setTopicId("");
+                setPage(1);
+              }}
+            >
+              <option value="">Select subject</option>
+              {subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Chapter</span>
+            <select
+              className={inputClass}
+              value={chapterId}
+              onChange={(event) => {
+                setChapterId(event.target.value);
+                setTopicId("");
+                setPage(1);
+              }}
+              disabled={!subjectId}
+            >
+              <option value="">All chapters</option>
+              {chapters.map((chapter) => (
+                <option key={chapter.id} value={chapter.id}>
+                  {chapter.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Topic</span>
+            <select
+              className={inputClass}
+              value={topicId}
+              onChange={(event) => {
+                setTopicId(event.target.value);
+                setPage(1);
+              }}
+              disabled={!subjectId}
+            >
+              <option value="">All topics</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Question kind</span>
+            <select
+              className={inputClass}
+              value={kindFilter}
+              onChange={(event) => {
+                setKindFilter(event.target.value as QuestionKindValue | "");
+                setPage(1);
+              }}
+            >
+              <option value="">All kinds</option>
+              {QUESTION_KINDS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Difficulty mode</span>
+            <select
+              className={inputClass}
+              value={difficultyFilter}
+              onChange={(event) => {
+                setDifficultyFilter(event.target.value as DifficultyLevelValue | "mixed");
+                setPage(1);
+              }}
+            >
+              {DIFFICULTY_MODES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="space-y-2 sm:col-span-2 lg:col-span-5">
+            <p className="text-sm text-muted-foreground">
+              Question styles (none selected = all styles)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {STYLE_OPTIONS.map((style) => {
+                const checked = typeFilter.includes(style.value);
+                return (
+                  <button
+                    key={style.value}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() => {
+                      setTypeFilter((current) =>
+                        current.includes(style.value)
+                          ? current.filter((item) => item !== style.value)
+                          : [...current, style.value],
+                      );
+                      setPage(1);
+                    }}
+                    className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                      checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                    }`}
+                  >
+                    {checked && <Check className="size-4" />}
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -1865,7 +2226,7 @@ function QuestionPanel() {
         </CardHeader>
         <CardContent>
           <form
-            className="space-y-2"
+            className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault();
               const formElement = event.currentTarget;
@@ -1884,23 +2245,56 @@ function QuestionPanel() {
                 if (!Array.isArray(raw) || raw.length === 0) {
                   throw new Error("Paste a JSON array with at least one question.");
                 }
-                const questionsToCreate = raw.map((item: Record<string, unknown>, index: number) => ({
-                  subjectId,
-                  chapterId: resolvedChapterId,
-                  topicId,
-                  prompt: String(item.prompt ?? ""),
-                  concept: String(item.concept ?? ""),
-                  difficulty: item.difficulty ?? "moderate",
-                  type: item.type ?? "conceptual",
-                  options: item.options,
-                  correctOption: Number(item.correctOption ?? 0),
-                  position: Number(item.position ?? index),
-                }));
+                const questionsToCreate = raw.map((item: Record<string, unknown>, index: number) => {
+                  const kind = (item.questionKind as QuestionKindValue) ?? bulkKind;
+                  const expectedAnswer =
+                    item.expectedAnswer === undefined
+                      ? bulkExpectedAnswer
+                      : String(item.expectedAnswer ?? "");
+                  const answerHint =
+                    item.answerHint === undefined ? bulkAnswerHint : String(item.answerHint ?? "");
+                  const base = {
+                    subjectId,
+                    chapterId: resolvedChapterId,
+                    topicId,
+                    prompt: String(item.prompt ?? ""),
+                    concept: String(item.concept ?? ""),
+                    difficulty: item.difficulty ?? "moderate",
+                    type: normalizeQuestionType(String(item.type ?? "conceptual")),
+                    questionKind: kind,
+                    position: Number(item.position ?? index),
+                  };
+                  if (kind === "mcq") {
+                    return {
+                      ...base,
+                      options: item.options,
+                      correctOption: Number(item.correctOption ?? 0),
+                    };
+                  }
+                  return {
+                    ...base,
+                    expectedAnswer,
+                    answerHint: answerHint || null,
+                  };
+                });
+                const missingAnswer = questionsToCreate.findIndex(
+                  (question) =>
+                    question.questionKind !== "mcq" &&
+                    !String((question as { expectedAnswer?: string }).expectedAnswer ?? "").trim(),
+                );
+                if (missingAnswer >= 0) {
+                  throw new Error(
+                    `Question ${missingAnswer + 1}: expectedAnswer is required for short/long answers.`,
+                  );
+                }
                 bulkUpload.mutate(questionsToCreate, {
                   onError: action.fail,
                   onSuccess: (result) => {
                     action.done(`${result.count} questions uploaded.`);
                     formElement.reset();
+                    setBulkKind("mcq");
+                    setBulkExpectedAnswer("");
+                    setBulkAnswerHint("");
                   },
                 });
               } catch (error) {
@@ -1910,41 +2304,107 @@ function QuestionPanel() {
               }
             }}
           >
-            <textarea
-              name="quizJson"
-              rows={7}
-              className={inputClass}
-              placeholder={
-                '[{"prompt":"...","options":["a","b","c","d"],"correctOption":0,"difficulty":"easy","type":"conceptual","concept":""}]'
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Subject, chapter and topic come from the selectors above. JSON accepts prompt,
-              options, correctOption (0-3), difficulty, type and concept.
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Question kind (JSON items may override)</span>
+              <select
+                className={inputClass}
+                value={bulkKind}
+                onChange={(event) => setBulkKind(event.target.value as QuestionKindValue)}
+              >
+                {QUESTION_KINDS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {bulkKind === "mcq" ? (
+              <p className="self-end text-sm text-muted-foreground">
+                MCQs need four unique options and a correctOption index from 0 to 3.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:col-span-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-sm text-muted-foreground">Default expected answer</span>
+                  <textarea
+                    className={`${inputClass} min-h-24`}
+                    value={bulkExpectedAnswer}
+                    onChange={(event) => setBulkExpectedAnswer(event.target.value)}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-sm text-muted-foreground">Default answer hint</span>
+                  <input
+                    className={inputClass}
+                    value={bulkAnswerHint}
+                    onChange={(event) => setBulkAnswerHint(event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+              <span className="text-sm text-muted-foreground">Questions JSON</span>
+              <textarea
+                name="quizJson"
+                rows={7}
+                className={`${inputClass} min-h-[min(320px,45vh)] font-mono text-sm`}
+                placeholder={
+                  '[{"prompt":"...","questionKind":"mcq","options":["a","b","c","d"],"correctOption":0,"difficulty":"easy","type":"conceptual"},{"prompt":"...","questionKind":"short_answer","expectedAnswer":"...","answerHint":"..."}]'
+                }
+              />
+            </label>
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              Subject, chapter and topic come from the selectors above. Each item accepts prompt,
+              concept, difficulty, type (style), questionKind, options + correctOption for MCQs, or
+              expectedAnswer + answerHint for short/long answers. Non-MCQ items need a non-empty
+              expectedAnswer.
             </p>
-            <Button type="submit" disabled={!subjectId || !topicId || bulkUpload.isPending}>
-              <Plus /> Upload questions
-            </Button>
+            <div className="sm:col-span-2">
+              <Button className="min-h-11" type="submit" disabled={!subjectId || !topicId || bulkUpload.isPending}>
+                <Plus /> Upload questions
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Add a single MCQ</CardTitle>
+          <CardTitle>Add a question</CardTitle>
         </CardHeader>
         <CardContent>
           <form
-            className="space-y-2"
+            className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              const options = [1, 2, 3, 4].map((index) =>
-                String(form.get(`option${index}`) ?? ""),
-              );
-              if (options.some((option) => !option.trim())) {
-                action.fail(new Error("Fill all four options."));
-                return;
+              const formElement = event.currentTarget;
+              const form = new FormData(formElement);
+              const base: Record<string, unknown> = {
+                subjectId,
+                prompt: String(form.get("prompt") ?? ""),
+                concept: String(form.get("concept") ?? ""),
+                difficulty: String(form.get("difficulty") ?? "moderate"),
+                type: newStyle,
+                questionKind: newKind,
+              };
+              if (newKind === "mcq") {
+                const options = [1, 2, 3, 4].map((index) =>
+                  String(form.get(`option${index}`) ?? ""),
+                );
+                if (options.some((option) => !option.trim())) {
+                  action.fail(new Error("Fill all four options."));
+                  return;
+                }
+                base.options = options;
+                base.correctOption = Number(form.get("correct") ?? 0);
+              } else {
+                const expectedAnswer = String(form.get("expectedAnswer") ?? "");
+                if (!expectedAnswer.trim()) {
+                  action.fail(new Error("An expected answer is required for short/long answers."));
+                  return;
+                }
+                base.expectedAnswer = expectedAnswer;
+                base.answerHint = String(form.get("answerHint") ?? "") || null;
               }
               const resolvedChapterId = resolveQuestionScope(
                 subjectId,
@@ -1956,55 +2416,111 @@ function QuestionPanel() {
               );
               if (!resolvedChapterId) return;
               createQuestion.mutate(
+                { ...base, chapterId: resolvedChapterId, topicId },
                 {
-                  subjectId,
-                  chapterId: resolvedChapterId,
-                  topicId,
-                  prompt: String(form.get("prompt") ?? ""),
-                  concept: String(form.get("concept") ?? ""),
-                  difficulty: String(form.get("difficulty") ?? "moderate"),
-                  type: String(form.get("type") ?? "conceptual"),
-                  options,
-                  correctOption: Number(form.get("correct") ?? 0),
+                  onError: action.fail,
+                  onSuccess: () => {
+                    action.done("Question added.");
+                    formElement.reset();
+                    setNewKind("mcq");
+                    setNewStyle(DIRECT_STYLE);
+                  },
                 },
-                { onError: action.fail, onSuccess: () => action.done("Question added.") },
               );
-              event.currentTarget.reset();
             }}
           >
-            <input name="prompt" required placeholder="Question prompt" className={inputClass} />
-            {[1, 2, 3, 4].map((index) => (
-              <input
-                key={index}
-                name={`option${index}`}
-                required
-                placeholder={`Option ${index}`}
+            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+              <span className="text-sm text-muted-foreground">Question prompt</span>
+              <input name="prompt" required placeholder="Question prompt" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Question kind</span>
+              <select
                 className={inputClass}
-              />
-            ))}
-            <input name="concept" placeholder="Concept / topic label" className={inputClass} />
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                value={newKind}
+                onChange={(event) => setNewKind(event.target.value as QuestionKindValue)}
+              >
+                {QUESTION_KINDS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Concept</span>
+              <input name="concept" placeholder="Concept / topic label" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Difficulty</span>
               <select name="difficulty" className={inputClass}>
-                <option value="easy">Easy</option>
-                <option value="moderate">Moderate</option>
-                <option value="difficult">Difficult</option>
+                {DIFFICULTIES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
-              <select name="type" className={inputClass}>
-                <option value="conceptual">Conceptual</option>
-                <option value="scenario">Scenario</option>
-                <option value="application">Application</option>
-                <option value="analytical">Analytical</option>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-sm text-muted-foreground">Style</span>
+              <select
+                name="type"
+                className={inputClass}
+                value={newStyle}
+                onChange={(event) => setNewStyle(normalizeQuestionType(event.target.value))}
+              >
+                {STYLE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
-              <select name="correct" className={inputClass}>
-                <option value="0">Correct: 1</option>
-                <option value="1">Correct: 2</option>
-                <option value="2">Correct: 3</option>
-                <option value="3">Correct: 4</option>
-              </select>
+            </label>
+            {newKind === "mcq" ? (
+              <>
+                {[1, 2, 3, 4].map((index) => (
+                  <label key={index} className="flex flex-col gap-1 text-sm">
+                    <span className="text-sm text-muted-foreground">Option {index}</span>
+                    <input
+                      name={`option${index}`}
+                      required
+                      placeholder={`Option ${index}`}
+                      className={inputClass}
+                    />
+                  </label>
+                ))}
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-sm text-muted-foreground">Correct option</span>
+                  <select name="correct" className={inputClass}>
+                    {[0, 1, 2, 3].map((value) => (
+                      <option key={value} value={value}>
+                        Option {value + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+                  <span className="text-sm text-muted-foreground">Expected answer (required)</span>
+                  <textarea
+                    name="expectedAnswer"
+                    required
+                    className={`${inputClass} min-h-24`}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+                  <span className="text-sm text-muted-foreground">Answer hint</span>
+                  <input name="answerHint" className={inputClass} />
+                </label>
+              </>
+            )}
+            <div className="sm:col-span-2">
+              <Button className="min-h-11" type="submit" disabled={!subjectId || !chapterId || !topicId}>
+                <Plus /> Add question
+              </Button>
             </div>
-            <Button type="submit" disabled={!subjectId || !chapterId || !topicId}>
-              <Plus /> Add question
-            </Button>
           </form>
         </CardContent>
       </Card>
@@ -2027,7 +2543,7 @@ function QuestionPanel() {
                 disabled={bulkDelete.isPending || total === 0 || (!subjectId && !chapterId && !topicId)}
                 onClick={() => {
                   const scopeLabel = topicId ? "selected topic" : chapterId ? "selected chapter" : subjectId ? "selected subject" : "selected filter";
-                  if (!window.confirm(`Delete ALL ${total} MCQs in ${scopeLabel}? This cannot be undone.`)) return;
+                  if (!window.confirm(`Delete ALL ${total} questions in ${scopeLabel}? This cannot be undone.`)) return;
                   bulkDelete.mutate(undefined as any, {
                     onError: action.fail,
                     onSuccess: (res: any) => { setPage(1); action.done(`${res.deleted ?? 0} questions deleted.`); },
@@ -2069,6 +2585,9 @@ interface AssignmentValues {
   dueAt: string;
   isActive: string;
   topicIds: string[];
+  questionKinds: QuestionKindValue[];
+  types: QuestionTypeValue[];
+  difficultyMode: DifficultyModeValue;
 }
 
 function emptyAssignment(): AssignmentValues {
@@ -2084,6 +2603,9 @@ function emptyAssignment(): AssignmentValues {
     dueAt: "",
     isActive: "true",
     topicIds: [],
+    questionKinds: [],
+    types: [],
+    difficultyMode: "mixed",
   };
 }
 
@@ -2104,6 +2626,9 @@ function assignmentValues(assignment: QuizAssignment): AssignmentValues {
       : "",
     isActive: String(assignment.isActive),
     topicIds: [...assignment.topicIds],
+    questionKinds: [...(assignment.questionKinds ?? [])],
+    types: [...(assignment.types ?? [])].map(normalizeQuestionType),
+    difficultyMode: assignment.difficultyMode ?? "mixed",
   };
 }
 
@@ -2117,10 +2642,51 @@ function assignmentPayload(values: AssignmentValues): Record<string, unknown> {
     subjectId: values.subjectId,
     chapterId: values.chapterId || null,
     topicIds: values.topicIds,
+    questionKinds: values.questionKinds,
+    types: values.types.map(normalizeQuestionType),
+    difficultyMode: values.difficultyMode,
     questionCount: Number(values.questionCount),
     dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : null,
     isActive: values.isActive === "true",
   };
+}
+
+/** Keep midterm, subject, chapter and topic selection consistent on save. */
+function assignmentScopeError(
+  values: AssignmentValues,
+  midterms: Midterm[],
+  chapters: CatalogChapter[],
+  topics: CatalogTopic[],
+): string | null {
+  const midterm = midterms.find((item) => item.id === values.midtermId);
+  if (midterm) {
+    if (midterm.subjectIds.length && !midterm.subjectIds.includes(values.subjectId)) {
+      return "Choose a subject that belongs to the selected midterm.";
+    }
+    if (values.chapterId && midterm.chapterIds.length && !midterm.chapterIds.includes(values.chapterId)) {
+      return "Choose a chapter that belongs to the selected midterm.";
+    }
+  }
+  if (values.chapterId) {
+    const chapter = chapters.find((item) => item.id === values.chapterId);
+    if (chapter && chapter.subjectId !== values.subjectId) {
+      return "Choose a chapter that belongs to the selected subject.";
+    }
+  }
+  for (const topicId of values.topicIds) {
+    const topic = topics.find((item) => item.id === topicId);
+    if (!topic) return "A selected topic is no longer available.";
+    if (values.chapterId && topic.chapterId !== values.chapterId) {
+      return "Every selected topic must belong to the selected chapter.";
+    }
+    if (!values.chapterId) {
+      const owner = chapters.find((item) => item.id === topic.chapterId);
+      if (owner && owner.subjectId !== values.subjectId) {
+        return "Every selected topic must belong to the selected subject.";
+      }
+    }
+  }
+  return null;
 }
 
 function AssignmentFields({
@@ -2157,152 +2723,254 @@ function AssignmentFields({
   );
 
   return (
-    <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      <input
-        className={compactInput}
-        value={value.title}
-        placeholder="Quiz title"
-        onChange={(event) => onChange({ ...value, title: event.target.value })}
-        required
-      />
-      <select
-        className={compactInput}
-        value={value.classId}
-        onChange={(event) => onChange({ ...value, classId: event.target.value, studentId: "" })}
-        required
-      >
-        <option value="">Choose class</option>
-        {classes.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className={compactInput}
-        value={value.midtermId}
-        onChange={(event) =>
-          onChange({
-            ...value,
-            midtermId: event.target.value,
-            subjectId: "",
-            chapterId: "",
-            topicIds: [],
-          })
-        }
-        aria-label="Midterm"
-      >
-        <option value="">No midterm</option>
-        {midterms.map((midterm) => (
-          <option key={midterm.id} value={midterm.id}>
-            {midterm.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className={compactInput}
-        value={value.studentId}
-        onChange={(event) => onChange({ ...value, studentId: event.target.value })}
-      >
-        <option value="">Whole class</option>
-        {students.map((student) => (
-          <option key={student.id} value={student.id}>
-            {student.fullName || student.email}
-          </option>
-        ))}
-      </select>
-      <select
-        className={compactInput}
-        value={value.subjectId}
-        onChange={(event) =>
-          onChange({ ...value, subjectId: event.target.value, chapterId: "", topicIds: [] })
-        }
-        required
-      >
-        <option value="">Choose subject</option>
-        {availableSubjects.map((subject) => (
-          <option key={subject.id} value={subject.id}>
-            {subject.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className={compactInput}
-        value={value.chapterId}
-        onChange={(event) => onChange({ ...value, chapterId: event.target.value, topicIds: [] })}
-      >
-        <option value="">Whole subject</option>
-        {availableChapters.map((chapter) => (
-          <option key={chapter.id} value={chapter.id}>
-            {chapter.title}
-          </option>
-        ))}
-      </select>
-      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-        Questions (1-100)
+    <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Quiz title</span>
         <input
-          className={compactInput}
+          className={fieldInput}
+          value={value.title}
+          placeholder="Quiz title"
+          onChange={(event) => onChange({ ...value, title: event.target.value })}
+          required
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Class</span>
+        <select
+          className={fieldInput}
+          value={value.classId}
+          onChange={(event) => onChange({ ...value, classId: event.target.value, studentId: "" })}
+          required
+        >
+          <option value="">Choose class</option>
+          {classes.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Midterm</span>
+        <select
+          className={fieldInput}
+          value={value.midtermId}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              midtermId: event.target.value,
+              subjectId: "",
+              chapterId: "",
+              topicIds: [],
+            })
+          }
+        >
+          <option value="">No midterm</option>
+          {midterms.map((midterm) => (
+            <option key={midterm.id} value={midterm.id}>
+              {midterm.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Student</span>
+        <select
+          className={fieldInput}
+          value={value.studentId}
+          onChange={(event) => onChange({ ...value, studentId: event.target.value })}
+        >
+          <option value="">Whole class</option>
+          {students.map((student) => (
+            <option key={student.id} value={student.id}>
+              {student.fullName || student.email}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Subject</span>
+        <select
+          className={fieldInput}
+          value={value.subjectId}
+          onChange={(event) =>
+            onChange({ ...value, subjectId: event.target.value, chapterId: "", topicIds: [] })
+          }
+          required
+        >
+          <option value="">Choose subject</option>
+          {availableSubjects.map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Chapter</span>
+        <select
+          className={fieldInput}
+          value={value.chapterId}
+          onChange={(event) => onChange({ ...value, chapterId: event.target.value, topicIds: [] })}
+        >
+          <option value="">Whole subject</option>
+          {availableChapters.map((chapter) => (
+            <option key={chapter.id} value={chapter.id}>
+              {chapter.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Questions (1-100)</span>
+        <input
+          className={fieldInput}
           type="number"
           min="1"
           max="100"
           value={value.questionCount}
           onChange={(event) => onChange({ ...value, questionCount: event.target.value })}
-          aria-label="Question count (1-100)"
         />
       </label>
-      <input
-        className={compactInput}
-        type="datetime-local"
-        value={value.dueAt}
-        onChange={(event) => onChange({ ...value, dueAt: event.target.value })}
-        aria-label="Due date"
-      />
-      <select
-        className={compactInput}
-        value={value.isActive}
-        onChange={(event) => onChange({ ...value, isActive: event.target.value })}
-      >
-        <option value="true">Active</option>
-        <option value="false">Inactive</option>
-      </select>
-      <input
-        className={compactInput}
-        value={value.description}
-        placeholder="Description"
-        onChange={(event) => onChange({ ...value, description: event.target.value })}
-      />
-      <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2">
-        {topics.length === 0 ? (
-          <span className="text-xs text-muted-foreground">
-            {value.subjectId ? "No topics in this scope." : "Choose a subject to see topics."}
-          </span>
-        ) : (
-          topics.map((topic) => {
-            const checked = value.topicIds.includes(topic.id);
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Due date</span>
+        <input
+          className={fieldInput}
+          type="datetime-local"
+          value={value.dueAt}
+          onChange={(event) => onChange({ ...value, dueAt: event.target.value })}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Difficulty mode</span>
+        <select
+          className={fieldInput}
+          value={value.difficultyMode}
+          onChange={(event) =>
+            onChange({ ...value, difficultyMode: event.target.value as DifficultyModeValue })
+          }
+        >
+          {DIFFICULTY_MODES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Status</span>
+        <select
+          className={fieldInput}
+          value={value.isActive}
+          onChange={(event) => onChange({ ...value, isActive: event.target.value })}
+        >
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
+        <span>Description</span>
+        <input
+          className={fieldInput}
+          value={value.description}
+          placeholder="Description"
+          onChange={(event) => onChange({ ...value, description: event.target.value })}
+        />
+      </label>
+      <div className="space-y-2 sm:col-span-2">
+        <p className="text-sm text-muted-foreground">Question kinds (none selected = all kinds)</p>
+        <div className="flex flex-wrap gap-2">
+          {QUESTION_KINDS.map((kind) => {
+            const checked = value.questionKinds.includes(kind.value);
             return (
-              <label
-                key={topic.id}
-                className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${
+              <button
+                key={kind.value}
+                type="button"
+                aria-pressed={checked}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    questionKinds: checked
+                      ? value.questionKinds.filter((item) => item !== kind.value)
+                      : [...value.questionKinds, kind.value],
+                  })
+                }
+                className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
                   checked ? "border-primary bg-primary-soft text-primary" : "border-border"
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() =>
-                    onChange({
-                      ...value,
-                      topicIds: checked
-                        ? value.topicIds.filter((id) => id !== topic.id)
-                        : [...value.topicIds, topic.id],
-                    })
-                  }
-                />
-                {topic.title}
-              </label>
+                {checked && <Check className="size-4" />}
+                {kind.label}
+              </button>
             );
-          })
-        )}
+          })}
+        </div>
+      </div>
+      <div className="space-y-2 sm:col-span-2">
+        <p className="text-sm text-muted-foreground">Question styles (none selected = all styles)</p>
+        <div className="flex flex-wrap gap-2">
+          {STYLE_OPTIONS.map((style) => {
+            const checked = value.types.includes(style.value);
+            return (
+              <button
+                key={style.value}
+                type="button"
+                aria-pressed={checked}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    types: checked
+                      ? value.types.filter((item) => item !== style.value)
+                      : [...value.types, style.value],
+                  })
+                }
+                className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                  checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                }`}
+              >
+                {checked && <Check className="size-4" />}
+                {style.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="space-y-2 sm:col-span-2 lg:col-span-4">
+        <p className="text-sm font-medium">Topics in this quiz</p>
+        <div className="flex flex-wrap gap-2">
+          {topics.length === 0 ? (
+            <span className="text-sm text-muted-foreground">
+              {value.subjectId ? "No topics in this scope." : "Choose a subject to see topics."}
+            </span>
+          ) : (
+            topics.map((topic) => {
+              const checked = value.topicIds.includes(topic.id);
+              return (
+                <label
+                  key={topic.id}
+                  className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                    checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={checked}
+                    onChange={() =>
+                      onChange({
+                        ...value,
+                        topicIds: checked
+                          ? value.topicIds.filter((id) => id !== topic.id)
+                          : [...value.topicIds, topic.id],
+                      })
+                    }
+                  />
+                  {topic.title}
+                </label>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );
@@ -2312,6 +2980,12 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(() => assignmentValues(assignment));
   const action = useAdminAction();
+  const { data: midterms = [] } = useMidterms();
+  const { data: chapters = [] } = useChapters(values.subjectId || undefined);
+  const { data: topics = [] } = useTopics({
+    subjectId: values.subjectId || undefined,
+    chapterId: values.chapterId || undefined,
+  });
   const update = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
     catalogService.updateAssignment(input.id, input.patch),
   );
@@ -2323,8 +2997,14 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
         <AssignmentFields value={values} onChange={setValues} />
         <div className="flex gap-2">
           <Button
+            className="min-h-11"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              const scopeError = assignmentScopeError(values, midterms, chapters, topics);
+              if (scopeError) {
+                action.fail(new Error(scopeError));
+                return;
+              }
               update.mutate(
                 { id: assignment.id, patch: assignmentPayload(values) },
                 {
@@ -2334,12 +3014,12 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
                     action.done("Assignment updated.");
                   },
                 },
-              )
-            }
+              );
+            }}
           >
             <Save /> Save
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          <Button className="min-h-11" size="sm" variant="ghost" onClick={() => setEditing(false)}>
             <X /> Cancel
           </Button>
         </div>
@@ -2351,7 +3031,7 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
     <Row>
       <div className="min-w-0">
         <p className="text-sm font-medium">{assignment.title}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {assignment.className ?? "Class"} · {assignment.midtermName ?? "No midterm"} ·{" "}
           {assignment.subjectName ?? "Subject"} ·{" "}
           {assignment.studentName ? `${assignment.studentName} only` : "whole class"} ·{" "}
@@ -2359,8 +3039,21 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
           {assignment.chapterId ? " · chapter scoped" : ""}
           {assignment.topicIds.length ? ` · ${assignment.topicIds.length} topics` : ""}
         </p>
+        <p className="text-sm text-muted-foreground">
+          Kinds:{" "}
+          {assignment.questionKinds?.length
+            ? assignment.questionKinds.map(questionKindLabel).join(", ")
+            : "all"}
+          {" · "}Difficulty mode: {assignment.difficultyMode ?? "mixed"}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Styles:{" "}
+          {assignment.types?.length
+            ? assignment.types.map(questionTypeLabel).join(", ")
+            : "all"}
+        </p>
         {assignment.dueAt && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Due {new Date(assignment.dueAt).toLocaleString()}
           </p>
         )}
@@ -2469,7 +3162,7 @@ function UsersPanel() {
           if (editing === user.id) {
             return (
               <div key={user.id} className="space-y-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3">
-                <p className="text-xs text-muted-foreground">{user.email}</p>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
                 <InlineEditor
                   fields={[
                     { name: "fullName", label: "Full name" },
@@ -2533,7 +3226,7 @@ function UsersPanel() {
             <Row key={user.id}>
               <div>
                 <p className="text-sm font-medium">{user.fullName}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {user.email} · {user.role}
                   {user.classId ? ` · ${classNames.get(user.classId) ?? "class"}` : ""}
                 </p>
@@ -2614,9 +3307,20 @@ const IMPORT_TEMPLATE = {
               concept: "Current",
               difficulty: "easy",
               type: "conceptual",
+              questionKind: "mcq",
               options: ["Volt", "Ampere", "Ohm", "Watt"],
               correctOption: 1,
               position: 0,
+            },
+            {
+              prompt: "State the SI unit of electric current in one word.",
+              concept: "Current",
+              difficulty: "moderate",
+              type: "application",
+              questionKind: "short_answer",
+              expectedAnswer: "Ampere",
+              answerHint: "It is named after the French physicist André-Marie Ampère.",
+              position: 1,
             },
           ],
         },
@@ -2680,7 +3384,13 @@ function ImportPanel() {
               URL.revokeObjectURL(a.href);
             }}>Download JSON</Button>
           </div>
-          <textarea className={`${inputClass} min-h-[320px] font-mono text-xs`} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} />
+          <textarea className={`${inputClass} min-h-[min(320px,45vh)] font-mono text-sm`} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} />
+          <p className="text-sm text-muted-foreground">
+            The template includes one MCQ (<code>questionKind: "mcq"</code> with four{" "}
+            <code>options</code> and a <code>correctOption</code> index) and one short-answer example
+            (<code>questionKind: "short_answer"</code> with <code>expectedAnswer</code> and{" "}
+            <code>answerHint</code>).
+          </p>
           <div className="flex gap-2">
             <Button disabled={importCatalog.isPending} onClick={() => {
               try {
@@ -2702,7 +3412,7 @@ function ImportPanel() {
             </Button>
           </div>
           {result && (
-            <pre className="overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(result, null, 2)}</pre>
+            <pre className="overflow-auto rounded-md bg-muted p-3 text-xs sm:text-sm">{JSON.stringify(result, null, 2)}</pre>
           )}
         </CardContent>
       </Card>
@@ -2711,6 +3421,7 @@ function ImportPanel() {
         <CardContent className="text-sm text-muted-foreground space-y-2">
           <p><strong>Endpoint:</strong> <code>POST /api/catalog/import</code> (admin, JSON body).</p>
           <p><strong>Required:</strong> <code>subjectId</code> or <code>subject.slug+name</code>, and <code>chapters[]</code>.</p>
+          <p><strong>Question kinds:</strong> every question sets <code>questionKind</code>. <code>mcq</code> needs exactly four <code>options</code> plus <code>correctOption</code> (0-3); <code>short_answer</code> and <code>long_answer</code> need a non-empty <code>expectedAnswer</code> and may include <code>answerHint</code>. The template above has one MCQ and one short-answer example using these fields.</p>
           <p><strong>Incremental:</strong> existing chapter/topic titles (same subject/chapter, case-insensitive) are reused; questions are inserted as new rows. Run again with 500 more questions in the same topic/chapter.</p>
           <p><strong>Midterm:</strong> pass <code>midtermId</code> or <code>midterm.code+name</code>; imported chapters/subject are linked through <code>public.midterms</code>, <code>midterm_subjects</code> and <code>midterm_chapters</code>.</p>
           <p><strong>Transaction:</strong> DB function <code>import_catalog_bulk</code> runs in a single PostgreSQL function transaction; validation/constraint errors roll back everything.</p>
@@ -2737,13 +3448,13 @@ export function AdminCatalogView() {
 
   return (
     <div className="space-y-4">
-      <nav className="flex flex-wrap gap-2 border-b border-border pb-3">
+      <nav className="flex flex-nowrap gap-2 overflow-x-auto border-b border-border pb-3">
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
               tab === item.id ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-muted"
             }`}
           >

@@ -1,5 +1,29 @@
 import { z } from 'zod';
 
+import {
+  DIFFICULTY_LEVELS,
+  DIFFICULTY_MODES,
+  GRADING_STATUSES,
+  QUESTION_KINDS,
+  QUESTION_TYPES,
+} from '../catalog/literals';
+
+/** Shared literal values for question formats, difficulty and review state. */
+export const QuestionKindSchema = z.enum(QUESTION_KINDS);
+export type QuestionKindValue = z.infer<typeof QuestionKindSchema>;
+
+export const QuestionTypeSchema = z.enum(QUESTION_TYPES);
+export type QuestionTypeValue = z.infer<typeof QuestionTypeSchema>;
+
+export const DifficultyLevelSchema = z.enum(DIFFICULTY_LEVELS);
+export type DifficultyLevelValue = z.infer<typeof DifficultyLevelSchema>;
+
+export const DifficultyModeSchema = z.enum(DIFFICULTY_MODES);
+export type DifficultyModeValue = z.infer<typeof DifficultyModeSchema>;
+
+export const GradingStatusSchema = z.enum(GRADING_STATUSES);
+export type GradingStatusValue = z.infer<typeof GradingStatusSchema>;
+
 const weight = () => z.coerce.number().min(0).max(100);
 const position = () => z.coerce.number().int().min(0).max(10_000);
 
@@ -27,7 +51,7 @@ const normalizeOptionKey = (value: string) => {
 };
 
 /** Shared by create, update, bulk and import question DTOs. */
-function refineUniqueOptions(input: { options?: string[] }, ctx: z.core.$RefinementCtx): void {
+function refineUniqueOptions(input: { options?: string[] | null }, ctx: z.core.$RefinementCtx): void {
   if (!Array.isArray(input.options)) return;
   const seen = new Set<string>();
   for (const option of input.options) {
@@ -43,6 +67,94 @@ function refineUniqueOptions(input: { options?: string[] }, ctx: z.core.$Refinem
       return;
     }
     seen.add(key);
+  }
+}
+
+type QuestionShapeInput = {
+  questionKind?: QuestionKindValue | null;
+  options?: string[] | null;
+  correctOption?: number | null;
+  expectedAnswer?: string | null;
+};
+
+/**
+ * MCQs need exactly four distinct options and a valid correct index, while
+ * short/long answer questions carry a non-empty expected answer instead.
+ * Updates are partial, so they only validate fields actually supplied.
+ */
+function refineQuestion(
+  input: QuestionShapeInput,
+  ctx: z.core.$RefinementCtx,
+  requireAll: boolean,
+): void {
+  const kind = input.questionKind;
+  const options = Array.isArray(input.options) ? input.options : null;
+  if (options) refineUniqueOptions({ options }, ctx);
+
+  // The database accepts only NULL or 0..3, even on partial updates where the
+  // question kind is not supplied.
+  if (
+    typeof input.correctOption === 'number' &&
+    (!Number.isInteger(input.correctOption) || input.correctOption < 0 || input.correctOption > 3)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['correctOption'],
+      message: 'correctOption must be between 0 and 3 or null.',
+    });
+  }
+
+  if (kind === 'mcq' || (kind === undefined && requireAll)) {
+    if ((requireAll || options !== null) && (!options || options.length !== 4)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'MCQ questions need exactly 4 options.',
+      });
+    }
+    const correctOption = input.correctOption;
+    if (
+      (requireAll || correctOption !== undefined) &&
+      (correctOption === undefined ||
+        correctOption === null ||
+        correctOption < 0 ||
+        correctOption > 3)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['correctOption'],
+        message: 'MCQ questions need a correctOption between 0 and 3.',
+      });
+    }
+    return;
+  }
+
+  if (kind !== undefined) {
+    if (options && options.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'Short/long answer questions cannot have options.',
+      });
+    }
+    if (input.correctOption != null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['correctOption'],
+        message: 'Short/long answer questions must set correctOption to null.',
+      });
+    }
+    const expectedAnswer = input.expectedAnswer;
+    if (
+      (requireAll || expectedAnswer !== undefined) &&
+      (typeof expectedAnswer !== 'string' || expectedAnswer.trim().length === 0)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expectedAnswer'],
+        message: 'Short/long answer questions need a non-empty expectedAnswer.',
+      });
+    }
   }
 }
 
@@ -152,32 +264,47 @@ const QuestionBaseSchema = z.object({
   topicId: z.uuid(),
   prompt: z.string().trim().min(10).max(600),
   concept: z.string().trim().max(120).default(''),
-  difficulty: z.enum(['easy', 'moderate', 'difficult']),
-  type: z.enum(['conceptual', 'scenario', 'application', 'analytical']),
-  options: z.array(z.string().trim().min(1).max(200)).length(4),
-  correctOption: z.number().int().min(0).max(3),
+  difficulty: DifficultyLevelSchema,
+  /** Question style: conceptual, scenario, application, analytical or direct. */
+  type: QuestionTypeSchema,
+  /** Answer format; existing MCQs are treated as `mcq` when omitted. */
+  questionKind: QuestionKindSchema.default('mcq'),
+  expectedAnswer: z.string().trim().max(2000).nullable().optional(),
+  answerHint: z.string().trim().max(500).nullable().optional(),
+  options: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
+  correctOption: z.number().int().nullable().optional(),
   position: position().default(0),
 });
 
-export const QuestionCreateDTOSchema = QuestionBaseSchema.superRefine(refineUniqueOptions);
+export const QuestionCreateDTOSchema = QuestionBaseSchema.superRefine((input, ctx) =>
+  refineQuestion(input, ctx, true),
+);
 
 export const QuestionUpdateDTOSchema = QuestionBaseSchema.partial()
   .omit({ subjectId: true })
-  .superRefine(refineUniqueOptions);
+  // A partial update must not inject the create-side `mcq` default.
+  .extend({ questionKind: QuestionKindSchema.optional() })
+  .superRefine((input, ctx) => refineQuestion(input, ctx, false));
 
 export const QuestionBulkDTOSchema = z.object({
   questions: z.array(QuestionCreateDTOSchema).min(1).max(1000),
 });
 
-const ImportQuestionSchema = z.object({
+export const ImportQuestionSchema = z.object({
   prompt: z.string().trim().min(10).max(600),
   concept: z.string().trim().max(120).default(''),
-  difficulty: z.enum(['easy', 'moderate', 'difficult']).default('moderate'),
-  type: z.enum(['conceptual', 'scenario', 'application', 'analytical']).default('conceptual'),
-  options: z.array(z.string().trim().min(1).max(200)).length(4),
-  correctOption: z.coerce.number().int().min(0).max(3),
+  difficulty: DifficultyLevelSchema.default('moderate'),
+  type: QuestionTypeSchema.default('conceptual'),
+  questionKind: QuestionKindSchema.default('mcq'),
+  expectedAnswer: z.string().trim().max(2000).nullable().optional(),
+  answerHint: z.string().trim().max(500).nullable().optional(),
+  options: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
+  correctOption: z.coerce.number().int().nullable().optional(),
   position: z.coerce.number().int().min(0).max(10_000).optional(),
-}).superRefine(refineUniqueOptions);
+}).superRefine((input, ctx) => refineQuestion(input, ctx, true));
+
+/** DTO-style alias so the import shape is exported like the other question schemas. */
+export const QuestionImportDTOSchema = ImportQuestionSchema;
 
 const ImportTopicSchema = z.object({
   id: z.uuid().optional(),
@@ -278,6 +405,8 @@ export const CatalogImportDTOSchema = z.object({
   });
 
 export type CatalogImportDTO = z.infer<typeof CatalogImportDTOSchema>;
+export type QuestionImportDTO = z.infer<typeof QuestionImportDTOSchema>;
+export type ImportQuestionDTO = QuestionImportDTO;
 
 export const ContentLinkDTOSchema = z.object({
   title: z.string().trim().min(2).max(160),
@@ -301,6 +430,19 @@ const QuizAssignmentBaseSchema = z.object({
   chapterId: z.uuid().nullable(),
   topicIds: z.array(z.uuid()).max(30),
   questionCount: z.coerce.number().int().min(1).max(200),
+  /** Answer formats the quiz may draw from; unique and at most three. */
+  questionKinds: z
+    .array(QuestionKindSchema)
+    .max(3)
+    .refine((kinds) => new Set(kinds).size === kinds.length, 'questionKinds must be unique')
+    .optional(),
+  /** Question styles the quiz may draw from; unique and at most five. */
+  types: z
+    .array(QuestionTypeSchema)
+    .max(5)
+    .refine((types) => new Set(types).size === types.length, 'types must be unique')
+    .optional(),
+  difficultyMode: DifficultyModeSchema.default('mixed'),
   dueAt: dueAtSchema.nullable(),
   isActive: z.boolean(),
 });
@@ -316,10 +458,10 @@ export const QuizAssignmentCreateDTOSchema = QuizAssignmentBaseSchema.extend({
   isActive: QuizAssignmentBaseSchema.shape.isActive.default(true),
 });
 
-export const QuizAssignmentUpdateDTOSchema = QuizAssignmentBaseSchema.partial().refine(
-  (input) => Object.keys(input).length > 0,
-  'Provide at least one field to update',
-);
+export const QuizAssignmentUpdateDTOSchema = QuizAssignmentBaseSchema.partial()
+  // Never inject the create-side `mixed` default into a partial update.
+  .extend({ difficultyMode: DifficultyModeSchema.optional() })
+  .refine((input) => Object.keys(input).length > 0, 'Provide at least one field to update');
 
 export const ClassroomSelectDTOSchema = z.object({
   semesterId: z.uuid(),
@@ -348,6 +490,10 @@ export const QuestionListQuerySchema = PaginationQuerySchema.extend({
   subjectId: z.uuid().optional(),
   chapterId: z.uuid().optional(),
   topicId: z.uuid().optional(),
+  /** Comma-separated question styles and answer formats for admin list filters. */
+  types: z.string().max(80).optional(),
+  questionKinds: z.string().max(80).optional(),
+  difficultyMode: DifficultyModeSchema.optional(),
   includeTotal: booleanQuery,
 });
 
@@ -370,6 +516,12 @@ export const QuizScopeQuerySchema = z.object({
   chapterId: z.uuid().optional(),
   topicIds: z.string().max(500).optional(),
   midtermId: z.uuid().optional(),
+  /** Comma-separated answer formats and question styles for the blueprint UI. */
+  questionKinds: z.string().max(60).optional(),
+  types: z.string().max(80).optional(),
+  /** Singular convenience alias for a single question style. */
+  type: QuestionTypeSchema.optional(),
+  difficultyMode: DifficultyModeSchema.optional(),
 });
 
 export type SemesterCreateDTO = z.infer<typeof SemesterCreateDTOSchema>;

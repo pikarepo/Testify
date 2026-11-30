@@ -5,7 +5,13 @@ import { secureHeaders } from 'hono/secure-headers';
 import { serveStatic } from 'hono/bun';
 import { createApplication } from './composition-root';
 import { registerErrorHandler } from './errors/error-handler';
-import { env, isGoogleConfigured, isRedisConfigured, isSupabaseConfigured } from './lib/env';
+import {
+  env,
+  isGoogleConfigured,
+  isRedisConfigured,
+  isSupabaseConfigured,
+  resolveCorsOrigin,
+} from './lib/env';
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { rateLimit } from './middleware/rate-limit';
@@ -62,11 +68,7 @@ app.use(
 app.use(
   '*',
   cors({
-    origin: (origin) => {
-      if (!origin) return env.corsOrigins[0] ?? '*';
-      if (env.corsOrigins.length === 0 || env.corsOrigins.includes(origin)) return origin;
-      return env.corsOrigins[0] ?? '*';
-    },
+    origin: (origin) => resolveCorsOrigin(origin),
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],

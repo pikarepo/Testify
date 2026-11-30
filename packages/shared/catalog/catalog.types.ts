@@ -1,5 +1,12 @@
 /** Catalog contracts shared by the API, React SDK and web admin UI. */
 
+import type {
+  DifficultyLevelValue,
+  DifficultyModeValue,
+  QuestionKindValue,
+  QuestionTypeValue,
+} from '../request-dtos/catalog';
+
 export interface Semester {
   id: string;
   code: string;
@@ -52,8 +59,15 @@ export interface CatalogQuestion {
   topicId: string;
   prompt: string;
   concept: string;
-  difficulty: 'easy' | 'moderate' | 'difficult';
-  type: 'conceptual' | 'scenario' | 'application' | 'analytical';
+  difficulty: DifficultyLevelValue;
+  /** Question style (not the answer format, which is `questionKind`). */
+  type: QuestionTypeValue;
+  /** Answer format. Required here; legacy rows are backfilled/defaulted to `mcq`. */
+  questionKind: QuestionKindValue;
+  /** Reference answer for short/long answers; unused (null) for MCQs. */
+  expectedAnswer?: string | null;
+  /** Optional hint shown while answering a text question. */
+  answerHint?: string | null;
   options: string[];
   correctOption: number;
   position: number;
@@ -62,7 +76,7 @@ export interface CatalogQuestion {
   attachmentTitle?: string | null;
 }
 
-export type ChapterContentKind = 'pdf' | 'image' | 'link' | 'note';
+export type ChapterContentKind = 'pdf' | 'image' | 'link' | 'note' | 'zip';
 
 export interface ChapterContent {
   id: string;
@@ -102,6 +116,12 @@ export interface QuizAssignment {
   chapterId: string | null;
   topicIds: string[];
   questionCount: number;
+  /** Answer formats allowed when building this assignment (legacy quizzes: all/MCQ). */
+  questionKinds?: QuestionKindValue[];
+  /** Question styles allowed by this assignment; absent/null/empty means all styles. */
+  types?: QuestionTypeValue[];
+  /** Difficulty mix used by the quiz builder; legacy quizzes behave as `mixed`. */
+  difficultyMode?: DifficultyModeValue;
   dueAt: string | null;
   isActive: boolean;
   createdAt: string;

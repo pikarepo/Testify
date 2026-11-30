@@ -1,5 +1,16 @@
 import { BadRequestError } from '../../errors/app-error';
-import type { CategorySnapshot, Difficulty, QuestionSnapshot } from './quiz.types';
+import {
+  DIFFICULTY_MODES,
+  normalizeQuestionKind,
+  normalizeQuestionType,
+  type CategorySnapshot,
+  type Difficulty,
+  type DifficultyMode,
+  type QuestionFilter,
+  type QuestionKind,
+  type QuestionSnapshot,
+  type QuestionType,
+} from './quiz.types';
 
 export interface SelectQuestionsInput {
   count: number;
@@ -7,6 +18,14 @@ export interface SelectQuestionsInput {
   questions: QuestionSnapshot[];
   categoryIds?: string[];
   random?: () => number;
+  /** Bank-style filter; kinds, styles and difficulty are applied while selecting. */
+  filter?: QuestionFilter;
+  /** Shorthand for `filter.questionKinds`. */
+  questionKinds?: QuestionKind[];
+  /** Shorthand for `filter.types`. */
+  types?: QuestionType[];
+  /** Shorthand for `filter.difficultyMode`. */
+  difficultyMode?: DifficultyMode;
 }
 
 const DEFAULT_RANDOM = () => Math.random();
@@ -22,6 +41,64 @@ function shuffle<T>(items: T[], random: () => number): T[] {
     copy[j] = current;
   }
   return copy;
+}
+
+function filterByKinds(
+  questions: QuestionSnapshot[],
+  kinds?: QuestionKind[],
+): QuestionSnapshot[] {
+  if (!kinds || kinds.length === 0) return questions;
+  // Legacy spellings ('multiple_choice', 'short', 'long', ...) are accepted.
+  const allowed = new Set(kinds.map(normalizeQuestionKind));
+  return questions.filter((question) => allowed.has(normalizeQuestionKind(question.questionKind)));
+}
+
+function filterByTypes(
+  questions: QuestionSnapshot[],
+  types?: QuestionType[],
+): QuestionSnapshot[] {
+  if (!types || types.length === 0) return questions;
+  // Legacy spellings ('case_study', 'applied', ...) are accepted, like kinds.
+  const allowed = new Set(types.map(normalizeQuestionType));
+  return questions.filter((question) => allowed.has(normalizeQuestionType(question.type)));
+}
+
+function filterByDifficulties(
+  questions: QuestionSnapshot[],
+  difficulties?: Difficulty[],
+): QuestionSnapshot[] {
+  if (!difficulties || difficulties.length === 0) return questions;
+  const allowed = new Set(difficulties.map((value) => String(value).trim().toLowerCase()));
+  return questions.filter((question) =>
+    allowed.has(String(question.difficulty).trim().toLowerCase()),
+  );
+}
+
+function normalizeDifficultyMode(value: DifficultyMode | undefined): DifficultyMode {
+  if (typeof value !== 'string') return 'mixed';
+  const mode = value.trim().toLowerCase();
+  return (DIFFICULTY_MODES as readonly string[]).includes(mode) ? (mode as DifficultyMode) : 'mixed';
+}
+
+function filterByDifficultyMode(
+  questions: QuestionSnapshot[],
+  mode?: DifficultyMode,
+): QuestionSnapshot[] {
+  const effective = normalizeDifficultyMode(mode);
+  if (effective === 'mixed') return questions;
+  return questions.filter((question) => question.difficulty === effective);
+}
+
+/** Pure pool filter shared by selection and callers that want the same semantics. */
+export function filterQuestionPool(
+  questions: QuestionSnapshot[],
+  filter?: QuestionFilter,
+): QuestionSnapshot[] {
+  if (!filter) return questions;
+  const byKind = filterByKinds(questions, filter.questionKinds);
+  const byType = filterByTypes(byKind, filter.types);
+  const byDifficulty = filterByDifficulties(byType, filter.difficulties);
+  return filterByDifficultyMode(byDifficulty, filter.difficultyMode);
 }
 
 /**
@@ -67,8 +144,9 @@ export function allocateQuestionsByWeight(
 
 /**
  * Picks `size` questions from one category, cycling through difficulty buckets
- * so every selected set mixes difficulties. Presentation order is shuffled
- * separately at the end, so this governs the mix rather than the final order.
+ * so every selected set mixes difficulties (unless the pool is already limited
+ * to one level). Presentation order is shuffled separately at the end, so this
+ * governs the mix rather than the final order.
  */
 function takeSpread(
   pool: QuestionSnapshot[],
@@ -82,7 +160,7 @@ function takeSpread(
     difficult: [],
   };
   for (const question of shuffle(pool, random)) {
-    buckets[question.difficulty].push(question);
+    buckets[question.difficulty]?.push(question);
   }
 
   const preference: Difficulty[] = ['moderate', 'moderate', 'easy', 'difficult'];
@@ -125,13 +203,30 @@ export function selectQuestions(input: SelectQuestionsInput): QuestionSnapshot[]
     throw new BadRequestError('None of the requested categories exist in the question bank.');
   }
 
+  const filter: QuestionFilter = {
+    ...input.filter,
+    questionKinds: input.filter?.questionKinds ?? input.questionKinds,
+    types: input.filter?.types ?? input.types,
+    difficultyMode: input.filter?.difficultyMode ?? input.difficultyMode,
+  };
+  const mode = normalizeDifficultyMode(filter.difficultyMode);
+  const kindPool = filterByDifficulties(
+    filterByTypes(filterByKinds(input.questions, filter.questionKinds), filter.types),
+    filter.difficulties,
+  );
+
   const categoryIds = new Set(categories.map((category) => category.id));
   const seenIds = new Set<string>();
-  const pool = input.questions.filter((question) => {
+  const basePool = kindPool.filter((question) => {
     if (!categoryIds.has(question.categoryId) || seenIds.has(question.id)) return false;
     seenIds.add(question.id);
     return true;
   });
+
+  // A specific difficulty is preferred, but never at the cost of failing the
+  // whole selection: fall back to the mixed pool when it cannot fill the test.
+  const restrictedPool = mode === 'mixed' ? basePool : filterByDifficultyMode(basePool, mode);
+  const pool = mode === 'mixed' || restrictedPool.length >= count ? restrictedPool : basePool;
   if (pool.length < count) {
     throw new BadRequestError(
       `The question bank only has ${pool.length} question(s) for this selection; ${count} requested.`,

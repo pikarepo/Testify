@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+import {
+  DifficultyLevelSchema,
+  QuestionKindSchema,
+  QuestionTypeSchema,
+} from '../request-dtos/catalog';
+
 export const BankCategorySchema = z.object({
   id: z
     .string()
@@ -12,16 +18,56 @@ export const BankCategorySchema = z.object({
   sortOrder: z.number().int().min(0),
 });
 
-export const BankQuestionSchema = z.object({
-  id: z.string().regex(/^q\d{3}$/, 'Question id must look like q001'),
-  categoryId: z.string().min(2).max(80),
-  concept: z.string().min(3).max(80),
-  difficulty: z.enum(['easy', 'moderate', 'difficult']),
-  type: z.enum(['conceptual', 'scenario', 'application', 'analytical']),
-  prompt: z.string().min(15).max(400),
-  options: z.array(z.string().min(1).max(120)).length(4, 'Every question needs exactly 4 options'),
-  correctOption: z.number().int().min(0).max(3),
-});
+export const BankQuestionSchema = z
+  .object({
+    id: z.string().regex(/^q\d{3}$/, 'Question id must look like q001'),
+    categoryId: z.string().min(2).max(80),
+    concept: z.string().min(3).max(80),
+    difficulty: DifficultyLevelSchema,
+    /** Question style; independent of the answer format below. */
+    type: QuestionTypeSchema,
+    /** Answer format; legacy entries default to `mcq`. */
+    questionKind: QuestionKindSchema.default('mcq'),
+    expectedAnswer: z.string().trim().max(2000).nullable().optional(),
+    answerHint: z.string().trim().max(500).nullable().optional(),
+    prompt: z.string().min(15).max(400),
+    options: z.array(z.string().min(1).max(120)).max(4),
+    correctOption: z.number().int().min(0).max(3).nullable(),
+  })
+  .superRefine((question, ctx) => {
+    if (question.questionKind === 'mcq') {
+      if (question.options.length !== 4) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['options'],
+          message: 'Every MCQ needs exactly 4 options.',
+        });
+      }
+      if (question.correctOption === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['correctOption'],
+          message: 'Every MCQ needs a correctOption between 0 and 3.',
+        });
+      }
+      return;
+    }
+
+    if (question.options.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'Short/long answer questions cannot have options.',
+      });
+    }
+    if (question.correctOption !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['correctOption'],
+        message: 'Short/long answer questions must set correctOption to null.',
+      });
+    }
+  });
 
 export const QuestionBankSchema = z
   .object({
@@ -91,7 +137,10 @@ export const QuestionBankSchema = z
       }
       prompts.add(normalisedPrompt);
 
-      if (new Set(question.options.map((option) => option.trim().toLowerCase())).size !== 4) {
+      if (
+        question.questionKind === 'mcq' &&
+        new Set(question.options.map((option) => option.trim().toLowerCase())).size !== 4
+      ) {
         ctx.addIssue({
           code: 'custom',
           message: 'Options must be distinct',

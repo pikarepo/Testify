@@ -58,6 +58,24 @@ export const env = {
   rateLimitFailOpen: process.env.RATE_LIMIT_FAIL_OPEN !== 'false',
 };
 
+/** Dev-only fallback; deployments should set CORS_ORIGIN explicitly. */
+export const DEFAULT_CORS_ORIGINS: readonly string[] = [
+  'http://localhost:3000',
+  'http://localhost:8000',
+];
+
+/**
+ * CORS runs with credentials, so an origin must be explicitly allowed before
+ * its value can be reflected in Access-Control-Allow-Origin.
+ */
+export function resolveCorsOrigin(
+  origin: string | undefined,
+  allowed: readonly string[] = env.corsOrigins.length > 0 ? env.corsOrigins : DEFAULT_CORS_ORIGINS,
+): string | undefined {
+  if (!origin) return allowed[0];
+  return allowed.includes(origin) ? origin : undefined;
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(env.supabaseUrl && isServiceRoleKey(env.supabaseSecretKey));
 }

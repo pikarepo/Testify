@@ -1,8 +1,10 @@
-import type {
-  CategorySnapshot,
-  IQuestionRepository,
-  QuestionFilter,
-  QuestionSnapshot,
+import {
+  filterQuestionPool,
+  normalizeQuestionKind,
+  type CategorySnapshot,
+  type IQuestionRepository,
+  type QuestionFilter,
+  type QuestionSnapshot,
 } from 'app-domain';
 import { QuestionBankSchema, type BankCategory, type BankQuestion, type QuestionBank } from 'app-shared';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -63,6 +65,23 @@ export function loadQuestionBank(): QuestionBank {
   return cached;
 }
 
+/** Legacy bank rows predate answer formats; normalise them on the way out. */
+function toSnapshot(question: BankQuestion & { questionKind?: unknown }): QuestionSnapshot {
+  return {
+    id: question.id,
+    categoryId: question.categoryId,
+    concept: question.concept,
+    difficulty: question.difficulty,
+    type: question.type,
+    questionKind: normalizeQuestionKind(question.questionKind ?? 'mcq'),
+    expectedAnswer: (question as { expectedAnswer?: string | null }).expectedAnswer ?? null,
+    answerHint: (question as { answerHint?: string | null }).answerHint ?? null,
+    prompt: question.prompt,
+    options: [...question.options],
+    correctOption: question.correctOption ?? -1,
+  };
+}
+
 export class FileQuestionRepository implements IQuestionRepository {
   async listCategories(): Promise<CategorySnapshot[]> {
     return [...loadQuestionBank().categories].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -70,16 +89,24 @@ export class FileQuestionRepository implements IQuestionRepository {
 
   async listQuestions(filter?: QuestionFilter): Promise<QuestionSnapshot[]> {
     const categoryIds = filter?.categoryIds ? new Set(filter.categoryIds) : null;
-    const difficulties = filter?.difficulties ? new Set(filter.difficulties) : null;
-    return loadQuestionBank().questions.filter(
-      (question) =>
-        (!categoryIds || categoryIds.has(question.categoryId)) &&
-        (!difficulties || difficulties.has(question.difficulty)),
-    );
+    const snapshots = loadQuestionBank().questions.map(toSnapshot);
+    const byScope = categoryIds
+      ? snapshots.filter((question) => categoryIds.has(question.categoryId))
+      : snapshots;
+    // One shared helper keeps kind spellings and difficulty modes consistent
+    // with in-memory practice selection.
+    return filterQuestionPool(byScope, {
+      questionKinds: filter?.questionKinds,
+      types: filter?.types,
+      difficulties: filter?.difficulties,
+      difficultyMode: filter?.difficultyMode,
+    });
   }
 
   async findByIds(ids: string[]): Promise<QuestionSnapshot[]> {
     const wanted = new Set(ids);
-    return loadQuestionBank().questions.filter((question) => wanted.has(question.id));
+    return loadQuestionBank().questions
+      .filter((question) => wanted.has(question.id))
+      .map(toSnapshot);
   }
 }

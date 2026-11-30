@@ -83,7 +83,7 @@ export default function NotFound() {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-semibold">{destination.label}</span>
-                      <span className="block text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      <span className="block text-sm leading-relaxed text-muted-foreground">
                         {destination.description}
                       </span>
                     </span>

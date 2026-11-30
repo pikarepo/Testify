@@ -1,17 +1,27 @@
-import type {
-  CatalogChapter,
-  CatalogQuestion,
-  CatalogTopic,
-  ChapterContent,
-  ClassRoom,
-  Semester,
-  Subject,
-  SubjectTree,
-} from 'app-shared';
 import { BadRequestError, NotFoundError } from 'app-domain';
+import {
+  QUESTION_TYPES,
+  type CatalogChapter,
+  type CatalogQuestion,
+  type CatalogTopic,
+  type ChapterContent,
+  type ClassRoom,
+  type QuestionTypeValue,
+  type Semester,
+  type Subject,
+  type SubjectTree,
+} from 'app-shared';
 import { fetchAllPages, MAX_LIST_ROWS } from '../../../lib/pagination';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { failOnDbError } from '../../../lib/supabase-errors';
+import {
+  normalizeDifficultyMode,
+  normalizeQuestionKind,
+  normalizeQuestionKinds,
+  nullableText,
+  type QuestionKindValue,
+  questionKindFilterValues,
+} from './question-kind';
 
 interface SemesterRow {
   id: string;
@@ -65,9 +75,13 @@ interface QuestionRow {
   concept: string;
   difficulty: CatalogQuestion['difficulty'];
   type: CatalogQuestion['type'];
-  options: string[];
-  correct_option: number;
+  options: string[] | null;
+  correct_option: number | null;
   position: number;
+  // Optional because databases predating migration 0018 do not have them.
+  question_kind?: string | null;
+  expected_answer?: string | null;
+  answer_hint?: string | null;
 }
 
 interface ContentRow {
@@ -90,12 +104,118 @@ const CHAPTER_COLUMNS = 'id, subject_id, title, description, position, weight_pe
 const TOPIC_COLUMNS = 'id, chapter_id, title, description, position, weight_percent';
 const QUESTION_COLUMNS =
   'id, subject_id, chapter_id, topic_id, prompt, concept, difficulty, type, options, correct_option, position';
+const QUESTION_COLUMNS_EXTENDED =
+  `${QUESTION_COLUMNS}, question_kind, expected_answer, answer_hint`;
 const CONTENT_COLUMNS =
   'id, chapter_id, title, kind, storage_path, url, mime_type, size_bytes, uploaded_by, created_at';
 
 function num(value: string | number | null | undefined): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Question-style normalizers. `type` is a stable base column, so unlike answer
+ * kinds these values can always be filtered in SQL. Unknown values are ignored
+ * rather than narrowing a bank unexpectedly.
+ */
+/** Migration 0020 backfills legacy assignments with all five canonical styles. */
+export const ALL_QUESTION_TYPES: readonly QuestionTypeValue[] = QUESTION_TYPES;
+
+const QUESTION_TYPE_ALIASES: Record<QuestionTypeValue, readonly string[]> = {
+  conceptual: ['conceptual', 'concept'],
+  scenario: ['scenario', 'scenario_based'],
+  application: ['application', 'applied'],
+  analytical: ['analytical', 'analysis'],
+  direct: ['direct', 'diect'],
+};
+
+const QUESTION_TYPE_LOOKUP = new Map<string, QuestionTypeValue>(
+  ALL_QUESTION_TYPES.flatMap((type) =>
+    QUESTION_TYPE_ALIASES[type].map((alias) => [alias, type] as const),
+  ),
+);
+
+function typeKey(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s\-/]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return key || null;
+}
+
+/** Single canonical style, or null for an absent/unknown value. */
+export function normalizeQuestionType(value: unknown): QuestionTypeValue | null {
+  const key = typeKey(value);
+  return key ? QUESTION_TYPE_LOOKUP.get(key) ?? null : null;
+}
+
+function typeValues(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') return value.split(',');
+  return [];
+}
+
+/** Deduped canonical styles; also accepts CSV strings from query/body fallbacks. */
+export function normalizeQuestionTypes(value: unknown): QuestionTypeValue[] {
+  const types = new Set<QuestionTypeValue>();
+  for (const item of typeValues(value)) {
+    const type = normalizeQuestionType(item);
+    if (type) types.add(type);
+  }
+  return [...types];
+}
+
+/** PostgREST `in` values: canonical styles plus legacy spellings. */
+export function questionTypeFilterValues(value: unknown): string[] {
+  const values = new Set<string>();
+  for (const item of typeValues(value)) {
+    const type = normalizeQuestionType(item);
+    if (!type) continue;
+    values.add(type);
+    for (const alias of QUESTION_TYPE_ALIASES[type]) values.add(alias);
+  }
+  return [...values].slice(0, 30);
+}
+
+/** Migration 0018 columns are optional at runtime so old databases still work. */
+let questionExtrasSupported: boolean | null = null;
+
+async function hasQuestionExtras(): Promise<boolean> {
+  if (questionExtrasSupported !== null) return questionExtrasSupported;
+  try {
+    const { error } = await getSupabaseAdmin()
+      .from('questions')
+      .select('question_kind, expected_answer, answer_hint')
+      .limit(1);
+    questionExtrasSupported = !error;
+  } catch {
+    questionExtrasSupported = false;
+  }
+  if (!questionExtrasSupported) {
+    console.warn('[catalog] question answer-kind columns unavailable; using mcq defaults.');
+  }
+  return questionExtrasSupported;
+}
+
+async function questionColumns(): Promise<string> {
+  return (await hasQuestionExtras()) ? QUESTION_COLUMNS_EXTENDED : QUESTION_COLUMNS;
+}
+
+/** Only send answer-kind columns that exist and were actually supplied. */
+async function withQuestionExtras(
+  input: object,
+  row: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (!(await hasQuestionExtras())) return row;
+  const source = input as unknown as Record<string, unknown>;
+  if (source.questionKind !== undefined) row.question_kind = normalizeQuestionKind(source.questionKind);
+  if (source.expectedAnswer !== undefined) row.expected_answer = nullableText(source.expectedAnswer);
+  if (source.answerHint !== undefined) row.answer_hint = nullableText(source.answerHint);
+  return row;
 }
 
 function toSemester(row: SemesterRow): Semester {
@@ -152,6 +272,9 @@ function toTopic(row: TopicRow): CatalogTopic {
 }
 
 function toQuestion(row: QuestionRow): CatalogQuestion {
+  // `type` remains the conceptual style; `questionKind` is the answer format.
+  // The cast keeps this compatible with shared DTOs before and after the new
+  // fields were introduced.
   return {
     id: row.id,
     subjectId: row.subject_id,
@@ -161,19 +284,24 @@ function toQuestion(row: QuestionRow): CatalogQuestion {
     concept: row.concept,
     difficulty: row.difficulty,
     type: row.type,
-    options: row.options,
-    correctOption: row.correct_option,
+    options: Array.isArray(row.options) ? row.options : [],
+    correctOption: num(row.correct_option),
     position: row.position,
-  };
+    questionKind: normalizeQuestionKind(row.question_kind),
+    expectedAnswer: row.expected_answer ?? null,
+    answerHint: row.answer_hint ?? null,
+  } as CatalogQuestion;
 }
 
 function toContent(row: ContentRow): ChapterContent & { storagePath: string | null; uploadedBy: string | null } {
   const isImage = row.kind === 'link' && Boolean(row.mime_type?.startsWith('image/'));
+  // ZIPs are stored under the DB's `pdf` kind; mime_type identifies them again.
+  const isZip = row.kind === 'pdf' && row.mime_type === 'application/zip';
   return {
     id: row.id,
     chapterId: row.chapter_id,
     title: row.title,
-    kind: isImage ? 'image' : row.kind,
+    kind: isZip ? 'zip' : isImage ? 'image' : row.kind,
     storagePath: row.storage_path,
     url: row.url,
     mimeType: row.mime_type,
@@ -181,6 +309,52 @@ function toContent(row: ContentRow): ChapterContent & { storagePath: string | nu
     uploadedBy: row.uploaded_by,
     createdAt: row.created_at,
   };
+}
+
+/** Question writes accept the DTO's nullable/optional answer fields. */
+export interface QuestionWriteInput {
+  subjectId: string;
+  chapterId: string;
+  topicId: string;
+  prompt: string;
+  concept: string;
+  difficulty: CatalogQuestion['difficulty'];
+  type: CatalogQuestion['type'];
+  questionKind?: unknown;
+  expectedAnswer?: string | null;
+  answerHint?: string | null;
+  options?: string[] | null;
+  correctOption?: number | null;
+  position: number;
+}
+
+export type QuestionUpdateInput = Partial<Omit<QuestionWriteInput, 'subjectId'>>;
+
+/** Stats rows returned by `catalog_question_stats` (with the 0018 grouping). */
+export interface CatalogQuestionStatRow {
+  topicId: string;
+  difficulty: string;
+  type: string;
+  questionKind: QuestionKindValue;
+  count: number;
+}
+
+/** Bounded question reads; new filters are optional and schema-guarded. */
+export interface QuestionListScope {
+  subjectId?: string;
+  /** Server-derived subjects for students; never supplied by the request. */
+  subjectIds?: readonly string[];
+  /** Server-derived chapters (class + current midterm); never caller-supplied. */
+  chapterIds?: readonly string[];
+  chapterId?: string;
+  topicId?: string;
+  questionKinds?: readonly string[];
+  /** Question styles (CSV string or array); absent/empty means all styles. */
+  types?: readonly string[] | string;
+  difficultyMode?: string;
+  limit?: number;
+  offset?: number;
+  includeTotal?: boolean;
 }
 
 /** Reads degrade to empty lists before migration 0004 is applied. */
@@ -191,6 +365,73 @@ async function softRead<T>(load: () => Promise<T[]>, label: string): Promise<T[]
     console.warn(`[catalog] could not read ${label}:`, error instanceof Error ? error.message : error);
     return [];
   }
+}
+
+interface ImportQuestionExtraPatch {
+  prompt: string;
+  patch: Record<string, unknown>;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * Fallback source for databases where the 0018 columns exist but the
+ * transactional importer wrapper was not deployed. Values are read straight
+ * from the shared ImportQuestionSchema payload; the RPC ignores unknown keys.
+ */
+function collectImportQuestionExtras(payload: unknown): ImportQuestionExtraPatch[] {
+  const root = asRecord(payload);
+  const chapters = root?.chapters;
+  if (!Array.isArray(chapters)) return [];
+  const extras: ImportQuestionExtraPatch[] = [];
+  for (const chapter of chapters) {
+    const topics = asRecord(chapter)?.topics;
+    if (!Array.isArray(topics)) continue;
+    for (const topic of topics) {
+      const questions = asRecord(topic)?.questions;
+      if (!Array.isArray(questions)) continue;
+      for (const question of questions) {
+        const source = asRecord(question);
+        if (!source) continue;
+        const prompt = typeof source.prompt === 'string' ? source.prompt.trim() : '';
+        const patch: Record<string, unknown> = {};
+        if (source.questionKind !== undefined) {
+          patch.question_kind = normalizeQuestionKind(source.questionKind);
+        }
+        if (source.expectedAnswer !== undefined) {
+          patch.expected_answer = nullableText(source.expectedAnswer);
+        }
+        if (source.answerHint !== undefined) {
+          patch.answer_hint = nullableText(source.answerHint);
+        }
+        if (prompt && Object.keys(patch).length > 0) extras.push({ prompt, patch });
+      }
+    }
+  }
+  return extras;
+}
+
+async function resolveImportSubjectId(payload: unknown): Promise<string | null> {
+  const root = asRecord(payload);
+  if (!root) return null;
+  if (typeof root.subjectId === 'string' && root.subjectId) return root.subjectId;
+  const subject = asRecord(root.subject);
+  if (!subject) return null;
+  if (typeof subject.id === 'string' && subject.id) return subject.id;
+  if (typeof subject.slug === 'string' && subject.slug) {
+    const { data, error } = await getSupabaseAdmin()
+      .from('subjects')
+      .select('id')
+      .eq('slug', subject.slug)
+      .maybeSingle<{ id: string }>();
+    failOnDbError(error, 'Could not resolve the imported subject.');
+    return data?.id ?? null;
+  }
+  return null;
 }
 
 export class CatalogRepository {
@@ -451,6 +692,34 @@ export class CatalogRepository {
     }, 'chapters');
   }
 
+  /** Student reads: chapters limited to server-derived subject ids. */
+  listChaptersInSubjects(
+    subjectIds: readonly string[],
+    limit = 1_000,
+    offset = 0,
+  ): Promise<CatalogChapter[]> {
+    const ids = [...new Set(subjectIds)];
+    if (ids.length === 0) return Promise.resolve([]);
+    return softRead(async () => {
+      const rows = await fetchAllPages<ChapterRow>(
+        async (pageOffset, pageLimit) => {
+          const { data, error } = await getSupabaseAdmin()
+            .from('chapters')
+            .select(CHAPTER_COLUMNS)
+            .in('subject_id', ids)
+            .order('position')
+            .order('id')
+            .range(offset + pageOffset, offset + pageOffset + pageLimit - 1)
+            .returns<ChapterRow[]>();
+          failOnDbError(error, 'Could not load chapters.');
+          return data ?? [];
+        },
+        Math.min(limit, MAX_LIST_ROWS),
+      );
+      return rows.map(toChapter);
+    }, 'chapters');
+  }
+
   listAllChapters(limit = 1_000, offset = 0): Promise<CatalogChapter[]> {
     return softRead(async () => {
       const rows = await fetchAllPages<ChapterRow>(
@@ -556,6 +825,34 @@ export class CatalogRepository {
     }, 'topics');
   }
 
+  /** Student reads: topics limited to server-derived chapter ids. */
+  listTopicsInChapters(
+    chapterIds: readonly string[],
+    limit = 1_000,
+    offset = 0,
+  ): Promise<CatalogTopic[]> {
+    const ids = [...new Set(chapterIds)];
+    if (ids.length === 0) return Promise.resolve([]);
+    return softRead(async () => {
+      const rows = await fetchAllPages<TopicRow>(
+        async (pageOffset, pageLimit) => {
+          const { data, error } = await getSupabaseAdmin()
+            .from('topics')
+            .select(TOPIC_COLUMNS)
+            .in('chapter_id', ids)
+            .order('position')
+            .order('id')
+            .range(offset + pageOffset, offset + pageOffset + pageLimit - 1)
+            .returns<TopicRow[]>();
+          failOnDbError(error, 'Could not load topics.');
+          return data ?? [];
+        },
+        Math.min(limit, MAX_LIST_ROWS),
+      );
+      return rows.map(toTopic);
+    }, 'topics');
+  }
+
   async createTopic(input: {
     chapterId: string;
     title: string;
@@ -605,21 +902,36 @@ export class CatalogRepository {
   }
 
   private async fetchQuestionPage(
-    scope: {
-      subjectId?: string;
-      chapterId?: string;
-      topicId?: string;
-      includeTotal?: boolean;
-    },
+    scope: QuestionListScope,
     offset: number,
     limit: number,
   ): Promise<{ rows: QuestionRow[]; count: number | null }> {
     let query = getSupabaseAdmin()
       .from('questions')
-      .select(QUESTION_COLUMNS, scope.includeTotal ? { count: 'exact' } : undefined);
+      .select(await questionColumns(), scope.includeTotal ? { count: 'exact' } : undefined);
     if (scope.subjectId) query = query.eq('subject_id', scope.subjectId);
+    else if (scope.subjectIds) {
+      const ids = [...new Set(scope.subjectIds)];
+      if (ids.length === 0) return { rows: [], count: 0 };
+      query = query.in('subject_id', ids);
+    }
+    if (scope.chapterIds) {
+      const ids = [...new Set(scope.chapterIds)];
+      if (ids.length === 0) return { rows: [], count: 0 };
+      query = query.in('chapter_id', ids);
+    }
     if (scope.chapterId) query = query.eq('chapter_id', scope.chapterId);
     if (scope.topicId) query = query.eq('topic_id', scope.topicId);
+    // Safe optional filters: only add the predicates when a caller supplied
+    // them, and only touch question_kind on databases that have the column.
+    const kindValues = questionKindFilterValues(scope.questionKinds);
+    if (kindValues.length > 0 && (await hasQuestionExtras())) {
+      query = query.in('question_kind', kindValues);
+    }
+    const styleValues = questionTypeFilterValues(scope.types);
+    if (styleValues.length > 0) query = query.in('type', styleValues);
+    const mode = normalizeDifficultyMode(scope.difficultyMode);
+    if (mode && mode !== 'mixed') query = query.eq('difficulty', mode);
     const { data, error, count } = await query
       .order('position')
       .order('id')
@@ -630,17 +942,22 @@ export class CatalogRepository {
   }
 
   async listQuestions(
-    scope: {
-      subjectId?: string;
-      chapterId?: string;
-      topicId?: string;
-      limit?: number;
-      offset?: number;
-      includeTotal?: boolean;
-    } = {},
+    scope: QuestionListScope = {},
   ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
     try {
       const offset = scope.offset ?? 0;
+      const allowedKinds = normalizeQuestionKinds(scope.questionKinds);
+      const allowedTypes = normalizeQuestionTypes(scope.types);
+      // When a SQL filter could not be applied (answer kinds on a legacy
+      // schema) PostgREST's count describes the unfiltered set, so ignore it.
+      // `type` is a base column, so style filtering is always done in SQL.
+      const sqlKindFilter =
+        allowedKinds.length > 0 && questionKindFilterValues(scope.questionKinds).length > 0
+          ? await hasQuestionExtras()
+          : false;
+      const sqlTypeFilter = allowedTypes.length > 0 && questionTypeFilterValues(scope.types).length > 0;
+      const inMemoryOnlyFilter =
+        (allowedKinds.length > 0 && !sqlKindFilter) || (allowedTypes.length > 0 && !sqlTypeFilter);
       // PostgREST/Supabase caps a single response at 1000 rows (db-max-rows).
       // Always page in small windows, including when an explicit limit is
       // supplied, so no caller can silently lose rows 1001+.
@@ -652,8 +969,17 @@ export class CatalogRepository {
       while (items.length < requestedLimit) {
         const pageLimit = Math.min(PAGE_SIZE, requestedLimit - items.length);
         const { rows, count } = await this.fetchQuestionPage(scope, pageOffset, pageLimit);
-        items.push(...rows.map(toQuestion));
-        if (count !== null) total = count;
+        const mapped = rows.map(toQuestion).filter((question) => {
+          const kind = question as { questionKind?: QuestionKindValue };
+          const style = normalizeQuestionType(question.type);
+          return (
+            (allowedKinds.length === 0 ||
+              allowedKinds.some((item) => item === normalizeQuestionKind(kind.questionKind))) &&
+            (allowedTypes.length === 0 || (style !== null && allowedTypes.includes(style)))
+          );
+        });
+        items.push(...mapped);
+        if (count !== null && !inMemoryOnlyFilter) total = count;
         if (rows.length < pageLimit) break;
         if (scope.includeTotal && total > 0 && offset + items.length >= total) break;
         pageOffset += pageLimit;
@@ -661,7 +987,12 @@ export class CatalogRepository {
       // With no explicit limit every matching row is returned, so metadata
       // must not advertise the internal 500-row page size as the limit.
       const limit = scope.limit ?? items.length;
-      if (scope.includeTotal) return { items, total: total || items.length, limit, offset };
+      if (scope.includeTotal) {
+        // In-memory filtering on a legacy schema can only report the rows we
+        // actually read; there is no trustworthy SQL count in that case.
+        const effectiveTotal = inMemoryOnlyFilter ? items.length : total || items.length;
+        return { items, total: effectiveTotal, limit, offset };
+      }
       return items;
     } catch (error) {
       console.warn('[catalog] could not read questions:', error instanceof Error ? error.message : error);
@@ -680,29 +1011,8 @@ export class CatalogRepository {
     return count ?? 0;
   }
 
-  async createQuestion(input: Omit<CatalogQuestion, 'id'>): Promise<CatalogQuestion> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('questions')
-      .insert({
-        subject_id: input.subjectId,
-        chapter_id: input.chapterId,
-        topic_id: input.topicId,
-        prompt: input.prompt,
-        concept: input.concept,
-        difficulty: input.difficulty,
-        type: input.type,
-        options: input.options,
-        correct_option: input.correctOption,
-        position: input.position,
-      })
-      .select(QUESTION_COLUMNS)
-      .single<QuestionRow>();
-    failOnDbError(error, 'Could not create the question.');
-    return toQuestion(data!);
-  }
-
-  async createQuestions(inputs: Array<Omit<CatalogQuestion, 'id'>>): Promise<CatalogQuestion[]> {
-    const rows = inputs.map((input) => ({
+  async createQuestion(input: QuestionWriteInput): Promise<CatalogQuestion> {
+    const row = await withQuestionExtras(input, {
       subject_id: input.subjectId,
       chapter_id: input.chapterId,
       topic_id: input.topicId,
@@ -710,20 +1020,46 @@ export class CatalogRepository {
       concept: input.concept,
       difficulty: input.difficulty,
       type: input.type,
-      options: input.options,
-      correct_option: input.correctOption,
+      options: input.options ?? [],
+      correct_option: input.correctOption ?? null,
       position: input.position,
-    }));
+    });
+    const { data, error } = await getSupabaseAdmin()
+      .from('questions')
+      .insert(row)
+      .select(await questionColumns())
+      .single<QuestionRow>();
+    failOnDbError(error, 'Could not create the question.');
+    return toQuestion(data!);
+  }
+
+  async createQuestions(inputs: QuestionWriteInput[]): Promise<CatalogQuestion[]> {
+    const rows = await Promise.all(
+      inputs.map((input) =>
+        withQuestionExtras(input, {
+          subject_id: input.subjectId,
+          chapter_id: input.chapterId,
+          topic_id: input.topicId,
+          prompt: input.prompt,
+          concept: input.concept,
+          difficulty: input.difficulty,
+          type: input.type,
+          options: input.options ?? [],
+          correct_option: input.correctOption ?? null,
+          position: input.position,
+        }),
+      ),
+    );
     const { data, error } = await getSupabaseAdmin()
       .from('questions')
       .insert(rows)
-      .select(QUESTION_COLUMNS)
+      .select(await questionColumns())
       .returns<QuestionRow[]>();
     failOnDbError(error, 'Could not upload the questions.');
     return (data ?? []).map(toQuestion);
   }
 
-  async updateQuestion(id: string, input: Partial<Omit<CatalogQuestion, 'id' | 'subjectId'>>): Promise<CatalogQuestion> {
+  async updateQuestion(id: string, input: QuestionUpdateInput): Promise<CatalogQuestion> {
     const patch: Record<string, unknown> = {};
     const fields: Array<[keyof typeof input, string]> = [
       ['chapterId', 'chapter_id'],
@@ -739,11 +1075,12 @@ export class CatalogRepository {
     for (const [key, column] of fields) {
       if (input[key] !== undefined) patch[column] = input[key];
     }
+    await withQuestionExtras(input, patch);
     const { data, error } = await getSupabaseAdmin()
       .from('questions')
       .update(patch)
       .eq('id', id)
-      .select(QUESTION_COLUMNS)
+      .select(await questionColumns())
       .single<QuestionRow>();
     failOnDbError(error, 'Could not update the question.');
     return toQuestion(data!);
@@ -752,7 +1089,7 @@ export class CatalogRepository {
   async findQuestion(id: string): Promise<CatalogQuestion | null> {
     const { data, error } = await getSupabaseAdmin()
       .from('questions')
-      .select(QUESTION_COLUMNS)
+      .select(await questionColumns())
       .eq('id', id)
       .maybeSingle<QuestionRow>();
     failOnDbError(error, 'Could not load the question.');
@@ -764,7 +1101,11 @@ export class CatalogRepository {
     failOnDbError(error, 'Could not delete the question.');
   }
 
-  listContents(chapterId: string): Promise<Array<ChapterContent & { storagePath: string | null }>> {
+  listContents(
+    chapterId: string,
+    allowedChapterIds?: readonly string[],
+  ): Promise<Array<ChapterContent & { storagePath: string | null }>> {
+    if (allowedChapterIds && !allowedChapterIds.includes(chapterId)) return Promise.resolve([]);
     return softRead(async () => {
       const { data, error } = await getSupabaseAdmin()
         .from('chapter_contents')
@@ -792,9 +1133,14 @@ export class CatalogRepository {
       .insert({
         chapter_id: input.chapterId,
         title: input.title,
-        // Images are stored as links in the existing schema; mime_type marks
-        // them so the API can expose them as `image` again.
-        kind: input.kind === 'image' ? 'link' : input.kind,
+        // The DB check only allows pdf|link|note: images are stored as links
+        // and ZIPs as pdfs, with mime_type marking them for re-mapping.
+        kind:
+          input.kind === 'image'
+            ? 'link'
+            : input.kind === 'zip'
+              ? 'pdf'
+              : input.kind,
         storage_path: input.storagePath ?? null,
         url: input.url ?? null,
         mime_type: input.mimeType ?? null,
@@ -807,12 +1153,23 @@ export class CatalogRepository {
     return toContent(data!);
   }
 
-  async findContent(id: string): Promise<ChapterContent & { storagePath: string | null } | null> {
-    const { data, error } = await getSupabaseAdmin()
+  /**
+   * `allowedChapterIds` is supplied only for student reads. Restricting the
+   * query itself means an out-of-scope id is indistinguishable from a missing
+   * one, even before the service checks the row.
+   */
+  async findContent(
+    id: string,
+    allowedChapterIds?: readonly string[],
+  ): Promise<ChapterContent & { storagePath: string | null } | null> {
+    const ids = allowedChapterIds ? [...new Set(allowedChapterIds)] : null;
+    if (ids?.length === 0) return null;
+    let query = getSupabaseAdmin()
       .from('chapter_contents')
       .select(CONTENT_COLUMNS)
-      .eq('id', id)
-      .maybeSingle<ContentRow>();
+      .eq('id', id);
+    if (ids) query = query.in('chapter_id', ids);
+    const { data, error } = await query.maybeSingle<ContentRow>();
     failOnDbError(error, 'Could not load chapter content.');
     return data ? toContent(data) : null;
   }
@@ -829,9 +1186,7 @@ export class CatalogRepository {
   }
 
   /** Grouped bank statistics in one SQL call; null when the RPC is not deployed. */
-  async getQuestionStats(subjectId: string): Promise<
-    Array<{ topicId: string; difficulty: string; type: string; count: number }> | null
-  > {
+  async getQuestionStats(subjectId: string): Promise<CatalogQuestionStatRow[] | null> {
     try {
       const { data, error } = await getSupabaseAdmin().rpc('catalog_question_stats', {
         p_subject_id: subjectId,
@@ -841,12 +1196,15 @@ export class CatalogRepository {
         topic_id: string;
         difficulty: string;
         type: string;
+        question_kind?: string | null;
         question_count: number | string;
       }>;
       return rows.map((row) => ({
         topicId: row.topic_id,
         difficulty: row.difficulty,
         type: row.type,
+        // The RPC predates question_kind; absent values are legacy MCQs.
+        questionKind: normalizeQuestionKind(row.question_kind),
         count: Number(row.question_count),
       }));
     } catch (error) {
@@ -944,9 +1302,94 @@ export class CatalogRepository {
     failOnDbError(error, 'Could not save your class selection.');
   }
 
+  /**
+   * Idempotent fallback for partial/pre-0018 deployments: the columns exist
+   * but the transactional RPC did not apply the payload's answer fields. On a
+   * fully migrated database the RPC already wrote the same values, so only
+   * rows that still differ are patched (no redundant double-write).
+   */
+  private async persistImportQuestionExtras(payload: unknown): Promise<void> {
+    if (!(await hasQuestionExtras())) return;
+    const extras = collectImportQuestionExtras(payload);
+    if (extras.length === 0) return;
+    const subjectId = await resolveImportSubjectId(payload);
+    if (!subjectId) return;
+
+    interface ImportRow {
+      id: string;
+      prompt: string;
+      question_kind?: string | null;
+      expected_answer?: string | null;
+      answer_hint?: string | null;
+    }
+
+    const db = getSupabaseAdmin();
+    const prompts = [...new Set(extras.map((entry) => entry.prompt))];
+    const rowsById = new Map<string, ImportRow>();
+    const idsByPrompt = new Map<string, string[]>();
+    for (let i = 0; i < prompts.length; i += 100) {
+      const { data, error } = await db
+        .from('questions')
+        .select('id, prompt, question_kind, expected_answer, answer_hint')
+        .eq('subject_id', subjectId)
+        .in('prompt', prompts.slice(i, i + 100))
+        .returns<ImportRow[]>();
+      failOnDbError(error, 'Could not resolve imported questions.');
+      for (const row of data ?? []) {
+        rowsById.set(row.id, row);
+        const prompt = typeof row.prompt === 'string' ? row.prompt.trim() : '';
+        const ids = idsByPrompt.get(prompt) ?? [];
+        if (!ids.includes(row.id)) ids.push(row.id);
+        idsByPrompt.set(prompt, ids);
+      }
+    }
+
+    const groups = new Map<string, { patch: Record<string, unknown>; ids: string[] }>();
+    for (const entry of extras) {
+      for (const id of idsByPrompt.get(entry.prompt) ?? []) {
+        const row = rowsById.get(id);
+        if (!row) continue;
+        const patch: Record<string, unknown> = {};
+        if (entry.patch.question_kind !== undefined) {
+          const kind = normalizeQuestionKind(entry.patch.question_kind);
+          if (normalizeQuestionKind(row.question_kind) !== kind) patch.question_kind = kind;
+        }
+        if (
+          entry.patch.expected_answer !== undefined &&
+          (row.expected_answer ?? null) !== entry.patch.expected_answer
+        ) {
+          patch.expected_answer = entry.patch.expected_answer;
+        }
+        if (
+          entry.patch.answer_hint !== undefined &&
+          (row.answer_hint ?? null) !== entry.patch.answer_hint
+        ) {
+          patch.answer_hint = entry.patch.answer_hint;
+        }
+        if (Object.keys(patch).length === 0) continue;
+        const key = JSON.stringify(
+          Object.entries(patch).sort(([left], [right]) => left.localeCompare(right)),
+        );
+        const group = groups.get(key) ?? { patch, ids: [] };
+        if (!group.ids.includes(id)) group.ids.push(id);
+        groups.set(key, group);
+      }
+    }
+    for (const group of groups.values()) {
+      for (let i = 0; i < group.ids.length; i += 100) {
+        const { error } = await db
+          .from('questions')
+          .update(group.patch)
+          .in('id', group.ids.slice(i, i + 100));
+        failOnDbError(error, 'Could not save imported question answer fields.');
+      }
+    }
+  }
+
   async importBulk(payload: unknown): Promise<Record<string, unknown>> {
     const { data, error } = await getSupabaseAdmin().rpc('import_catalog_bulk', { payload });
     failOnDbError(error, 'Could not import catalog data.');
+    await this.persistImportQuestionExtras(payload);
     return (data ?? {}) as Record<string, unknown>;
   }
 }

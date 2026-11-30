@@ -1,0 +1,145 @@
+"use client";
+
+import { useLogout, useMe } from "app-frontend";
+import { LogOut, Monitor, Moon, Settings2, Sun } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+import { useTheme } from "@/components/theme-provider";
+import { Button } from "@/components/ui/button";
+import { useSignedIn } from "@/lib/use-auth-view";
+import { cn } from "@/lib/utils";
+import { AccessGate, Detail, Panel, WorkspacePage } from "./ui";
+
+const themes: ReadonlyArray<{ id: "light" | "dark" | "system"; label: string; icon: LucideIcon }> = [
+  { id: "light", label: "Light", icon: Sun },
+  { id: "dark", label: "Dark", icon: Moon },
+  { id: "system", label: "System", icon: Monitor },
+];
+
+export function SettingsPage() {
+  const { theme, setTheme } = useTheme();
+  const signedIn = useSignedIn();
+  const { data: profile, isLoading } = useMe();
+  const logout = useLogout();
+
+  if (!signedIn) {
+    return (
+      <AccessGate
+        title="Sign in to manage settings"
+        description="Your account, appearance and class enrollment live here after sign-in."
+        action="signin"
+      />
+    );
+  }
+
+  return (
+    <WorkspacePage
+      icon={Settings2}
+      title="Settings"
+      description="Your account, appearance and workspace shortcuts."
+    >
+      <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-2">
+        <Panel title="Account" description="Profile and enrollment details.">
+          {isLoading ? (
+            <div className="space-y-2">
+              <div className="h-10 animate-pulse rounded-lg bg-muted" />
+              <div className="h-10 animate-pulse rounded-lg bg-muted" />
+            </div>
+          ) : profile ? (
+            <div className="space-y-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-fluid-2xs font-semibold text-primary-foreground">
+                  {(profile.fullName || "?")
+                    .split(/\s+/)
+                    .map((part) => part[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="t-body truncate font-semibold">{profile.fullName || "Student"}</p>
+                  <p className="t-meta truncate text-muted-foreground">{profile.email}</p>
+                </div>
+                <span className="ml-auto shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-fluid-2xs font-medium capitalize text-primary">
+                  {profile.role}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+                <Detail label="Class">{profile.classId ? "Enrolled" : "Not assigned"}</Detail>
+                <Detail label="Access">
+                  {profile.role === "admin" ? "Administrator" : "Student account"}
+                </Detail>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => logout.mutate()}
+                disabled={logout.isPending}
+                className="h-9 min-h-9 w-full rounded-lg text-fluid-2xs"
+              >
+                <LogOut aria-hidden /> Sign out
+              </Button>
+            </div>
+          ) : (
+            <p className="t-body text-muted-foreground">Profile details are unavailable right now.</p>
+          )}
+        </Panel>
+
+        <Panel title="Appearance" description="Choose how go-quiz looks on this device.">
+          <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-2">
+            {themes.map((item) => {
+              const active = theme === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(item.id)}
+                  className={cn(
+                    "flex min-h-10 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-fluid-2xs font-medium transition-colors",
+                    active
+                      ? "border-primary/30 bg-primary-soft text-primary"
+                      : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <item.icon className="size-4" aria-hidden />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="t-meta mt-3 text-muted-foreground">
+            The theme is stored on this device and applies immediately.
+          </p>
+          <div className="mt-3 border-t border-border pt-3">
+            <p className="t-body font-medium">Study flow</p>
+            <p className="t-meta mt-1 text-pretty text-muted-foreground">
+              Use <span className="font-medium text-foreground">Practice</span> for instant feedback
+              and <span className="font-medium text-foreground">Graded test</span> for timed
+              assessments that save as you go.
+            </p>
+          </div>
+        </Panel>
+      </div>
+
+      <Panel title="Workspace shortcuts" description="Everything a student needs, one tap away.">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { href: "/dashboard", label: "Dashboard" },
+            { href: "/subjects", label: "Subjects" },
+            { href: "/assignments", label: "Assignments" },
+            { href: "/progress", label: "Progress" },
+            { href: "/results", label: "Results" },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-fluid-2xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary-soft hover:text-primary"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </Panel>
+    </WorkspacePage>
+  );
+}
