@@ -167,7 +167,7 @@ Output **one JSON object only** (no markdown, no comments, no trailing commas) t
 - `semester.code` / `class.code` / `subject.slug` / `midterm.code`: lowercase `a-z0-9-` only, length 2–30/40/80/30 respectively.
 - `name` fields: 2–120 chars. `subject.description`: ≤ 500 (default `""`).
 - `chapters`: 1–200 items; each `title` 2–160 (required), `description` ≤ 4000, `position` int 0–10000, `weightPercent` 0–100.
-- `topics`: ≤ 200 per chapter; same title/description/position/weight rules.
+- `topics`: ≤ 200 per chapter; same title/description/position/weight rules. **Never emit a topic that only repeats its chapter title with no questions** — it shows up as an empty duplicate. Use real sub-topic titles, or give the same-named topic questions.
 - `questions`: ≤ 5000 per topic. `prompt` 10–600 (required); `concept` ≤ 120; `options` exactly 4 strings of 1–200 each; `correctOption` int 0–3 (required); `position` int ≥ 0 (emit it, sequential).
 - `questionKind`: `"mcq" | "short_answer" | "long_answer"`. **All questions produced by this pipeline are MCQs — emit `questionKind: "mcq"` on every generated question.** Keep `difficulty`/`type` as above; do not add `expectedAnswer`/`answerHint` to MCQs.
 - **Written-answer sources** (admin UI or a future non-MCQ source) should set `questionKind` to `"short_answer"` or `"long_answer"` and supply `expectedAnswer` (plus optional `answerHint`) **instead of** `options`/`correctOption`. Do not invent written-answer rows here; the TSV source contract only produces MCQs.

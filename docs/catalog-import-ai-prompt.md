@@ -83,6 +83,7 @@ Generate chapters, topics, and MCQs covering the whole subject/scope. Make MCQs 
 12. `weightPercent`: 0-100. Make chapter weights sum to ~100 within the subject; topic weights sum to ~100 within a chapter.
 13. Do not include IDs unless I provide existing UUIDs. The system creates/reuses records by code/slug/title.
 14. Keep chapter/topic/question counts reasonable per batch: max 200 chapters, 200 topics per chapter, 5000 questions per topic. For large subjects, split into multiple JSON files/batches.
+15. Do not emit a topic whose title only repeats its chapter title when it has no questions — that produces an empty duplicate in the topic list. A chapter with no sub-topics is imported as a chapter on its own; if you do need a same-named topic, give it real questions.
 
 ## MCQ quality rules
 
