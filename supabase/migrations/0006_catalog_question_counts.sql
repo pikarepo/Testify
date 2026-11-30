@@ -20,6 +20,14 @@ grant execute on function public.catalog_question_counts(uuid) to service_role;
 
 -- Set-based grouped stats for the bank-statistics route. The API used to
 -- download and decorate every question just to tally topic/difficulty/type.
+--
+-- 0018 replaces this function with a wider return type (it adds question_kind).
+-- CREATE OR REPLACE cannot change a return type, so a server that already ran
+-- 0018 could not replay this file. Drop first: a fresh database skips this, an
+-- older server replaces its version, and 0018 reinstates the current one
+-- later in the same replay.
+drop function if exists public.catalog_question_stats(uuid);
+
 create or replace function public.catalog_question_stats(p_subject_id uuid)
 returns table (topic_id uuid, difficulty text, type text, question_count bigint)
 language sql

@@ -21,10 +21,13 @@
     "seed:catalog": "bun --env-file=apps/api/.env apps/api/scripts/seed-catalog.ts",
     "validate:bank": "bun run scripts/validate-bank.ts",
     "catalog:status": "bun scripts/bank-status.ts",
-    "catalog:build": "bun scripts/build-catalog-bank.ts"
+    "catalog:build": "bun scripts/build-catalog-bank.ts",
+    "migrations:verify": "bun scripts/verify-migrations.ts",
+    "migrations:apply": "bun --env-file=apps/api/.env scripts/apply-migrations.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
+    "@electric-sql/pglite": "^0.6.1",
     "@types/bun": "latest",
     "typescript": "^5.9.0"
   }

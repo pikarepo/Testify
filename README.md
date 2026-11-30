@@ -189,13 +189,50 @@ requests therefore cannot overrun the limit.
   limiter uses the socket address so clients cannot spoof their IP. `RATE_LIMIT_FAIL_OPEN=false`
   returns `503 RATE_LIMIT_UNAVAILABLE` instead of using the memory fallback when Redis fails.
 
+## Database migrations on deploy
+
+Each server owns its own Supabase project, so migrations are applied by the server itself with its
+own credentials: `.github/workflows/deploy.yml` runs on every push to `main`, SSHes to the host,
+and applies pending migrations **before** it stops the running app. If a migration fails the deploy
+aborts there and the previous build keeps serving — the app is never stopped to wait on a migration.
+
+Set this once per server in `apps/api/.env`:
+
+```bash
+# Project Settings → Database → Connection string (URI). Needs the database password.
+SUPABASE_DB_URL=postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres
+```
+
+`SUPABASE_SECRET_KEY` (the service-role API key) cannot create tables — it only reaches PostgREST,
+so it is not a substitute. Until `SUPABASE_DB_URL` exists the deploy prints a warning, skips
+migrations, and still deploys the new build unchanged.
+
+Commands (run on a server, or against a staging database):
+
+| Command | What it does |
+|---|---|
+| `bun run migrations:apply` | Applies files not yet recorded in `public.schema_migrations` |
+| `bun run migrations:apply -- --dry-run` | Lists what would be applied; writes nothing |
+| `bun run migrations:verify` | Builds a throwaway Postgres, applies the whole set twice, checks the result |
+
+- Each file runs in its own transaction; a failure leaves the database on the previous file, never
+  half-applied. A Postgres advisory lock serialises concurrent deploys against one database.
+- Applied files are recorded with a SHA-256 checksum. Editing a migration that already ran fails the
+  deploy with the offending filenames — add a new migration instead.
+- **Several servers:** set the repository variable `DEPLOY_HOSTS` to a JSON array of hosts
+  (`["203.0.113.10", "server2.example.com"]`); the job runs once per host, sequentially, with the
+  same `VPS_USER`/`VPS_SSH_KEY` and checkout path. Each host migrates its own database. Leave it
+  unset and the workflow targets `VPS_HOST` alone.
+
 ## Standardised test controls
 
 A graded test is not an open practice set: the API enforces one live attempt per student, a
-deadline, and a cap on graded attempts. By default the deadline is one minute per question
-(`EXAM_DURATION_MINUTES` unset/0); 3 attempts, 50% pass mark and a 60-second network grace
-period are the other defaults. Override them with `EXAM_DURATION_MINUTES`,
-`EXAM_MAX_ATTEMPTS`, `EXAM_PASS_PERCENTAGE` and `EXAM_LATE_GRACE_SECONDS`. The policy is
+deadline, and a cap on graded attempts. The deadline is one minute per question, so 100
+questions get 100 minutes — it is derived from the attempt's question count on the server and
+is not configurable, so no environment value can impose a flat limit on a long test. 3
+attempts, 50% pass mark and a 60-second network grace period are the other defaults. Override
+them with `EXAM_MAX_ATTEMPTS`, `EXAM_PASS_PERCENTAGE` and `EXAM_LATE_GRACE_SECONDS`. The
+policy is
 returned by `GET /api/quiz/blueprint` and on every attempt start, so the client can show the
 same rules the server enforces.
 

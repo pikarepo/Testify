@@ -11,13 +11,22 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build and restart production
+    name: Deploy (${{ matrix.host }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Left unset, this deploys to the single VPS_HOST host exactly as before.
+        # To deploy the same commit to several servers, set a repository variable
+        # DEPLOY_HOSTS (Settings → Secrets and variables → Actions → Variables)
+        # to a JSON array, e.g. ["203.0.113.10", "server2.example.com"].
+        # All hosts use VPS_USER / VPS_SSH_KEY and the same checkout path.
+        host: ${{ fromJSON(vars.DEPLOY_HOSTS || '["__default__"]') }}
     steps:
-      - name: Rebuild and restart on VPS
+      - name: Rebuild, migrate and restart on VPS
         uses: appleboy/ssh-action@v1.2.2
         with:
-          host: ${{ secrets.VPS_HOST }}
+          host: ${{ matrix.host == '__default__' && secrets.VPS_HOST || matrix.host }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
@@ -33,6 +42,25 @@ jobs:
             git pull --ff-only origin main
 
             bun install --frozen-lockfile
+
+            # ── Migrations run BEFORE the old build is stopped ──────────────
+            # This server migrates its own Supabase with its own credentials
+            # (SUPABASE_DB_URL in apps/api/.env). `set -e` means a failed
+            # migration aborts the deploy right here, while the previous build
+            # is still serving — never stop the app first and hope the
+            # migration works.
+            if [ ! -f apps/api/.env ]; then
+              echo "::error::apps/api/.env is missing on $(hostname); cannot run migrations"
+              exit 1
+            fi
+
+            if grep -Eq '^[[:space:]]*(export[[:space:]]+)?SUPABASE_DB_URL=' apps/api/.env; then
+              echo "Applying pending migrations to this server's Supabase"
+              bun run migrations:apply
+            else
+              echo "::warning::SUPABASE_DB_URL is not set in apps/api/.env on $(hostname); migrations were skipped and the running app was left untouched. Add the Postgres connection string (Project Settings → Database), not the service-role key."
+            fi
+
             bun run build
 
             # Stop only the production stack. No dev server is ever started.
