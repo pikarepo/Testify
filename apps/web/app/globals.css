@@ -460,6 +460,24 @@
 }
 
 /*
+ * Page container used by the marketing, admin and 404 pages.
+ *
+ * Every page wraps its content in `container-page`, but the class was defined
+ * nowhere: the wrappers rendered full-bleed with no side gutter, and only a few
+ * sections compensated with a hand-rolled `px-15`. That makes the pages
+ * edge-to-edge on wide screens and leaves admin pages with zero padding.
+ *
+ * The gutter matches the old `px-15` (3.75rem) on desktop so the existing
+ * desktop rhythm is unchanged, while phones get a 1rem gutter.
+ */
+.container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 96rem; /* 1536px */
+  padding-inline: clamp(1rem, 0.35rem + 3.4vw, 3.75rem);
+}
+
+/*
  * iOS zooms the viewport whenever a focused form control is smaller than 16px.
  * 639.98px avoids overlapping Tailwind's 640px `sm:` breakpoint and matches the
  * `(max-width: 639px)` hook in lib/use-is-mobile.ts.
