@@ -26,7 +26,6 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/toast-provider";
 import { Badge } from "@/components/ui/badge";
@@ -218,10 +217,16 @@ function UploadTile({
   );
 }
 
-export function AdminContentManager() {
-  const searchParams = useSearchParams();
-  const subjectParam = searchParams.get("subject") ?? "";
-  const chapterParam = searchParams.get("chapter") ?? "";
+export function AdminContentManager({
+  initialSubjectId = "",
+  initialChapterId = "",
+}: {
+  initialSubjectId?: string;
+  initialChapterId?: string;
+} = {}) {
+  // Passed in by the page, which reads ?subject and ?chapter on the server.
+  const subjectParam = initialSubjectId;
+  const chapterParam = initialChapterId;
 
   const { signedIn, profile } = useAuthView();
   const { isLoading: authLoading } = useMe();
