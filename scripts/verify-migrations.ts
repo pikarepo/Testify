@@ -121,9 +121,10 @@ function jsonb(value: unknown): any {
 
 const firstPassOk = await applyAll('Applying migrations to an empty database');
 
-// Catalog payload used by the smoke checks: one chapter-mirror topic with no
-// questions (must be dropped), one real topic, and one same-named topic that
-// does carry a written-answer question (must be kept).
+// Catalog payload used by the smoke checks: two chapter-mirror topics with no
+// questions (one exact, one differing only in case and inner whitespace; both
+// must be dropped), one real topic, and one same-named topic that does carry a
+// written-answer question (must be kept).
 const mcq = (prompt: string, answer: string) => ({
   prompt,
   concept: 'binary',
@@ -145,6 +146,7 @@ const payload = {
       weightPercent: 50,
       topics: [
         { title: 'Conversions: Binary', weightPercent: 50, questions: [] },
+        { title: '  conversions:   BINARY  ', weightPercent: 0, questions: [] },
         {
           title: 'Binary to Decimal',
           weightPercent: 50,
@@ -272,9 +274,9 @@ if (firstPassOk) {
 
   const mirror = await one<{ count: number }>(
     `select count(*)::int as count from public.topics
-      where lower(btrim(title)) = 'conversions: binary'`,
+      where regexp_replace(lower(btrim(title)), '\\s+', ' ', 'g') = 'conversions: binary'`,
   );
-  check('no topic mirrors its chapter title', mirror?.count === 0, mirror);
+  check('no topic mirrors its chapter title (case/whitespace variants too)', mirror?.count === 0, mirror);
 
   const written = await one<{ question_kind: string; expected_answer: string }>(
     `select question_kind, expected_answer from public.questions

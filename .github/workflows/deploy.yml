@@ -100,6 +100,16 @@ jobs:
 
             preflight_db
 
+            # Next keeps a persistent Turbopack cache in apps/web/.next/cache. A
+            # cache written by an older commit can replay a stale route module: a
+            # build after such a cache reported
+            # "useSearchParams() in a Client Component outside of <Suspense>"
+            # for /admin/content even though that page wraps the component in
+            # <Suspense>, while the same commit built cleanly without the cache.
+            # The directory is build-time only (next start never reads it), so
+            # clearing it cannot disturb the app that is still serving.
+            rm -rf apps/web/.next/cache
+
             bun run build
 
             # Stop only the production stack. No dev server is ever started.
