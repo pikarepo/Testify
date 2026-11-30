@@ -25,7 +25,7 @@ import type {
   SubmitAttemptDTO,
   SubmittedAnswerDTO,
 } from 'app-shared';
-import { examPolicy } from '../../../lib/exam-policy';
+import { examPolicy, gradedTestDurationMinutes } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import type { QuizAppService } from '../../quiz/application/quiz.app.service';
 
@@ -465,10 +465,9 @@ export class AttemptAppService {
     return parsed;
   }
 
-  /** Graded tests use one policy duration; fall back only for malformed policies. */
+  /** One minute per question, derived from the attempt's own question count. */
   private gradedDurationMinutes(questionCount: number): number {
-    const minutes = this.policy.durationMinutes;
-    return Number.isFinite(minutes) && minutes > 0 ? minutes : Math.max(1, questionCount);
+    return gradedTestDurationMinutes(questionCount);
   }
 
   private present(state: AttemptState, remainingAttempts: number): StartedAttempt {
