@@ -14,7 +14,7 @@ export function SiteHeader() {
   const firstName = profile?.fullName?.trim().split(/\s+/)[0];
 
   return (
-    <header className="sticky top-0 px-15 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-xl">
       <div className="container-page flex h-14 items-center justify-between gap-2 sm:h-12 sm:gap-4">
         <Brand />
 
