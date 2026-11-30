@@ -196,6 +196,12 @@ own credentials: `.github/workflows/deploy.yml` runs on every push to `main`, SS
 and applies pending migrations **before** it stops the running app. If a migration fails the deploy
 aborts there and the previous build keeps serving — the app is never stopped to wait on a migration.
 
+Before touching the running process the deploy also preflights the database through the API's own
+Supabase keys: if `profiles`, `blocked_users`, `security_settings` or `questions` is missing (an empty
+project, or migrations skipped), it aborts with the old build still serving instead of restarting into
+a crash loop. If the new build does start but never passes its health check, the job checks out the
+previous commit, rebuilds it and restarts it, then reports the deploy as failed.
+
 Set this once per server in `apps/api/.env`:
 
 ```bash

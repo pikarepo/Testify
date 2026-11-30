@@ -37,18 +37,21 @@ jobs:
             REPO="${{ secrets.VPS_REPO_PATH || '/home/abdul/Testify' }}"
             cd "$REPO"
 
+            PREVIOUS_COMMIT="$(git rev-parse HEAD)"
+            echo "Running from $(git rev-parse --short HEAD)"
+
             git fetch origin main
             git checkout main
             git pull --ff-only origin main
+            CURRENT_COMMIT="$(git rev-parse HEAD)"
+            echo "Deploying $(git rev-parse --short HEAD)"
 
             bun install --frozen-lockfile
 
-            # ── Migrations run BEFORE the old build is stopped ──────────────
+            # ── 1. Migrations, before anything is stopped ───────────────────
             # This server migrates its own Supabase with its own credentials
-            # (SUPABASE_DB_URL in apps/api/.env). `set -e` means a failed
-            # migration aborts the deploy right here, while the previous build
-            # is still serving — never stop the app first and hope the
-            # migration works.
+            # (SUPABASE_DB_URL in apps/api/.env). `set -e` means a failure
+            # aborts here, while the previous build is still serving.
             if [ ! -f apps/api/.env ]; then
               echo "::error::apps/api/.env is missing on $(hostname); cannot run migrations"
               exit 1
@@ -58,8 +61,44 @@ jobs:
               echo "Applying pending migrations to this server's Supabase"
               bun run migrations:apply
             else
-              echo "::warning::SUPABASE_DB_URL is not set in apps/api/.env on $(hostname); migrations were skipped and the running app was left untouched. Add the Postgres connection string (Project Settings → Database), not the service-role key."
+              echo "::warning::SUPABASE_DB_URL is not set in apps/api/.env on $(hostname); migrations were skipped. Add the Postgres connection string (Project Settings → Database), not the service-role key."
             fi
+
+            env_value() {
+              grep -m1 "^[[:space:]]*$1=" apps/api/.env | cut -d= -f2- | tr -d '"' | tr -d "'"
+            }
+
+            # ── 2. Preflight: the app refuses to start without its schema ───
+            # Restarting a build against an empty database is what takes a
+            # server down and leaves it down. Check the required tables through
+            # the API's own keys before the old process is touched. PostgREST
+            # may need a moment after a migration, so retry briefly.
+            preflight_db() {
+              local url key table code attempt
+              url="$(env_value SUPABASE_URL)"
+              key="$(env_value SUPABASE_SECRET_KEY)"
+              if [ -z "$url" ] || [ -z "$key" ]; then
+                echo "::warning::no SUPABASE_URL/SUPABASE_SECRET_KEY in apps/api/.env; skipping the database preflight"
+                return 0
+              fi
+              for table in profiles blocked_users security_settings questions; do
+                code=000
+                for attempt in 1 2 3 4 5; do
+                  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+                    "$url/rest/v1/$table?select=*&limit=1" \
+                    -H "apikey: $key" -H "Authorization: Bearer $key" || echo 000)
+                  [ "$code" != "404" ] && break
+                  sleep 2
+                done
+                if [ "$code" = "404" ]; then
+                  echo "::error::table public.$table does not exist in Supabase ($url). Apply the migrations (SUPABASE_DB_URL) before deploying; the running app was left untouched."
+                  return 1
+                fi
+                echo "  preflight public.$table -> $code"
+              done
+            }
+
+            preflight_db
 
             bun run build
 
@@ -91,21 +130,38 @@ jobs:
                 curl -fsS https://go-quiz.duckdns.org/practice >/dev/null
             }
 
-            stop_stack
-            for attempt in 1 2 3; do
-              setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
-              for i in $(seq 1 90); do
-                if healthy; then
-                  echo "Production restarted at $(git rev-parse --short HEAD)"
-                  exit 0
-                fi
-                if grep -q 'EADDRINUSE' "$HOME/go-quiz-production.log" 2>/dev/null; then break; fi
-                sleep 1
-              done
+            start_stack() {
               stop_stack
-              sleep 2
-            done
+              for attempt in 1 2 3; do
+                setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
+                for i in $(seq 1 90); do
+                  if healthy; then return 0; fi
+                  if grep -q 'EADDRINUSE' "$HOME/go-quiz-production.log" 2>/dev/null; then break; fi
+                  sleep 1
+                done
+                stop_stack
+                sleep 2
+              done
+              return 1
+            }
 
-            echo "Production health check failed"
-            tail -100 "$HOME/go-quiz-production.log"
+            # ── 3. Swap the build, with a way back ──────────────────────────
+            if start_stack; then
+              echo "Production restarted at $(git rev-parse --short HEAD)"
+              exit 0
+            fi
+
+            echo "::error::the new build never became healthy; rolling back to $(git rev-parse --short HEAD)"
+            tail -60 "$HOME/go-quiz-production.log" || true
+
+            git checkout --detach "$PREVIOUS_COMMIT"
+            bun install --frozen-lockfile
+            bun run build
+            if start_stack; then
+              echo "::error::rolled back to $(git rev-parse --short HEAD). The old build is serving again; this commit was NOT deployed."
+              exit 1
+            fi
+
+            echo "::error::rollback also failed; production is down"
+            tail -100 "$HOME/go-quiz-production.log" || true
             exit 1
