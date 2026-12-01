@@ -294,7 +294,8 @@ export function TestPage() {
         description="Timed and saved as you go. Your score is recorded once you submit."
         meta={
           <StatusPill tone="warning">
-            <Clock3 className="size-3" aria-hidden /> Timed · autosaved
+            <Clock3 className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">Timed · autosaved</span>
           </StatusPill>
         }
       >
