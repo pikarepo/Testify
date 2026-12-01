@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../core/http/app-env';
+import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware } from '../../../middleware/auth';
 import { enrollmentMiddleware } from '../../../middleware/enrollment';
+import { rateLimit } from '../../../middleware/rate-limit';
 import { uploadBodyLimit } from '../../../middleware/request-limits';
 import type { CatalogController } from './catalog.controller';
 
@@ -23,7 +25,18 @@ export function createCatalogRoutes(controller: CatalogController) {
   );
   routes.get('/chapters', authMiddleware, enrollmentMiddleware, controller.listChapters);
   routes.get('/topics', authMiddleware, enrollmentMiddleware, controller.listTopics);
-  routes.get('/questions', authMiddleware, enrollmentMiddleware, controller.listQuestions);
+  routes.get(
+    '/questions',
+    authMiddleware,
+    enrollmentMiddleware,
+    rateLimit({
+      name: 'catalog-questions',
+      windowMs: () => getSecuritySettings().rateLimit.windowMs,
+      max: () => Math.max(10, Math.floor(getSecuritySettings().rateLimit.max / 4)),
+      key: (c) => c.get('profile').id,
+    }),
+    controller.listQuestions,
+  );
   routes.get(
     '/chapters/:id/content',
     authMiddleware,
@@ -34,6 +47,12 @@ export function createCatalogRoutes(controller: CatalogController) {
     '/content/:id/download',
     authMiddleware,
     enrollmentMiddleware,
+    rateLimit({
+      name: 'catalog-download',
+      windowMs: () => getSecuritySettings().rateLimit.windowMs,
+      max: () => Math.max(10, Math.floor(getSecuritySettings().rateLimit.max / 6)),
+      key: (c) => c.get('profile').id,
+    }),
     controller.downloadContent,
   );
   routes.get(

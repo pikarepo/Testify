@@ -14,6 +14,7 @@ import {
 } from './lib/env';
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
+import { crawlerGuard } from './middleware/crawler-guard';
 import { rateLimit } from './middleware/rate-limit';
 import { refreshBlocklistMiddleware } from './middleware/refresh-blocklist';
 import { jsonBodyLimit, requestGuards } from './middleware/request-limits';
@@ -49,6 +50,7 @@ const webRoot = new URL('../../web/', import.meta.url).pathname;
 
 app.use(logger());
 app.use('*', requestGuards());
+app.use('*', crawlerGuard());
 app.use('/api/*', jsonBodyLimit());
 app.use(
   '*',
