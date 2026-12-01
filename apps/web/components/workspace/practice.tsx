@@ -545,7 +545,7 @@ export function PracticePage() {
             title={`${QUESTION_KIND_LABELS[kindOf(current)]} · ${current.difficulty}`}
             description={current.concept}
           >
-            <p className="t-body whitespace-pre-wrap break-words text-pretty font-medium">
+            <p dir="auto" className="t-body whitespace-pre-wrap break-words text-pretty font-medium">
               {current.prompt}
             </p>
             {current.imageUrl && (
@@ -592,7 +592,7 @@ export function PracticePage() {
                       <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-current/30 text-fluid-2xs font-semibold">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      <span className="min-w-0 break-words">{option}</span>
+                      <span dir="auto" className="min-w-0 break-words">{option}</span>
                     </button>
                   );
                 })

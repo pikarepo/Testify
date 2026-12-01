@@ -272,7 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Desktop sidebar — collapsible to an icon rail with the hamburger. */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-w)] border-r border-border bg-surface transition-[width] duration-200 ease-out lg:flex lg:flex-col">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[var(--sidebar-w)] border-e border-border bg-surface transition-[width] duration-200 ease-out lg:flex lg:flex-col">
         <div
           className={cn(
             "flex items-center gap-2 px-3 py-4",
@@ -306,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="h-4" />
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200 lg:pl-[var(--sidebar-w)]">
+      <div className="flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200 lg:ps-[var(--sidebar-w)]">
         {/* Mobile top bar with the drawer hamburger. */}
         <header className="sticky top-0 z-30 border-b border-border bg-surface/90 pt-safe-top backdrop-blur-md lg:hidden">
           <div className="flex h-14 items-center gap-2 px-4 sm:h-16 sm:px-6">
@@ -358,8 +358,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         inert={!open}
         tabIndex={-1}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[min(19rem,86vw)] flex-col gap-5 overflow-y-auto border-r border-border bg-surface px-3 py-4 pt-safe-top pb-safe-bottom transition-transform duration-200 ease-out focus:outline-none lg:hidden",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 start-0 z-50 flex w-[min(19rem,86vw)] flex-col gap-5 overflow-y-auto border-e border-border bg-surface px-3 py-4 pt-safe-top pb-safe-bottom transition-transform duration-200 ease-out focus:outline-none lg:hidden",
+          open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
         )}
       >
         <div className="flex items-center justify-between px-1">

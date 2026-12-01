@@ -42,7 +42,7 @@ describe('catalog content download (offline)', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('application/pdf');
     expect(response.headers.get('content-disposition')).toBe(
-      'attachment; filename="Chapter A B notes.pdf"',
+      `attachment; filename="Chapter A B notes.pdf"; filename*=UTF-8''Chapter%20A%20B%20notes.pdf`,
     );
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([
@@ -132,7 +132,7 @@ describe('catalog content download (offline)', () => {
       const response = await app.request(`http://localhost/content/${contentId}/download`);
 
       expect(response.headers.get('content-disposition')).toBe(
-        `attachment; filename="${item.expected}"`,
+        `attachment; filename="${item.expected}"; filename*=UTF-8''${encodeURIComponent(item.expected)}`,
       );
     }
   });

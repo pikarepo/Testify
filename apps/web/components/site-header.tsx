@@ -4,6 +4,8 @@ import { beginGoogleSignIn } from "app-frontend";
 import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { useT } from "@/components/locale-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuthView } from "@/lib/use-auth-view";
@@ -12,6 +14,7 @@ import { useAuthView } from "@/lib/use-auth-view";
 export function SiteHeader() {
   const { signedIn, profile, signOut, signingOut } = useAuthView();
   const firstName = profile?.fullName?.trim().split(/\s+/)[0];
+  const t = useT();
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-xl">
@@ -20,31 +23,32 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-1 sm:gap-2">
           <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
-            Learning workspace
+            {t("common.workspace")}
           </span>
           <ThemeToggle />
+          <LocaleSwitcher compact />
           <Link
             href="/dashboard"
-            aria-label="Dashboard"
+            aria-label={t("common.dashboard")}
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <LayoutDashboard />
-            <span className="hidden sm:inline">Dashboard</span>
+            <span className="hidden sm:inline">{t("common.dashboard")}</span>
           </Link>
           {signedIn ? (
             <>
               <span className="hidden max-w-28 truncate text-xs font-medium sm:inline">
-                {firstName ?? "Account"}
+                {firstName ?? t("common.account")}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={signOut}
                 disabled={signingOut}
-                aria-label="Sign out"
+                aria-label={t("common.signOut")}
               >
                 <LogOut />
-                <span className="hidden sm:inline">Sign out</span>
+                <span className="hidden sm:inline">{t("common.signOut")}</span>
               </Button>
             </>
           ) : (
@@ -52,10 +56,10 @@ export function SiteHeader() {
               variant="ghost"
               size="sm"
               onClick={() => beginGoogleSignIn("/")}
-              aria-label="Sign in"
+              aria-label={t("common.signIn")}
             >
               <LogIn />
-              <span className="hidden sm:inline">Sign in</span>
+              <span className="hidden sm:inline">{t("common.signIn")}</span>
             </Button>
           )}
         </div>

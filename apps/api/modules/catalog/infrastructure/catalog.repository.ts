@@ -1,5 +1,6 @@
 import { BadRequestError, NotFoundError } from 'app-domain';
 import {
+  canonicalText,
   QUESTION_TYPES,
   type CatalogChapter,
   type CatalogQuestion,
@@ -397,7 +398,7 @@ function collectImportQuestionExtras(payload: unknown): ImportQuestionExtraPatch
       for (const question of questions) {
         const source = asRecord(question);
         if (!source) continue;
-        const prompt = typeof source.prompt === 'string' ? source.prompt.trim() : '';
+        const prompt = typeof source.prompt === 'string' ? canonicalText(source.prompt) : '';
         const patch: Record<string, unknown> = {};
         if (source.questionKind !== undefined) {
           patch.question_kind = normalizeQuestionKind(source.questionKind);
@@ -1337,7 +1338,7 @@ export class CatalogRepository {
       failOnDbError(error, 'Could not resolve imported questions.');
       for (const row of data ?? []) {
         rowsById.set(row.id, row);
-        const prompt = typeof row.prompt === 'string' ? row.prompt.trim() : '';
+        const prompt = typeof row.prompt === 'string' ? canonicalText(row.prompt) : '';
         const ids = idsByPrompt.get(prompt) ?? [];
         if (!ids.includes(row.id)) ids.push(row.id);
         idsByPrompt.set(prompt, ids);

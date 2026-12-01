@@ -3,8 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-geist-sans), var(--font-urdu), var(--font-emoji),
+    ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), var(--font-urdu), var(--font-emoji),
+    ui-monospace, monospace;
 }
 
 @theme {
@@ -488,4 +490,35 @@
   textarea {
     font-size: 16px;
   }
+}
+
+/*
+ * Arabic-derived scripts (Urdu, Arabic) require joined glyphs; non-zero
+ * letter-spacing and uppercase transforms break shaping.
+ */
+[dir="rtl"] :is(h1, h2, h3, h4, h5, h6, p, span, button, a, label, td, th, li, dd, dt) {
+  letter-spacing: normal;
+}
+
+[dir="rtl"] :is(.uppercase, .t-label) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+[dir="rtl"] .t-page {
+  letter-spacing: 0;
+}
+
+[dir="rtl"] .page-wash {
+  background-image:
+    radial-gradient(
+      60rem 22rem at 92% -30%,
+      color-mix(in oklab, var(--color-primary) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45rem 18rem at 5% -60%,
+      color-mix(in oklab, var(--color-secondary) 45%, transparent),
+      transparent 70%
+    );
 }
