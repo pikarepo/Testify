@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from "react";
 
 import { focusRing, StatusPill } from "@/components/workspace/primitives";
+import { graphemeTruncate } from "@/lib/format";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
 import { AccessGate, Empty, Panel, WorkspacePage } from "./ui";
@@ -31,13 +32,15 @@ function contentFileName(content: ChapterContent): string {
         : content.kind === "image"
           ? (content.mimeType?.split("/")[1] ?? "img").replace(/[^a-z0-9]/gi, "")
           : "txt";
-  const base = (content.title || "chapter-content")
-    .replace(/[/\\?%*:|"<>]/g, "-")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/(?:\.(?:pdf|zip))+$/i, "")
-    .trim()
-    .slice(0, 100);
+  const base = graphemeTruncate(
+    (content.title || "chapter-content")
+      .replace(/[/\\?%*:|"<>]/g, "-")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/(?:\.(?:pdf|zip))+$/i, "")
+      .trim(),
+    100,
+  );
   return `${base || "chapter-content"}.${extension || "bin"}`;
 }
 

@@ -341,7 +341,7 @@ export function QuestionsPage() {
                               <span className="shrink-0 font-semibold tabular-nums">
                                 {String.fromCharCode(65 + index)}
                               </span>
-                              <span className="min-w-0 break-words">{option}</span>
+                              <span dir="auto" className="min-w-0 break-words">{option}</span>
                             </li>
                           ))}
                         </ol>

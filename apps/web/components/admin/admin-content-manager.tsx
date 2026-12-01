@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/toast-provider";
+import { graphemeTruncate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -110,15 +111,17 @@ function safeFileName(content: ChapterContent): string {
           ? (content.mimeType?.split("/")[1] ?? "img").replace(/[^a-z0-9]/gi, "")
           : "txt";
   const ext = extension || "bin";
-  const base = content.title
-    // Legacy rows may already carry one or more file extensions in the title;
-    // strip them before appending the canonical one.
-    .replace(/\.(?:pdf|zip)(?:\.(?:pdf|zip))*$/i, "")
-    .replace(new RegExp(`(?:\\.${ext})+$`, "i"), "")
-    .replace(/[/\\?%*:|"<>]/g, "-")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 100);
+  const base = graphemeTruncate(
+    content.title
+      // Legacy rows may already carry one or more file extensions in the title;
+      // strip them before appending the canonical one.
+      .replace(/\.(?:pdf|zip)(?:\.(?:pdf|zip))*$/i, "")
+      .replace(new RegExp(`(?:\\.${ext})+$`, "i"), "")
+      .replace(/[/\\?%*:|"<>]/g, "-")
+      .replace(/\s+/g, " ")
+      .trim(),
+    100,
+  );
   return `${base || "chapter-content"}.${ext}`;
 }
 

@@ -1,7 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import {
+  Geist,
+  Geist_Mono,
+  Noto_Color_Emoji,
+  Noto_Nastaliq_Urdu,
+} from "next/font/google";
 import { InlineScript } from "@/components/inline-script";
+import { LocaleProvider } from "@/components/locale-provider";
 import { Providers } from "@/components/providers";
+import { getDictionary, getLocale, localeDirection, localeHtmlLang } from "@/lib/i18n";
 import { siteDescription, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
@@ -13,6 +21,21 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Urdu/Arabic shaping and colour emoji are not covered by the Latin-only
+// Geist faces. next/font self-hosts these and supplies unicode-range rules.
+const urdu = Noto_Nastaliq_Urdu({
+  variable: "--font-urdu",
+  subsets: ["arabic", "latin"],
+  display: "swap",
+});
+
+const emoji = Noto_Color_Emoji({
+  variable: "--font-emoji",
+  weight: "400",
+  subsets: ["emoji"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -59,20 +82,36 @@ export const viewport: Viewport = {
 };
 
 const themeScript = `try{var t=localStorage.getItem('theme');var d=t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}`;
+const localeScript = `try{var m=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(m&&m[1]==='ur'){document.documentElement.lang='ur';document.documentElement.dir='rtl'}}catch(e){}`;
+
+async function LocaleShell({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const dictionary = await getDictionary(locale);
+
+  return (
+    <LocaleProvider locale={locale} dictionary={dictionary}>
+      <Providers>{children}</Providers>
+    </LocaleProvider>
+  );
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang={localeHtmlLang("en")}
+      dir={localeDirection("en")}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${urdu.variable} ${emoji.variable} h-full antialiased`}
     >
       <head>
         <InlineScript html={themeScript} />
+        <InlineScript html={localeScript} />
       </head>
       <body className="min-h-full flex flex-col ">
-        <Providers>{children}</Providers>
+        <Suspense fallback={null}>
+          <LocaleShell>{children}</LocaleShell>
+        </Suspense>
       </body>
     </html>
   );

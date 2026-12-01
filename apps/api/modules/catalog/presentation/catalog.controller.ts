@@ -33,6 +33,7 @@ import {
 import type { Context } from 'hono';
 import { z, type ZodSchema } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
+import { contentDisposition } from '../../../lib/content-disposition';
 import type { CatalogAppService } from '../application/catalog.app.service';
 
 const IdSchema = z.uuid();
@@ -56,18 +57,6 @@ function stripContentExtensions(title: string): string {
 /** Store titles without an extension; download headers and the UI add one. */
 function normalizeUploadTitle(title: string): string {
   return stripContentExtensions(title) || 'content';
-}
-
-/** Keep the Content-Disposition filename safe for headers and file systems. */
-function downloadFilename(title: string, id: string, mimeType: string): string {
-  const extension = mimeType === 'application/zip' ? 'zip' : 'pdf';
-  const base = stripContentExtensions(title)
-    .replace(/[/\\\r\n"']/g, ' ')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
-  return `${base || `content-${id}`}.${extension}`;
 }
 
 /** Query/body values may arrive as arrays or comma-separated strings. */
@@ -467,7 +456,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const id = this.param(c, 'id', IdSchema);
     const file = await this.service.downloadContent(id, studentProfile(c));
     c.header('Content-Type', file.mimeType);
-    c.header('Content-Disposition', `attachment; filename="${downloadFilename(file.title, id, file.mimeType)}"`);
+    c.header('Content-Disposition', contentDisposition(file.title, id, file.mimeType));
     c.header('Cache-Control', 'no-store');
     return c.body(file.bytes, 200);
   };

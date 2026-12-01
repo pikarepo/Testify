@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { canonicalTextKey } from '../lib/text';
 import {
   DIFFICULTY_LEVELS,
   DIFFICULTY_MODES,
@@ -38,7 +39,7 @@ const booleanQuery = z.preprocess((value) => {
   return value;
 }, z.boolean().default(false));
 
-const normalizeTextKey = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+const normalizeTextKey = canonicalTextKey;
 
 const normalizeOptionKey = (value: string) => {
   const text = normalizeTextKey(value);

@@ -15,37 +15,20 @@ import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { absoluteUrl, publicPageMetadata, siteDescription, siteName } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const features = [
-  {
-    icon: BadgeCheck,
-    title: "Practice or graded",
-    description:
-      "Warm up with instant-answer practice, or sit a timed, graded test when you are ready.",
-    accent: "bg-primary-soft text-primary",
-  },
-  {
-    icon: CircleHelp,
-    title: "Feedback that explains",
-    description:
-      "Review every response with the correct answer, your choice and the concept behind it.",
-    accent: "bg-accent text-accent-foreground",
-  },
-  {
-    icon: ChartNoAxesCombined,
-    title: "Progress you can see",
-    description:
-      "Topic and difficulty breakdowns turn every attempt into a clear next step.",
-    accent: "bg-success-soft text-success",
-  },
+  { icon: BadgeCheck, titleKey: "landing.feature1Title", descriptionKey: "landing.feature1Description", accent: "bg-primary-soft text-primary" },
+  { icon: CircleHelp, titleKey: "landing.feature2Title", descriptionKey: "landing.feature2Description", accent: "bg-accent text-accent-foreground" },
+  { icon: ChartNoAxesCombined, titleKey: "landing.feature3Title", descriptionKey: "landing.feature3Description", accent: "bg-success-soft text-success" },
 ];
 
 const steps = [
-  { number: "01", title: "Choose your setup", text: "Pick a mode, paper length and topic areas." },
-  { number: "02", title: "Take the test", text: "Answer at your pace with a timer and question palette." },
-  { number: "03", title: "Review and improve", text: "Study the breakdown and target your weaker concepts." },
+  { number: "01", titleKey: "landing.step1Title", textKey: "landing.step1Text" },
+  { number: "02", titleKey: "landing.step2Title", textKey: "landing.step2Text" },
+  { number: "03", titleKey: "landing.step3Title", textKey: "landing.step3Text" },
 ];
 
 export const metadata: Metadata = {
@@ -67,7 +50,10 @@ const structuredData = {
   inLanguage: "en",
 };
 
-export default function Home() {
+export default async function Home() {
+  const dictionary = await getDictionary(await getLocale());
+  const t = (key: string) => dictionary[key] ?? key;
+
   return (
     <div className="flex min-h-screen flex-col">
       <script
@@ -87,45 +73,38 @@ export default function Home() {
             <div className="animate-fade-up space-y-7">
               <Badge variant="primary" className="w-fit px-3 py-1">
                 <Sparkles className="size-3.5" />
-                Practice. Test. Understand.
+                {t("landing.badge")}
               </Badge>
               <h1 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                Know what you know,{" "}
+                {t("landing.titleStart")}{" "}
                 <span className="bg-gradient-to-r from-primary to-secondary-foreground bg-clip-text text-transparent">
-                  and what to learn next.
+                  {t("landing.titleEnd")}
                 </span>
               </h1>
               <p className="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-                go-quiz brings practice papers, timed tests and honest reporting
-                into one calm workspace. Choose your subjects, work through
-                questions, and see exactly where you stand.
+                {t("landing.description")}
               </p>
               <div className="space-y-2">
                 <div className="grid max-w-md grid-cols-2 gap-2 sm:flex sm:max-w-none sm:gap-3">
                   <Link href="/practice" className={cn(buttonVariants(), "w-full")}>
-                    <Target /> Practice
+                    <Target /> {t("common.practice")}
                   </Link>
                   <Link
                     href="/test"
                     className={cn(buttonVariants({ variant: "outline" }), "w-full")}
                   >
-                    <ShieldCheck /> Graded test
+                    <ShieldCheck /> {t("common.gradedTest")}
                   </Link>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Practice gives instant feedback. Graded tests are timed and saved as you go.
+                  {t("landing.practiceHint")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2.5 pt-2 text-sm text-muted-foreground sm:grid sm:grid-cols-2">
-                {[
-                  "Google sign-in",
-                  "Class enrollment required",
-                  "Instant answer review",
-                  "Topic-wise insights",
-                ].map((item) => (
-                  <span key={item} className="inline-flex items-center gap-2">
+                {["landing.point1", "landing.point2", "landing.point3", "landing.point4"].map((key) => (
+                  <span key={key} className="inline-flex items-center gap-2">
                     <BadgeCheck className="size-4 text-success" />
-                    {item}
+                    {t(key)}
                   </span>
                 ))}
               </div>
@@ -142,25 +121,24 @@ export default function Home() {
         {/* Features */}
         <section id="platform" className="container-page py-14 sm:py-24">
           <div className="max-w-2xl space-y-3">
-            <Badge variant="primary">Why go-quiz</Badge>
+            <Badge variant="primary">{t("landing.whyBadge")}</Badge>
             <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              Built for understanding, not guesswork.
+              {t("landing.whyTitle")}
             </h2>
             <p className="text-pretty text-muted-foreground">
-              Every screen is designed to help you make a clearer decision about
-              what to study next.
+              {t("landing.whyText")}
             </p>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {features.map((feature) => (
-              <Card key={feature.title} className="transition-shadow hover:shadow-md">
+              <Card key={feature.titleKey} className="transition-shadow hover:shadow-md">
                 <CardContent className="space-y-4 pt-5">
                   <div className={cn("grid size-11 place-items-center rounded-lg", feature.accent)}>
                     <feature.icon className="size-5" />
                   </div>
-                  <h3 className="text-lg font-semibold">{feature.title}</h3>
+                  <h3 className="text-lg font-semibold">{t(feature.titleKey)}</h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    {feature.description}
+                    {t(feature.descriptionKey)}
                   </p>
                 </CardContent>
               </Card>
@@ -172,13 +150,12 @@ export default function Home() {
         <section className="container-page py-14 sm:py-24">
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12">
             <div className="space-y-3">
-              <Badge variant="primary">How it works</Badge>
+              <Badge variant="primary">{t("landing.howBadge")}</Badge>
               <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-                A better loop for revision.
+                {t("landing.howTitle")}
               </h2>
               <p className="text-pretty text-muted-foreground">
-                A simple routine that turns mistakes into progress instead of
-                frustration.
+                {t("landing.howText")}
               </p>
             </div>
             <div className="space-y-4">
@@ -186,8 +163,8 @@ export default function Home() {
                 <div key={step.number} className="flex gap-4 rounded-xl border border-border bg-card p-4 sm:gap-5 sm:p-5">
                   <span className="text-2xl font-semibold text-primary/40">{step.number}</span>
                   <div>
-                    <h3 className="font-semibold">{step.title}</h3>
-                    <p className="text-sm text-muted-foreground">{step.text}</p>
+                    <h3 className="font-semibold">{t(step.titleKey)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(step.textKey)}</p>
                   </div>
                 </div>
               ))}

@@ -52,7 +52,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-0 right-0 z-[100] flex w-[min(24rem,100vw)] flex-col gap-2 p-safe"
+        className="pointer-events-none fixed bottom-0 end-0 z-[100] flex w-[min(24rem,100vw)] flex-col gap-2 p-safe"
         role="region"
         aria-label="Notifications"
       >

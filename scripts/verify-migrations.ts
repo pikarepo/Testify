@@ -278,6 +278,36 @@ if (firstPassOk) {
   );
   check('no topic mirrors its chapter title (case/whitespace variants too)', mirror?.count === 0, mirror);
 
+  const directCheck = await one<{ definition: string }>(
+    `select pg_get_constraintdef(oid) as definition
+       from pg_constraint
+      where conrelid = 'public.questions'::regclass
+        and contype = 'c'
+        and conname = 'questions_type_check'`,
+  );
+  check(
+    'questions.type CHECK allows the direct style',
+    (directCheck?.definition ?? '').includes('direct'),
+    directCheck,
+  );
+
+  const directInsert = await one<{ type: string }>(
+    `update public.questions set type = 'direct'
+      where prompt = 'Define the system unit.'
+     returning type`,
+  );
+  check('a question can be stored with type=direct', directInsert?.type === 'direct', directInsert);
+
+  const unicodeKey = await one<{ same: boolean }>(
+    `select public.catalog_title_key($1) = public.catalog_title_key($2) as same`,
+    ['Café   quiz', `Cafe\u0301\u00a0 quiz`],
+  );
+  check(
+    'catalog title key folds NFC, NBSP and whitespace runs',
+    unicodeKey?.same === true,
+    unicodeKey,
+  );
+
   const written = await one<{ question_kind: string; expected_answer: string }>(
     `select question_kind, expected_answer from public.questions
       where prompt = 'Define the system unit.'`,
@@ -339,6 +369,64 @@ if (replayOk) {
     finalTotals,
   );
 }
+
+// A node that ran up to 0015 while it still allowed two active attempts per
+// student must also migrate cleanly: 0016's unique index would otherwise abort
+// the whole deploy. 0015_zz voids the older duplicate before 0016 runs.
+console.log('\nMigrating a node with duplicate active attempts');
+const dirtyDb = new PGlite({ extensions: { pgcrypto } });
+await dirtyDb.exec(SUPABASE_SHIM);
+for (const role of ROLES) {
+  await dirtyDb.exec(`create role ${role} nologin`);
+}
+const boundary = '0015_zz_prepare_active_attempts.sql';
+let dirtyPassOk = true;
+for (const file of files.filter((name) => name < boundary)) {
+  try {
+    await dirtyDb.exec(readFileSync(join(migrationsDir, file), 'utf8'));
+  } catch (error) {
+    console.log(`  FAIL  ${file} -> ${String(error)}`);
+    failures.push(`dirty db: ${file}`);
+    dirtyPassOk = false;
+    break;
+  }
+}
+
+if (dirtyPassOk) {
+  await dirtyDb.query(
+    `insert into auth.users (id, email, raw_user_meta_data)
+     values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'dirty@example.com', '{}'::jsonb)`,
+  );
+  await dirtyDb.query(
+    `insert into public.attempts (student_id, questions, question_count, started_at)
+     values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '[]'::jsonb, 0, now() - interval '2 days'),
+            ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '[]'::jsonb, 0, now())`,
+  );
+  for (const file of files.filter((name) => name >= boundary)) {
+    try {
+      await dirtyDb.exec(readFileSync(join(migrationsDir, file), 'utf8'));
+    } catch (error) {
+      console.log(`  FAIL  ${file} -> ${String(error)}`);
+      failures.push(`dirty db: ${file}`);
+      dirtyPassOk = false;
+      break;
+    }
+  }
+}
+
+if (dirtyPassOk) {
+  const attempts = await dirtyDb.query<{ voided: number; active: number }>(
+    `select count(*) filter (where voided_at is not null)::int as voided,
+            count(*) filter (where voided_at is null)::int as active
+       from public.attempts`,
+  );
+  check(
+    'duplicate active attempts are voided before the 0016 index',
+    attempts.rows[0]?.voided === 1 && attempts.rows[0]?.active === 1,
+    attempts.rows[0],
+  );
+}
+await dirtyDb.close();
 
 await db.close();
 
