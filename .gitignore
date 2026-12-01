@@ -41,3 +41,4 @@ bun.lockb
 .agents/
 /data/
 scripts/catalog-source/**/.*
+scripts/catalog-source/

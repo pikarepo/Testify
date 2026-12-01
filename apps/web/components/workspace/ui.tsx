@@ -176,17 +176,17 @@ export function Empty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-4 py-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border bg-surface-muted/40 px-5 py-10 text-center">
       {Icon && (
-        <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
-          <Icon className="size-4" aria-hidden />
+        <span className="grid size-10 place-items-center rounded-xl bg-surface text-muted-foreground ring-1 ring-border">
+          <Icon className="size-4.5" aria-hidden />
         </span>
       )}
       <p className="t-body font-medium">{title}</p>
       {description && (
         <p className="t-meta max-w-[48ch] text-pretty text-muted-foreground">{description}</p>
       )}
-      {action}
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }
@@ -252,23 +252,58 @@ export function Segmented<T extends string>({
   options: Array<{ value: T; label: string }>;
 }) {
   return (
-    <div className="flex rounded-lg border border-border p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(option.value)}
-          aria-pressed={value === option.value}
-          className={cn(
-            "rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-colors",
-            value === option.value
-              ? "bg-primary-soft text-primary"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div className="inline-flex rounded-lg border border-border bg-surface-muted p-0.5">
+      {options.map((option) => {
+        const active = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            className={cn(
+              focusRing,
+              "cursor-pointer rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-all",
+              active
+                ? "bg-surface text-foreground shadow-2xs ring-1 ring-border/60"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
+  );
+}
+
+/** Toggleable filter chip shared by Question bank, Study content, and similar filter bars. */
+export function FilterChip({
+  active,
+  onClick,
+  children,
+  className,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        focusRing,
+        "inline-flex min-h-9 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-fluid-2xs font-medium transition-all active:scale-[0.98]",
+        active
+          ? "border-primary/35 bg-primary-soft text-primary shadow-2xs"
+          : "border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground",
+        className,
+      )}
+    >
+      {children}
+    </button>
   );
 }

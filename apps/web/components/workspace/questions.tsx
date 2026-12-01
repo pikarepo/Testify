@@ -4,22 +4,27 @@ import { useCatalogQuestions, useQuizBlueprint } from "app-frontend";
 import type { CatalogQuestion } from "app-shared";
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Layers3,
-  Search,
+  RotateCcw,
   SlidersHorizontal,
   Target,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/input";
+import { focusRing } from "@/components/workspace/primitives";
 import { QUESTION_KIND_LABELS, QUESTION_KIND_FILTERS, type QuestionKindFilter } from "@/lib/topics";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Panel, WorkspacePage } from "./ui";
+import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from "./ui";
 import { scopeHref, useWorkspaceScope } from "./scope";
+import { resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
 
 const DIFFICULTIES = [
   { value: "mixed", label: "Mixed" },
@@ -41,16 +46,17 @@ export function QuestionsPage() {
   const [offset, setOffset] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const selectedSubjectId = subjectId || subjects[0]?.id || "";
-  const { data: blueprint } = useQuizBlueprint({
-    subjectId: selectedSubjectId || undefined,
+  const resolvedChapterId = resolveChapterId(chapterId);
+  const hasScope = Boolean(subjectId && chapterId);
+  const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
+    subjectId: subjectId || undefined,
     midtermId: currentMidtermId || undefined,
   });
   const chapters = blueprint?.chapters ?? [];
 
   const { data, isLoading, isError, refetch } = useCatalogQuestions({
-    subjectId: selectedSubjectId || undefined,
-    chapterId: chapterId || undefined,
+    subjectId: hasScope ? subjectId : undefined,
+    chapterId: hasScope ? resolvedChapterId : undefined,
     questionKinds: kinds.length ? kinds : undefined,
     difficultyMode: difficulty as "mixed" | "easy" | "moderate" | "difficult",
     limit: PAGE_SIZE,
@@ -99,6 +105,15 @@ export function QuestionsPage() {
     );
   }
 
+  const hasFilters = Boolean(query.trim() || kinds.length > 0 || difficulty !== "mixed");
+
+  function resetFilters() {
+    setQuery("");
+    setKinds([]);
+    setDifficulty("mixed");
+    setOffset(0);
+  }
+
   return (
     <WorkspacePage
       icon={BookOpen}
@@ -106,118 +121,90 @@ export function QuestionsPage() {
       description="Search every question your class can be asked, grouped by chapter."
       meta={
         <>
-          <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
+          <Badge variant="primary" size="sm">
             {total} questions
-          </span>
+          </Badge>
           <span>{chapters.length} chapters</span>
         </>
       }
       actions={
         <Link
           href={scopeHref("/practice", {
-            subjectIds: selectedSubjectId ? [selectedSubjectId] : undefined,
+            subjectIds: subjectId ? [subjectId] : undefined,
             midtermId: currentMidtermId,
           })}
-          className={cn(buttonVariants({ size: "sm" }), "h-9 min-h-11 sm:min-h-9 text-fluid-2xs")}
+          className={cn(buttonVariants({ size: "sm" }), "min-h-10 sm:min-h-8.5")}
         >
           <Target aria-hidden /> Practise this subject
         </Link>
       }
     >
-      <Panel title="Filters" description="Narrow by chapter, answer format and difficulty.">
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
-            <label className="min-w-0">
-              <span className="t-label mb-1 block">Subject</span>
-              <select
-                value={selectedSubjectId}
-                onChange={(event) => {
-                  setSubjectId(event.target.value);
-                  setChapterId("");
-                  setOffset(0);
-                  setOpenId(null);
-                }}
-                className="h-9 w-full min-w-0 truncate rounded-lg border border-border bg-surface px-2.5 text-fluid-2xs"
-              >
-                {loadingSubjects && <option>Loading…</option>}
-                {subjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
+      <SubjectChapterPicker
+        subjects={subjects}
+        chapters={chapters}
+        subjectId={subjectId}
+        chapterId={chapterId}
+        loading={loadingSubjects || loadingBlueprint}
+        onSubjectChange={(nextSubjectId) => {
+          setSubjectId(nextSubjectId);
+          setChapterId("");
+          setOffset(0);
+          setOpenId(null);
+        }}
+        onChapterChange={(nextChapterId) => {
+          setChapterId(nextChapterId);
+          setOffset(0);
+          setOpenId(null);
+        }}
+      />
+
+      <Panel
+        title="Filters"
+        description="Search and narrow by answer format or difficulty."
+        actions={
+          hasFilters ? (
+            <Button variant="ghost" size="xs" onClick={resetFilters}>
+              <RotateCcw aria-hidden /> Reset
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <div className="min-w-0">
+            <label htmlFor="question-bank-search" className="t-label mb-1.5 block">
+              Search
             </label>
-            <label className="min-w-0">
-              <span className="t-label mb-1 block">Chapter</span>
-              <select
-                value={chapterId}
-                onChange={(event) => {
-                  setChapterId(event.target.value);
-                  setOffset(0);
-                }}
-                className="h-9 w-full min-w-0 truncate rounded-lg border border-border bg-surface px-2.5 text-fluid-2xs"
-              >
-                <option value="">All chapters</option>
-                {chapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="relative min-w-0 sm:col-span-2 lg:col-span-1">
-              <span className="t-label mb-1 block">Search</span>
-              <Search
-                className="pointer-events-none absolute bottom-2.5 left-2.5 size-3.5 text-muted-foreground"
-                aria-hidden
-              />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Prompt or concept"
-                className="h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-2.5 text-fluid-2xs"
-              />
-            </label>
+            <SearchInput
+              id="question-bank-search"
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search prompt or concept..."
+            />
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="t-label mr-1 flex items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="t-label me-0.5 flex items-center gap-1">
               <SlidersHorizontal className="size-3" aria-hidden /> Format
             </span>
             {QUESTION_KIND_FILTERS.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={kinds.includes(kind)}
-                onClick={() => toggleKind(kind)}
-                className={cn(
-                  "inline-flex min-h-9 sm:min-h-7 items-center rounded-full border px-2 py-0.5 text-fluid-2xs font-medium transition-colors",
-                  kinds.includes(kind)
-                    ? "border-primary/30 bg-primary-soft text-primary"
-                    : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                )}
-              >
+              <FilterChip key={kind} active={kinds.includes(kind)} onClick={() => toggleKind(kind)}>
                 {QUESTION_KIND_LABELS[kind]}
-              </button>
+              </FilterChip>
             ))}
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden />
-            <label className="flex items-center gap-1.5">
-              <span className="t-label">Difficulty</span>
-              <select
-                value={difficulty}
-                onChange={(event) => {
-                  setDifficulty(event.target.value);
+            <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
+            <span className="t-label me-0.5">Difficulty</span>
+            {DIFFICULTIES.map((option) => (
+              <FilterChip
+                key={option.value}
+                active={difficulty === option.value}
+                onClick={() => {
+                  setDifficulty(option.value);
                   setOffset(0);
                 }}
-                className="h-7 rounded-md border border-border bg-surface px-1.5 text-fluid-2xs"
               >
-                {DIFFICULTIES.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                {option.label}
+              </FilterChip>
+            ))}
           </div>
         </div>
       </Panel>
@@ -229,34 +216,42 @@ export function QuestionsPage() {
         flush
         footer={
           <div className="flex items-center justify-between gap-2">
-            <p className="t-meta text-muted-foreground">
+            <p className="t-meta tabular-nums text-muted-foreground">
               Page {page} of {pages}
             </p>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="xs"
                 disabled={offset === 0}
                 onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-fluid-2xs disabled:opacity-40"
               >
-                <ChevronLeft className="size-3" aria-hidden /> Previous
-              </button>
-              <button
-                type="button"
+                <ChevronLeft className="rtl:rotate-180" aria-hidden /> Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="xs"
                 disabled={page >= pages}
                 onClick={() => setOffset((value) => value + PAGE_SIZE)}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-fluid-2xs disabled:opacity-40"
               >
-                Next <ChevronRight className="size-3" aria-hidden />
-              </button>
+                Next <ChevronRight className="rtl:rotate-180" aria-hidden />
+              </Button>
             </div>
           </div>
         }
       >
-        {isLoading ? (
-          <div className="card-body space-y-2">
+        {!hasScope ? (
+          <div className="card-body">
+            <Empty
+              icon={BookOpen}
+              title="Select a subject and chapter first"
+              description="Choose a subject and chapter above to browse its questions."
+            />
+          </div>
+        ) : isLoading ? (
+          <div className="card-body space-y-2.5">
             {[0, 1, 2, 3].map((key) => (
-              <div key={key} className="h-14 animate-pulse rounded-lg bg-muted" />
+              <div key={key} className="h-16 animate-pulse rounded-xl bg-muted" />
             ))}
           </div>
         ) : isError ? (
@@ -265,13 +260,9 @@ export function QuestionsPage() {
               icon={BookOpen}
               title="Could not load questions."
               action={
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  className="rounded-lg border border-border px-3 py-1.5 text-fluid-2xs font-medium text-primary"
-                >
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
                   Try again
-                </button>
+                </Button>
               }
             />
           </div>
@@ -281,6 +272,13 @@ export function QuestionsPage() {
               icon={BookOpen}
               title={needle ? "No questions match that search on this page." : "No questions in this scope yet."}
               description="Try another chapter, format or difficulty."
+              action={
+                hasFilters ? (
+                  <Button variant="outline" size="sm" onClick={resetFilters}>
+                    Reset filters
+                  </Button>
+                ) : undefined
+              }
             />
           </div>
         ) : (
@@ -288,73 +286,104 @@ export function QuestionsPage() {
             {visible.map((question) => {
               const open = openId === question.id;
               return (
-                <li key={question.id} className="list-row">
+                <li
+                  key={question.id}
+                  className={cn(
+                    "list-row transition-colors",
+                    open ? "bg-surface-muted/45" : "hover:bg-muted/30",
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setOpenId(open ? null : question.id)}
                     aria-expanded={open}
-                    className="block w-full min-w-0 text-left"
+                    className={cn(focusRing, "block w-full min-w-0 cursor-pointer rounded-lg text-start")}
                   >
                     <div className="flex min-w-0 items-start justify-between gap-3">
-                      <p className="t-body min-w-0 flex-1 text-pretty font-medium" title={question.prompt}>
+                      <p dir="auto" className="t-body min-w-0 flex-1 text-pretty font-medium" title={question.prompt}>
                         {question.prompt}
                       </p>
-                      <ChevronRight
+                      <span
                         className={cn(
-                          "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform",
-                          open && "rotate-90",
+                          "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors",
+                          open && "bg-primary-soft text-primary",
                         )}
-                        aria-hidden
-                      />
+                      >
+                        <ChevronRight
+                          className={cn(
+                            "size-4 transition-transform duration-150 rtl:rotate-180",
+                            open && "rotate-90 rtl:rotate-90",
+                          )}
+                          aria-hidden
+                        />
+                      </span>
                     </div>
-                    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-fluid-2xs">
-                      <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">
+                    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
+                      <Badge variant="muted" size="sm">
                         {QUESTION_KIND_LABELS[
                           question.questionKind === "short_answer" || question.questionKind === "long_answer"
                             ? question.questionKind
                             : "mcq"
                         ]}
-                      </span>
-                      <span className="rounded-full bg-muted px-2 py-0.5 capitalize text-muted-foreground">
+                      </Badge>
+                      <Badge variant="outline" size="sm" className="capitalize">
                         {question.difficulty}
-                      </span>
-                      <span className="min-w-0 truncate text-muted-foreground" title={question.concept}>
-                        {question.concept}
-                      </span>
+                      </Badge>
+                      {question.concept && (
+                        <span dir="auto" className="t-meta min-w-0 truncate text-muted-foreground" title={question.concept}>
+                          {question.concept}
+                        </span>
+                      )}
                     </div>
                   </button>
 
                   {open && (
-                    <div className="mt-2 space-y-1.5">
+                    <div className="mt-3 space-y-2 border-t border-border/70 pt-3">
                       {question.questionKind === "mcq" ? (
-                        <ol className="grid min-w-0 gap-1.5 sm:grid-cols-2">
-                          {question.options.map((option, index) => (
-                            <li
-                              key={index}
-                              className={cn(
-                                "flex min-w-0 items-start gap-2 rounded-lg border px-2.5 py-1.5 text-fluid-2xs",
-                                index === question.correctOption
-                                  ? "border-success/30 bg-success-soft text-success"
-                                  : "border-border bg-surface",
-                              )}
-                            >
-                              <span className="shrink-0 font-semibold tabular-nums">
-                                {String.fromCharCode(65 + index)}
-                              </span>
-                              <span dir="auto" className="min-w-0 break-words">{option}</span>
-                            </li>
-                          ))}
+                        <ol className="grid min-w-0 gap-2 sm:grid-cols-2">
+                          {question.options.map((option, index) => {
+                            const isCorrect = index === question.correctOption;
+                            return (
+                              <li
+                                key={index}
+                                className={cn(
+                                  "flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2 text-fluid-2xs transition-colors",
+                                  isCorrect
+                                    ? "border-success/35 bg-success-soft text-success"
+                                    : "border-border bg-surface text-foreground",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums",
+                                    isCorrect
+                                      ? "bg-success text-white"
+                                      : "bg-muted text-muted-foreground",
+                                  )}
+                                >
+                                  {isCorrect ? (
+                                    <Check className="size-3" aria-hidden />
+                                  ) : (
+                                    String.fromCharCode(65 + index)
+                                  )}
+                                </span>
+                                <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                                  {option}
+                                </span>
+                              </li>
+                            );
+                          })}
                         </ol>
                       ) : (
-                        <p className="t-meta whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-muted px-2.5 py-2">
+                        <p dir="auto" className="t-meta whitespace-pre-wrap break-words rounded-xl border border-border bg-surface px-3 py-2.5">
                           <span className="font-semibold text-foreground">Reference answer: </span>
                           {question.expectedAnswer || "No reference answer supplied."}
                         </p>
                       )}
                       {question.answerHint && (
-                        <p className="t-meta flex gap-1 text-muted-foreground">
-                          <Layers3 className="mt-0.5 size-3 shrink-0" aria-hidden />
-                          Hint: {question.answerHint}
+                        <p dir="auto" className="t-meta flex items-start gap-1.5 text-muted-foreground">
+                          <Layers3 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                          <span>Hint: {question.answerHint}</span>
                         </p>
                       )}
                     </div>

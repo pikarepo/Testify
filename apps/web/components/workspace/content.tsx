@@ -12,15 +12,18 @@ import {
   ImageIcon,
   Layers3,
   Link2,
-  Search,
+  Loader2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { focusRing, StatusPill } from "@/components/workspace/primitives";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/input";
+import { StatusPill } from "@/components/workspace/primitives";
 import { graphemeTruncate } from "@/lib/format";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Panel, WorkspacePage } from "./ui";
+import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from "./ui";
 import { useWorkspaceScope } from "./scope";
 
 function contentFileName(content: ChapterContent): string {
@@ -76,13 +79,14 @@ function ContentLinks({ contents }: { contents: ChapterContent[] }) {
   }
 
   return (
-    <div className="min-w-0 space-y-1.5">
-      <div className="flex min-w-0 flex-wrap gap-1.5">
+    <div className="min-w-0 space-y-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         {contents.map((content) => {
           const external = content.kind === "link" || content.kind === "note";
+          const isBusy = busy === content.id;
           const shared = cn(
-            "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 t-meta text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary disabled:opacity-50",
-            focusRing,
+            buttonVariants({ variant: "outline", size: "xs" }),
+            "h-auto min-h-8 max-w-full px-2.5 py-1.5 text-fluid-2xs",
           );
           return external && content.url ? (
             <a
@@ -94,21 +98,29 @@ function ContentLinks({ contents }: { contents: ChapterContent[] }) {
               className={shared}
             >
               <KindIcon kind={content.kind} />
-              <span className="max-w-44 truncate">{content.title}</span>
-              <ExternalLink className="size-3 shrink-0" aria-hidden />
+              <span dir="auto" className="max-w-48 truncate">
+                {content.title}
+              </span>
+              <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden />
             </a>
           ) : (
             <button
               key={content.id}
               type="button"
-              disabled={busy === content.id}
+              disabled={isBusy}
               onClick={() => void download(content)}
               title={`Download ${content.title}`}
               className={shared}
             >
               <KindIcon kind={content.kind} />
-              <span className="max-w-44 truncate">{content.title}</span>
-              <Download className="size-3 shrink-0" aria-hidden />
+              <span dir="auto" className="max-w-48 truncate">
+                {content.title}
+              </span>
+              {isBusy ? (
+                <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden />
+              ) : (
+                <Download className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+              )}
             </button>
           );
         })}
@@ -170,9 +182,9 @@ export function ContentPage() {
       description="Notes, slides and links uploaded for each chapter."
       meta={
         <>
-          <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
+          <Badge variant="primary" size="sm">
             {chapters.length} chapters
-          </span>
+          </Badge>
           <span>{withContent} with downloads</span>
         </>
       }
@@ -181,26 +193,20 @@ export function ContentPage() {
         title="Choose a subject"
         description="Content is grouped by chapter, with topics listed underneath."
         actions={
-          <label className="relative block w-44 sm:w-56">
-            <span className="sr-only">Search chapters and topics</span>
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setChapterLimit(12);
-              }}
-              placeholder="Search chapters"
-              className="h-8 w-full rounded-lg border border-border bg-surface pl-8 pr-2.5 text-fluid-2xs outline-none focus:border-primary/50"
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onValueChange={(next) => {
+              setQuery(next);
+              setChapterLimit(12);
+            }}
+            placeholder="Search chapters..."
+            aria-label="Search chapters and topics"
+            className="w-44 sm:w-56"
+          />
         }
       >
         {loadingSubjects ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {[0, 1, 2].map((key) => (
               <span key={key} className="h-8 w-28 animate-pulse rounded-full bg-muted" />
             ))}
@@ -208,22 +214,17 @@ export function ContentPage() {
         ) : subjects.length === 0 ? (
           <Empty icon={BookOpen} title="No subjects assigned to your class yet." />
         ) : (
-          <div className="flex min-w-0 flex-wrap gap-1.5">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {subjects.map((subject) => (
-              <button
+              <FilterChip
                 key={subject.id}
-                type="button"
-                aria-pressed={selectedSubjectId === subject.id}
+                active={selectedSubjectId === subject.id}
                 onClick={() => setSubjectId(subject.id)}
-                className={cn(
-                  "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-fluid-2xs font-medium transition-colors",
-                  selectedSubjectId === subject.id
-                    ? "border-primary/30 bg-primary-soft text-primary"
-                    : "border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground",
-                )}
               >
-                <span className="min-w-0 truncate">{subject.name}</span>
-              </button>
+                <span dir="auto" className="min-w-0 truncate">
+                  {subject.name}
+                </span>
+              </FilterChip>
             ))}
           </div>
         )}
@@ -236,20 +237,21 @@ export function ContentPage() {
         flush
         footer={
           filtered.length > chapterLimit ? (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
               onClick={() => setChapterLimit((value) => value + 12)}
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-fluid-2xs font-medium text-primary transition-colors hover:bg-primary-soft"
             >
               Show {Math.min(12, filtered.length - chapterLimit)} more
-            </button>
+            </Button>
           ) : undefined
         }
       >
         {isLoading ? (
-          <div className="card-body space-y-2">
+          <div className="card-body space-y-2.5">
             {[0, 1, 2].map((key) => (
-              <div key={key} className="h-16 animate-pulse rounded-lg bg-muted" />
+              <div key={key} className="h-16 animate-pulse rounded-xl bg-muted" />
             ))}
           </div>
         ) : isError ? (
@@ -258,13 +260,9 @@ export function ContentPage() {
               icon={FolderDown}
               title="Could not load this subject's content."
               action={
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  className="rounded-lg border border-border px-3 py-1.5 text-fluid-2xs font-medium text-primary"
-                >
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
                   Try again
-                </button>
+                </Button>
               }
             />
           </div>
@@ -273,19 +271,26 @@ export function ContentPage() {
             <Empty
               icon={FolderDown}
               title={needle ? "No chapters match that search." : "No chapters in this subject yet."}
+              action={
+                needle ? (
+                  <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : undefined
+              }
             />
           </div>
         ) : (
           <ul className="divide-y divide-border">
             {visible.map((chapter) => (
-              <li key={chapter.id} className="min-w-0 px-4 py-3">
+              <li key={chapter.id} className="list-row transition-colors hover:bg-muted/25">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate t-body font-medium" title={chapter.title}>
+                    <p dir="auto" className="t-body truncate font-medium" title={chapter.title}>
                       {chapter.title}
                     </p>
                     {chapter.description && (
-                      <p className="mt-0.5 line-clamp-2 t-meta text-muted-foreground">
+                      <p dir="auto" className="t-meta mt-0.5 line-clamp-2 text-muted-foreground">
                         {chapter.description}
                       </p>
                     )}
@@ -297,25 +302,29 @@ export function ContentPage() {
                   </StatusPill>
                 </div>
                 {chapter.topics.length > 0 && (
-                  <div className="mt-2 flex min-w-0 flex-wrap gap-1">
+                  <div className="mt-2.5 flex min-w-0 flex-wrap gap-1.5">
                     {chapter.topics.slice(0, 8).map((topic) => (
-                      <span
+                      <Badge
                         key={topic.id}
-                        className="max-w-48 truncate rounded-md bg-muted px-1.5 py-0.5 t-meta text-muted-foreground"
+                        variant="muted"
+                        size="sm"
+                        className="max-w-52 rounded-md"
                         title={topic.title}
                       >
-                        {topic.title}
-                      </span>
+                        <span dir="auto" className="truncate">
+                          {topic.title}
+                        </span>
+                      </Badge>
                     ))}
                     {chapter.topics.length > 8 && (
-                      <span className="rounded-md bg-muted px-1.5 py-0.5 t-meta text-muted-foreground">
+                      <Badge variant="outline" size="sm" className="rounded-md">
                         +{chapter.topics.length - 8}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                 )}
                 {chapter.contents.length > 0 && (
-                  <div className="mt-2">
+                  <div className="mt-3">
                     <ContentLinks contents={chapter.contents} />
                   </div>
                 )}
@@ -325,8 +334,8 @@ export function ContentPage() {
         )}
       </Panel>
 
-      <p className="flex items-center gap-1.5 t-meta text-muted-foreground">
-        <Layers3 className="size-3.5" aria-hidden />
+      <p className="t-meta flex items-center gap-1.5 text-muted-foreground">
+        <Layers3 className="size-3.5 shrink-0" aria-hidden />
         Files are served through short-lived signed links, so downloads stay private to your class.
       </p>
     </WorkspacePage>

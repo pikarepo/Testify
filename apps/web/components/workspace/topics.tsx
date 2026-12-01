@@ -1,15 +1,18 @@
 "use client";
 
 import { useQuizBlueprint } from "app-frontend";
-import { ArrowRight, BookOpen, Layers3, Search, Target } from "lucide-react";
+import { ArrowRight, BookOpen, Layers3, Target } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/input";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
 import { AccessGate, Empty, Panel, WorkspacePage } from "./ui";
 import { scopeHref, useWorkspaceScope } from "./scope";
+import { resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
 
 export function TopicsPage() {
   const signedIn = useSignedIn();
@@ -20,14 +23,15 @@ export function TopicsPage() {
     currentMidtermName,
     needsClass,
   } = useWorkspaceScope();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [subjectId, setSubjectId] = useState("");
   const [chapterId, setChapterId] = useState("");
   const [query, setQuery] = useState("");
 
-  const previewId = selected[0] ?? subjects[0]?.id ?? "";
+  const hasScope = Boolean(subjectId && chapterId);
+  const resolvedChapterId = resolveChapterId(chapterId);
   const { data: blueprint, isLoading, isError, refetch } = useQuizBlueprint({
-    subjectId: previewId || undefined,
-    chapterId: chapterId || undefined,
+    subjectId: subjectId || undefined,
+    chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
   });
 
@@ -51,7 +55,7 @@ export function TopicsPage() {
     );
   }
 
-  const categories = blueprint?.categories ?? [];
+  const categories = hasScope ? (blueprint?.categories ?? []) : [];
   const chapters = blueprint?.chapters ?? [];
   const needle = query.trim().toLowerCase();
   const visibleCategories = categories.filter(
@@ -60,17 +64,12 @@ export function TopicsPage() {
       category.name.toLowerCase().includes(needle) ||
       category.description.toLowerCase().includes(needle),
   );
-  const scope = scopeHref("/practice", {
-    subjectIds: selected.length ? selected : undefined,
-    midtermId: currentMidtermId,
-  });
+  const scope =
+    scopeHref("/practice", {
+      subjectIds: subjectId ? [subjectId] : undefined,
+      midtermId: currentMidtermId,
+    }) + (chapterId ? `&chapterId=${encodeURIComponent(chapterId)}` : "");
   const totalQuestions = categories.reduce((sum, category) => sum + category.questionCount, 0);
-
-  function toggleSubject(id: string) {
-    setSelected((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
-  }
 
   return (
     <WorkspacePage
@@ -79,195 +78,125 @@ export function TopicsPage() {
       description="Browse the question bank by chapter and topic, then practise a single area."
       meta={
         <>
-          <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
+          <Badge variant="primary" size="sm">
             {currentMidtermName}
-          </span>
+          </Badge>
           <span>{totalQuestions} questions in view</span>
         </>
       }
       actions={
-        <Link href={scope} className={cn(buttonVariants({ size: "sm" }), "h-9 min-h-11 sm:min-h-9 text-fluid-2xs")}>
+        <Link href={scope} className={cn(buttonVariants({ size: "sm" }), "min-h-10 sm:min-h-8.5")}>
           <Target aria-hidden /> Practise selection
         </Link>
       }
     >
-      <Panel title="Subjects" description="Pick one or more to focus the blueprint." flush>
-        <div className="flex min-w-0 flex-wrap gap-1.5 p-4">
-          {loadingSubjects ? (
-            [0, 1, 2].map((key) => (
-              <span key={key} className="h-7 w-24 animate-pulse rounded-full bg-muted" />
-            ))
-          ) : subjects.length === 0 ? (
-            <p className="t-body text-muted-foreground">No subjects assigned to your class yet.</p>
-          ) : (
-            <>
-              {subjects.map((subject) => (
-                <button
-                  key={subject.id}
-                  type="button"
-                  aria-pressed={selected.includes(subject.id)}
-                  onClick={() => {
-                    toggleSubject(subject.id);
-                    setChapterId("");
-                  }}
-                  className={cn(
-                    "inline-flex min-h-9 sm:min-h-7 max-w-full items-center rounded-full border px-2.5 py-0.5 text-fluid-2xs font-medium transition-colors",
-                    (selected.length ? selected.includes(subject.id) : subject.id === previewId)
-                      ? "border-primary/30 bg-primary-soft text-primary"
-                      : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span className="min-w-0 truncate">{subject.name}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setSelected([])}
-                className="inline-flex min-h-9 sm:min-h-7 items-center rounded-full border border-dashed border-border px-2.5 text-fluid-2xs text-muted-foreground transition-colors hover:text-foreground"
+      <SubjectChapterPicker
+        subjects={subjects}
+        chapters={chapters}
+        subjectId={subjectId}
+        chapterId={chapterId}
+        loading={loadingSubjects || isLoading}
+        onSubjectChange={(nextSubjectId) => {
+          setSubjectId(nextSubjectId);
+          setChapterId("");
+        }}
+        onChapterChange={setChapterId}
+      />
+
+      <Panel
+        title={hasScope ? blueprint?.subject || "Topics" : "Topics"}
+        description="Each topic links straight into a focused practice set."
+        count={visibleCategories.length}
+        flush
+        actions={
+          <SearchInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search topics..."
+            aria-label="Search topics"
+            className="w-44 sm:w-56"
+          />
+        }
+      >
+        {!hasScope ? (
+          <div className="card-body">
+            <Empty
+              icon={Layers3}
+              title="Select a subject and chapter first"
+              description="Choose a subject and chapter above to browse its topics."
+            />
+          </div>
+        ) : isLoading ? (
+          <div className="card-body space-y-2.5">
+            {[0, 1, 2, 3].map((key) => (
+              <div key={key} className="h-14 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="card-body">
+            <Empty
+              icon={BookOpen}
+              title="Could not load this blueprint."
+              action={
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          </div>
+        ) : visibleCategories.length === 0 ? (
+          <div className="card-body">
+            <Empty
+              icon={BookOpen}
+              title={needle ? "No topics match that search." : "No topics in this scope yet."}
+              action={
+                needle ? (
+                  <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <ul className="divide-y divide-border">
+            {visibleCategories.map((category) => (
+              <li
+                key={category.id}
+                className="list-row flex min-w-0 items-center justify-between gap-3 transition-colors hover:bg-muted/35"
               >
-                All subjects
-              </button>
-            </>
-          )}
-        </div>
-      </Panel>
-
-      <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <Panel title="Chapters" description="Filter topics by chapter." count={chapters.length} flush>
-          {isLoading ? (
-            <div className="card-body space-y-2">
-              {[0, 1, 2].map((key) => (
-                <div key={key} className="h-9 animate-pulse rounded-lg bg-muted" />
-              ))}
-            </div>
-          ) : chapters.length === 0 ? (
-            <div className="card-body">
-              <Empty icon={Layers3} title="No chapters in this scope." />
-            </div>
-          ) : (
-            <ul className="max-h-[26rem] divide-y divide-border overflow-y-auto">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setChapterId("")}
-                  aria-pressed={chapterId === ""}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 px-4 py-2 text-left text-fluid-2xs transition-colors hover:bg-muted/50",
-                    chapterId === "" && "bg-primary-soft/50 font-medium text-primary",
-                  )}
-                >
-                  <span>All chapters</span>
-                  <span className="tabular-nums text-muted-foreground">{totalQuestions}</span>
-                </button>
-              </li>
-              {chapters.map((chapter) => (
-                <li key={chapter.id}>
-                  <button
-                    type="button"
-                    onClick={() => setChapterId(chapter.id)}
-                    aria-pressed={chapterId === chapter.id}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 px-4 py-2 text-left text-fluid-2xs transition-colors hover:bg-muted/50",
-                      chapterId === chapter.id && "bg-primary-soft/50 font-medium text-primary",
-                    )}
-                  >
-                    <span className="min-w-0 truncate" title={chapter.title}>
-                      {chapter.title}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-muted-foreground">
-                      {chapter.questionCount}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel
-          title={blueprint?.subject || "Topics"}
-          description="Each topic links straight into a focused practice set."
-          count={visibleCategories.length}
-          flush
-          actions={
-            <label className="relative block w-40 sm:w-52">
-              <span className="sr-only">Search topics</span>
-              <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search topics"
-                className="h-8 w-full rounded-lg border border-border bg-surface pl-8 pr-2.5 text-fluid-2xs outline-none focus:border-primary/50"
-              />
-            </label>
-          }
-        >
-          {isLoading ? (
-            <div className="card-body space-y-2">
-              {[0, 1, 2, 3].map((key) => (
-                <div key={key} className="h-12 animate-pulse rounded-lg bg-muted" />
-              ))}
-            </div>
-          ) : isError ? (
-            <div className="card-body">
-              <Empty
-                icon={BookOpen}
-                title="Could not load this blueprint."
-                action={
-                  <button
-                    type="button"
-                    onClick={() => void refetch()}
-                    className="rounded-lg border border-border px-3 py-1.5 text-fluid-2xs font-medium text-primary"
-                  >
-                    Try again
-                  </button>
-                }
-              />
-            </div>
-          ) : visibleCategories.length === 0 ? (
-            <div className="card-body">
-              <Empty
-                icon={BookOpen}
-                title={needle ? "No topics match that search." : "No topics in this scope yet."}
-              />
-            </div>
-          ) : (
-            <ul className="divide-y divide-border">
-              {visibleCategories.map((category) => (
-                <li
-                  key={category.id}
-                  className="flex min-w-0 items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="t-body truncate font-medium" title={category.name}>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p dir="auto" className="t-body min-w-0 truncate font-medium" title={category.name}>
                       {category.name}
                     </p>
-                    <p className="t-meta truncate text-muted-foreground">
-                      {category.questionCount} questions · {Math.round(category.weightPercent)}% weight
-                      {category.description ? ` · ${category.description}` : ""}
-                    </p>
                   </div>
-                  <Link
-                    href={
-                      scopeHref("/practice", {
-                        subjectIds: selected.length ? selected : previewId ? [previewId] : undefined,
-                        midtermId: currentMidtermId,
-                      }) + `&topic=${encodeURIComponent(category.id)}`
-                    }
-                    aria-label={`Practise ${category.name}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-fluid-2xs font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary-soft"
-                  >
-                    Practise <ArrowRight className="size-3" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <Badge variant="muted" size="sm">
+                      {category.questionCount} questions
+                    </Badge>
+                    <Badge variant="outline" size="sm">
+                      {Math.round(category.weightPercent)}% weight
+                    </Badge>
+                    {category.description && (
+                      <span dir="auto" className="t-meta min-w-0 truncate text-muted-foreground">
+                        {category.description}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <Link
+                  href={`${scope}&topic=${encodeURIComponent(category.id)}`}
+                  aria-label={`Practise ${category.name}`}
+                  className={cn(buttonVariants({ variant: "soft", size: "xs" }), "shrink-0")}
+                >
+                  Practise <ArrowRight className="rtl:rotate-180" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </WorkspacePage>
   );
 }
