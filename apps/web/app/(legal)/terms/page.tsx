@@ -26,7 +26,7 @@ export default function TermsPage() {
           heading: "2. How the app works",
           paragraphs: [
             "The web app sends your actions to our API server, which verifies your bearer token, enforces role, blocklist, email-domain, and class-enrollment middleware, serves signed file links, and is the only component that reads or writes the database.",
-            "Account records, course catalogs, assignments, and test attempts are stored in our database. Uploaded study files (PDFs, ZIP archives, and images) are kept in private storage and accessed via temporary signed download links. Google and Supabase Auth handle sign-in and token rotation; this app never receives your Google password.",
+            "Account records, course catalogs, assignments, and test attempts are stored in our database. Uploaded study files (PDFs, ZIP archives, and images) are kept in private storage and accessed via temporary signed download links. Google and the authentication provider handle sign-in and token rotation; this app never receives your Google password.",
           ],
         },
         {
