@@ -9,8 +9,10 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   Inbox,
+  Layers3,
   RotateCcw,
   Target,
   X,
@@ -29,6 +31,7 @@ import { useWorkspaceScope } from "./scope";
 type Step = "setup" | "quiz" | "result";
 const LENGTHS = [10, 20, 30, 50, 100];
 const PALETTE_PAGE = 30;
+const ALL_CHAPTERS = "__all__";
 
 function kindOf(question: PracticeQuestion): QuestionKindFilter {
   return question.questionKind === "short_answer" || question.questionKind === "long_answer"
@@ -49,9 +52,11 @@ export function PracticePage() {
   const [difficulty, setDifficulty] = useState<"mixed" | "easy" | "moderate" | "difficult">("mixed");
   const [request, setRequest] = useState<Parameters<typeof usePractice>[0] | null>(null);
 
+  const resolvedChapterId = chapterId && chapterId !== ALL_CHAPTERS ? chapterId : undefined;
+
   const { data: blueprint, isLoading: topicsLoading } = useQuizBlueprint({
     subjectId: subjectIds[0] || undefined,
-    chapterId: chapterId || undefined,
+    chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
     questionKinds: kinds.length ? kinds : undefined,
     types: questionTypes.length ? questionTypes : undefined,
@@ -69,9 +74,11 @@ export function PracticePage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const subjectCsv = params.get("subjectId");
+    const chapter = params.get("chapterId");
     const topic = params.get("topic");
     queueMicrotask(() => {
       if (subjectCsv) setSubjectIds(subjectCsv.split(",").filter(Boolean));
+      if (chapter) setChapterId(chapter);
       if (topic) setTopicIds(topic.split(",").filter(Boolean));
     });
   }, []);
@@ -132,14 +139,23 @@ export function PracticePage() {
     const subjects = blueprint?.subjects ?? [];
     const chapters = blueprint?.chapters ?? [];
     const categories = blueprint?.categories ?? [];
+    const selectedSubjectId = subjectIds[0] ?? "";
+    const hasScope = Boolean(selectedSubjectId && chapterId);
     const subjectLabel =
-      subjects.find((subject) => subject.id === subjectIds[0])?.name ?? "All subjects";
-    const chapterLabel = chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Whole subject";
+      subjects.find((subject) => subject.id === selectedSubjectId)?.name ?? "Not selected";
+    const chapterLabel =
+      chapterId === ALL_CHAPTERS
+        ? "All chapters"
+        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Not selected");
     const formatLabel = kinds.length
       ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(", ")
       : "All formats";
     const styleLabel = questionTypes.length ? questionTypes.join(", ") : "All styles";
-    const topicLabel = topicIds.length ? `${topicIds.length} selected` : "All topics";
+    const topicLabel = !hasScope
+      ? "Pick subject & chapter"
+      : topicIds.length
+        ? `${topicIds.length} selected`
+        : "All topics";
 
     return (
       <WorkspacePage
@@ -178,54 +194,220 @@ export function PracticePage() {
 
             <Panel
               title="Subject and chapter"
-              description="Narrow the bank before choosing topics."
+              description="Choose a subject and a chapter to load its topics."
             >
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                <label className="min-w-0">
-                  <span className="t-label mb-1.5 block">Subject</span>
-                  <select
-                    value={subjectIds[0] ?? ""}
-                    onChange={(event) => {
-                      setSubjectIds(event.target.value ? [event.target.value] : []);
-                      setChapterId("");
-                      setTopicIds([]);
-                    }}
-                    className="h-11 w-full min-w-0 truncate rounded-lg border border-border bg-surface px-3 text-fluid-2xs sm:h-10"
-                  >
-                    <option value="">All subjects</option>
-                    {subjects.map((subject) => (
-                      <option key={subject.id} value={subject.id}>
-                        {subject.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="min-w-0">
-                  <span className="t-label mb-1.5 block">Chapter</span>
-                  <select
-                    value={chapterId}
-                    onChange={(event) => {
-                      setChapterId(event.target.value);
-                      setTopicIds([]);
-                    }}
-                    className="h-11 w-full min-w-0 truncate rounded-lg border border-border bg-surface px-3 text-fluid-2xs sm:h-10"
-                  >
-                    <option value="">Whole subject</option>
-                    {chapters.map((chapter) => (
-                      <option key={chapter.id} value={chapter.id}>
-                        {chapter.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="space-y-5">
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="t-label flex items-center gap-1.5">
+                      <BookOpen className="size-3.5" aria-hidden />
+                      Subject
+                    </span>
+                    <span className="t-meta text-muted-foreground">
+                      {selectedSubjectId ? "Selected" : "Required"}
+                    </span>
+                  </div>
+                  {topicsLoading && subjects.length === 0 ? (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {[0, 1, 2].map((key) => (
+                        <div key={key} className="h-12 animate-pulse rounded-xl bg-muted" />
+                      ))}
+                    </div>
+                  ) : subjects.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-border bg-surface-muted px-4 py-3 text-center">
+                      <p className="t-meta text-muted-foreground">No subjects available for your class.</p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {subjects.map((subject) => {
+                        const active = selectedSubjectId === subject.id;
+                        return (
+                          <button
+                            key={subject.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSubjectIds(active ? [] : [subject.id]);
+                              setChapterId("");
+                              setTopicIds([]);
+                            }}
+                            className={cn(
+                              focusRing,
+                              "flex min-h-12 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-start transition-colors",
+                              active
+                                ? "border-primary bg-primary-soft text-primary"
+                                : "border-border bg-surface hover:bg-muted",
+                            )}
+                          >
+                            <span
+                              dir="auto"
+                              className="min-w-0 flex-1 break-words text-fluid-sm font-medium leading-snug"
+                            >
+                              {subject.name}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "grid size-4 shrink-0 place-items-center rounded-full border",
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-input",
+                              )}
+                            >
+                              {active && <Check className="size-3" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-border pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="t-label flex items-center gap-1.5">
+                      <Layers3 className="size-3.5" aria-hidden />
+                      Chapter
+                    </span>
+                    <span className="t-meta text-muted-foreground">
+                      {!selectedSubjectId
+                        ? "Pick a subject first"
+                        : chapterId
+                          ? "Selected"
+                          : "Required"}
+                    </span>
+                  </div>
+                  {!selectedSubjectId ? (
+                    <div className="rounded-xl border border-dashed border-border bg-surface-muted px-4 py-4 text-center">
+                      <p className="t-meta text-muted-foreground">
+                        Select a subject above to view its chapters.
+                      </p>
+                    </div>
+                  ) : topicsLoading && chapters.length === 0 ? (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[0, 1].map((key) => (
+                        <div key={key} className="h-12 animate-pulse rounded-xl bg-muted" />
+                      ))}
+                    </div>
+                  ) : chapters.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-border bg-surface-muted px-4 py-4 text-center">
+                      <p className="t-meta text-muted-foreground">
+                        No chapters found for this subject.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(() => {
+                        const allActive = chapterId === ALL_CHAPTERS;
+                        const totalQuestions = chapters.reduce(
+                          (sum, chapter) => sum + chapter.questionCount,
+                          0,
+                        );
+                        return (
+                          <button
+                            type="button"
+                            aria-pressed={allActive}
+                            onClick={() => {
+                              setChapterId(allActive ? "" : ALL_CHAPTERS);
+                              setTopicIds([]);
+                            }}
+                            className={cn(
+                              focusRing,
+                              "flex min-h-12 items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-start transition-colors",
+                              allActive
+                                ? "border-primary bg-primary-soft text-primary"
+                                : "border-border bg-surface hover:bg-muted",
+                            )}
+                          >
+                            <span className="min-w-0 flex-1 break-words text-fluid-sm font-medium leading-snug">
+                              All chapters
+                            </span>
+                            <span
+                              className={cn(
+                                "t-meta shrink-0 tabular-nums",
+                                allActive ? "text-primary" : "text-muted-foreground",
+                              )}
+                            >
+                              {totalQuestions} Qs
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "grid size-4 shrink-0 place-items-center rounded-full border",
+                                allActive
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-input",
+                              )}
+                            >
+                              {allActive && <Check className="size-3" />}
+                            </span>
+                          </button>
+                        );
+                      })()}
+                      {chapters.map((chapter) => {
+                        const active = chapterId === chapter.id;
+                        return (
+                          <button
+                            key={chapter.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setChapterId(active ? "" : chapter.id);
+                              setTopicIds([]);
+                            }}
+                            className={cn(
+                              focusRing,
+                              "flex min-h-12 items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-start transition-colors",
+                              active
+                                ? "border-primary bg-primary-soft text-primary"
+                                : "border-border bg-surface hover:bg-muted",
+                            )}
+                          >
+                            <span
+                              dir="auto"
+                              className="min-w-0 flex-1 break-words text-fluid-sm font-medium leading-snug"
+                            >
+                              {chapter.title}
+                            </span>
+                            <span
+                              className={cn(
+                                "t-meta shrink-0 tabular-nums",
+                                active ? "text-primary" : "text-muted-foreground",
+                              )}
+                            >
+                              {chapter.questionCount} Qs
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "grid size-4 shrink-0 place-items-center rounded-full border",
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-input",
+                              )}
+                            >
+                              {active && <Check className="size-3" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </Panel>
 
             <Panel
               title="Topic areas"
-              description="Tick the topics you want, or keep the whole bank."
+              description="Tick the topics you want, or keep the whole chapter."
             >
-              {topicsLoading ? (
+              {!hasScope ? (
+                <Empty
+                  icon={Inbox}
+                  title="Select a subject and chapter first"
+                  description="Topics will appear here once you choose both a subject and a chapter."
+                />
+              ) : topicsLoading ? (
                 <div className="space-y-2">
                   {[0, 1].map((key) => (
                     <div key={key} className="h-20 animate-pulse rounded-lg bg-muted" />
@@ -376,10 +558,15 @@ export function PracticePage() {
                   : "Could not load a practice set."}
               </p>
             )}
+            {!hasScope && (
+              <p className="t-meta mt-3 rounded-lg border border-dashed border-border bg-surface-muted px-3 py-2 text-muted-foreground">
+                Choose a subject and chapter to start.
+              </p>
+            )}
             <Button
               size="lg"
               className={cn(focusRing, "mt-4 w-full")}
-              disabled={practice.isFetching}
+              disabled={!hasScope || practice.isFetching}
               onClick={() => {
                 // A failed query keeps its cache entry; retry it explicitly.
                 if (practice.isError) {
@@ -389,7 +576,7 @@ export function PracticePage() {
                 setRequest({
                   count,
                   subjectId: subjectIds[0] || undefined,
-                  chapterId: chapterId || undefined,
+                  chapterId: resolvedChapterId,
                   topicIds: topicIds.length ? topicIds : undefined,
                   categoryIds: topicIds.length ? topicIds : undefined,
                   midtermId: currentMidtermId || undefined,
