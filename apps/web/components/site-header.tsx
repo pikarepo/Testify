@@ -4,7 +4,6 @@ import { beginGoogleSignIn } from "app-frontend";
 import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { useT } from "@/components/locale-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,7 +25,6 @@ export function SiteHeader() {
             {t("common.workspace")}
           </span>
           <ThemeToggle />
-          <LocaleSwitcher compact />
           <Link
             href="/dashboard"
             aria-label={t("common.dashboard")}
