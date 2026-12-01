@@ -151,20 +151,35 @@ type FilterableQuestion = {
   chapterId?: string;
 };
 
-/** Counts answer formats and levels actually present in the scoped rows. */
-function buildBlueprintFilters(rows: FilterableQuestion[]): QuizBlueprintFilters {
+/**
+ * Counts answer formats, styles and difficulty levels using faceted filtering:
+ * each dimension is counted with the *other* active filters applied, so
+ * clicking e.g. "Easy" or "Conceptual" never erases the counts on sibling options.
+ */
+function buildBlueprintFilters(
+  rows: FilterableQuestion[],
+  allowedKinds: Set<QuestionKind> | null = null,
+  allowedTypes: Set<QuestionType> | null = null,
+  requiredLevel: Difficulty | null = null,
+): QuizBlueprintFilters {
   const kindCounts = new Map<QuestionKind, number>();
   const typeCounts = new Map<QuestionType, number>();
   const levelCounts = new Map<Difficulty, number>();
   for (const row of rows) {
-    const kind = normalizeQuestionKind(row.questionKind ?? row.question_kind ?? 'mcq');
-    kindCounts.set(kind, (kindCounts.get(kind) ?? 0) + 1);
-    const type = normalizeQuestionType(row.type);
-    typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
-    const level = String(row.difficulty).trim().toLowerCase();
-    if ((DIFFICULTY_LEVELS as readonly string[]).includes(level)) {
-      const difficulty = level as Difficulty;
-      levelCounts.set(difficulty, (levelCounts.get(difficulty) ?? 0) + 1);
+    if (matchesBlueprintFilters(row, null, allowedTypes, requiredLevel)) {
+      const kind = normalizeQuestionKind(row.questionKind ?? row.question_kind ?? 'mcq');
+      kindCounts.set(kind, (kindCounts.get(kind) ?? 0) + 1);
+    }
+    if (matchesBlueprintFilters(row, allowedKinds, null, requiredLevel)) {
+      const type = normalizeQuestionType(row.type);
+      typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
+    }
+    if (matchesBlueprintFilters(row, allowedKinds, allowedTypes, null)) {
+      const level = String(row.difficulty).trim().toLowerCase();
+      if ((DIFFICULTY_LEVELS as readonly string[]).includes(level)) {
+        const difficulty = level as Difficulty;
+        levelCounts.set(difficulty, (levelCounts.get(difficulty) ?? 0) + 1);
+      }
     }
   }
   const presentLevels = DIFFICULTY_LEVELS.filter((level) => levelCounts.has(level));
@@ -408,7 +423,7 @@ export class QuizAppService {
           })),
           subjects: subjectOptions,
           policy: { ...examPolicy },
-          filters: buildBlueprintFilters(filteredRows),
+          filters: buildBlueprintFilters(scopedRows, allowedKinds, allowedTypes, requiredLevel),
         };
       }
     }
@@ -449,7 +464,7 @@ export class QuizAppService {
       chapters: [],
       subjects: subjectOptions,
       policy: { ...examPolicy },
-      filters: buildBlueprintFilters(filteredQuestions),
+      filters: buildBlueprintFilters(questions, allowedKinds, allowedTypes, requiredLevel),
     };
   }
 

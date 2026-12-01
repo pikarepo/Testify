@@ -147,6 +147,33 @@ describe('quiz practice type filtering', () => {
     ]);
   });
 
+  test('keeps sibling filter counts visible when a style or difficulty filter is active', async () => {
+    const rows = [
+      { ...question(1, 'scenario'), difficulty: 'easy' as const },
+      { ...question(2, 'scenario'), difficulty: 'moderate' as const },
+      { ...question(3, 'application'), difficulty: 'moderate' as const },
+    ];
+    const service = new QuizAppService({} as never, catalogStub(rows));
+    const blueprint = await service.getBlueprint(profile, {
+      subjectId: '00000000-0000-4000-8000-000000000001',
+      types: 'scenario',
+      difficultyMode: 'easy',
+    });
+    expect(blueprint.filters?.difficulties).toEqual([
+      { level: 'easy', count: 1 },
+      { level: 'moderate', count: 1 },
+    ]);
+
+    const styleOnly = await service.getBlueprint(profile, {
+      subjectId: '00000000-0000-4000-8000-000000000001',
+      types: 'scenario',
+    });
+    expect(styleOnly.filters?.questionTypes).toEqual([
+      { type: 'scenario', label: 'Scenario', count: 2 },
+      { type: 'application', label: 'Application', count: 1 },
+    ]);
+  });
+
   test('ignores a caller-supplied midterm for students', async () => {
     const rows = [question(1, 'analytical'), question(2, 'analytical')];
     const service = new QuizAppService({} as never, catalogStub(rows));

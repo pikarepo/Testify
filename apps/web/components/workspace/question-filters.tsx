@@ -129,13 +129,31 @@ export function QuestionFilters({
   onDifficultyChange: (next: DifficultyModeFilter) => void;
   counts?: QuestionFilterCounts;
 }) {
-  const kindCount = (kind: QuestionKindFilter) =>
-    counts?.questionKinds?.find((entry) => entry.kind === kind)?.count;
-  const typeCount = (type: QuestionTypeFilter) =>
-    counts?.questionTypes?.find((entry) => entry.type === type)?.count;
-  const difficultyCount = (mode: DifficultyModeFilter) =>
-    counts?.difficulties?.find((entry) => entry.level === mode)?.count;
-  const totalKinds = counts?.questionKinds?.reduce((sum, entry) => sum + entry.count, 0);
+  const hasAnyCounts =
+    (counts?.questionKinds?.length ?? 0) > 0 ||
+    (counts?.questionTypes?.length ?? 0) > 0 ||
+    (counts?.difficulties?.length ?? 0) > 0;
+  const kindCount = (kind: QuestionKindFilter) => {
+    const found = counts?.questionKinds?.find((entry) => entry.kind === kind)?.count;
+    return found ?? (hasAnyCounts ? 0 : undefined);
+  };
+  const typeCount = (type: QuestionTypeFilter) => {
+    const found = counts?.questionTypes?.find((entry) => entry.type === type)?.count;
+    return found ?? (hasAnyCounts ? 0 : undefined);
+  };
+  const difficultyCount = (mode: DifficultyModeFilter) => {
+    const found = counts?.difficulties?.find((entry) => entry.level === mode)?.count;
+    return found ?? (hasAnyCounts ? 0 : undefined);
+  };
+  const totalKinds = hasAnyCounts
+    ? (counts?.questionKinds?.reduce((sum, entry) => sum + entry.count, 0) ?? 0)
+    : undefined;
+  const totalTypes = hasAnyCounts
+    ? (counts?.questionTypes?.reduce((sum, entry) => sum + (entry.count ?? 0), 0) ?? 0)
+    : undefined;
+  const totalDifficulties = hasAnyCounts
+    ? (counts?.difficulties?.reduce((sum, entry) => sum + entry.count, 0) ?? 0)
+    : undefined;
 
   function toggleKind(kind: QuestionKindFilter) {
     onKindsChange(
@@ -187,6 +205,7 @@ export function QuestionFilters({
           active={types.length === 0}
           onClick={() => onTypesChange([])}
           label="All styles"
+          count={totalTypes}
         />
         {QUESTION_TYPE_FILTERS.map((type) => {
           const count = typeCount(type);
@@ -212,7 +231,7 @@ export function QuestionFilters({
             active={difficulty === mode}
             onClick={() => onDifficultyChange(mode)}
             label={DIFFICULTY_LABELS[mode]}
-            count={mode === "mixed" ? undefined : difficultyCount(mode)}
+            count={mode === "mixed" ? totalDifficulties : difficultyCount(mode)}
             disabled={mode !== "mixed" && difficultyCount(mode) === 0}
           />
         ))}

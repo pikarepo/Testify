@@ -136,7 +136,10 @@ describe('blueprint counts from actual bank rows', () => {
     expect(blueprint.totalQuestions).toBe(2);
     expect(blueprint.categories[0]?.questionCount).toBe(2);
     expect(blueprint.chapters[0]?.questionCount).toBe(2);
-    expect(blueprint.filters?.questionKinds).toEqual([{ kind: 'mcq', label: 'MCQs', count: 2 }]);
+    expect(blueprint.filters?.questionKinds).toEqual([
+      { kind: 'mcq', label: 'MCQs', count: 2 },
+      { kind: 'short_answer', label: 'Short Q/A', count: 1 },
+    ]);
     expect(blueprint.filters?.questionTypes).toEqual([
       { type: 'conceptual', label: 'Conceptual', count: 1 },
       { type: 'scenario', label: 'Scenario', count: 1 },
@@ -150,6 +153,7 @@ describe('blueprint counts from actual bank rows', () => {
     );
     expect(blueprint.totalQuestions).toBe(2);
     expect(blueprint.filters?.questionTypes).toEqual([
+      { type: 'conceptual', label: 'Conceptual', count: 1 },
       { type: 'scenario', label: 'Scenario', count: 2 },
     ]);
     expect(blueprint.filters?.questionKinds).toEqual([
@@ -165,7 +169,10 @@ describe('blueprint counts from actual bank rows', () => {
     );
     expect(blueprint.totalQuestions).toBe(1);
     expect(blueprint.categories[0]?.questionCount).toBe(1);
-    expect(blueprint.filters?.questionKinds).toEqual([{ kind: 'mcq', label: 'MCQs', count: 1 }]);
+    expect(blueprint.filters?.questionKinds).toEqual([
+      { kind: 'mcq', label: 'MCQs', count: 1 },
+      { kind: 'short_answer', label: 'Short Q/A', count: 1 },
+    ]);
   });
 
   test('unknown and empty filters do not narrow the pool', async () => {
@@ -201,6 +208,7 @@ describe('blueprint counts from actual bank rows', () => {
       expect(blueprint.totalQuestions).toBe(1);
       expect(blueprint.categories[0]?.questionCount).toBe(1);
       expect(blueprint.filters?.questionTypes).toEqual([
+        { type: 'conceptual', label: 'Conceptual', count: 1 },
         { type: 'direct', label: 'Direct', count: 1 },
       ]);
     }
@@ -212,7 +220,10 @@ describe('blueprint counts from actual bank rows', () => {
       QuizScopeQuerySchema.parse({ subjectId, difficultyMode: 'easy' }),
     );
     expect(blueprint.totalQuestions).toBe(1);
-    expect(blueprint.filters?.difficulties).toEqual([{ level: 'easy', count: 1 }]);
+    expect(blueprint.filters?.difficulties).toEqual([
+      { level: 'easy', count: 1 },
+      { level: 'moderate', count: 2 },
+    ]);
   });
 });
 
