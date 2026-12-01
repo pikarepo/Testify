@@ -18,8 +18,8 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CatalogImportDTOSchema } from '../packages/shared/request-dtos/catalog';
 
-const SOURCE_DIR = join(import.meta.dir, 'catalog-source/applied-physics');
-const OUT_DIR = join(import.meta.dir, '../apps/api/data/catalog/applied-physics');
+const SOURCE_DIR = join(import.meta.dir, process.env.BANK_SOURCE_DIR ?? 'catalog-source/applied-physics');
+const OUT_DIR = join(import.meta.dir, process.env.BANK_OUT_DIR ?? '../data/catalog/bank_1');
 
 const targets = JSON.parse(readFileSync(join(SOURCE_DIR, 'targets.json'), 'utf8')) as {
   subject: string;
@@ -43,6 +43,7 @@ interface Authored {
   concept: string;
   difficulty: DifficultyCode;
   type: TypeCode;
+  correctOption: number;
 }
 
 /** chapter title -> topic title -> questions. Multiple files may append to one topic. */
@@ -149,27 +150,27 @@ function readSources(): QuestionBank {
       if (!chapterTitle || !topicTitle) {
         return fail(file, lineNo, 'question before chapter/topic header');
       }
-      if (cells.length !== 8) {
-        return fail(file, lineNo, `expected 8 tab-separated fields, got ${cells.length}`);
+      if (cells.length !== 9) {
+        return fail(file, lineNo, `expected 9 tab-separated fields, got ${cells.length}`);
       }
 
-      const [prompt, correct, w1, w2, w3, concept, difficulty, type] = cells as [
-        string, string, string, string, string, string, string, string,
+      const [prompt, optA, optB, optC, optD, correctIndex, concept, difficulty, type] = cells as [
+        string, string, string, string, string, string, string, string, string,
       ];
 
       if (prompt.length < 10 || prompt.length > 600) {
         fail(file, lineNo, `prompt must be 10-600 chars, got ${prompt.length}`);
       }
       if (concept.length > 120) fail(file, lineNo, 'concept exceeds 120 chars');
-      for (const option of [correct, w1, w2, w3]) {
+      for (const option of [optA, optB, optC, optD]) {
         if (option.length < 1 || option.length > 200) {
           fail(file, lineNo, `option must be 1-200 chars, got "${option}"`);
         }
       }
-      if (new Set([correct, w1, w2, w3]).size !== 4) {
+      if (new Set([optA, optB, optC, optD]).size !== 4) {
         fail(file, lineNo, 'duplicate option text');
       }
-      for (const option of [correct, w1, w2, w3]) {
+      for (const option of [optA, optB, optC, optD]) {
         if (/^(all|none) of the above$/i.test(option)) {
           fail(file, lineNo, `avoid "${option}" as an option`);
         }
@@ -177,7 +178,12 @@ function readSources(): QuestionBank {
       if (!(difficulty in DIFFICULTY)) fail(file, lineNo, `bad difficulty code "${difficulty}"`);
       if (!(type in TYPES)) fail(file, lineNo, `bad type code "${type}"`);
 
-      const key = prompt.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+      const correctIdx = Number(correctIndex);
+      if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx > 3) {
+        fail(file, lineNo, `bad correct option index "${correctIndex}"`);
+      }
+
+      const key = prompt.toLowerCase();
       const previous = seenPrompts.get(key);
       if (previous) {
         fail(file, lineNo, `duplicate prompt (also ${previous}): "${prompt.slice(0, 60)}"`);
@@ -189,10 +195,11 @@ function readSources(): QuestionBank {
       const questions = chapterTopics.get(topicTitle) ?? [];
       questions.push({
         prompt,
-        options: [correct, w1, w2, w3],
+        options: [optA, optB, optC, optD],
         concept,
         difficulty: difficulty as DifficultyCode,
         type: type as TypeCode,
+        correctOption: correctIdx,
       });
       chapterTopics.set(topicTitle, questions);
       bank.set(chapterTitle, chapterTopics);
@@ -203,21 +210,21 @@ function readSources(): QuestionBank {
 }
 
 function buildPayload(bank: QuestionBank, keep?: (questionIndex: number) => boolean) {
+  const semesterDefault = {
+    code: 'fall-2026',
+    name: 'Fall 2026',
+  };
+  const classDefault = {
+    code: 'bs-cs-1a',
+    name: 'BS CS 1A',
+  };
   return {
-    semester: {
-      code: 'fall-2026',
-      name: 'Fall 2026',
-    },
-    class: {
-      code: 'bs-cs-1a',
-      name: 'BS CS 1A',
-    },
+
     subject: {
-      slug: targets.subject,
-      name: 'Applied Physics',
-      description: 'Electricity, circuits, electronics and semiconductors',
+      slug: targets.subject.replace(/[^a-z0-9-]+/g, '-'),
+      name: targets.subject,
+      description: 'Ideology and Constitution of Pakistan Final Term Quiz',
     },
-    midterm: { code: 'mid-1', name: 'Midterm 1', position: 0, isActive: true },
     chapters: targets.chapters.map((chapter, chapterIndex) => ({
       title: chapter.title,
       description: '',
@@ -232,11 +239,19 @@ function buildPayload(bank: QuestionBank, keep?: (questionIndex: number) => bool
           position: topicIndex,
           weightPercent: topic.weight,
           questions: selected.map((question, questionIndex) => {
-            const { options, correctOption } = shuffleOptions(
-              question.prompt,
-              question.options[0] as string,
-              question.options.slice(1),
-            );
+            const doShuffle = process.env.BANK_SHUFFLE !== '0';
+            let options: string[];
+            let correctOption: number;
+            if (doShuffle) {
+              ({ options, correctOption } = shuffleOptions(
+                question.prompt,
+                question.options[0] as string,
+                question.options.slice(1),
+              ));
+            } else {
+              options = question.options;
+              correctOption = question.correctOption;
+            }
             return {
               prompt: question.prompt,
               concept: question.concept,
@@ -253,6 +268,7 @@ function buildPayload(bank: QuestionBank, keep?: (questionIndex: number) => bool
         };
       }),
     })),
+    midterm: { code: 'mid-1', name: 'Mid 1', position: 0, isActive: true },
   };
 }
 
@@ -286,18 +302,7 @@ const write = (name: string, payload: unknown) => {
   return name;
 };
 
-const files = [write('applied-physics.json', full)];
-
-const BATCHES = 4;
-for (let batch = 0; batch < BATCHES; batch++) {
-  const payload = buildPayload(sources, (questionIndex) => questionIndex % BATCHES === batch);
-  const batchParsed = CatalogImportDTOSchema.safeParse(payload);
-  if (!batchParsed.success) {
-    console.error(`Batch ${batch + 1} failed schema validation`);
-    process.exit(1);
-  }
-  files.push(write(`applied-physics-batch-${batch + 1}.json`, payload));
-}
+write('bank_1.json', full);
 
 const questions = full.chapters.flatMap((chapter) =>
   chapter.topics.flatMap((topic) => topic.questions.map((question) => ({ chapter: chapter.title, ...question }))),
@@ -309,17 +314,13 @@ const tally = (key: 'difficulty' | 'type') => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 };
 
-console.log(`Built ${files.join(', ')} in ${OUT_DIR}`);
-console.log(`Subject: Applied Physics | questions: ${totalQuestions(full)} | chapters: ${full.chapters.length} | topics: ${full.chapters.reduce((s, c) => s + c.topics.length, 0)}`);
+console.log(`Built bank_1.json in ${OUT_DIR} (${questions.length} questions)`);
+console.log(`Subject: ${full.subject.name} | chapters: ${full.chapters.length} | topics: ${full.chapters.reduce((s, c) => s + c.topics.length, 0)}`);
 console.log('\nChapter distribution:');
 for (const chapter of full.chapters) {
   const count = chapter.topics.reduce((sum, topic) => sum + topic.questions.length, 0);
-  const concepts = new Set(chapter.topics.flatMap((topic) => topic.questions.map((q) => q.concept))).size;
-  console.log(`  ${String(count).padStart(4)}  ${String(chapter.weightPercent).padStart(5)}%  concepts ${String(concepts).padStart(3)}  ${chapter.title}`);
+  console.log(`  ${String(count).padStart(4)}  ${String(chapter.weightPercent).padStart(5)}%  ${chapter.title}`);
 }
 console.log('\nDifficulty:');
 for (const [label, count] of tally('difficulty')) console.log(`  ${label.padEnd(10)} ${String(count).padStart(4)}  ${((count / questions.length) * 100).toFixed(1)}%`);
-console.log('\nType:');
-for (const [label, count] of tally('type')) console.log(`  ${label.padEnd(12)} ${String(count).padStart(4)}  ${((count / questions.length) * 100).toFixed(1)}%`);
-console.log('\nDistinct concepts:', new Set(questions.map((q) => q.concept)).size);
-console.log('Payloads are valid CatalogImportDTO objects.');
+console.log('\nPayload is a valid CatalogImportDTO object.');

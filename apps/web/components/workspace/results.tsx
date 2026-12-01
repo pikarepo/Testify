@@ -13,8 +13,10 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { focusRing } from "@/components/workspace/primitives";
 import { formatDate, formatDuration, formatPercent } from "@/lib/format";
 import { useSignedIn } from "@/lib/use-auth-view";
 import { cn } from "@/lib/utils";
@@ -61,12 +63,12 @@ export function ResultsPage() {
       title="Results"
       description="Attempt history with a per-question review of every response."
       meta={
-        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
+        <Badge variant="primary" size="sm">
           {attempts.length} attempts
-        </span>
+        </Badge>
       }
       actions={
-        <Link href="/test" className={cn(buttonVariants({ size: "sm" }), "h-9 min-h-11 sm:min-h-9 text-fluid-2xs")}>
+        <Link href="/test" className={cn(buttonVariants({ size: "sm" }), "min-h-10 sm:min-h-8.5")}>
           Take a graded test
         </Link>
       }
@@ -129,41 +131,46 @@ export function ResultsPage() {
             </div>
           ) : (
             <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto">
-              {filtered.map((entry) => (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(entry.id)}
-                    aria-pressed={entry.id === effectiveId}
-                    className={cn(
-                      "flex w-full min-w-0 items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-muted/50",
-                      entry.id === effectiveId && "bg-primary-soft/50",
-                    )}
-                  >
-                    <span className="min-w-0">
-                      <span className="t-body block truncate font-medium">
-                        {entry.questionCount} questions
-                      </span>
-                      <span className="t-meta block truncate text-muted-foreground">
-                        {formatDate(entry.submittedAt ?? entry.startedAt)} ·{" "}
-                        {formatDuration(entry.durationSeconds)}
-                      </span>
-                    </span>
-                    <span
+              {filtered.map((entry) => {
+                const active = entry.id === effectiveId;
+                return (
+                  <li key={entry.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(entry.id)}
+                      aria-pressed={active}
                       className={cn(
-                        "shrink-0 rounded-full px-2 py-0.5 text-fluid-2xs font-medium tabular-nums",
-                        entry.voidedAt
-                          ? "bg-muted text-muted-foreground"
-                          : entry.percentage >= 50
-                            ? "bg-success-soft text-success"
-                            : "bg-destructive-soft text-destructive",
+                        focusRing,
+                        "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 border-s-2 border-s-transparent px-4 py-3 text-start transition-colors hover:bg-muted/45",
+                        active && "border-s-primary bg-primary-soft/50",
                       )}
                     >
-                      {entry.voidedAt ? "Voided" : formatPercent(entry.percentage)}
-                    </span>
-                  </button>
-                </li>
-              ))}
+                      <span className="min-w-0">
+                        <span className="t-body block truncate font-medium">
+                          {entry.questionCount} questions
+                        </span>
+                        <span className="t-meta block truncate text-muted-foreground">
+                          {formatDate(entry.submittedAt ?? entry.startedAt)} ·{" "}
+                          {formatDuration(entry.durationSeconds)}
+                        </span>
+                      </span>
+                      <Badge
+                        variant={
+                          entry.voidedAt
+                            ? "muted"
+                            : entry.percentage >= 50
+                              ? "success"
+                              : "destructive"
+                        }
+                        size="sm"
+                        className="shrink-0"
+                      >
+                        {entry.voidedAt ? "Voided" : formatPercent(entry.percentage)}
+                      </Badge>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
@@ -193,26 +200,26 @@ export function ResultsPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2 border-b border-border p-4 sm:grid-cols-4">
-                <div>
+              <div className="grid grid-cols-2 divide-border border-b border-border bg-surface-muted/40 sm:grid-cols-4 sm:divide-x">
+                <div className="px-4 py-3">
                   <p className="t-label">Correct</p>
-                  <p className="t-body font-semibold tabular-nums text-success">
+                  <p className="t-body mt-0.5 font-semibold tabular-nums text-success">
                     {attempt.correctCount}
                   </p>
                 </div>
-                <div>
+                <div className="px-4 py-3">
                   <p className="t-label">Wrong</p>
-                  <p className="t-body font-semibold tabular-nums text-destructive">
+                  <p className="t-body mt-0.5 font-semibold tabular-nums text-destructive">
                     {attempt.wrongCount}
                   </p>
                 </div>
-                <div>
+                <div className="px-4 py-3">
                   <p className="t-label">Unanswered</p>
-                  <p className="t-body font-semibold tabular-nums">{attempt.unansweredCount}</p>
+                  <p className="t-body mt-0.5 font-semibold tabular-nums">{attempt.unansweredCount}</p>
                 </div>
-                <div>
+                <div className="px-4 py-3">
                   <p className="t-label">Pending review</p>
-                  <p className="t-body font-semibold tabular-nums">
+                  <p className="t-body mt-0.5 font-semibold tabular-nums">
                     {attempt.pendingReviewCount ?? 0}
                   </p>
                 </div>
@@ -242,40 +249,61 @@ export function ResultsPage() {
                           response.options[response.correctOption] ?? ""
                         }`;
                     return (
-                      <li key={response.questionId} className="list-row">
+                      <li key={response.questionId} className="list-row space-y-2.5">
                         <div className="flex min-w-0 items-start justify-between gap-3">
-                          <p className="t-body min-w-0 flex-1 text-pretty font-medium">
-                            <span className="mr-1.5 tabular-nums text-muted-foreground">
+                          <p dir="auto" className="t-body min-w-0 flex-1 text-pretty font-medium">
+                            <span className="me-1.5 tabular-nums text-muted-foreground">
                               {index + 1}.
                             </span>
                             {response.prompt}
                           </p>
-                          <span
-                            className={cn(
-                              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium",
+                          <Badge
+                            variant={
                               pending
-                                ? "bg-warning-soft text-warning"
+                                ? "warning"
                                 : response.isCorrect
-                                  ? "bg-success-soft text-success"
-                                  : "bg-destructive-soft text-destructive",
+                                  ? "success"
+                                  : "destructive"
+                            }
+                            size="sm"
+                            className="shrink-0"
+                          >
+                            {pending ? (
+                              "Pending"
+                            ) : response.isCorrect ? (
+                              <>
+                                <Check className="size-3" aria-hidden /> Correct
+                              </>
+                            ) : (
+                              <>
+                                <X className="size-3" aria-hidden /> Wrong
+                              </>
+                            )}
+                          </Badge>
+                        </div>
+                        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                          <p
+                            dir="auto"
+                            className={cn(
+                              "t-meta whitespace-pre-wrap break-words rounded-xl border px-3 py-2",
+                              !pending && !response.isCorrect
+                                ? "border-destructive/25 bg-destructive-soft/45"
+                                : "border-border bg-surface-muted/70",
                             )}
                           >
-                            {pending ? "Pending" : response.isCorrect ? <Check className="size-3" /> : <X className="size-3" />}
-                            {pending ? "" : response.isCorrect ? "Correct" : "Wrong"}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 grid min-w-0 gap-1.5 sm:grid-cols-2">
-                          <p className="t-meta whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-muted px-2 py-1.5">
                             <span className="font-semibold text-foreground">Your answer: </span>
                             {text}
                           </p>
-                          <p className="t-meta whitespace-pre-wrap break-words rounded-lg border border-success/25 bg-success-soft/60 px-2 py-1.5">
+                          <p
+                            dir="auto"
+                            className="t-meta whitespace-pre-wrap break-words rounded-xl border border-success/25 bg-success-soft/60 px-3 py-2"
+                          >
                             <span className="font-semibold text-foreground">Expected: </span>
                             {expected}
                           </p>
                         </div>
                         {response.feedback && (
-                          <p className="t-meta mt-1 break-words text-muted-foreground">
+                          <p dir="auto" className="t-meta break-words text-muted-foreground">
                             Feedback: {response.feedback}
                           </p>
                         )}
@@ -295,20 +323,23 @@ export function ResultsPage() {
             <Empty icon={Target} title="No topic data yet." />
           </div>
         ) : (
-          <div className="card-body columns-1 gap-4 sm:columns-2 lg:columns-3">
+          <div className="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(report?.byCategory ?? []).map((stat) => (
-              <div key={stat.key} className="mb-3 break-inside-avoid">
+              <div
+                key={stat.key}
+                className="rounded-xl border border-border bg-surface-muted/35 p-3"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="t-meta min-w-0 truncate" title={stat.label}>
+                  <p dir="auto" className="t-meta min-w-0 truncate font-medium" title={stat.label}>
                     {stat.label}
                   </p>
-                  <span className="shrink-0 text-fluid-2xs font-medium tabular-nums">
+                  <span className="shrink-0 text-fluid-2xs font-semibold tabular-nums">
                     {formatPercent(stat.percentage)}
                   </span>
                 </div>
                 <Progress
                   value={stat.percentage}
-                  className="mt-1.5 h-1.5"
+                  className="mt-2 h-1.5"
                   indicatorClassName={stat.percentage < 50 ? "bg-warning" : "bg-primary"}
                   label={`${stat.label} accuracy`}
                 />
