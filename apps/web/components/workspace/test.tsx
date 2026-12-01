@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
 import { QuestionFilters } from "./question-filters";
 import { useWorkspaceScope } from "./scope";
+import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
 
 type Step = "setup" | "quiz" | "result";
 type Answers = Record<string, number | null>;
@@ -70,6 +71,8 @@ export function TestPage() {
   const [step, setStep] = useState<Step>("setup");
   const [attempt, setAttempt] = useState<ReturnType<typeof useStartAttempt>["data"] | null>(null);
   const [result, setResult] = useState<ReturnType<typeof useSubmitAttempt>["data"] | null>(null);
+  const [subjectId, setSubjectId] = useState("");
+  const [chapterId, setChapterId] = useState("");
   const [count, setCount] = useState(30);
   const [kinds, setKinds] = useState<QuestionKindFilter[]>([]);
   const [questionTypes, setQuestionTypes] = useState<QuestionTypeFilter[]>([]);
@@ -86,10 +89,14 @@ export function TestPage() {
   // The countdown must tick once before it can trigger an auto-submit.
   const [timerReady, setTimerReady] = useState(false);
 
+  const resolvedChapterId = resolveChapterId(chapterId);
+
   // Queries run after the state they depend on, so the filter counts match the
   // current selection instead of a stale first render.
   const { data: activeAttempt, isLoading: loadingActive } = useActiveAttempt();
   const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
+    subjectId: subjectId || undefined,
+    chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
     questionKinds: kinds.length ? kinds : undefined,
     types: questionTypes.length ? questionTypes : undefined,
@@ -109,9 +116,13 @@ export function TestPage() {
     const params = new URLSearchParams(window.location.search);
     const requested = Number(params.get("count"));
     const assignment = params.get("assignmentId") ?? "";
+    const subject = params.get("subjectId") ?? "";
+    const chapter = params.get("chapterId") ?? "";
     queueMicrotask(() => {
       if (Number.isFinite(requested) && LENGTHS.includes(requested)) setCount(requested);
       if (assignment) setAssignmentId(assignment);
+      if (subject) setSubjectId(subject);
+      if (chapter) setChapterId(chapter);
     });
   }, []);
 
@@ -262,6 +273,16 @@ export function TestPage() {
 
   if (step === "setup") {
     const subjects = blueprint?.subjects ?? [];
+    const chapters = blueprint?.chapters ?? [];
+    const hasScope = Boolean(assignmentId || (subjectId && chapterId));
+    const subjectLabel = assignmentId
+      ? "From assignment"
+      : (subjects.find((subject) => subject.id === subjectId)?.name ?? "Not selected");
+    const chapterLabel = assignmentId
+      ? "From assignment"
+      : chapterId === ALL_CHAPTERS
+        ? "All chapters"
+        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Not selected");
     const answerFormat =
       kinds.length > 0 ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(", ") : "All formats";
     const styleLabel = questionTypes.length ? questionTypes.join(", ") : "All styles";
@@ -359,11 +380,28 @@ export function TestPage() {
                     )}
                   >
                     <span className="text-xl font-semibold leading-none tabular-nums">{value}</span>
-                    <span className="t-meta leading-none opacity-70">questions</span>
+                    <span className="t-meta leading-none opacity-70">
+                      questions · {formatDuration(value * 60)}
+                    </span>
                   </button>
                 ))}
               </div>
             </Panel>
+
+            {!assignmentId && (
+              <SubjectChapterPicker
+                subjects={subjects}
+                chapters={chapters}
+                subjectId={subjectId}
+                chapterId={chapterId}
+                loading={loadingBlueprint}
+                onSubjectChange={(nextSubjectId) => {
+                  setSubjectId(nextSubjectId);
+                  setChapterId("");
+                }}
+                onChapterChange={setChapterId}
+              />
+            )}
 
             <Panel
               title="Question filters"
@@ -389,6 +427,9 @@ export function TestPage() {
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: "Questions", value: String(count) },
+                { label: "Time limit", value: formatDuration(count * 60) },
+                { label: "Subject", value: subjectLabel },
+                { label: "Chapter", value: chapterLabel },
                 { label: "Difficulty", value: difficulty },
                 { label: "Format", value: answerFormat },
                 { label: "Style", value: styleLabel },
@@ -407,6 +448,11 @@ export function TestPage() {
                 ? "This attempt is linked to your assignment."
                 : "Not linked to an assignment — open one from Assignments to start it."}
             </p>
+            {!hasScope && (
+              <p className="t-meta mt-3 rounded-lg border border-dashed border-border bg-surface-muted px-3 py-2 text-muted-foreground">
+                Choose a subject and chapter to start.
+              </p>
+            )}
             {error && (
               <p className="t-meta mt-3 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-destructive">
                 {error}
@@ -415,12 +461,14 @@ export function TestPage() {
             <Button
               size="lg"
               className={cn(focusRing, "mt-4 w-full")}
-              disabled={startAttempt.isPending || loadingBlueprint || Boolean(activeAttempt)}
+              disabled={!hasScope || startAttempt.isPending || loadingBlueprint || Boolean(activeAttempt)}
               onClick={() => {
                 setError("");
                 startAttempt.mutate(
                   {
                     questionCount: count,
+                    subjectId: assignmentId ? undefined : subjectId || undefined,
+                    chapterId: assignmentId ? undefined : resolvedChapterId,
                     midtermId: currentMidtermId || undefined,
                     questionKinds: kinds.length ? kinds : undefined,
                     types: questionTypes.length ? questionTypes : undefined,
