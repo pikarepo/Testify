@@ -5,6 +5,7 @@ import { useSubjectTree } from 'app-frontend';
 import type { ChapterContent } from 'app-shared';
 import {
   BookOpen,
+  Check,
   ChevronDown,
   Download,
   ExternalLink,
@@ -21,7 +22,7 @@ import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/input';
-import { StatusPill } from '@/components/workspace/primitives';
+import { focusRing, StatusPill } from '@/components/workspace/primitives';
 import { useStudentAccess } from '@/lib/student/access';
 import { useOfflineDownloads } from '@/lib/student/hooks';
 import {
@@ -31,7 +32,7 @@ import {
 } from '@/lib/student/offline';
 import { cn } from '@/lib/utils';
 import { useWorkspaceScope } from './scope';
-import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from './ui';
+import { AccessGate, Empty, Panel, WorkspacePage } from './ui';
 
 function KindIcon({ kind }: { kind: ChapterContent['kind'] }) {
   if (kind === 'zip') return <FileArchive className="size-4 shrink-0" aria-hidden />;
@@ -171,41 +172,52 @@ export function ContentPage() {
     >
       <Panel
         title="Choose a subject"
-        description="Content is grouped by chapter, with topics listed underneath."
-        actions={
-          <SearchInput
-            value={query}
-            onValueChange={(next) => {
-              setQuery(next);
-              setChapterLimit(12);
-            }}
-            placeholder="Search chapters..."
-            aria-label="Search chapters and topics"
-            className="w-full min-w-0 sm:w-56"
-          />
-        }
+        description="Pick a subject, then browse its chapters below."
+        className="overflow-hidden"
       >
         {loadingSubjects ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map((key) => (
-              <span key={key} className="h-8 w-28 animate-pulse rounded-full bg-muted" />
+              <div key={key} className="h-14 animate-pulse rounded-xl bg-muted" />
             ))}
           </div>
         ) : subjects.length === 0 ? (
           <Empty icon={BookOpen} title="No subjects assigned to your class yet." />
         ) : (
-          <div className="flex min-w-0 flex-wrap gap-2">
-            {subjects.map((subject) => (
-              <FilterChip
-                key={subject.id}
-                active={selectedSubjectId === subject.id}
-                onClick={() => setSubjectId(subject.id)}
-              >
-                <span dir="auto" className="min-w-0 truncate">
-                  {subject.name}
-                </span>
-              </FilterChip>
-            ))}
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {subjects.map((subject) => {
+              const active = selectedSubjectId === subject.id;
+              return (
+                <button
+                  key={subject.id}
+                  type="button"
+                  onClick={() => setSubjectId(subject.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    focusRing,
+                    'flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-[color,background-color,border-color,box-shadow] duration-200 ease-out',
+                    active
+                      ? 'border-primary/30 bg-primary-soft/70 text-primary shadow-2xs'
+                      : 'border-border/60 bg-surface text-foreground hover:border-primary/30 hover:bg-primary-soft/30',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'grid size-8 shrink-0 place-items-center rounded-lg border transition-colors duration-200',
+                      active
+                        ? 'border-primary/20 bg-primary text-primary-foreground'
+                        : 'border-border/60 bg-surface-muted text-muted-foreground',
+                    )}
+                  >
+                    <BookOpen className="size-4" aria-hidden />
+                  </span>
+                  <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {subject.name}
+                  </span>
+                  {active && <Check className="size-4 shrink-0" aria-hidden />}
+                </button>
+              );
+            })}
           </div>
         )}
       </Panel>
