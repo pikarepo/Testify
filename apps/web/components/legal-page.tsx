@@ -26,9 +26,9 @@ function slugify(value: string) {
 }
 
 export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
-  const defaultParagraphClass = "body-thin-school";
-  const defaultHeadingClass = "heading-thin-school heading-thin-school-lg";
-  const defaultBulletClass = "body-thin-school-light";
+  const defaultParagraphClass = "text-pretty text-[15px] leading-7 text-foreground/85 sm:text-base";
+  const defaultHeadingClass = "text-lg font-semibold tracking-tight text-foreground sm:text-xl";
+  const defaultBulletClass = "";
 
   return (
     <main className="flex-1">
@@ -50,7 +50,7 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
               <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
                 {title}
               </h1>
-              <p className="body-thin-school text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {intro}
               </p>
             </header>
@@ -69,15 +69,15 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
                     {section.paragraphs?.map((paragraph) => (
                       <p
                         key={paragraph}
-                        className={`${section.paragraphClass || defaultParagraphClass} text-pretty text-[15px] leading-7 text-foreground/80 sm:text-base`}
+                        className={section.paragraphClass || defaultParagraphClass}
                       >
                         {paragraph}
                       </p>
                     ))}
                     {section.bullets && (
-                      <ul className="list-thin-school space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/80 marker:text-primary/60 sm:text-base">
+                      <ul className="list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/85 marker:text-primary/60 sm:text-base">
                         {section.bullets.map((bullet) => (
-                          <li key={bullet} className={`pl-1 ${section.bulletClass || defaultBulletClass}`}>
+                          <li key={bullet} className={`pl-1 ${section.bulletClass || defaultBulletClass}`.trim()}>
                             {bullet}
                           </li>
                         ))}
@@ -88,8 +88,8 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
               ))}
             </div>
 
-            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground body-thin-school-light">
-              This document describes how the go-quiz application is built and operated today.
+            <p className="mt-14 rounded-xl border border-border/60 bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+              This document describes how the application is operated today and may be updated as features change.
             </p>
           </article>
 

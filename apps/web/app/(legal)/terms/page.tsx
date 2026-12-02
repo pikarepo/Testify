@@ -4,7 +4,7 @@ import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Terms and Conditions",
-  description: "Rules for using go-quiz, how tests work and how access is managed.",
+  description: "Rules for using the app, class access, and learning features.",
   path: "/terms",
 });
 
@@ -13,73 +13,65 @@ export default function TermsPage() {
     <LegalPage
       title="Terms and Conditions"
       updated="1 December 2026"
-      intro="These terms explain the rules for using go-quiz. They reflect the current database schema, API flows, and authentication controls active in the app today."
+      intro="These terms explain the rules for using the app, accessing classes, and taking part in learning activities. They describe the current behavior of the service."
       sections={[
         {
           heading: "1. Using the app",
-          paragraphClass: "legal-paragraph",
-          headingClass: "legal-heading",
-          bulletClass: "legal-bullet",
           paragraphs: [
-            "You may use student pages and learning content without an account. Guests verify a class enrollment code issued by an administrator; guest answers, attempts, progress, and reports stay in the browser and are not stored on our server. Signing in with Google is optional and enables account features such as server-side saved progress.",
-            "Students must have a verified class before class-specific learning endpoints unlock; administrators can manage content without a class enrollment. By using the learning features, you agree to these terms.",
+            "You may browse learning content and student pages without creating an account. To access class-specific content, you must enter a valid class access code provided by an administrator or instructor.",
+            "When you use the app as a guest, your learning activity stays on your device unless you choose to sign in. By using the service, you agree to follow these terms and use the app responsibly.",
           ],
         },
         {
-          heading: "2. How the app works",
+          heading: "2. Accounts and class access",
           paragraphs: [
-            "The web app sends your actions to our API server, which verifies your bearer token, enforces role, blocklist, email-domain, and class-enrollment middleware, serves signed file links, and is the only component that reads or writes the database.",
-            "Account records, course catalogs, assignments, and signed-in students' test attempts are stored in our database. Guest attempts and reports are kept only in browser storage. Uploaded study files (PDFs, ZIP archives, and images) are kept in private storage and accessed via temporary signed download links. Google and the authentication provider handle sign-in and token rotation; this app never receives your Google password.",
-          ],
-        },
-        {
-          heading: "3. Your account and authentication",
-          bullets: [
-            "Use your own Google account. Sharing credentials or signing in on behalf of someone else is not allowed.",
-            "Your browser stores your access token, refresh token, expiration time, and profile snapshot so you remain signed in; expired tokens are rotated through our server's refresh endpoint.",
-            "Administrators can update your display name, role, semester, and class, block or unblock your account, or delete your account.",
-            "A blocked account is rejected on all authenticated requests and cannot mint a new session through the refresh endpoint. Protected primary administrator accounts cannot be blocked, demoted, or deleted through the admin interface.",
-          ],
-        },
-        {
-          heading: "4. Acceptable use and request limits",
-          bullets: [
-            "Do not attempt to bypass role checks, class-enrollment gates, blocked-account checks, email-domain allowlists, or rate limits.",
-            "Do not scrape bulk question data, redistribute temporary signed download links, publish answer keys, or automate test attempts.",
-            "Do not interfere with our API server, database, rate-limit store, private file storage, or other users' sessions.",
-          ],
-          paragraphs: [
-            "Our server enforces request size guards (1 MB JSON limit, 10 MB standard upload limit, 60 MB ZIP upload limit) and sliding-window rate limits per account, per IP address, and globally, with stricter limits on sign-in and test submission. Exceeding a limit returns a temporary error asking you to try again later.",
-          ],
-        },
-        {
-          heading: "5. Practice, graded tests, and written answers",
-          paragraphs: [
-            "Practice mode provides immediate feedback and does not create a graded attempt. Graded tests support multiple-choice (MCQ), short-answer, and long-answer questions, auto-save in-progress answers to our database so you can resume an active attempt, and record your final or abandoned attempt.",
-            "Graded tests allow 1 minute per question (for example, 100 questions = 100 minutes), with up to 3 attempts, a 50% pass mark, and a 60-second grace period for slow connections (as configured by the operator; changes apply only to attempts started afterwards).",
+            "Signing in is optional. An account can help keep your learning progress connected to you, while guest access is designed for quick use on a single device.",
+            "Class access codes are meant for authorized learners only. Do not share, publish, or misuse a class code. Administrators may issue, rotate, disable, or replace codes when needed.",
           ],
           bullets: [
-            "An attempt cannot be started for another student or for a quiz or subject outside your enrolled class.",
-            "Once a student selects a class on their profile, switching classes is restricted and managed by an administrator.",
-            "Short-answer and long-answer responses may remain in pending review until graded by an administrator, who can also add feedback, void or extend attempts, and export attempt data as a spreadsheet.",
+            "Use your own account if you choose to sign in.",
+            "Use only class codes you were given permission to use.",
+            "Tell an administrator if you believe a code or account has been used improperly.",
           ],
         },
         {
-          heading: "6. Course material and study content",
+          heading: "3. Practice, tests, and results",
           paragraphs: [
-            "Subjects, chapters, topics, questions, midterm periods, quiz assignments, and chapter study content (PDFs, ZIP archives, images, links, and notes) are managed by administrators. Downloaded files are provided for your personal study inside the app—do not redistribute course materials or share temporary signed links.",
+            "The app may offer practice activities, graded tests, assignments, study content, and progress views. Practice feedback is for learning, while graded results reflect submitted attempts according to the rules configured by your class or administrator.",
+            "Some answers, especially written responses, may require manual review before a final result is available. Attempt limits, timing, availability, and scoring rules may vary by class or assessment.",
           ],
         },
         {
-          heading: "7. Availability and changes",
+          heading: "4. Acceptable use",
           paragraphs: [
-            "The service is provided as configured by its operator across the web app, API server, database, and storage. No uptime guarantee or SLA is published in the app. Features, course content, access rules, and limits may change; the Privacy Policy and these Terms will be updated when behavior changes.",
+            "You agree not to misuse the service or interfere with other learners, instructors, or administrators.",
+          ],
+          bullets: [
+            "Do not attempt to bypass access controls, class restrictions, or assessment rules.",
+            "Do not scrape, copy, redistribute, or automate access to questions, answers, or study materials without permission.",
+            "Do not upload harmful content, disrupt the service, or attempt unauthorized access to accounts or data.",
+            "Do not use the app in a way that violates applicable laws, school policies, or instructor instructions.",
           ],
         },
         {
-          heading: "8. Enforcement",
+          heading: "5. Content and materials",
           paragraphs: [
-            "Misuse can result in restricted access, an account block, voided attempts, or account deletion. For questions, appeals, or access requests, contact the administrator or instructor who manages your class.",
+            "Questions, study materials, assignments, and other learning content are provided for educational use within the app. Unless you have permission, you may not republish, sell, or distribute that content outside the service.",
+            "If you submit written answers or other input, you are responsible for making sure it is appropriate and does not violate someone else’s rights.",
+          ],
+        },
+        {
+          heading: "6. Availability and changes",
+          paragraphs: [
+            "We aim to keep the app available and reliable, but the service may change, be interrupted, or be updated at any time. Features, content, access rules, and limits may be added, removed, or modified.",
+            "These terms may also be updated when the service changes. The date at the top of this page shows when the terms were last updated.",
+          ],
+        },
+        {
+          heading: "7. Enforcement and contact",
+          paragraphs: [
+            "If these terms are violated, access may be limited, class access may be removed, attempts may be reviewed, or account access may be restricted by an administrator.",
+            "For questions about access, content, or these terms, contact the administrator or instructor responsible for your class.",
           ],
         },
       ]}
