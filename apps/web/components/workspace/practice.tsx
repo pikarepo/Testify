@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { QuestionFilters } from './question-filters';
 import { useWorkspaceScope } from './scope';
 import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
+import { AccessGate, CollapsiblePanel, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 type Step = 'setup' | 'quiz' | 'result';
 const LENGTHS = [10, 20, 30, 50, 100];
@@ -186,7 +186,7 @@ export function PracticePage() {
               }}
             />
 
-            <Panel
+            <CollapsiblePanel
               title="Topic areas"
               description="Tick the topics you want, or keep the whole chapter."
             >
@@ -296,9 +296,9 @@ export function PracticePage() {
                   ))}
                 </div>
               )}
-            </Panel>
+            </CollapsiblePanel>
 
-            <Panel
+            <CollapsiblePanel
               title="Question filters"
               description="Answer formats, question styles and difficulty mix."
             >
@@ -311,7 +311,7 @@ export function PracticePage() {
                 onDifficultyChange={setDifficulty}
                 counts={blueprint?.filters}
               />
-            </Panel>
+            </CollapsiblePanel>
           </div>
 
           <Panel

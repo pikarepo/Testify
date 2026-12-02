@@ -27,12 +27,12 @@ import {
   useStudentBlueprint,
   useSubmitAttempt,
 } from '@/lib/student/hooks';
-import { QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
+import { groupTopicsByChapter, QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
 import { cn } from '@/lib/utils';
 import { QuestionFilters } from './question-filters';
 import { useWorkspaceScope } from './scope';
 import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
+import { AccessGate, CollapsiblePanel, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 type Step = 'setup' | 'quiz' | 'result';
 type Answers = Record<string, number | null>;
@@ -69,6 +69,7 @@ export function TestPage() {
   const [result, setResult] = useState<ReturnType<typeof useSubmitAttempt>['data'] | null>(null);
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
+  const [topicIds, setTopicIds] = useState<string[]>([]);
   const [count, setCount] = useState(30);
   const [kinds, setKinds] = useState<QuestionKindFilter[]>([]);
   const [questionTypes, setQuestionTypes] = useState<QuestionTypeFilter[]>([]);
@@ -262,6 +263,7 @@ export function TestPage() {
   if (step === 'setup') {
     const subjects = blueprint?.subjects ?? [];
     const chapters = blueprint?.chapters ?? [];
+    const categories = blueprint?.categories ?? [];
     const hasScope = Boolean(assignmentId || (subjectId && chapterId));
     const subjectLabel = assignmentId
       ? 'From assignment'
@@ -387,12 +389,130 @@ export function TestPage() {
                 onSubjectChange={(nextSubjectId) => {
                   setSubjectId(nextSubjectId);
                   setChapterId('');
+                  setTopicIds([]);
                 }}
-                onChapterChange={setChapterId}
+                onChapterChange={(nextChapterId) => {
+                  setChapterId(nextChapterId);
+                  setTopicIds([]);
+                }}
               />
             )}
 
-            <Panel
+            {!assignmentId && (
+              <CollapsiblePanel
+                title="Topic areas"
+                description="Tick the topics you want, or keep the whole chapter."
+              >
+                {!hasScope ? (
+                  <Empty
+                    icon={Inbox}
+                    title="Select a subject and chapter first"
+                    description="Topics will appear here once you choose both a subject and a chapter."
+                  />
+                ) : loadingBlueprint ? (
+                  <div className="space-y-2">
+                    {[0, 1].map((key) => (
+                      <div key={key} className="h-20 animate-pulse rounded-lg bg-muted" />
+                    ))}
+                  </div>
+                ) : categories.length === 0 ? (
+                  <Empty icon={Inbox} title="No topics in this scope." />
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="t-meta text-muted-foreground">
+                        {topicIds.length === 0
+                          ? 'All topics are ticked for one mixed set. Tap a topic to focus on it.'
+                          : `${topicIds.length} ${topicIds.length === 1 ? 'topic' : 'topics'} selected. Tap again to remove.`}
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-pressed={topicIds.length === 0}
+                        onClick={() => setTopicIds([])}
+                        className={cn(
+                          'h-9 shrink-0 px-2.5 text-fluid-2xs',
+                          topicIds.length === 0
+                            ? 'text-primary hover:bg-primary-soft'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
+                      >
+                        {topicIds.length === 0 && <Check aria-hidden />}
+                        All topics
+                      </Button>
+                    </div>
+
+                    {groupTopicsByChapter(categories).map((group) => (
+                      <section
+                        key={group.chapter}
+                        className="rounded-lg border border-border bg-card p-2.5"
+                      >
+                        <div className="mb-2 flex items-start justify-between gap-2">
+                          <h3 className="t-label min-w-0 leading-snug">{group.chapter}</h3>
+                          <span className="t-meta shrink-0 text-muted-foreground">
+                            {group.topics.length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                          {group.topics.map((topic) => {
+                            const active = topicIds.includes(topic.id);
+                            return (
+                              <button
+                                key={topic.id}
+                                type="button"
+                                aria-pressed={active}
+                                title={topic.name}
+                                onClick={() =>
+                                  setTopicIds((current) =>
+                                    active
+                                      ? current.filter((id) => id !== topic.id)
+                                      : [...current, topic.id],
+                                  )
+                                }
+                                className={cn(
+                                  focusRing,
+                                  'flex min-h-11 items-start gap-1.5 rounded-md border px-2 py-2 text-left transition-colors',
+                                  active
+                                    ? 'border-primary bg-primary-soft text-primary'
+                                    : 'border-border bg-card hover:bg-muted',
+                                )}
+                              >
+                                <span className="min-w-0 flex-1 break-words text-fluid-2xs font-medium leading-snug">
+                                  {topic.topicName}
+                                </span>
+                                {topic.questionCount != null && (
+                                  <span
+                                    className={cn(
+                                      't-meta shrink-0 tabular-nums',
+                                      active ? 'text-primary' : 'text-muted-foreground',
+                                    )}
+                                  >
+                                    {topic.questionCount}
+                                  </span>
+                                )}
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'mt-0.5 grid size-3.5 shrink-0 place-items-center rounded border',
+                                    active
+                                      ? 'border-primary bg-primary text-primary-foreground'
+                                      : 'border-input',
+                                  )}
+                                >
+                                  {active && <Check className="size-3" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </CollapsiblePanel>
+            )}
+
+            <CollapsiblePanel
               title="Question filters"
               description="Answer formats, question styles and difficulty mix."
             >
@@ -405,7 +525,7 @@ export function TestPage() {
                 onDifficultyChange={setDifficulty}
                 counts={blueprint?.filters}
               />
-            </Panel>
+            </CollapsiblePanel>
           </div>
 
           <Panel
@@ -460,6 +580,8 @@ export function TestPage() {
                     questionCount: count,
                     subjectId: assignmentId ? undefined : subjectId || undefined,
                     chapterId: assignmentId ? undefined : resolvedChapterId,
+                    topicIds: assignmentId || !topicIds.length ? undefined : topicIds,
+                    categoryIds: assignmentId || !topicIds.length ? undefined : topicIds,
                     midtermId: currentMidtermId || undefined,
                     questionKinds: kinds.length ? kinds : undefined,
                     types: questionTypes.length ? questionTypes : undefined,
