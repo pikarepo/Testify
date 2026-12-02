@@ -50,7 +50,7 @@ export function WorkspacePage({
                 </p>
               )}
               {meta && (
-                <div className="t-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
+                <div className="t-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground [&>*]:min-w-0 [&>*]:max-w-full">
                   {meta}
                 </div>
               )}
