@@ -1,7 +1,7 @@
 'use client';
 
 import { type PracticeQuestion, type QuestionTypeFilter, usePractice } from 'app-frontend';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Inbox, RotateCcw, Target, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Eye, Inbox, RotateCcw, Target, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -701,22 +701,24 @@ export function PracticePage() {
                       )}
                     </AnimatePresence>
 
-                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">
+                    <div className="mt-5 flex items-center gap-2 border-t border-border/50 pt-4">
                       <Button
                         variant="outline"
-                        className="h-9 min-h-9 text-fluid-2xs"
+                        size="icon-sm"
                         disabled={position === 0}
                         onClick={() => setPosition((value) => Math.max(0, value - 1))}
+                        aria-label="Previous question"
                       >
-                        <ArrowLeft aria-hidden /> Previous
+                        <ArrowLeft aria-hidden />
                       </Button>
                       <Button
                         variant="outline"
-                        className="h-9 min-h-9 text-fluid-2xs"
+                        size="icon-sm"
                         onClick={() => setRevealed((prev) => ({ ...prev, [current.id]: true }))}
                         disabled={isRevealed}
+                        aria-label="Reveal answer"
                       >
-                        Reveal answer
+                        <Eye aria-hidden />
                       </Button>
                       <div className="ml-auto flex items-center gap-2">
                         {last ? (
