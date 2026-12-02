@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CircleHelp,
   Clock3,
   Flag,
   Inbox,
@@ -14,7 +15,9 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
@@ -899,87 +902,150 @@ export function TestPage() {
       <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
         <div className="app-stack min-w-0">
           {submitDialog}
-          <Panel
-            title={`${QUESTION_KIND_LABELS[kindOf(current)]} · ${current.difficulty}`}
-            description={current.concept}
-          >
-            <p
-              dir="auto"
-              className="t-body whitespace-pre-wrap break-words text-pretty font-medium"
-            >
-              {current.prompt}
-            </p>
-            {current.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={current.imageUrl}
-                alt="Question illustration"
-                className="mt-3 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
-              />
-            )}
+          <Panel className="overflow-hidden border-border/60 shadow-card" flush>
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/8 via-primary/3 to-transparent" />
+              <div className="relative border-b border-border/50 px-4 py-3 sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <span className="size-2 rounded-full bg-destructive/70" />
+                    <span className="size-2 rounded-full bg-warning" />
+                    <span className="size-2 rounded-full bg-success" />
+                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">Graded test</span>
+                  </div>
+                  <Badge variant={lowTime ? 'destructive' : 'success'}>
+                    {lowTime ? 'Time low' : 'Autosaving'}
+                  </Badge>
+                </div>
+              </div>
 
-            <div className="mt-3 space-y-1.5">
-              {isWritten(current) ? (
-                <textarea
-                  value={texts[current.id] ?? ''}
-                  onChange={(event) => {
-                    dirtyRef.current = true;
-                    const value = event.target.value;
-                    setTexts((prev) => ({ ...prev, [current.id]: value }));
-                  }}
-                  rows={4}
-                  placeholder="Write your answer…"
-                  className="w-full rounded-xl border border-input bg-surface p-2.5 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
-                />
-              ) : (
-                current.options.map((option, index) => {
-                  const selected = answers[current.id] === index;
-                  return (
-                    <button
-                      key={index}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        dirtyRef.current = true;
-                        setAnswers((prev) => ({ ...prev, [current.id]: index }));
-                      }}
-                      className={cn(
-                        'flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors',
-                        selected
-                          ? 'border-primary/40 bg-primary-soft text-primary'
-                          : 'border-border bg-surface hover:border-primary/30 hover:bg-muted/50',
+              <div className="relative px-4 py-4 sm:px-5 sm:py-5">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={current.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate pr-2">{current.concept || 'Graded question'}</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Badge variant="muted" className="capitalize">{current.difficulty}</Badge>
+                        <Badge variant="primary">{QUESTION_KIND_LABELS[kindOf(current)]}</Badge>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-start gap-3">
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary ring-1 ring-inset ring-primary/15">
+                        <CircleHelp className="size-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="t-meta text-muted-foreground">Question {position + 1} of {questions.length}</p>
+                        <p
+                          dir="auto"
+                          className="mt-1 whitespace-pre-wrap break-words text-pretty text-sm font-medium leading-relaxed sm:text-[0.95rem]"
+                        >
+                          {current.prompt}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          'ml-auto hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-fluid-2xs font-medium tabular-nums ring-1 ring-inset sm:inline-flex',
+                          lowTime
+                            ? 'bg-destructive-soft text-destructive ring-destructive/20'
+                            : 'bg-primary-soft text-primary ring-primary/15',
+                        )}
+                      >
+                        <Clock3 className="size-3" aria-hidden /> {clock(remaining)}
+                      </span>
+                    </div>
+
+                    {current.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={current.imageUrl}
+                        alt="Question illustration"
+                        className="mt-4 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
+                      />
+                    )}
+
+                    <div className="mt-5 space-y-2">
+                      {isWritten(current) ? (
+                        <textarea
+                          value={texts[current.id] ?? ''}
+                          onChange={(event) => {
+                            dirtyRef.current = true;
+                            const value = event.target.value;
+                            setTexts((prev) => ({ ...prev, [current.id]: value }));
+                          }}
+                          rows={4}
+                          placeholder="Write your answer…"
+                          className="w-full rounded-xl border border-input bg-surface p-3 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                        />
+                      ) : (
+                        current.options.map((option, index) => {
+                          const selected = answers[current.id] === index;
+                          return (
+                            <button
+                              key={index}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => {
+                                dirtyRef.current = true;
+                                setAnswers((prev) => ({ ...prev, [current.id]: index }));
+                              }}
+                              className={cn(
+                                'group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.995] motion-reduce:transform-none',
+                                selected
+                                  ? 'border-primary/30 bg-primary-soft/70 text-primary shadow-2xs'
+                                  : 'border-border/60 bg-surface hover:border-primary/30 hover:bg-primary-soft/30',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'grid size-5 shrink-0 place-items-center rounded-full border text-[10px] font-semibold transition-colors duration-200',
+                                  selected
+                                    ? 'border-primary/40 bg-primary text-primary-foreground'
+                                    : 'border-current/35 text-muted-foreground group-hover:text-primary',
+                                )}
+                              >
+                                {String.fromCharCode(65 + index)}
+                              </span>
+                              <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                                {option}
+                              </span>
+                              {selected && <Check className="ml-auto size-4 shrink-0" aria-hidden />}
+                            </button>
+                          );
+                        })
                       )}
-                    >
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-lg border border-current/30 text-fluid-2xs font-semibold">
-                        {String.fromCharCode(65 + index)}
-                      </span>
-                      <span dir="auto" className="min-w-0 break-words">
-                        {option}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                    </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                className="h-9 min-h-9 text-fluid-2xs"
-                disabled={position === 0}
-                onClick={() => goTo(position - 1)}
-              >
-                <ArrowLeft aria-hidden /> Previous
-              </Button>
-              {last ? (
-                <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setConfirmOpen(true)}>
-                  Review & submit <ArrowRight aria-hidden />
-                </Button>
-              ) : (
-                <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => goTo(position + 1)}>
-                  Next <ArrowRight aria-hidden />
-                </Button>
-              )}
+                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">
+                      <Button
+                        variant="outline"
+                        className="h-9 min-h-9 text-fluid-2xs"
+                        disabled={position === 0}
+                        onClick={() => goTo(position - 1)}
+                      >
+                        <ArrowLeft aria-hidden /> Previous
+                      </Button>
+                      <div className="ml-auto flex items-center gap-2">
+                        {last ? (
+                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setConfirmOpen(true)}>
+                            Review & submit <ArrowRight aria-hidden />
+                          </Button>
+                        ) : (
+                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => goTo(position + 1)}>
+                            Next <ArrowRight aria-hidden />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </div>
           </Panel>
         </div>

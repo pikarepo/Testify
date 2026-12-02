@@ -1,8 +1,10 @@
 'use client';
 
 import { type PracticeQuestion, type QuestionTypeFilter, usePractice } from 'app-frontend';
-import { ArrowLeft, ArrowRight, Check, Inbox, RotateCcw, Target, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Inbox, RotateCcw, Target, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
 import { useStudentBlueprint } from '@/lib/student/hooks';
@@ -550,117 +552,192 @@ export function PracticePage() {
       <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
         <div ref={stageRef} className="min-w-0 scroll-mt-20">
           <Panel
-            title={`${QUESTION_KIND_LABELS[kindOf(current)]} · ${current.difficulty}`}
-            description={current.concept}
+            className="overflow-hidden border-border/60 shadow-card"
+            flush
           >
-            <p
-              dir="auto"
-              className="t-body whitespace-pre-wrap break-words text-pretty font-medium"
-            >
-              {current.prompt}
-            </p>
-            {current.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={current.imageUrl}
-                alt="Question illustration"
-                className="mt-3 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
-              />
-            )}
-
-            <div className="mt-3 space-y-1.5">
-              {written ? (
-                <textarea
-                  value={texts[current.id] ?? ''}
-                  onChange={(event) =>
-                    setTexts((prev) => ({ ...prev, [current.id]: event.target.value }))
-                  }
-                  rows={4}
-                  placeholder="Write your answer…"
-                  className="w-full rounded-xl border border-input bg-surface p-2.5 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
-                />
-              ) : (
-                current.options.map((option, index) => {
-                  const selected = chosen === index;
-                  const correctOption = index === current.correctOption;
-                  return (
-                    <button
-                      key={index}
-                      type="button"
-                      onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: index }))}
-                      aria-pressed={selected}
-                      className={cn(
-                        'flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors',
-                        isRevealed && correctOption
-                          ? 'border-success/40 bg-success-soft text-success'
-                          : isRevealed && selected
-                            ? 'border-destructive/40 bg-destructive-soft text-destructive'
-                            : selected
-                              ? 'border-primary/40 bg-primary-soft text-primary'
-                              : 'border-border bg-surface hover:border-primary/30 hover:bg-muted/50',
-                      )}
-                    >
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-lg border border-current/30 text-fluid-2xs font-semibold">
-                        {String.fromCharCode(65 + index)}
-                      </span>
-                      <span dir="auto" className="min-w-0 break-words">
-                        {option}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {isRevealed && (
-              <div className="mt-3 rounded-xl border border-border/60 bg-surface-muted p-2.5">
-                <p className="t-meta break-words">
-                  <span className="font-semibold text-foreground">
-                    {written ? 'Reference answer: ' : 'Correct answer: '}
-                  </span>
-                  {written
-                    ? current.expectedAnswer || 'No reference answer supplied.'
-                    : `${String.fromCharCode(65 + current.correctOption)}. ${
-                        current.options[current.correctOption] ?? ''
-                      }`}
-                </p>
-                {current.answerHint && (
-                  <p className="t-meta mt-1 break-words text-muted-foreground">
-                    Hint: {current.answerHint}
-                  </p>
-                )}
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/8 via-primary/3 to-transparent" />
+              <div className="relative border-b border-border/50 px-4 py-3 sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <span className="size-2 rounded-full bg-destructive/70" />
+                    <span className="size-2 rounded-full bg-warning" />
+                    <span className="size-2 rounded-full bg-success" />
+                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">Practice session</span>
+                  </div>
+                  <Badge variant="success">Instant feedback</Badge>
+                </div>
               </div>
-            )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                className="h-9 min-h-9 text-fluid-2xs"
-                disabled={position === 0}
-                onClick={() => setPosition((value) => Math.max(0, value - 1))}
-              >
-                <ArrowLeft aria-hidden /> Previous
-              </Button>
-              <Button
-                variant="outline"
-                className="h-9 min-h-9 text-fluid-2xs"
-                onClick={() => setRevealed((prev) => ({ ...prev, [current.id]: true }))}
-                disabled={isRevealed}
-              >
-                Reveal answer
-              </Button>
-              {last ? (
-                <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setStep('result')}>
-                  Finish <Check aria-hidden />
-                </Button>
-              ) : (
-                <Button
-                  className="h-9 min-h-9 text-fluid-2xs"
-                  onClick={() => setPosition((value) => Math.min(questions.length - 1, value + 1))}
-                >
-                  Next <ArrowRight aria-hidden />
-                </Button>
-              )}
+              <div className="relative px-4 py-4 sm:px-5 sm:py-5">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={current.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate pr-2">{current.concept || 'Practice question'}</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Badge variant="muted" className="capitalize">{current.difficulty}</Badge>
+                        <Badge variant="primary">{QUESTION_KIND_LABELS[kindOf(current)]}</Badge>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-start gap-3">
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary ring-1 ring-inset ring-primary/15">
+                        <CircleHelp className="size-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="t-meta text-muted-foreground">Question {position + 1} of {questions.length}</p>
+                        <p
+                          dir="auto"
+                          className="mt-1 whitespace-pre-wrap break-words text-pretty text-sm font-medium leading-relaxed sm:text-[0.95rem]"
+                        >
+                          {current.prompt}
+                        </p>
+                      </div>
+                    </div>
+
+                    {current.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={current.imageUrl}
+                        alt="Question illustration"
+                        className="mt-4 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
+                      />
+                    )}
+
+                    <div className="mt-5 space-y-2">
+                      {written ? (
+                        <textarea
+                          value={texts[current.id] ?? ''}
+                          onChange={(event) =>
+                            setTexts((prev) => ({ ...prev, [current.id]: event.target.value }))
+                          }
+                          rows={4}
+                          placeholder="Write your answer…"
+                          className="w-full rounded-xl border border-input bg-surface p-3 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                        />
+                      ) : (
+                        current.options.map((option, index) => {
+                          const selected = chosen === index;
+                          const correctOption = index === current.correctOption;
+                          const showCorrect = isRevealed && correctOption;
+                          const showWrong = isRevealed && selected && !correctOption;
+                          return (
+                            <button
+                              key={index}
+                              type="button"
+                              onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: index }))}
+                              aria-pressed={selected}
+                              className={cn(
+                                'group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.995] motion-reduce:transform-none',
+                                showCorrect
+                                  ? 'border-success/40 bg-success-soft/80 text-success shadow-2xs'
+                                  : showWrong
+                                    ? 'border-destructive/40 bg-destructive-soft/80 text-destructive shadow-2xs'
+                                    : selected
+                                      ? 'border-primary/30 bg-primary-soft/70 text-primary shadow-2xs'
+                                      : 'border-border/60 bg-surface hover:border-primary/30 hover:bg-primary-soft/30',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'grid size-5 shrink-0 place-items-center rounded-full border text-[10px] font-semibold transition-colors duration-200',
+                                  showCorrect
+                                    ? 'border-success/50 bg-success text-white'
+                                    : showWrong
+                                      ? 'border-destructive/50 bg-destructive text-white'
+                                      : selected
+                                        ? 'border-primary/40 bg-primary text-primary-foreground'
+                                        : 'border-current/35 text-muted-foreground group-hover:text-primary',
+                                )}
+                              >
+                                {String.fromCharCode(65 + index)}
+                              </span>
+                              <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                                {option}
+                              </span>
+                              {(showCorrect || showWrong) && (
+                                <span className="ml-auto shrink-0">
+                                  {showCorrect ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {isRevealed && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className="mt-4 flex items-start gap-2 rounded-xl border border-border/60 bg-muted/50 p-3 text-xs text-muted-foreground"
+                        >
+                          <CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                          <div className="min-w-0">
+                            <p className="break-words">
+                              <span className="font-semibold text-foreground">
+                                {written ? 'Reference answer: ' : 'Correct answer: '}
+                              </span>
+                              {written
+                                ? current.expectedAnswer || 'No reference answer supplied.'
+                                : `${String.fromCharCode(65 + current.correctOption)}. ${
+                                    current.options[current.correctOption] ?? ''
+                                  }`}
+                            </p>
+                            {current.answerHint && (
+                              <p className="mt-1 break-words">Hint: {current.answerHint}</p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">
+                      <Button
+                        variant="outline"
+                        className="h-9 min-h-9 text-fluid-2xs"
+                        disabled={position === 0}
+                        onClick={() => setPosition((value) => Math.max(0, value - 1))}
+                      >
+                        <ArrowLeft aria-hidden /> Previous
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-9 min-h-9 text-fluid-2xs"
+                        onClick={() => setRevealed((prev) => ({ ...prev, [current.id]: true }))}
+                        disabled={isRevealed}
+                      >
+                        Reveal answer
+                      </Button>
+                      <div className="ml-auto flex items-center gap-2">
+                        {last ? (
+                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setStep('result')}>
+                            Finish <Check aria-hidden />
+                          </Button>
+                        ) : (
+                          <Button
+                            className="h-9 min-h-9 text-fluid-2xs"
+                            onClick={() =>
+                              setPosition((value) => Math.min(questions.length - 1, value + 1))
+                            }
+                          >
+                            Next <ArrowRight aria-hidden />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </div>
           </Panel>
         </div>
