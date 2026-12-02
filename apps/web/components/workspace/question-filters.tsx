@@ -41,7 +41,7 @@ function FilterSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-card p-2.5">
+    <section className="rounded-xl border border-border/60 bg-card p-2.5">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="t-label min-w-0 leading-snug">{label}</h3>
         {hint && <span className="t-meta shrink-0 text-muted-foreground">{hint}</span>}
@@ -74,10 +74,10 @@ function FilterTile({
       onClick={onClick}
       className={cn(
         focusRing,
-        "flex min-h-10 cursor-pointer items-start gap-1.5 rounded-md border px-2.5 py-2 text-left transition-colors",
+        "flex min-h-10 cursor-pointer items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-[color,background-color,border-color,box-shadow] duration-200 ease-out",
         active
           ? "border-primary bg-primary-soft text-primary"
-          : "border-border bg-card hover:bg-muted",
+          : "border-border/60 bg-card hover:bg-muted/60",
         disabled && "cursor-not-allowed opacity-45 hover:bg-card",
       )}
     >
@@ -99,7 +99,7 @@ function FilterTile({
         className={cn(
           "mt-0.5 grid size-3.5 shrink-0 place-items-center border",
           role === "radio" ? "rounded-full" : "rounded",
-          active ? "border-primary bg-primary text-primary-foreground" : "border-input",
+          active ? "border-primary bg-primary text-primary-foreground" : "border-input/80",
         )}
       >
         {active && <Check className="size-3" />}

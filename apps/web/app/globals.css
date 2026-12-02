@@ -339,11 +339,11 @@
      use a 3-step scale. Pages compose these instead of ad-hoc values.
      ------------------------------------------------------------------ */
   .surface {
-    @apply rounded-xl border border-border bg-card;
+    @apply rounded-2xl border border-border/60 bg-card;
   }
 
   .card-head {
-    @apply flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3;
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-3;
   }
 
   .card-body {
@@ -355,7 +355,7 @@
   }
 
   .card-foot {
-    @apply border-t border-border px-4 py-2.5;
+    @apply border-t border-border/50 px-4 py-2.5;
   }
 
   /* Tablet and up get a slightly wider horizontal rhythm without inflating height. */

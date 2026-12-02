@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] motion-reduce:transform-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -21,12 +21,12 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        xs: "h-7 rounded-md px-2.5 text-xs [&_svg]:size-3.5",
-        sm: "h-8.5 rounded-md px-3 text-xs [&_svg]:size-3.5",
-        default: "h-9.5 rounded-lg px-4",
-        lg: "h-10.5 rounded-lg px-5 text-sm",
-        icon: "size-9.5 rounded-lg",
-        "icon-sm": "size-8 rounded-md [&_svg]:size-3.5",
+        xs: "h-7 rounded-lg px-2.5 text-xs [&_svg]:size-3.5",
+        sm: "h-8.5 rounded-lg px-3 text-xs [&_svg]:size-3.5",
+        default: "h-9.5 px-4",
+        lg: "h-10.5 px-5 text-sm",
+        icon: "size-9.5",
+        "icon-sm": "size-8 [&_svg]:size-3.5",
       },
     },
     defaultVariants: {

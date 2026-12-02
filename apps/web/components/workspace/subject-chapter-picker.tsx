@@ -56,7 +56,7 @@ export function SubjectChapterPicker({
 
   return (
     <section className="surface min-w-0 overflow-hidden shadow-card">
-      <div className={cn('card-head', !open && 'border-b-0')}>
+      <div className="card-head">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
             <BookOpen className="size-4" aria-hidden />
@@ -80,15 +80,25 @@ export function SubjectChapterPicker({
           >
             {open ? 'Hide' : 'Change'}
             <ChevronDown
-              className={cn('transition-transform duration-150', open && 'rotate-180')}
+              className={cn(
+                'transition-transform duration-200 ease-out motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
               aria-hidden
             />
           </Button>
         </div>
       </div>
 
-      {open && (
-        <div className="card-body">
+      <div
+        aria-hidden={!open}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="card-body">
         <div className="space-y-5">
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -267,7 +277,8 @@ export function SubjectChapterPicker({
           </div>
         </div>
       </div>
-      )}
+      </div>
+      </div>
     </section>
   );
 }

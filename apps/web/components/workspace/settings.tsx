@@ -48,7 +48,7 @@ export function SettingsPage() {
                   Guest
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+              <div className="grid grid-cols-2 gap-3 border-t border-border/50 pt-3">
                 <Detail label="Class">{guestClass?.className ?? 'Not verified'}</Detail>
                 <Detail label="Device storage">Browser only</Detail>
               </div>
@@ -56,14 +56,14 @@ export function SettingsPage() {
                 <Button
                   variant="outline"
                   onClick={() => clearGuestClass()}
-                  className="h-9 min-h-9 w-full rounded-lg text-fluid-2xs"
+                  className="h-9 min-h-9 w-full text-fluid-2xs"
                 >
                   <KeyRound aria-hidden /> Change class
                 </Button>
               )}
               <Button
                 onClick={() => beginGoogleSignIn('/')}
-                className="h-9 min-h-9 w-full rounded-lg text-fluid-2xs"
+                className="h-9 min-h-9 w-full text-fluid-2xs"
               >
                 <LogIn aria-hidden /> Sign in to sync reports
               </Button>
@@ -87,7 +87,7 @@ export function SettingsPage() {
                   {profile.role}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+              <div className="grid grid-cols-2 gap-3 border-t border-border/50 pt-3">
                 <Detail label="Class">{profile.classId ? 'Enrolled' : 'Not assigned'}</Detail>
                 <Detail label="Storage">
                   {profile.role === 'admin' ? 'Server' : 'Server (synced)'}
@@ -97,7 +97,7 @@ export function SettingsPage() {
                 variant="outline"
                 onClick={() => logout.mutate()}
                 disabled={logout.isPending}
-                className="h-9 min-h-9 w-full rounded-lg text-fluid-2xs"
+                className="h-9 min-h-9 w-full text-fluid-2xs"
               >
                 <LogOut aria-hidden /> Sign out
               </Button>
@@ -135,7 +135,7 @@ export function SettingsPage() {
           <p className="t-meta mt-3 text-muted-foreground">
             The theme is stored on this device and applies immediately.
           </p>
-          <div className="mt-3 border-t border-border pt-3">
+          <div className="mt-3 border-t border-border/50 pt-3">
             <p className="t-body font-medium">Study flow</p>
             <p className="t-meta mt-1 text-pretty text-muted-foreground">
               Use <span className="font-medium text-foreground">Practice</span> for instant feedback
@@ -158,7 +158,7 @@ export function SettingsPage() {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-fluid-2xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary-soft hover:text-primary"
+              className="rounded-xl border border-border/60 bg-surface px-3 py-2 text-fluid-2xs font-medium text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-200 ease-out hover:border-primary/30 hover:bg-primary-soft/60 hover:text-primary"
             >
               {item.label}
             </a>

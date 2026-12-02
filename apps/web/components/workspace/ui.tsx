@@ -5,6 +5,7 @@ import { ChevronDown, GraduationCap, LogIn, type LucideIcon } from 'lucide-react
 import { type ReactNode, useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Reveal } from '@/components/ui/motion';
 import { focusRing } from '@/components/workspace/primitives';
 import { cn } from '@/lib/utils';
 
@@ -33,31 +34,33 @@ export function WorkspacePage({
 }) {
   return (
     <div className="app-container app-gutter py-5 sm:py-6 lg:py-7 4xl:py-9">
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          {Icon && (
-            <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
-              <Icon className="size-4" aria-hidden />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h1 className="t-page text-balance">{title}</h1>
-            {description && (
-              <p className="t-meta mt-0.5 line-clamp-2 max-w-[76ch] text-pretty text-muted-foreground sm:line-clamp-none">
-                {description}
-              </p>
+      <Reveal>
+        <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            {Icon && (
+              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+                <Icon className="size-4" aria-hidden />
+              </span>
             )}
-            {meta && (
-              <div className="t-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
-                {meta}
-              </div>
-            )}
+            <div className="min-w-0">
+              <h1 className="t-page text-balance">{title}</h1>
+              {description && (
+                <p className="t-meta mt-0.5 line-clamp-2 max-w-[76ch] text-pretty text-muted-foreground sm:line-clamp-none">
+                  {description}
+                </p>
+              )}
+              {meta && (
+                <div className="t-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
+                  {meta}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-        {actions && (
-          <div className="flex min-w-0 shrink flex-wrap items-center gap-2">{actions}</div>
-        )}
-      </header>
+          {actions && (
+            <div className="flex min-w-0 shrink flex-wrap items-center gap-2">{actions}</div>
+          )}
+        </header>
+      </Reveal>
       {children && <div className="app-stack mt-3.5">{children}</div>}
     </div>
   );
@@ -146,7 +149,10 @@ export function CollapsiblePanel({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className={cn(focusRing, 'card-head w-full cursor-pointer text-left')}
+        className={cn(
+          focusRing,
+          'card-head w-full cursor-pointer text-left transition-[color,background-color,border-color,box-shadow] duration-200 ease-out hover:bg-muted/30',
+        )}
       >
         <span className="min-w-0 flex-1">
           <span className="t-panel block truncate">{title}</span>
@@ -159,18 +165,25 @@ export function CollapsiblePanel({
         <span className="flex min-w-0 shrink items-center justify-end gap-2">
           <ChevronDown
             className={cn(
-              'size-4 shrink-0 text-muted-foreground transition-transform duration-150',
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out',
               open && 'rotate-180',
             )}
             aria-hidden
           />
         </span>
       </button>
-      {open && (
-        <div id={bodyId} className={cn(flush ? 'min-w-0' : 'card-body', bodyClassName)}>
-          {children}
+      <div
+        id={bodyId}
+        aria-hidden={!open}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className={cn(flush ? 'min-w-0' : 'card-body', bodyClassName)}>{children}</div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -231,21 +244,34 @@ export function Kpi({
               aria-expanded={open}
               className={cn(
                 focusRing,
-                'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-fluid-2xs font-medium text-primary hover:bg-primary-soft',
+                'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-fluid-2xs font-medium text-primary transition-[color,background-color,border-color,box-shadow] duration-200 ease-out hover:bg-primary-soft',
               )}
             >
               {open ? 'Hide details' : 'View details'}
               <ChevronDown
-                className={cn('size-3 transition-transform duration-150', open && 'rotate-180')}
+                className={cn(
+                  'size-3 transition-transform duration-200 ease-out motion-reduce:transition-none',
+                  open && 'rotate-180',
+                )}
                 aria-hidden
               />
             </button>
           )}
         </div>
       )}
-      {details && open && (
-        <div className="mt-2 border-t border-border/70 pt-2 text-fluid-2xs text-muted-foreground">
-          {details}
+      {details && (
+        <div
+          aria-hidden={!open}
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+            open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="mt-2 border-t border-border/50 pt-2 text-fluid-2xs text-muted-foreground">
+              {details}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -302,7 +328,7 @@ export function ExpandablePanel({
 
   return (
     <section className={cn('@container surface min-w-0 overflow-hidden shadow-card', className)}>
-      <div className={cn('card-head', !open && 'border-b-0')}>
+      <div className="card-head">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="t-panel truncate">{title}</h2>
@@ -332,13 +358,26 @@ export function ExpandablePanel({
           >
             {open ? closeLabel : openLabel}
             <ChevronDown
-              className={cn('transition-transform duration-150', open && 'rotate-180')}
+              className={cn(
+                'transition-transform duration-200 ease-out motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
               aria-hidden
             />
           </Button>
         </div>
       </div>
-      {open && <div className={cn(flush ? 'min-w-0' : 'card-body')}>{children}</div>}
+      <div
+        aria-hidden={!open}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className={cn(flush ? 'min-w-0' : 'card-body')}>{children}</div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -355,9 +394,9 @@ export function Empty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border bg-surface-muted/40 px-5 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border/60 bg-surface-muted/40 px-5 py-10 text-center">
       {Icon && (
-        <span className="grid size-10 place-items-center rounded-xl bg-surface text-muted-foreground ring-1 ring-border">
+        <span className="grid size-10 place-items-center rounded-xl bg-surface text-muted-foreground ring-1 ring-border/50">
           <Icon className="size-4.5" aria-hidden />
         </span>
       )}
@@ -383,33 +422,32 @@ export function AccessGate({
 }) {
   return (
     <div className="app-container app-gutter flex min-h-[70dvh] items-center justify-center py-10 sm:py-16">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-card sm:p-7">
-        <span className="mx-auto grid size-11 place-items-center rounded-xl bg-primary-soft text-primary">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <h1 className="t-page mt-3.5 text-balance">{title}</h1>
-        <p className="t-body mx-auto mt-2 max-w-[36ch] text-pretty text-muted-foreground">
-          {description}
-        </p>
-        <div className="mt-5">
-          {action === 'signin' ? (
-            <Button
-              className={cn(
-                focusRing,
-                'h-10 min-h-11 w-full rounded-lg text-fluid-2xs sm:min-h-10',
-              )}
-              onClick={() => beginGoogleSignIn('/')}
-            >
-              <LogIn aria-hidden /> Sign in with Google
-            </Button>
-          ) : (
-            <p className="t-meta rounded-lg border border-border bg-surface-muted px-3 py-2 text-muted-foreground">
-              Enter your class enrollment code to continue, or ask an administrator to assign your
-              class.
-            </p>
-          )}
+      <Reveal>
+        <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card p-6 text-center shadow-card sm:p-7">
+          <span className="mx-auto grid size-11 place-items-center rounded-xl bg-primary-soft text-primary">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <h1 className="t-page mt-3.5 text-balance">{title}</h1>
+          <p className="t-body mx-auto mt-2 max-w-[36ch] text-pretty text-muted-foreground">
+            {description}
+          </p>
+          <div className="mt-5">
+            {action === 'signin' ? (
+              <Button
+                className={cn(focusRing, 'h-10 min-h-11 w-full text-fluid-2xs sm:min-h-10')}
+                onClick={() => beginGoogleSignIn('/')}
+              >
+                <LogIn aria-hidden /> Sign in with Google
+              </Button>
+            ) : (
+              <p className="t-meta rounded-xl border border-border/60 bg-surface-muted px-3 py-2 text-muted-foreground">
+                Enter your class enrollment code to continue, or ask an administrator to assign your
+                class.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 }
@@ -435,7 +473,7 @@ export function Segmented<T extends string>({
   options: Array<{ value: T; label: string }>;
 }) {
   return (
-    <div className="inline-flex rounded-lg border border-border bg-surface-muted p-0.5">
+    <div className="inline-flex rounded-xl border border-border/60 bg-surface-muted p-0.5">
       {options.map((option) => {
         const active = value === option.value;
         return (
@@ -446,10 +484,10 @@ export function Segmented<T extends string>({
             aria-pressed={active}
             className={cn(
               focusRing,
-              'cursor-pointer rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-all',
+              'cursor-pointer rounded-lg px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-[color,background-color,border-color,box-shadow] duration-200 ease-out',
               active
-                ? 'bg-surface text-foreground shadow-2xs ring-1 ring-border/60'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'bg-surface text-foreground shadow-2xs ring-1 ring-border/50'
+                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
             )}
           >
             {option.label}
@@ -479,10 +517,10 @@ export function FilterChip({
       onClick={onClick}
       className={cn(
         focusRing,
-        'inline-flex min-h-8 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-fluid-2xs font-medium transition-colors',
+        'inline-flex min-h-8 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-fluid-2xs font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.98] motion-reduce:transform-none',
         active
-          ? 'border-primary/35 bg-primary-soft text-primary shadow-2xs'
-          : 'border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground',
+          ? 'border-primary/30 bg-primary-soft text-primary shadow-2xs'
+          : 'border-border/60 bg-surface text-muted-foreground hover:border-primary/30 hover:bg-primary-soft/60 hover:text-foreground',
         className,
       )}
     >
