@@ -92,20 +92,20 @@ function WrittenResponseCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Student answer</p>
-          <p className="min-h-10 whitespace-pre-wrap rounded-md bg-muted p-2 text-sm">
+          <p className="min-h-10 whitespace-pre-wrap rounded-lg bg-muted p-2 text-sm">
             {response.answerText?.trim() || "—"}
           </p>
         </div>
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Expected answer</p>
-          <p className="min-h-10 whitespace-pre-wrap rounded-md bg-muted p-2 text-sm">
+          <p className="min-h-10 whitespace-pre-wrap rounded-lg bg-muted p-2 text-sm">
             {response.expectedAnswer?.trim() || "—"}
           </p>
         </div>
       </div>
 
       {response.feedback && (
-        <p className="rounded-md bg-primary-soft p-2 text-xs text-primary">
+        <p className="rounded-lg bg-primary-soft p-2 text-xs text-primary">
           Feedback: {response.feedback}
         </p>
       )}
@@ -287,7 +287,7 @@ export function AdminAttempts() {
                 setPage(1);
               }}
               aria-label="Filter by status"
-              className="h-11 rounded-md border border-input bg-surface px-3 text-sm"
+              className="h-11 rounded-lg border border-input bg-surface px-3 text-sm"
             >
               <option value="">All statuses</option>
               <option value="in_progress">In progress</option>

@@ -90,7 +90,7 @@ export function AssignmentsPage() {
                 onClick={() => setTab(value)}
                 aria-pressed={tab === value}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-colors',
+                  'rounded-lg px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-colors',
                   tab === value
                     ? 'bg-primary-soft text-primary'
                     : 'text-muted-foreground hover:text-foreground',

@@ -371,7 +371,7 @@ function MidtermForm({
           aria-label="Position"
         />
       </div>
-      <label className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm">
+      <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm">
         <input
           type="checkbox"
           className="size-4"
@@ -392,7 +392,7 @@ function MidtermForm({
             subjects.map((subject) => (
               <label
                 key={subject.id}
-                className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm"
+                className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm"
               >
                 <input
                   type="checkbox"
@@ -417,7 +417,7 @@ function MidtermForm({
               (chaptersBySubject.get(subjectId) ?? []).map((chapter) => (
                 <label
                   key={chapter.id}
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-2.5 text-sm"
+                  className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm"
                 >
                   <input
                     type="checkbox"
@@ -1272,7 +1272,7 @@ function SubjectPanel() {
                         <Badge variant="muted">{chapter.weightPercent}%</Badge>
                         <Link
                           href={`/admin/content?subject=${encodeURIComponent(subjectId)}&chapter=${encodeURIComponent(chapter.id)}`}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
                         >
                           <FolderOpen className="size-4" /> Manage content
                         </Link>
@@ -1480,7 +1480,7 @@ function ContentPanel() {
             <CardTitle>Upload chapter content</CardTitle>
             <Link
               href={`/admin/content?subject=${encodeURIComponent(subjectId)}&chapter=${encodeURIComponent(chapterId)}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:bg-primary-soft sm:min-h-9"
             >
               <FolderOpen className="size-4" /> Manage content
             </Link>
@@ -2206,7 +2206,7 @@ function QuestionPanel() {
                       );
                       setPage(1);
                     }}
-                    className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
                       checked ? "border-primary bg-primary-soft text-primary" : "border-border"
                     }`}
                   >
@@ -2895,7 +2895,7 @@ function AssignmentFields({
                       : [...value.questionKinds, kind.value],
                   })
                 }
-                className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
                   checked ? "border-primary bg-primary-soft text-primary" : "border-border"
                 }`}
               >
@@ -2924,7 +2924,7 @@ function AssignmentFields({
                       : [...value.types, style.value],
                   })
                 }
-                className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
                   checked ? "border-primary bg-primary-soft text-primary" : "border-border"
                 }`}
               >
@@ -2948,7 +2948,7 @@ function AssignmentFields({
               return (
                 <label
                   key={topic.id}
-                  className={`flex min-h-11 items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
                     checked ? "border-primary bg-primary-soft text-primary" : "border-border"
                   }`}
                 >
@@ -3450,7 +3450,7 @@ function ImportPanel() {
             </Button>
           </div>
           {result && (
-            <pre className="overflow-auto rounded-md bg-muted p-3 text-xs sm:text-sm">{JSON.stringify(result, null, 2)}</pre>
+            <pre className="overflow-auto rounded-lg bg-muted p-3 text-xs sm:text-sm">{JSON.stringify(result, null, 2)}</pre>
           )}
         </CardContent>
       </Card>

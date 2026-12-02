@@ -47,11 +47,8 @@ export function SubjectChapterPicker({
     ? `${subjectName}${chapterName ? ` · ${chapterName}` : ' · Choose a chapter'}`
     : 'Choose a subject and chapter';
 
-  // Once both choices are made, fold the picker away via the click handler so
-  // the questions/topics below get the space without cascading effect renders.
   function handleChapterPick(nextChapterId: string) {
     onChapterChange(nextChapterId);
-    if (subjectId && nextChapterId) setOpen(false);
   }
 
   return (

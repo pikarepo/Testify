@@ -24,7 +24,7 @@ export function LocaleSwitcher({ compact = false }: { compact?: boolean }) {
         aria-label={t("common.language")}
         value={locale}
         onChange={(event) => changeLocale(event.target.value)}
-        className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
+        className="rounded-lg border border-border bg-background px-2 py-1 text-xs text-foreground"
       >
         {LOCALES.map((item) => (
           <option key={item} value={item}>
