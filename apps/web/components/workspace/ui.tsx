@@ -35,22 +35,22 @@ export function WorkspacePage({
   return (
     <div className="app-container app-gutter py-5 sm:py-6 lg:py-7 4xl:py-9">
       <Reveal>
-        <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
-          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-2.5">
             {Icon && (
-              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+              <span className="mt-0.5 hidden size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary sm:grid">
                 <Icon className="size-4" aria-hidden />
               </span>
             )}
             <div className="min-w-0">
               <h1 className="t-page text-balance">{title}</h1>
               {description && (
-                <p className="t-meta mt-0.5 line-clamp-2 max-w-[76ch] text-pretty text-muted-foreground sm:line-clamp-none">
+                <p className="t-meta mt-0.5 hidden max-w-[76ch] text-pretty text-muted-foreground sm:block">
                   {description}
                 </p>
               )}
               {meta && (
-                <div className="t-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground [&>*]:min-w-0 [&>*]:max-w-full">
+                <div className="t-meta mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground sm:mt-1.5 [&>*]:min-w-0 [&>*]:max-w-full">
                   {meta}
                 </div>
               )}
@@ -61,7 +61,7 @@ export function WorkspacePage({
           )}
         </header>
       </Reveal>
-      {children && <div className="app-stack mt-3.5">{children}</div>}
+      {children && <div className="app-stack mt-3 sm:mt-3.5">{children}</div>}
     </div>
   );
 }
