@@ -1,41 +1,44 @@
-"use client";
+'use client';
 
-import { beginGoogleSignIn, useMe } from "app-frontend";
+import { beginGoogleSignIn, useMe } from 'app-frontend';
 import {
   ClipboardList,
   FolderOpen,
+  KeyRound,
   LayoutDashboard,
   LibraryBig,
   LockKeyhole,
   Settings2,
   Users,
-} from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { AdminAttempts } from "@/components/admin/admin-attempts";
-import { AdminCatalogView } from "@/components/admin/admin-catalog-view";
-import { AdminOverview } from "@/components/admin/admin-overview";
-import { AdminSettings } from "@/components/admin/admin-settings";
-import { AdminStudents } from "@/components/admin/admin-students";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
+} from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { AdminAttempts } from '@/components/admin/admin-attempts';
+import { AdminCatalogView } from '@/components/admin/admin-catalog-view';
+import { AdminEnrollmentCodes } from '@/components/admin/admin-enrollment-codes';
+import { AdminOverview } from '@/components/admin/admin-overview';
+import { AdminSettings } from '@/components/admin/admin-settings';
+import { AdminStudents } from '@/components/admin/admin-students';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSignedIn } from '@/lib/use-auth-view';
+import { cn } from '@/lib/utils';
 
-type Tab = "overview" | "students" | "attempts" | "catalog" | "settings";
+type Tab = 'overview' | 'students' | 'attempts' | 'catalog' | 'codes' | 'settings';
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "students", label: "Students", icon: Users },
-  { id: "attempts", label: "Attempts", icon: ClipboardList },
-  { id: "catalog", label: "Catalog", icon: LibraryBig },
-  { id: "settings", label: "Settings", icon: Settings2 },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'students', label: 'Students', icon: Users },
+  { id: 'attempts', label: 'Attempts', icon: ClipboardList },
+  { id: 'catalog', label: 'Catalog', icon: LibraryBig },
+  { id: 'codes', label: 'Enrollment codes', icon: KeyRound },
+  { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
 
 export function AdminView() {
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>('overview');
   const signedIn = useSignedIn();
   const { data: profile, isLoading } = useMe();
 
@@ -53,7 +56,7 @@ export function AdminView() {
                 Sign in with an instructor account to open this workspace.
               </p>
             </div>
-            <Button size="lg" onClick={() => beginGoogleSignIn("/admin")}>
+            <Button size="lg" onClick={() => beginGoogleSignIn('/admin')}>
               Sign in as instructor
             </Button>
           </CardContent>
@@ -71,7 +74,7 @@ export function AdminView() {
     );
   }
 
-  if (profile?.role !== "admin") {
+  if (profile?.role !== 'admin') {
     return (
       <div className="grid min-h-[55vh] place-items-center">
         <Card className="mx-auto w-full max-w-xl">
@@ -111,12 +114,12 @@ export function AdminView() {
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            aria-current={tab === item.id ? "page" : undefined}
+            aria-current={tab === item.id ? 'page' : undefined}
             className={cn(
-              "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:min-h-9",
+              'inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:min-h-9',
               tab === item.id
-                ? "bg-primary-soft text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? 'bg-primary-soft text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
             <item.icon className="size-4" />
@@ -132,11 +135,12 @@ export function AdminView() {
         </Link>
       </nav>
 
-      {tab === "overview" && <AdminOverview />}
-      {tab === "students" && <AdminStudents />}
-      {tab === "attempts" && <AdminAttempts />}
-      {tab === "catalog" && <AdminCatalogView />}
-      {tab === "settings" && <AdminSettings />}
+      {tab === 'overview' && <AdminOverview />}
+      {tab === 'students' && <AdminStudents />}
+      {tab === 'attempts' && <AdminAttempts />}
+      {tab === 'catalog' && <AdminCatalogView />}
+      {tab === 'codes' && <AdminEnrollmentCodes />}
+      {tab === 'settings' && <AdminSettings />}
     </div>
   );
 }

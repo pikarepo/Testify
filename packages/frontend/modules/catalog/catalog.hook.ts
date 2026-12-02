@@ -27,28 +27,37 @@ export function useClasses(semesterId?: string, enabled = true) {
   });
 }
 
-export function useMidterms(params: { semesterId?: string; classId?: string } = {}, enabled = true) {
+export function useMidterms(
+  params: { semesterId?: string; classId?: string } = {},
+  enabled = true,
+) {
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'midterms', params.semesterId ?? 'all', params.classId ?? 'all'],
+    queryKey: [
+      ...CATALOG_QUERY_KEY,
+      'midterms',
+      params.semesterId ?? 'all',
+      params.classId ?? 'all',
+    ],
     queryFn: () => catalogService.listMidterms(params),
     enabled,
     staleTime: 1000 * 60,
   });
 }
 
-export function useSubjects(classId?: string) {
+export function useSubjects(classId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'subjects', classId ?? 'all'],
     queryFn: () => catalogService.listSubjects(classId),
+    enabled,
     staleTime: 1000 * 60,
   });
 }
 
-export function useSubjectTree(subjectId?: string) {
+export function useSubjectTree(subjectId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'tree', subjectId],
     queryFn: () => catalogService.getTree(subjectId!),
-    enabled: Boolean(subjectId),
+    enabled: Boolean(subjectId) && enabled,
     staleTime: 1000 * 60,
   });
 }
@@ -79,9 +88,31 @@ export function useTopics(params: { chapterId?: string; subjectId?: string }) {
   });
 }
 
-export function useCatalogQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; questionKinds?: QuestionKindValue[]; types?: QuestionTypeValue[]; difficultyMode?: DifficultyModeValue; limit?: number; offset?: number; includeTotal?: boolean }) {
+export function useCatalogQuestions(scope: {
+  subjectId?: string;
+  chapterId?: string;
+  topicId?: string;
+  questionKinds?: QuestionKindValue[];
+  types?: QuestionTypeValue[];
+  difficultyMode?: DifficultyModeValue;
+  limit?: number;
+  offset?: number;
+  includeTotal?: boolean;
+}) {
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'questions', scope.subjectId, scope.chapterId, scope.topicId, scope.questionKinds?.join(',') ?? null, scope.types?.join(',') ?? null, scope.difficultyMode ?? null, scope.limit ?? null, scope.offset ?? null, scope.includeTotal ?? false],
+    queryKey: [
+      ...CATALOG_QUERY_KEY,
+      'questions',
+      scope.subjectId,
+      scope.chapterId,
+      scope.topicId,
+      scope.questionKinds?.join(',') ?? null,
+      scope.types?.join(',') ?? null,
+      scope.difficultyMode ?? null,
+      scope.limit ?? null,
+      scope.offset ?? null,
+      scope.includeTotal ?? false,
+    ],
     queryFn: () => catalogService.listQuestions(scope),
     enabled: Boolean(scope.subjectId || scope.chapterId || scope.topicId),
     staleTime: 1000 * 30,

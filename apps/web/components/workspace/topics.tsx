@@ -1,55 +1,42 @@
-"use client";
+'use client';
 
-import { useQuizBlueprint } from "app-frontend";
-import { ArrowRight, BookOpen, Layers3, Target } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/input";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Panel, WorkspacePage } from "./ui";
-import { scopeHref, useWorkspaceScope } from "./scope";
-import { resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
+import { ArrowRight, BookOpen, Layers3, Target } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SearchInput } from '@/components/ui/input';
+import { useStudentBlueprint } from '@/lib/student/hooks';
+import { cn } from '@/lib/utils';
+import { scopeHref, useWorkspaceScope } from './scope';
+import { resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { AccessGate, Empty, Panel, WorkspacePage } from './ui';
 
 export function TopicsPage() {
-  const signedIn = useSignedIn();
-  const {
-    subjects,
-    loadingSubjects,
-    currentMidtermId,
-    currentMidtermName,
-    needsClass,
-  } = useWorkspaceScope();
-  const [subjectId, setSubjectId] = useState("");
-  const [chapterId, setChapterId] = useState("");
-  const [query, setQuery] = useState("");
+  const { subjects, loadingSubjects, currentMidtermId, currentMidtermName, needsClass } =
+    useWorkspaceScope();
+  const [subjectId, setSubjectId] = useState('');
+  const [chapterId, setChapterId] = useState('');
+  const [query, setQuery] = useState('');
 
   const hasScope = Boolean(subjectId && chapterId);
   const resolvedChapterId = resolveChapterId(chapterId);
-  const { data: blueprint, isLoading, isError, refetch } = useQuizBlueprint({
+  const {
+    data: blueprint,
+    isLoading,
+    isError,
+    refetch,
+  } = useStudentBlueprint({
     subjectId: subjectId || undefined,
     chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
   });
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to browse topics"
-        description="Chapters and question counts for your class are available after sign-in."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Topics follow your class subjects. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to browse the topics in your class."
         action="class"
       />
     );
@@ -65,10 +52,10 @@ export function TopicsPage() {
       category.description.toLowerCase().includes(needle),
   );
   const scope =
-    scopeHref("/practice", {
+    scopeHref('/practice', {
       subjectIds: subjectId ? [subjectId] : undefined,
       midtermId: currentMidtermId,
-    }) + (chapterId ? `&chapterId=${encodeURIComponent(chapterId)}` : "");
+    }) + (chapterId ? `&chapterId=${encodeURIComponent(chapterId)}` : '');
   const totalQuestions = categories.reduce((sum, category) => sum + category.questionCount, 0);
 
   return (
@@ -85,7 +72,7 @@ export function TopicsPage() {
         </>
       }
       actions={
-        <Link href={scope} className={cn(buttonVariants({ size: "sm" }), "min-h-10 sm:min-h-8.5")}>
+        <Link href={scope} className={cn(buttonVariants({ size: 'sm' }), 'min-h-10 sm:min-h-8.5')}>
           <Target aria-hidden /> Practise selection
         </Link>
       }
@@ -98,13 +85,13 @@ export function TopicsPage() {
         loading={loadingSubjects || isLoading}
         onSubjectChange={(nextSubjectId) => {
           setSubjectId(nextSubjectId);
-          setChapterId("");
+          setChapterId('');
         }}
         onChapterChange={setChapterId}
       />
 
       <Panel
-        title={hasScope ? blueprint?.subject || "Topics" : "Topics"}
+        title={hasScope ? blueprint?.subject || 'Topics' : 'Topics'}
         description="Each topic links straight into a focused practice set."
         count={visibleCategories.length}
         flush
@@ -114,7 +101,7 @@ export function TopicsPage() {
             onValueChange={setQuery}
             placeholder="Search topics..."
             aria-label="Search topics"
-            className="w-44 sm:w-56"
+            className="w-full min-w-0 sm:w-56"
           />
         }
       >
@@ -148,10 +135,10 @@ export function TopicsPage() {
           <div className="card-body">
             <Empty
               icon={BookOpen}
-              title={needle ? "No topics match that search." : "No topics in this scope yet."}
+              title={needle ? 'No topics match that search.' : 'No topics in this scope yet.'}
               action={
                 needle ? (
-                  <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+                  <Button variant="outline" size="sm" onClick={() => setQuery('')}>
                     Clear search
                   </Button>
                 ) : undefined
@@ -167,7 +154,11 @@ export function TopicsPage() {
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <p dir="auto" className="t-body min-w-0 truncate font-medium" title={category.name}>
+                    <p
+                      dir="auto"
+                      className="t-body min-w-0 truncate font-medium"
+                      title={category.name}
+                    >
                       {category.name}
                     </p>
                   </div>
@@ -188,7 +179,7 @@ export function TopicsPage() {
                 <Link
                   href={`${scope}&topic=${encodeURIComponent(category.id)}`}
                   aria-label={`Practise ${category.name}`}
-                  className={cn(buttonVariants({ variant: "soft", size: "xs" }), "shrink-0")}
+                  className={cn(buttonVariants({ variant: 'soft', size: 'xs' }), 'shrink-0')}
                 >
                   Practise <ArrowRight className="rtl:rotate-180" aria-hidden />
                 </Link>

@@ -74,7 +74,7 @@ function FilterTile({
       onClick={onClick}
       className={cn(
         focusRing,
-        "flex min-h-11 items-start gap-1.5 rounded-md border px-2 py-2 text-left transition-colors",
+        "flex min-h-10 cursor-pointer items-start gap-1.5 rounded-md border px-2.5 py-2 text-left transition-colors",
         active
           ? "border-primary bg-primary-soft text-primary"
           : "border-border bg-card hover:bg-muted",

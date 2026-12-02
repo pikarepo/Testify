@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { beginGoogleSignIn } from "app-frontend";
-import { GraduationCap, LogIn, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { beginGoogleSignIn } from 'app-frontend';
+import { ChevronDown, GraduationCap, LogIn, type LucideIcon } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
-import { Button } from "@/components/ui/button";
-import { focusRing } from "@/components/workspace/primitives";
-import { cn } from "@/lib/utils";
+import { Button } from '@/components/ui/button';
+import { focusRing } from '@/components/workspace/primitives';
+import { cn } from '@/lib/utils';
 
 /* --------------------------------------------------------------------------
    Workspace shell pieces shared by every (app) route.
@@ -32,7 +32,7 @@ export function WorkspacePage({
   children?: ReactNode;
 }) {
   return (
-    <div className="app-container app-gutter py-8 lg:py-10 4xl:py-12">
+    <div className="app-container app-gutter py-5 sm:py-6 lg:py-7 4xl:py-9">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           {Icon && (
@@ -43,7 +43,7 @@ export function WorkspacePage({
           <div className="min-w-0">
             <h1 className="t-page text-balance">{title}</h1>
             {description && (
-              <p className="t-body mt-0.5 line-clamp-2 max-w-[76ch] text-pretty text-muted-foreground sm:line-clamp-none">
+              <p className="t-meta mt-0.5 line-clamp-2 max-w-[76ch] text-pretty text-muted-foreground sm:line-clamp-none">
                 {description}
               </p>
             )}
@@ -55,10 +55,10 @@ export function WorkspacePage({
           </div>
         </div>
         {actions && (
-          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">{actions}</div>
+          <div className="flex min-w-0 shrink flex-wrap items-center gap-2">{actions}</div>
         )}
       </header>
-      {children && <div className="app-stack mt-4">{children}</div>}
+      {children && <div className="app-stack mt-3.5">{children}</div>}
     </div>
   );
 }
@@ -87,21 +87,18 @@ export function Panel({
 }) {
   const hasHeader = Boolean(title || description || actions || count != null);
   return (
-    <section
-      className={cn(
-        "@container surface min-w-0 overflow-hidden shadow-card",
-        className,
-      )}
-    >
+    <section className={cn('@container surface min-w-0 overflow-hidden shadow-card', className)}>
       {hasHeader && (
         <div className="card-head">
           <div className="min-w-0 flex-1">
             {title && <h2 className="t-panel truncate">{title}</h2>}
             {description && (
-              <p className="t-meta mt-0.5 line-clamp-2 text-pretty text-muted-foreground">{description}</p>
+              <p className="t-meta mt-0.5 line-clamp-2 text-pretty text-muted-foreground">
+                {description}
+              </p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 shrink flex-wrap items-center justify-end gap-2">
             {count != null && (
               <span className="rounded-full bg-muted px-2 py-0.5 text-fluid-2xs font-medium tabular-nums text-muted-foreground">
                 {count}
@@ -111,18 +108,18 @@ export function Panel({
           </div>
         </div>
       )}
-      <div className={cn(flush ? "min-w-0" : "card-body", bodyClassName)}>{children}</div>
+      <div className={cn(flush ? 'min-w-0' : 'card-body', bodyClassName)}>{children}</div>
       {footer && <div className="card-foot">{footer}</div>}
     </section>
   );
 }
 
 const toneClass: Record<string, string> = {
-  primary: "bg-primary-soft text-primary",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-destructive-soft text-destructive",
-  muted: "bg-muted text-muted-foreground",
+  primary: 'bg-primary-soft text-primary',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  danger: 'bg-destructive-soft text-destructive',
+  muted: 'bg-muted text-muted-foreground',
 };
 
 export function Kpi({
@@ -130,8 +127,9 @@ export function Kpi({
   value,
   icon: Icon,
   hint,
-  tone = "primary",
+  tone = 'primary',
   loading = false,
+  details,
 }: {
   label: string;
   value: ReactNode;
@@ -139,29 +137,149 @@ export function Kpi({
   hint?: string;
   tone?: keyof typeof toneClass;
   loading?: boolean;
+  details?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <div className="surface min-w-0 p-4 sm:p-5">
+    <div className="surface min-w-0 px-3.5 py-2.5 sm:px-4 sm:py-3">
       <div className="flex items-center justify-between gap-2">
         <p className="t-label truncate">{label}</p>
-        <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", toneClass[tone])}>
-          <Icon className="size-3" aria-hidden />
+        <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', toneClass[tone])}>
+          <Icon className="size-3.5" aria-hidden />
         </span>
       </div>
       {loading ? (
-        <span className="mt-1.5 block h-5 w-14 animate-pulse rounded bg-muted" />
+        <span className="mt-1 block h-5 w-14 animate-pulse rounded bg-muted" />
       ) : (
-        <p className="mt-1.5 truncate text-fluid-lg font-semibold tabular-nums tracking-tight 4xl:text-xl">
+        <p className="mt-1 truncate text-fluid-lg font-semibold tabular-nums tracking-tight 4xl:text-xl">
           {value}
         </p>
       )}
-      {hint && <p className="t-meta mt-0.5 truncate text-muted-foreground">{hint}</p>}
+      {(hint || details) && (
+        <div className="mt-1 flex items-center justify-between gap-2">
+          {hint ? (
+            <p className="t-meta min-w-0 truncate text-muted-foreground">{hint}</p>
+          ) : (
+            <span />
+          )}
+          {details && (
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              className={cn(
+                focusRing,
+                'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-fluid-2xs font-medium text-primary hover:bg-primary-soft',
+              )}
+            >
+              {open ? 'Hide details' : 'View details'}
+              <ChevronDown
+                className={cn('size-3 transition-transform duration-150', open && 'rotate-180')}
+                aria-hidden
+              />
+            </button>
+          )}
+        </div>
+      )}
+      {details && open && (
+        <div className="mt-2 border-t border-border/70 pt-2 text-fluid-2xs text-muted-foreground">
+          {details}
+        </div>
+      )}
     </div>
   );
 }
 
-export function KpiRow({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">{children}</div>;
+export function KpiRow({
+  children,
+  cols = 4,
+}: {
+  children: ReactNode;
+  cols?: 2 | 3 | 4;
+}) {
+  return (
+    <div
+      className={cn(
+        'grid grid-cols-2 gap-3',
+        cols === 3 ? 'lg:grid-cols-3' : cols === 2 ? 'sm:grid-cols-2' : 'lg:grid-cols-4',
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Controlled collapsible panel for secondary/advanced statistics, breakdowns,
+ * and optional filter groups. Keeps primary surfaces scannable by default.
+ */
+export function ExpandablePanel({
+  title,
+  description,
+  summary,
+  count,
+  defaultOpen = false,
+  openLabel = 'View details',
+  closeLabel = 'Hide details',
+  flush = false,
+  className,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  summary?: ReactNode;
+  count?: number | string;
+  defaultOpen?: boolean;
+  openLabel?: string;
+  closeLabel?: string;
+  flush?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <section className={cn('@container surface min-w-0 overflow-hidden shadow-card', className)}>
+      <div className={cn('card-head', !open && 'border-b-0')}>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="t-panel truncate">{title}</h2>
+            {count != null && (
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-fluid-2xs font-medium tabular-nums text-muted-foreground">
+                {count}
+              </span>
+            )}
+          </div>
+          {description && (
+            <p className="t-meta mt-0.5 line-clamp-2 text-pretty text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+        <div className="flex min-w-0 shrink items-center gap-2">
+          {!open && summary && (
+            <span className="t-meta hidden truncate text-muted-foreground sm:inline">
+              {summary}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+          >
+            {open ? closeLabel : openLabel}
+            <ChevronDown
+              className={cn('transition-transform duration-150', open && 'rotate-180')}
+              aria-hidden
+            />
+          </Button>
+        </div>
+      </div>
+      {open && <div className={cn(flush ? 'min-w-0' : 'card-body')}>{children}</div>}
+    </section>
+  );
 }
 
 export function Empty({
@@ -200,7 +318,7 @@ export function AccessGate({
   icon?: LucideIcon;
   title: string;
   description: string;
-  action: "signin" | "class";
+  action: 'signin' | 'class';
 }) {
   return (
     <div className="app-container app-gutter flex min-h-[70dvh] items-center justify-center py-10 sm:py-16">
@@ -213,16 +331,20 @@ export function AccessGate({
           {description}
         </p>
         <div className="mt-5">
-          {action === "signin" ? (
+          {action === 'signin' ? (
             <Button
-              className={cn(focusRing, "h-10 min-h-11 w-full rounded-lg text-fluid-2xs sm:min-h-10")}
-              onClick={() => beginGoogleSignIn("/")}
+              className={cn(
+                focusRing,
+                'h-10 min-h-11 w-full rounded-lg text-fluid-2xs sm:min-h-10',
+              )}
+              onClick={() => beginGoogleSignIn('/')}
             >
               <LogIn aria-hidden /> Sign in with Google
             </Button>
           ) : (
             <p className="t-meta rounded-lg border border-border bg-surface-muted px-3 py-2 text-muted-foreground">
-              Ask an administrator to assign your class.
+              Enter your class enrollment code to continue, or ask an administrator to assign your
+              class.
             </p>
           )}
         </div>
@@ -263,10 +385,10 @@ export function Segmented<T extends string>({
             aria-pressed={active}
             className={cn(
               focusRing,
-              "cursor-pointer rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-all",
+              'cursor-pointer rounded-md px-2.5 py-1 text-fluid-2xs font-medium capitalize transition-all',
               active
-                ? "bg-surface text-foreground shadow-2xs ring-1 ring-border/60"
-                : "text-muted-foreground hover:text-foreground",
+                ? 'bg-surface text-foreground shadow-2xs ring-1 ring-border/60'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {option.label}
@@ -296,10 +418,10 @@ export function FilterChip({
       onClick={onClick}
       className={cn(
         focusRing,
-        "inline-flex min-h-9 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-fluid-2xs font-medium transition-all active:scale-[0.98]",
+        'inline-flex min-h-9 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-fluid-2xs font-medium transition-all active:scale-[0.98]',
         active
-          ? "border-primary/35 bg-primary-soft text-primary shadow-2xs"
-          : "border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground",
+          ? 'border-primary/35 bg-primary-soft text-primary shadow-2xs'
+          : 'border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground',
         className,
       )}
     >

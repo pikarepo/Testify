@@ -2,8 +2,7 @@ import type { AuthSession } from 'app-domain';
 import { authAdapter } from '../adapters/auth';
 import { HttpError } from './http-error';
 
-const envBaseUrl =
-  typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_API_URL : undefined;
+const envBaseUrl = typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_API_URL : undefined;
 
 let baseUrl = envBaseUrl && envBaseUrl.trim() ? envBaseUrl.replace(/\/$/, '') : '/api';
 
@@ -27,6 +26,33 @@ export interface HttpRequestOptions {
 interface InternalRequestOptions extends HttpRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+}
+
+/** Header the API accepts as proof of guest class enrollment. */
+export const ENROLLMENT_CODE_HEADER = 'X-Class-Enrollment-Code';
+
+/** Fired when the API rejects a stored guest class code (revoked/expired). */
+export const ENROLLMENT_INVALID_EVENT = 'go-quiz:enrollment-invalid';
+
+let enrollmentCodeProvider: (() => string | null | undefined) | null = null;
+
+/**
+ * Guest students are authorized per request with their verified enrollment
+ * code. The header is only added when no bearer token is attached, so a signed
+ * in student's server-side class always wins.
+ */
+export function configureEnrollmentCodeProvider(
+  provider: (() => string | null | undefined) | null,
+): void {
+  enrollmentCodeProvider = provider;
+}
+
+export function getEnrollmentCode(): string | null {
+  try {
+    return enrollmentCodeProvider?.()?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 let refreshInFlight: Promise<AuthSession | null> | null = null;
@@ -79,6 +105,10 @@ async function executeRequest(
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (!token) {
+    const enrollmentCode = getEnrollmentCode();
+    if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;
+  }
   if (options.headers) Object.assign(headers, options.headers);
 
   // Never let a stalled request leave a view spinning forever: surface it as
@@ -122,6 +152,14 @@ async function authorizedFetch(
   const useAuth = options.auth !== false;
   let token = useAuth ? await authAdapter.getToken() : null;
   let response = await executeRequest(endpoint, options, token);
+
+  // A guest's code can be revoked between requests. Surface that once so the
+  // app can ask for a new code instead of showing empty class content forever.
+  if (response.status === 403 && !token && getEnrollmentCode()) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(ENROLLMENT_INVALID_EVENT));
+    }
+  }
 
   if (response.status === 401 && useAuth) {
     const session = await refreshAccessToken();

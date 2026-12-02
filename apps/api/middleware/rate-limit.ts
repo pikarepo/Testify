@@ -131,7 +131,7 @@ async function consumeRedis(
   return { allowed, remaining, retryAfterMs };
 }
 
-function clientIp(c: Context<AppEnv>): string {
+export function clientIp(c: Context<AppEnv>): string {
   // Forwarded headers are only safe when a trusted proxy sets them.
   if (env.trustProxy) {
     const forwarded = c.req.header('x-forwarded-for');

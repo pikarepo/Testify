@@ -149,10 +149,10 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
     const protectedPaths = [
       '/api/auth/me',
       '/api/auth/users',
-      '/api/catalog/subjects',
       '/api/catalog/assignments',
       '/api/attempts/active',
       '/api/admin/settings',
+      '/api/admin/enrollment-codes',
     ];
 
     for (const path of protectedPaths) {
@@ -390,9 +390,18 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
       expect((await apiCall(path, { token: noClassStudent.token })).status).toBe(403);
     }
 
-    // Guests cannot use practice either.
-    expect((await apiCall('/api/quiz/practice?count=1')).status).toBe(401);
-    expect((await apiCall('/api/quiz/blueprint')).status).toBe(401);
+    // Guests need a verified class code, not an account. Without one the API
+    // answers 403 (class access) rather than 401 (authentication).
+    expect((await apiCall('/api/quiz/practice?count=1')).status).toBe(403);
+    expect((await apiCall('/api/quiz/blueprint')).status).toBe(403);
+    expect(
+      (
+        await apiCall('/api/enrollment/verify', {
+          method: 'POST',
+          body: { code: 'not-a-real-code' },
+        })
+      ).status,
+    ).toBe(403);
 
     // Classroom discovery stays available so the student can enrol.
     expect((await apiCall('/api/catalog/semesters', { token: noClassStudent.token })).status).toBe(

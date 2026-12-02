@@ -1,54 +1,54 @@
-"use client";
+'use client';
 
-import { useCatalogQuestions, useQuizBlueprint } from "app-frontend";
-import type { CatalogQuestion } from "app-shared";
+import { useCatalogQuestions } from 'app-frontend';
+import type { CatalogQuestion } from 'app-shared';
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Layers3,
   RotateCcw,
   SlidersHorizontal,
   Target,
-} from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
+} from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
 
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/input";
-import { focusRing } from "@/components/workspace/primitives";
-import { QUESTION_KIND_LABELS, QUESTION_KIND_FILTERS, type QuestionKindFilter } from "@/lib/topics";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from "./ui";
-import { scopeHref, useWorkspaceScope } from "./scope";
-import { resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SearchInput } from '@/components/ui/input';
+import { focusRing } from '@/components/workspace/primitives';
+import { useStudentBlueprint } from '@/lib/student/hooks';
+import { QUESTION_KIND_FILTERS, QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
+import { cn } from '@/lib/utils';
+import { scopeHref, useWorkspaceScope } from './scope';
+import { resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from './ui';
 
 const DIFFICULTIES = [
-  { value: "mixed", label: "Mixed" },
-  { value: "easy", label: "Easy" },
-  { value: "moderate", label: "Moderate" },
-  { value: "difficult", label: "Difficult" },
+  { value: 'mixed', label: 'Mixed' },
+  { value: 'easy', label: 'Easy' },
+  { value: 'moderate', label: 'Moderate' },
+  { value: 'difficult', label: 'Difficult' },
 ] as const;
 
 const PAGE_SIZE = 12;
 
 export function QuestionsPage() {
-  const signedIn = useSignedIn();
   const { subjects, loadingSubjects, currentMidtermId, needsClass } = useWorkspaceScope();
-  const [subjectId, setSubjectId] = useState("");
-  const [chapterId, setChapterId] = useState("");
-  const [query, setQuery] = useState("");
+  const [subjectId, setSubjectId] = useState('');
+  const [chapterId, setChapterId] = useState('');
+  const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<QuestionKindFilter[]>([]);
-  const [difficulty, setDifficulty] = useState<string>("mixed");
+  const [difficulty, setDifficulty] = useState<string>('mixed');
   const [offset, setOffset] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const resolvedChapterId = resolveChapterId(chapterId);
   const hasScope = Boolean(subjectId && chapterId);
-  const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
+  const { data: blueprint, isLoading: loadingBlueprint } = useStudentBlueprint({
     subjectId: subjectId || undefined,
     midtermId: currentMidtermId || undefined,
   });
@@ -58,35 +58,28 @@ export function QuestionsPage() {
     subjectId: hasScope ? subjectId : undefined,
     chapterId: hasScope ? resolvedChapterId : undefined,
     questionKinds: kinds.length ? kinds : undefined,
-    difficultyMode: difficulty as "mixed" | "easy" | "moderate" | "difficult",
+    difficultyMode: difficulty as 'mixed' | 'easy' | 'moderate' | 'difficult',
     limit: PAGE_SIZE,
     offset,
     includeTotal: true,
   });
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to browse the question bank"
-        description="Every question in your class bank is available after sign-in."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="The question bank follows your class subjects. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to browse your class question bank."
         action="class"
       />
     );
   }
 
-  const payload = data as { items: CatalogQuestion[]; total: number } | CatalogQuestion[] | undefined;
-  const items = Array.isArray(payload) ? payload : payload?.items ?? [];
-  const total = Array.isArray(payload) ? payload.length : payload?.total ?? items.length;
+  const payload = data as
+    | { items: CatalogQuestion[]; total: number }
+    | CatalogQuestion[]
+    | undefined;
+  const items = Array.isArray(payload) ? payload : (payload?.items ?? []);
+  const total = Array.isArray(payload) ? payload.length : (payload?.total ?? items.length);
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? items.filter(
@@ -105,12 +98,12 @@ export function QuestionsPage() {
     );
   }
 
-  const hasFilters = Boolean(query.trim() || kinds.length > 0 || difficulty !== "mixed");
+  const hasFilters = Boolean(query.trim() || kinds.length > 0 || difficulty !== 'mixed');
 
   function resetFilters() {
-    setQuery("");
+    setQuery('');
     setKinds([]);
-    setDifficulty("mixed");
+    setDifficulty('mixed');
     setOffset(0);
   }
 
@@ -129,11 +122,11 @@ export function QuestionsPage() {
       }
       actions={
         <Link
-          href={scopeHref("/practice", {
+          href={scopeHref('/practice', {
             subjectIds: subjectId ? [subjectId] : undefined,
             midtermId: currentMidtermId,
           })}
-          className={cn(buttonVariants({ size: "sm" }), "min-h-10 sm:min-h-8.5")}
+          className={cn(buttonVariants({ size: 'sm' }), 'min-h-10 sm:min-h-8.5')}
         >
           <Target aria-hidden /> Practise this subject
         </Link>
@@ -147,7 +140,7 @@ export function QuestionsPage() {
         loading={loadingSubjects || loadingBlueprint}
         onSubjectChange={(nextSubjectId) => {
           setSubjectId(nextSubjectId);
-          setChapterId("");
+          setChapterId('');
           setOffset(0);
           setOpenId(null);
         }}
@@ -182,30 +175,51 @@ export function QuestionsPage() {
             />
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="t-label me-0.5 flex items-center gap-1">
-              <SlidersHorizontal className="size-3" aria-hidden /> Format
-            </span>
-            {QUESTION_KIND_FILTERS.map((kind) => (
-              <FilterChip key={kind} active={kinds.includes(kind)} onClick={() => toggleKind(kind)}>
-                {QUESTION_KIND_LABELS[kind]}
-              </FilterChip>
-            ))}
-            <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
-            <span className="t-label me-0.5">Difficulty</span>
-            {DIFFICULTIES.map((option) => (
-              <FilterChip
-                key={option.value}
-                active={difficulty === option.value}
-                onClick={() => {
-                  setDifficulty(option.value);
-                  setOffset(0);
-                }}
-              >
-                {option.label}
-              </FilterChip>
-            ))}
-          </div>
+          <details className="group min-w-0 rounded-lg border border-border bg-surface-muted/30">
+            <summary className="t-meta flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-muted-foreground [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-1.5">
+                <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden />
+                Format &amp; difficulty
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span>
+                  {kinds.length + (difficulty !== 'mixed' ? 1 : 0) > 0
+                    ? `${kinds.length + (difficulty !== 'mixed' ? 1 : 0)} active`
+                    : 'Any'}
+                </span>
+                <ChevronDown
+                  className="size-3.5 transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
+              </span>
+            </summary>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-border px-3 py-2.5">
+              <span className="t-label me-0.5">Format</span>
+              {QUESTION_KIND_FILTERS.map((kind) => (
+                <FilterChip
+                  key={kind}
+                  active={kinds.includes(kind)}
+                  onClick={() => toggleKind(kind)}
+                >
+                  {QUESTION_KIND_LABELS[kind]}
+                </FilterChip>
+              ))}
+              <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
+              <span className="t-label me-0.5">Difficulty</span>
+              {DIFFICULTIES.map((option) => (
+                <FilterChip
+                  key={option.value}
+                  active={difficulty === option.value}
+                  onClick={() => {
+                    setDifficulty(option.value);
+                    setOffset(0);
+                  }}
+                >
+                  {option.label}
+                </FilterChip>
+              ))}
+            </div>
+          </details>
         </div>
       </Panel>
 
@@ -215,11 +229,11 @@ export function QuestionsPage() {
         count={total}
         flush
         footer={
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="t-meta tabular-nums text-muted-foreground">
               Page {page} of {pages}
             </p>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 variant="outline"
                 size="xs"
@@ -270,7 +284,11 @@ export function QuestionsPage() {
           <div className="card-body">
             <Empty
               icon={BookOpen}
-              title={needle ? "No questions match that search on this page." : "No questions in this scope yet."}
+              title={
+                needle
+                  ? 'No questions match that search on this page.'
+                  : 'No questions in this scope yet.'
+              }
               description="Try another chapter, format or difficulty."
               action={
                 hasFilters ? (
@@ -289,30 +307,37 @@ export function QuestionsPage() {
                 <li
                   key={question.id}
                   className={cn(
-                    "list-row transition-colors",
-                    open ? "bg-surface-muted/45" : "hover:bg-muted/30",
+                    'list-row transition-colors',
+                    open ? 'bg-surface-muted/45' : 'hover:bg-muted/30',
                   )}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenId(open ? null : question.id)}
                     aria-expanded={open}
-                    className={cn(focusRing, "block w-full min-w-0 cursor-pointer rounded-lg text-start")}
+                    className={cn(
+                      focusRing,
+                      'block w-full min-w-0 cursor-pointer rounded-lg text-start',
+                    )}
                   >
                     <div className="flex min-w-0 items-start justify-between gap-3">
-                      <p dir="auto" className="t-body min-w-0 flex-1 text-pretty font-medium" title={question.prompt}>
+                      <p
+                        dir="auto"
+                        className="t-body min-w-0 flex-1 break-words text-pretty font-medium"
+                        title={question.prompt}
+                      >
                         {question.prompt}
                       </p>
                       <span
                         className={cn(
-                          "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors",
-                          open && "bg-primary-soft text-primary",
+                          'mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors',
+                          open && 'bg-primary-soft text-primary',
                         )}
                       >
                         <ChevronRight
                           className={cn(
-                            "size-4 transition-transform duration-150 rtl:rotate-180",
-                            open && "rotate-90 rtl:rotate-90",
+                            'size-4 transition-transform duration-150 rtl:rotate-180',
+                            open && 'rotate-90 rtl:rotate-90',
                           )}
                           aria-hidden
                         />
@@ -320,17 +345,24 @@ export function QuestionsPage() {
                     </div>
                     <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
                       <Badge variant="muted" size="sm">
-                        {QUESTION_KIND_LABELS[
-                          question.questionKind === "short_answer" || question.questionKind === "long_answer"
-                            ? question.questionKind
-                            : "mcq"
-                        ]}
+                        {
+                          QUESTION_KIND_LABELS[
+                            question.questionKind === 'short_answer' ||
+                            question.questionKind === 'long_answer'
+                              ? question.questionKind
+                              : 'mcq'
+                          ]
+                        }
                       </Badge>
                       <Badge variant="outline" size="sm" className="capitalize">
                         {question.difficulty}
                       </Badge>
                       {question.concept && (
-                        <span dir="auto" className="t-meta min-w-0 truncate text-muted-foreground" title={question.concept}>
+                        <span
+                          dir="auto"
+                          className="t-meta min-w-0 truncate text-muted-foreground"
+                          title={question.concept}
+                        >
                           {question.concept}
                         </span>
                       )}
@@ -339,26 +371,26 @@ export function QuestionsPage() {
 
                   {open && (
                     <div className="mt-3 space-y-2 border-t border-border/70 pt-3">
-                      {question.questionKind === "mcq" ? (
+                      {question.questionKind === 'mcq' ? (
                         <ol className="grid min-w-0 gap-2 sm:grid-cols-2">
                           {question.options.map((option, index) => {
                             const isCorrect = index === question.correctOption;
                             return (
                               <li
-                                key={index}
+                                key={`${question.id}-${index}`}
                                 className={cn(
-                                  "flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2 text-fluid-2xs transition-colors",
+                                  'flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2 text-fluid-2xs transition-colors',
                                   isCorrect
-                                    ? "border-success/35 bg-success-soft text-success"
-                                    : "border-border bg-surface text-foreground",
+                                    ? 'border-success/35 bg-success-soft text-success'
+                                    : 'border-border bg-surface text-foreground',
                                 )}
                               >
                                 <span
                                   className={cn(
-                                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums",
+                                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums',
                                     isCorrect
-                                      ? "bg-success text-white"
-                                      : "bg-muted text-muted-foreground",
+                                      ? 'bg-success text-white'
+                                      : 'bg-muted text-muted-foreground',
                                   )}
                                 >
                                   {isCorrect ? (
@@ -367,7 +399,10 @@ export function QuestionsPage() {
                                     String.fromCharCode(65 + index)
                                   )}
                                 </span>
-                                <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                                <span
+                                  dir="auto"
+                                  className="min-w-0 flex-1 break-words leading-relaxed"
+                                >
                                   {option}
                                 </span>
                               </li>
@@ -375,13 +410,19 @@ export function QuestionsPage() {
                           })}
                         </ol>
                       ) : (
-                        <p dir="auto" className="t-meta whitespace-pre-wrap break-words rounded-xl border border-border bg-surface px-3 py-2.5">
+                        <p
+                          dir="auto"
+                          className="t-meta whitespace-pre-wrap break-words rounded-xl border border-border bg-surface px-3 py-2.5"
+                        >
                           <span className="font-semibold text-foreground">Reference answer: </span>
-                          {question.expectedAnswer || "No reference answer supplied."}
+                          {question.expectedAnswer || 'No reference answer supplied.'}
                         </p>
                       )}
                       {question.answerHint && (
-                        <p dir="auto" className="t-meta flex items-start gap-1.5 text-muted-foreground">
+                        <p
+                          dir="auto"
+                          className="t-meta flex items-start gap-1.5 text-muted-foreground"
+                        >
                           <Layers3 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                           <span>Hint: {question.answerHint}</span>
                         </p>

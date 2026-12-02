@@ -17,16 +17,19 @@ export default function TermsPage() {
       sections={[
         {
           heading: "1. Using the app",
+          paragraphClass: "legal-paragraph",
+          headingClass: "legal-heading",
+          bulletClass: "legal-bullet",
           paragraphs: [
-            "You may view the public marketing and legal pages without an account. To use practice mode, graded tests, the question bank, topics, study content, assignments, progress, and results you must sign in with Google. Students must also select or be assigned a class before learning endpoints unlock; administrators can manage content without a class enrollment.",
-            "By signing in and using the learning features, you agree to these terms.",
+            "You may use student pages and learning content without an account. Guests verify a class enrollment code issued by an administrator; guest answers, attempts, progress, and reports stay in the browser and are not stored on our server. Signing in with Google is optional and enables account features such as server-side saved progress.",
+            "Students must have a verified class before class-specific learning endpoints unlock; administrators can manage content without a class enrollment. By using the learning features, you agree to these terms.",
           ],
         },
         {
           heading: "2. How the app works",
           paragraphs: [
             "The web app sends your actions to our API server, which verifies your bearer token, enforces role, blocklist, email-domain, and class-enrollment middleware, serves signed file links, and is the only component that reads or writes the database.",
-            "Account records, course catalogs, assignments, and test attempts are stored in our database. Uploaded study files (PDFs, ZIP archives, and images) are kept in private storage and accessed via temporary signed download links. Google and the authentication provider handle sign-in and token rotation; this app never receives your Google password.",
+            "Account records, course catalogs, assignments, and signed-in students' test attempts are stored in our database. Guest attempts and reports are kept only in browser storage. Uploaded study files (PDFs, ZIP archives, and images) are kept in private storage and accessed via temporary signed download links. Google and the authentication provider handle sign-in and token rotation; this app never receives your Google password.",
           ],
         },
         {
@@ -43,7 +46,7 @@ export default function TermsPage() {
           bullets: [
             "Do not attempt to bypass role checks, class-enrollment gates, blocked-account checks, email-domain allowlists, or rate limits.",
             "Do not scrape bulk question data, redistribute temporary signed download links, publish answer keys, or automate test attempts.",
-            "Do not interfere with our API server, database, Redis rate-limit store, private file storage, or other users' sessions.",
+            "Do not interfere with our API server, database, rate-limit store, private file storage, or other users' sessions.",
           ],
           paragraphs: [
             "Our server enforces request size guards (1 MB JSON limit, 10 MB standard upload limit, 60 MB ZIP upload limit) and sliding-window rate limits per account, per IP address, and globally, with stricter limits on sign-in and test submission. Exceeding a limit returns a temporary error asking you to try again later.",

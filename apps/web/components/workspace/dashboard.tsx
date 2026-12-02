@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   ArrowRight,
@@ -11,61 +11,58 @@ import {
   Sparkles,
   Target,
   Trophy,
-} from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { useMyAssignments, useMyAttempts, useMyReport } from "app-frontend";
-
-import { Progress } from "@/components/ui/progress";
-import { buttonVariants } from "@/components/ui/button";
-import { formatDate, formatDuration, formatPercent } from "@/lib/format";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
-import { scopeHref, useWorkspaceScope } from "./scope";
+} from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { buttonVariants } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { formatDate, formatDuration, formatPercent } from '@/lib/format';
+import { useMyAttempts, useMyReport, useStudentAssignments } from '@/lib/student/hooks';
+import { cn } from '@/lib/utils';
+import { scopeHref, useWorkspaceScope } from './scope';
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 function ToneBar({ value }: { value: number }) {
   return (
     <Progress
       value={Math.min(100, Math.max(0, value))}
       className="h-1.5"
-      indicatorClassName={value < 50 ? "bg-warning" : "bg-primary"}
+      indicatorClassName={value < 50 ? 'bg-warning' : 'bg-primary'}
       label={`Accuracy ${Math.round(value)}%`}
     />
   );
 }
 
 export function DashboardPage() {
-  const signedIn = useSignedIn();
-  const { profile, subjects, loadingSubjects, progress, loadingProgress, currentMidtermId, currentMidtermName, needsClass } =
-    useWorkspaceScope();
+  const {
+    profile,
+    subjects,
+    loadingSubjects,
+    progress,
+    loadingProgress,
+    currentMidtermId,
+    currentMidtermName,
+    needsClass,
+  } = useWorkspaceScope();
   const { data: report, isLoading: loadingReport } = useMyReport();
-  const { data: assignments = [], isLoading: loadingAssignments } = useMyAssignments(Boolean(profile?.classId));
+  const { data: assignments = [], isLoading: loadingAssignments } = useStudentAssignments(
+    currentMidtermId || undefined,
+  );
   const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts();
   // Declared before any early return: hooks must keep the same order.
   const [expanded, setExpanded] = useState(false);
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to your dashboard"
-        description="Your class, subjects, assignments and progress appear once you sign in with Google."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Ask an administrator to assign your class to unlock your dashboard and quizzes."
+        title="Class access required"
+        description="Verify your class enrollment code to open your dashboard, subjects and quizzes."
         action="class"
       />
     );
   }
 
-  const firstName = profile?.fullName?.split(/\s+/)[0] ?? "there";
+  const firstName = profile?.fullName?.split(/\s+/)[0] ?? 'there';
   const totals = report?.totals;
   const activeAssignments = assignments.filter((assignment) => assignment.isActive);
   const recentAttempts = report?.recentAttempts ?? attempts;
@@ -103,14 +100,17 @@ export function DashboardPage() {
       actions={
         <>
           <Link
-            href={scopeHref("/practice", { subjectIds: allSubjectIds, midtermId: currentMidtermId })}
-            className={cn(buttonVariants({ size: "sm" }), "min-h-9")}
+            href={scopeHref('/practice', {
+              subjectIds: allSubjectIds,
+              midtermId: currentMidtermId,
+            })}
+            className={cn(buttonVariants({ size: 'sm' }), 'min-h-9')}
           >
             <Play aria-hidden /> Practice
           </Link>
           <Link
-            href={scopeHref("/test", { subjectIds: allSubjectIds, midtermId: currentMidtermId })}
-            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "min-h-9")}
+            href={scopeHref('/test', { subjectIds: allSubjectIds, midtermId: currentMidtermId })}
+            className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'min-h-9')}
           >
             <ShieldCheck aria-hidden /> Graded test
           </Link>
@@ -150,7 +150,10 @@ export function DashboardPage() {
           count={subjectRows.length}
           actions={
             <Link
-              href={scopeHref("/topics", { subjectIds: allSubjectIds, midtermId: currentMidtermId })}
+              href={scopeHref('/topics', {
+                subjectIds: allSubjectIds,
+                midtermId: currentMidtermId,
+              })}
               className="inline-flex items-center gap-1 text-fluid-2xs font-medium text-primary hover:underline"
             >
               Browse topics <ArrowRight className="size-3.5" aria-hidden />
@@ -178,7 +181,7 @@ export function DashboardPage() {
                 {visibleSubjects.map((row) => {
                   const accuracy = row.accuracy ?? 0;
                   const weakestConcept =
-                    typeof row.weakestConcept === "string" ? row.weakestConcept : null;
+                    typeof row.weakestConcept === 'string' ? row.weakestConcept : null;
                   return (
                     <li
                       key={row.subjectId}
@@ -189,8 +192,8 @@ export function DashboardPage() {
                           {row.subjectName}
                         </p>
                         <p className="mt-0.5 truncate t-meta text-muted-foreground">
-                          {row.attempts ?? 0} attempt{row.attempts === 1 ? "" : "s"} ·{" "}
-                          {weakestConcept ? `Weakest: ${weakestConcept}` : "No weak concept yet"}
+                          {row.attempts ?? 0} attempt{row.attempts === 1 ? '' : 's'} ·{' '}
+                          {weakestConcept ? `Weakest: ${weakestConcept}` : 'No weak concept yet'}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
@@ -201,7 +204,7 @@ export function DashboardPage() {
                           <ToneBar value={accuracy} />
                         </div>
                         <Link
-                          href={scopeHref("/practice", {
+                          href={scopeHref('/practice', {
                             subjectIds: [row.subjectId],
                             midtermId: currentMidtermId,
                           })}
@@ -221,7 +224,7 @@ export function DashboardPage() {
                     onClick={() => setExpanded((value) => !value)}
                     className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-fluid-2xs font-medium text-primary transition-colors hover:bg-primary-soft"
                   >
-                    {expanded ? "Show less" : `Show ${subjectRows.length - 5} more`}
+                    {expanded ? 'Show less' : `Show ${subjectRows.length - 5} more`}
                   </button>
                 </div>
               )}
@@ -236,21 +239,21 @@ export function DashboardPage() {
             actions={<Sparkles className="size-4 text-primary" aria-hidden />}
           >
             <p className="t-body font-medium">
-              {weakest?.concept ?? "Start your first practice set"}
+              {weakest?.concept ?? 'Start your first practice set'}
             </p>
             <p className="mt-1 text-pretty t-meta text-muted-foreground">
               {weakest
                 ? `${weakest.categoryName} · ${formatPercent(weakest.percentage)} accuracy.`
-                : "Pick any subject and your dashboard will adapt as you learn."}
+                : 'Pick any subject and your dashboard will adapt as you learn.'}
             </p>
             <Link
-              href={scopeHref("/practice", {
+              href={scopeHref('/practice', {
                 subjectIds: allSubjectIds,
                 midtermId: currentMidtermId,
               })}
-              className={cn(buttonVariants({ size: "sm" }), "mt-3 inline-flex min-h-9 w-full")}
+              className={cn(buttonVariants({ size: 'sm' }), 'mt-3 inline-flex min-h-9 w-full')}
             >
-              <Target aria-hidden /> {weakest ? "Practice this concept" : "Start practising"}
+              <Target aria-hidden /> {weakest ? 'Practice this concept' : 'Start practising'}
             </Link>
           </Panel>
 
@@ -282,7 +285,7 @@ export function DashboardPage() {
                     </p>
                     <p className="truncate t-meta text-muted-foreground">
                       {assignment.questionCount} questions
-                      {assignment.dueAt ? ` · due ${formatDate(assignment.dueAt)}` : ""}
+                      {assignment.dueAt ? ` · due ${formatDate(assignment.dueAt)}` : ''}
                     </p>
                   </li>
                 ))}
@@ -319,21 +322,21 @@ export function DashboardPage() {
                       {attempt.questionCount} questions
                     </p>
                     <p className="truncate t-meta text-muted-foreground">
-                      {formatDate(attempt.submittedAt ?? attempt.startedAt)} ·{" "}
+                      {formatDate(attempt.submittedAt ?? attempt.startedAt)} ·{' '}
                       {formatDuration(attempt.durationSeconds)}
                     </p>
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full px-2 py-0.5 text-fluid-2xs font-medium tabular-nums",
+                      'shrink-0 rounded-full px-2 py-0.5 text-fluid-2xs font-medium tabular-nums',
                       attempt.voidedAt
-                        ? "bg-muted text-muted-foreground"
+                        ? 'bg-muted text-muted-foreground'
                         : attempt.percentage >= 50
-                          ? "bg-success-soft text-success"
-                          : "bg-destructive-soft text-destructive",
+                          ? 'bg-success-soft text-success'
+                          : 'bg-destructive-soft text-destructive',
                     )}
                   >
-                    {attempt.voidedAt ? "Voided" : formatPercent(attempt.percentage)}
+                    {attempt.voidedAt ? 'Voided' : formatPercent(attempt.percentage)}
                   </span>
                 </li>
               ))}

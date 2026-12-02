@@ -13,16 +13,19 @@ function pdfBytes(): ArrayBuffer {
 }
 
 describe('catalog content download (offline)', () => {
-  test('the mounted download route rejects anonymous callers with 401, not 404', async () => {
+  test('the mounted download route rejects a guest without a class code', async () => {
     const app = new Hono();
     app.route('/api/catalog', createCatalogRoutes({} as never));
     registerErrorHandler(app);
 
-    const response = await app.request(`http://localhost/api/catalog/content/${contentId}/download`);
+    const response = await app.request(
+      `http://localhost/api/catalog/content/${contentId}/download`,
+    );
 
-    expect(response.status).toBe(401);
+    // Student routes are public, so the failure is class access (not 401).
+    expect(response.status).toBe(403);
     const body = (await response.json()) as { error?: { code?: string } };
-    expect(body.error?.code).toBe('UNAUTHORIZED');
+    expect(body.error?.code).toBe('FORBIDDEN');
   });
 
   test('the controller returns raw bytes with download headers', async () => {
@@ -92,11 +95,7 @@ describe('catalog content download (offline)', () => {
     );
     expect(fallbackResponse.status).toBe(201);
 
-    expect(storedTitles).toEqual([
-      'CLC_250_MCQ_Question_Bank',
-      'Lecture archive',
-      'Bank',
-    ]);
+    expect(storedTitles).toEqual(['CLC_250_MCQ_Question_Bank', 'Lecture archive', 'Bank']);
   });
 
   test('download filenames strip every repeated trailing PDF/ZIP extension', async () => {

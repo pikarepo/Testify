@@ -1,58 +1,45 @@
-"use client";
+'use client';
 
-import {
-  usePractice,
-  useQuizBlueprint,
-  type PracticeQuestion,
-  type QuestionTypeFilter,
-} from "app-frontend";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Inbox,
-  RotateCcw,
-  Target,
-  X,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type PracticeQuestion, type QuestionTypeFilter, usePractice } from 'app-frontend';
+import { ArrowLeft, ArrowRight, Check, Inbox, RotateCcw, Target, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { focusRing, StatusPill } from '@/components/workspace/primitives';
+import { useStudentBlueprint } from '@/lib/student/hooks';
+import { groupTopicsByChapter, QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
+import { cn } from '@/lib/utils';
+import { QuestionFilters } from './question-filters';
+import { useWorkspaceScope } from './scope';
+import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { focusRing, StatusPill } from "@/components/workspace/primitives";
-import { groupTopicsByChapter, QUESTION_KIND_LABELS, type QuestionKindFilter } from "@/lib/topics";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
-import { QuestionFilters } from "./question-filters";
-import { useWorkspaceScope } from "./scope";
-import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
-
-type Step = "setup" | "quiz" | "result";
+type Step = 'setup' | 'quiz' | 'result';
 const LENGTHS = [10, 20, 30, 50, 100];
 const PALETTE_PAGE = 30;
 
 function kindOf(question: PracticeQuestion): QuestionKindFilter {
-  return question.questionKind === "short_answer" || question.questionKind === "long_answer"
+  return question.questionKind === 'short_answer' || question.questionKind === 'long_answer'
     ? question.questionKind
-    : "mcq";
+    : 'mcq';
 }
 
 export function PracticePage() {
-  const signedIn = useSignedIn();
   const { currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
-  const [step, setStep] = useState<Step>("setup");
+  const [step, setStep] = useState<Step>('setup');
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
-  const [chapterId, setChapterId] = useState("");
+  const [chapterId, setChapterId] = useState('');
   const [topicIds, setTopicIds] = useState<string[]>([]);
   const [count, setCount] = useState(10);
   const [kinds, setKinds] = useState<QuestionKindFilter[]>([]);
   const [questionTypes, setQuestionTypes] = useState<QuestionTypeFilter[]>([]);
-  const [difficulty, setDifficulty] = useState<"mixed" | "easy" | "moderate" | "difficult">("mixed");
+  const [difficulty, setDifficulty] = useState<'mixed' | 'easy' | 'moderate' | 'difficult'>(
+    'mixed',
+  );
   const [request, setRequest] = useState<Parameters<typeof usePractice>[0] | null>(null);
 
   const resolvedChapterId = resolveChapterId(chapterId);
 
-  const { data: blueprint, isLoading: topicsLoading } = useQuizBlueprint({
+  const { data: blueprint, isLoading: topicsLoading } = useStudentBlueprint({
     subjectId: subjectIds[0] || undefined,
     chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
@@ -71,13 +58,13 @@ export function PracticePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const subjectCsv = params.get("subjectId");
-    const chapter = params.get("chapterId");
-    const topic = params.get("topic");
+    const subjectCsv = params.get('subjectId');
+    const chapter = params.get('chapterId');
+    const topic = params.get('topic');
     queueMicrotask(() => {
-      if (subjectCsv) setSubjectIds(subjectCsv.split(",").filter(Boolean));
+      if (subjectCsv) setSubjectIds(subjectCsv.split(',').filter(Boolean));
       if (chapter) setChapterId(chapter);
-      if (topic) setTopicIds(topic.split(",").filter(Boolean));
+      if (topic) setTopicIds(topic.split(',').filter(Boolean));
     });
   }, []);
 
@@ -91,20 +78,22 @@ export function PracticePage() {
       setRevealed({});
       setPosition(0);
       setRequest(null);
-      setStep(next.length ? "quiz" : "result");
+      setStep(next.length ? 'quiz' : 'result');
     });
   }, [practice.data, request]);
 
   const current = questions[position];
-  const isWritten = (question: PracticeQuestion) => kindOf(question) !== "mcq";
+  const isWritten = (question: PracticeQuestion) => kindOf(question) !== 'mcq';
   const isAnswered = (question: PracticeQuestion) =>
-    isWritten(question) ? Boolean((texts[question.id] ?? "").trim()) : answers[question.id] != null;
+    isWritten(question) ? Boolean((texts[question.id] ?? '').trim()) : answers[question.id] != null;
   const answered = questions.filter(isAnswered).length;
   const scorable = questions.filter((question) => !isWritten(question));
-  const correct = scorable.filter((question) => answers[question.id] === question.correctOption).length;
+  const correct = scorable.filter(
+    (question) => answers[question.id] === question.correctOption,
+  ).length;
 
   function reset() {
-    setStep("setup");
+    setStep('setup');
     setQuestions([]);
     setAnswers({});
     setTexts({});
@@ -113,47 +102,37 @@ export function PracticePage() {
     setRequest(null);
   }
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to practise"
-        description="Practice sets are drawn from your class bank and every answer comes with feedback."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Practice uses the question bank assigned to your class."
+        title="Class access required"
+        description="Verify your class enrollment code to practise with your class question bank."
         action="class"
       />
     );
   }
 
-  if (step === "setup") {
+  if (step === 'setup') {
     const subjects = blueprint?.subjects ?? [];
     const chapters = blueprint?.chapters ?? [];
     const categories = blueprint?.categories ?? [];
-    const selectedSubjectId = subjectIds[0] ?? "";
+    const selectedSubjectId = subjectIds[0] ?? '';
     const hasScope = Boolean(selectedSubjectId && chapterId);
     const subjectLabel =
-      subjects.find((subject) => subject.id === selectedSubjectId)?.name ?? "Not selected";
+      subjects.find((subject) => subject.id === selectedSubjectId)?.name ?? 'Not selected';
     const chapterLabel =
       chapterId === ALL_CHAPTERS
-        ? "All chapters"
-        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Not selected");
+        ? 'All chapters'
+        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? 'Not selected');
     const formatLabel = kinds.length
-      ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(", ")
-      : "All formats";
-    const styleLabel = questionTypes.length ? questionTypes.join(", ") : "All styles";
+      ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(', ')
+      : 'All formats';
+    const styleLabel = questionTypes.length ? questionTypes.join(', ') : 'All styles';
     const topicLabel = !hasScope
-      ? "Pick subject & chapter"
+      ? 'Pick subject & chapter'
       : topicIds.length
         ? `${topicIds.length} selected`
-        : "All topics";
+        : 'All topics';
 
     return (
       <WorkspacePage
@@ -177,10 +156,10 @@ export function PracticePage() {
                     onClick={() => setCount(value)}
                     className={cn(
                       focusRing,
-                      "flex flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 transition-colors",
+                      'flex flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 transition-colors',
                       count === value
-                        ? "border-primary bg-primary-soft text-primary"
-                        : "border-border bg-surface hover:bg-muted",
+                        ? 'border-primary bg-primary-soft text-primary'
+                        : 'border-border bg-surface hover:bg-muted',
                     )}
                   >
                     <span className="text-xl font-semibold leading-none tabular-nums">{value}</span>
@@ -198,7 +177,7 @@ export function PracticePage() {
               loading={topicsLoading}
               onSubjectChange={(nextSubjectId) => {
                 setSubjectIds(nextSubjectId ? [nextSubjectId] : []);
-                setChapterId("");
+                setChapterId('');
                 setTopicIds([]);
               }}
               onChapterChange={(nextChapterId) => {
@@ -230,8 +209,8 @@ export function PracticePage() {
                   <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="t-meta text-muted-foreground">
                       {topicIds.length === 0
-                        ? "All topics are ticked for one mixed set. Tap a topic to focus on it."
-                        : `${topicIds.length} ${topicIds.length === 1 ? "topic" : "topics"} selected. Tap again to remove.`}
+                        ? 'All topics are ticked for one mixed set. Tap a topic to focus on it.'
+                        : `${topicIds.length} ${topicIds.length === 1 ? 'topic' : 'topics'} selected. Tap again to remove.`}
                     </p>
                     <Button
                       size="sm"
@@ -239,10 +218,10 @@ export function PracticePage() {
                       aria-pressed={topicIds.length === 0}
                       onClick={() => setTopicIds([])}
                       className={cn(
-                        "h-9 shrink-0 px-2.5 text-fluid-2xs",
+                        'h-9 shrink-0 px-2.5 text-fluid-2xs',
                         topicIds.length === 0
-                          ? "text-primary hover:bg-primary-soft"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          ? 'text-primary hover:bg-primary-soft'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                       )}
                     >
                       {topicIds.length === 0 && <Check aria-hidden />}
@@ -279,10 +258,10 @@ export function PracticePage() {
                               }
                               className={cn(
                                 focusRing,
-                                "flex min-h-11 items-start gap-1.5 rounded-md border px-2 py-2 text-left transition-colors",
+                                'flex min-h-11 items-start gap-1.5 rounded-md border px-2 py-2 text-left transition-colors',
                                 active
-                                  ? "border-primary bg-primary-soft text-primary"
-                                  : "border-border bg-card hover:bg-muted",
+                                  ? 'border-primary bg-primary-soft text-primary'
+                                  : 'border-border bg-card hover:bg-muted',
                               )}
                             >
                               <span className="min-w-0 flex-1 break-words text-fluid-2xs font-medium leading-snug">
@@ -291,8 +270,8 @@ export function PracticePage() {
                               {topic.questionCount != null && (
                                 <span
                                   className={cn(
-                                    "t-meta shrink-0 tabular-nums",
-                                    active ? "text-primary" : "text-muted-foreground",
+                                    't-meta shrink-0 tabular-nums',
+                                    active ? 'text-primary' : 'text-muted-foreground',
                                   )}
                                 >
                                   {topic.questionCount}
@@ -301,10 +280,10 @@ export function PracticePage() {
                               <span
                                 aria-hidden="true"
                                 className={cn(
-                                  "mt-0.5 grid size-3.5 shrink-0 place-items-center rounded border",
+                                  'mt-0.5 grid size-3.5 shrink-0 place-items-center rounded border',
                                   active
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-input",
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-input',
                                 )}
                               >
                                 {active && <Check className="size-3" />}
@@ -342,10 +321,10 @@ export function PracticePage() {
           >
             <div className="grid grid-cols-2 gap-2">
               {[
-                { label: "Questions", value: String(count) },
-                { label: "Subject", value: subjectLabel },
-                { label: "Chapter", value: chapterLabel },
-                { label: "Topics", value: topicLabel },
+                { label: 'Questions', value: String(count) },
+                { label: 'Subject', value: subjectLabel },
+                { label: 'Chapter', value: chapterLabel },
+                { label: 'Topics', value: topicLabel },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -365,7 +344,7 @@ export function PracticePage() {
               <p className="t-meta mt-3 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-destructive">
                 {practice.error instanceof Error
                   ? practice.error.message
-                  : "Could not load a practice set."}
+                  : 'Could not load a practice set.'}
               </p>
             )}
             {!hasScope && (
@@ -375,7 +354,7 @@ export function PracticePage() {
             )}
             <Button
               size="lg"
-              className={cn(focusRing, "mt-4 w-full")}
+              className={cn(focusRing, 'mt-4 w-full')}
               disabled={!hasScope || practice.isFetching}
               onClick={() => {
                 // A failed query keeps its cache entry; retry it explicitly.
@@ -396,7 +375,7 @@ export function PracticePage() {
                 });
               }}
             >
-              {practice.isFetching ? "Preparing…" : "Start practice"}
+              {practice.isFetching ? 'Preparing…' : 'Start practice'}
               <ArrowRight aria-hidden />
             </Button>
             <p className="t-meta mt-3 text-muted-foreground">
@@ -408,7 +387,7 @@ export function PracticePage() {
     );
   }
 
-  if (step === "result") {
+  if (step === 'result') {
     const percentage = scorable.length ? Math.round((correct / scorable.length) * 100) : 0;
     return (
       <WorkspacePage
@@ -416,24 +395,43 @@ export function PracticePage() {
         title="Practice complete"
         description={`${correct} of ${scorable.length} MCQs correct.`}
         meta={
-          <StatusPill tone={percentage >= 70 ? "success" : "warning"}>
-            {percentage >= 70 ? "Nice work" : "Keep going"}
+          <StatusPill tone={percentage >= 70 ? 'success' : 'warning'}>
+            {percentage >= 70 ? 'Nice work' : 'Keep going'}
           </StatusPill>
         }
         actions={
-          <Button variant="outline" className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs" onClick={reset}>
+          <Button
+            variant="outline"
+            className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs"
+            onClick={reset}
+          >
             <RotateCcw aria-hidden /> New set
           </Button>
         }
       >
         <KpiRow>
           <Kpi label="Accuracy" value={`${percentage}%`} icon={Target} />
-          <Kpi label="Correct" value={`${correct}/${scorable.length}`} icon={Check} tone="success" />
-          <Kpi label="Written" value={questions.length - scorable.length} icon={Inbox} tone="muted" />
+          <Kpi
+            label="Correct"
+            value={`${correct}/${scorable.length}`}
+            icon={Check}
+            tone="success"
+          />
+          <Kpi
+            label="Written"
+            value={questions.length - scorable.length}
+            icon={Inbox}
+            tone="muted"
+          />
           <Kpi label="Questions" value={questions.length} icon={Inbox} tone="primary" />
         </KpiRow>
 
-        <Panel title="Review" description="Correct answers and your responses." count={questions.length} flush>
+        <Panel
+          title="Review"
+          description="Correct answers and your responses."
+          count={questions.length}
+          flush
+        >
           {questions.length === 0 ? (
             <div className="card-body">
               <Empty
@@ -457,37 +455,46 @@ export function PracticePage() {
                   <li key={question.id} className="list-row">
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <p className="t-body min-w-0 flex-1 font-medium">
-                        <span className="mr-1.5 tabular-nums text-muted-foreground">{index + 1}.</span>
+                        <span className="mr-1.5 tabular-nums text-muted-foreground">
+                          {index + 1}.
+                        </span>
                         {question.prompt}
                       </p>
                       <span
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium",
+                          'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium',
                           written
-                            ? "bg-muted text-muted-foreground"
+                            ? 'bg-muted text-muted-foreground'
                             : right
-                              ? "bg-success-soft text-success"
-                              : "bg-destructive-soft text-destructive",
+                              ? 'bg-success-soft text-success'
+                              : 'bg-destructive-soft text-destructive',
                         )}
                       >
-                        {written ? "Review" : right ? <Check className="size-3" /> : <X className="size-3" />}
-                        {written ? "" : right ? "Correct" : "Wrong"}
+                        {written ? (
+                          'Review'
+                        ) : right ? (
+                          <Check className="size-3" />
+                        ) : (
+                          <X className="size-3" />
+                        )}
+                        {written ? '' : right ? 'Correct' : 'Wrong'}
                       </span>
                     </div>
                     <p className="t-meta mt-1 rounded-lg border border-border bg-surface-muted px-2 py-1.5 break-words">
                       <span className="font-semibold text-foreground">Your answer: </span>
                       {written
-                        ? texts[question.id]?.trim() || "No answer provided"
+                        ? texts[question.id]?.trim() || 'No answer provided'
                         : chosen == null
-                          ? "No answer"
-                          : `${String.fromCharCode(65 + chosen)}. ${question.options[chosen] ?? ""}`}
+                          ? 'No answer'
+                          : `${String.fromCharCode(65 + chosen)}. ${question.options[chosen] ?? ''}`}
                     </p>
                     <p className="t-meta mt-1 break-words text-muted-foreground">
                       <span className="font-semibold text-foreground">Expected: </span>
                       {written
-                        ? question.expectedAnswer || "No reference answer supplied."
-                        : `${String.fromCharCode(65 + question.correctOption)}. ${question.options[question.correctOption] ?? "No option supplied"
-                        }`}
+                        ? question.expectedAnswer || 'No reference answer supplied.'
+                        : `${String.fromCharCode(65 + question.correctOption)}. ${
+                            question.options[question.correctOption] ?? 'No option supplied'
+                          }`}
                     </p>
                   </li>
                 );
@@ -531,7 +538,11 @@ export function PracticePage() {
       description="Practice mode · answers revealed on request."
       meta={<span>{answered} answered</span>}
       actions={
-        <Button variant="outline" className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs" onClick={() => setStep("result")}>
+        <Button
+          variant="outline"
+          className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs"
+          onClick={() => setStep('result')}
+        >
           Finish set
         </Button>
       }
@@ -542,7 +553,10 @@ export function PracticePage() {
             title={`${QUESTION_KIND_LABELS[kindOf(current)]} · ${current.difficulty}`}
             description={current.concept}
           >
-            <p dir="auto" className="t-body whitespace-pre-wrap break-words text-pretty font-medium">
+            <p
+              dir="auto"
+              className="t-body whitespace-pre-wrap break-words text-pretty font-medium"
+            >
               {current.prompt}
             </p>
             {current.imageUrl && (
@@ -557,7 +571,7 @@ export function PracticePage() {
             <div className="mt-3 space-y-1.5">
               {written ? (
                 <textarea
-                  value={texts[current.id] ?? ""}
+                  value={texts[current.id] ?? ''}
                   onChange={(event) =>
                     setTexts((prev) => ({ ...prev, [current.id]: event.target.value }))
                   }
@@ -576,20 +590,22 @@ export function PracticePage() {
                       onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: index }))}
                       aria-pressed={selected}
                       className={cn(
-                        "flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors",
+                        'flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors',
                         isRevealed && correctOption
-                          ? "border-success/40 bg-success-soft text-success"
+                          ? 'border-success/40 bg-success-soft text-success'
                           : isRevealed && selected
-                            ? "border-destructive/40 bg-destructive-soft text-destructive"
+                            ? 'border-destructive/40 bg-destructive-soft text-destructive'
                             : selected
-                              ? "border-primary/40 bg-primary-soft text-primary"
-                              : "border-border bg-surface hover:border-primary/30 hover:bg-muted/50",
+                              ? 'border-primary/40 bg-primary-soft text-primary'
+                              : 'border-border bg-surface hover:border-primary/30 hover:bg-muted/50',
                       )}
                     >
                       <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-current/30 text-fluid-2xs font-semibold">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      <span dir="auto" className="min-w-0 break-words">{option}</span>
+                      <span dir="auto" className="min-w-0 break-words">
+                        {option}
+                      </span>
                     </button>
                   );
                 })
@@ -600,12 +616,13 @@ export function PracticePage() {
               <div className="mt-3 rounded-lg border border-border bg-surface-muted p-2.5">
                 <p className="t-meta break-words">
                   <span className="font-semibold text-foreground">
-                    {written ? "Reference answer: " : "Correct answer: "}
+                    {written ? 'Reference answer: ' : 'Correct answer: '}
                   </span>
                   {written
-                    ? current.expectedAnswer || "No reference answer supplied."
-                    : `${String.fromCharCode(65 + current.correctOption)}. ${current.options[current.correctOption] ?? ""
-                    }`}
+                    ? current.expectedAnswer || 'No reference answer supplied.'
+                    : `${String.fromCharCode(65 + current.correctOption)}. ${
+                        current.options[current.correctOption] ?? ''
+                      }`}
                 </p>
                 {current.answerHint && (
                   <p className="t-meta mt-1 break-words text-muted-foreground">
@@ -633,10 +650,7 @@ export function PracticePage() {
                 Reveal answer
               </Button>
               {last ? (
-                <Button
-                  className="h-9 min-h-9 text-fluid-2xs"
-                  onClick={() => setStep("result")}
-                >
+                <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setStep('result')}>
                   Finish <Check aria-hidden />
                 </Button>
               ) : (
@@ -661,15 +675,15 @@ export function PracticePage() {
                   key={question.id}
                   type="button"
                   onClick={() => setPosition(index)}
-                  aria-current={active ? "step" : undefined}
+                  aria-current={active ? 'step' : undefined}
                   aria-label={`Go to question ${index + 1}`}
                   className={cn(
-                    "grid min-h-9 place-items-center rounded-md border text-fluid-2xs font-semibold tabular-nums transition-colors",
+                    'grid min-h-9 place-items-center rounded-md border text-fluid-2xs font-semibold tabular-nums transition-colors',
                     active
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? 'border-primary bg-primary text-primary-foreground'
                       : isAnswered(question)
-                        ? "border-primary/30 bg-primary-soft text-primary"
-                        : "border-border bg-surface hover:bg-muted",
+                        ? 'border-primary/30 bg-primary-soft text-primary'
+                        : 'border-border bg-surface hover:bg-muted',
                   )}
                 >
                   {index + 1}
@@ -679,13 +693,16 @@ export function PracticePage() {
           </div>
           {questions.length > PALETTE_PAGE && (
             <p className="t-meta mt-2 text-muted-foreground">
-              {paletteStart + 1}–{Math.min(paletteStart + PALETTE_PAGE, questions.length)} of{" "}
+              {paletteStart + 1}–{Math.min(paletteStart + PALETTE_PAGE, questions.length)} of{' '}
               {questions.length}
             </p>
           )}
           <a
             href="/topics"
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-2 h-9 min-h-11 sm:min-h-9 w-full text-fluid-2xs")}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              'mt-2 h-9 min-h-11 sm:min-h-9 w-full text-fluid-2xs',
+            )}
           >
             Browse topics
           </a>

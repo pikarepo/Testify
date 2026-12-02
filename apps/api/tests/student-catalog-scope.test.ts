@@ -58,13 +58,48 @@ const classes: ClassRoom[] = [
   { id: CLASS_B, code: 'b', name: 'B', semesterId: SEMESTER, isActive: true },
 ];
 const chapters: CatalogChapter[] = [
-  { id: CH_PHYSICS, subjectId: PHYSICS, title: 'Motion', description: '', position: 1, weightPercent: 100 },
-  { id: CH_MATH, subjectId: MATH, title: 'Algebra', description: '', position: 2, weightPercent: 100 },
-  { id: CH_CHEM, subjectId: CHEM, title: 'Atoms', description: '', position: 3, weightPercent: 100 },
+  {
+    id: CH_PHYSICS,
+    subjectId: PHYSICS,
+    title: 'Motion',
+    description: '',
+    position: 1,
+    weightPercent: 100,
+  },
+  {
+    id: CH_MATH,
+    subjectId: MATH,
+    title: 'Algebra',
+    description: '',
+    position: 2,
+    weightPercent: 100,
+  },
+  {
+    id: CH_CHEM,
+    subjectId: CHEM,
+    title: 'Atoms',
+    description: '',
+    position: 3,
+    weightPercent: 100,
+  },
 ];
 const topics: CatalogTopic[] = [
-  { id: TOPIC_PHYSICS, chapterId: CH_PHYSICS, title: 'Kinematics', description: '', position: 1, weightPercent: 100 },
-  { id: TOPIC_CHEM, chapterId: CH_CHEM, title: 'Bonding', description: '', position: 1, weightPercent: 100 },
+  {
+    id: TOPIC_PHYSICS,
+    chapterId: CH_PHYSICS,
+    title: 'Kinematics',
+    description: '',
+    position: 1,
+    weightPercent: 100,
+  },
+  {
+    id: TOPIC_CHEM,
+    chapterId: CH_CHEM,
+    title: 'Bonding',
+    description: '',
+    position: 1,
+    weightPercent: 100,
+  },
 ];
 const questions = [
   {
@@ -156,7 +191,9 @@ function harness(profile: ProfileSnapshot | undefined = student) {
   const repository = {
     listClasses: async () => classes,
     listSubjects: async (classId?: string) =>
-      subjects.filter((subject) => !classId || (assignmentByClass[classId] ?? []).includes(subject.id)),
+      subjects.filter(
+        (subject) => !classId || (assignmentByClass[classId] ?? []).includes(subject.id),
+      ),
     findClass: async (id: string) => classes.find((item) => item.id === id) ?? null,
     listChapters: async (subjectId: string) =>
       chapters.filter((chapter) => chapter.subjectId === subjectId),
@@ -166,13 +203,15 @@ function harness(profile: ProfileSnapshot | undefined = student) {
       topics.filter(
         (topic) =>
           (!chapterId || topic.chapterId === chapterId) &&
-          (!subjectId || chapters.some((c) => c.id === topic.chapterId && c.subjectId === subjectId)),
+          (!subjectId ||
+            chapters.some((c) => c.id === topic.chapterId && c.subjectId === subjectId)),
       ),
     listTopicsInChapters: async (chapterIds: readonly string[]) =>
       topics.filter((topic) => chapterIds.includes(topic.chapterId)),
     listQuestions: async (scope: Record<string, unknown>) => {
       calls.listQuestions.push(scope);
-      const subjectIds = (scope.subjectIds as string[] | undefined) ??
+      const subjectIds =
+        (scope.subjectIds as string[] | undefined) ??
         (scope.subjectId ? [scope.subjectId as string] : subjects.map((s) => s.id));
       return questions.filter(
         (question) =>
@@ -254,9 +293,11 @@ describe('student catalog scope (offline)', () => {
     expect((await data(forged)).map((subject) => subject.id)).toEqual([PHYSICS]);
 
     const adminApp = harness(admin).app;
-    expect((await data(await adminApp.request(`/catalog/subjects?classId=${CLASS_B}`))).map(
-      (subject: any) => subject.id,
-    )).toEqual([CHEM]);
+    expect(
+      (await data(await adminApp.request(`/catalog/subjects?classId=${CLASS_B}`))).map(
+        (subject: any) => subject.id,
+      ),
+    ).toEqual([CHEM]);
   });
 
   test('chapters: out-of-scope subject ids 404; omitted scope stays inside the class', async () => {
@@ -274,9 +315,11 @@ describe('student catalog scope (offline)', () => {
     expect((await app.request(`/catalog/topics?chapterId=${CH_CHEM}`)).status).toBe(404);
     const rows = await data(await app.request('/catalog/topics'));
     expect(rows.map((topic) => topic.id)).toEqual([TOPIC_PHYSICS]);
-    expect((await data(await app.request(`/catalog/topics?chapterId=${CH_PHYSICS}`))).map(
-      (topic) => topic.id,
-    )).toEqual([TOPIC_PHYSICS]);
+    expect(
+      (await data(await app.request(`/catalog/topics?chapterId=${CH_PHYSICS}`))).map(
+        (topic) => topic.id,
+      ),
+    ).toEqual([TOPIC_PHYSICS]);
   });
 
   test('questions: cross-class ids 404, answers stripped for students, admin filters retained', async () => {
@@ -321,14 +364,16 @@ describe('student catalog scope (offline)', () => {
     const { app } = harness();
     const forged = '60606060-6060-4060-8060-606060606060';
     expect((await app.request(`/catalog/assignments/mine?midtermId=${forged}`)).status).toBe(404);
-    expect((await data(await app.request(`/catalog/assignments/mine?midtermId=${MIDTERM}`)))).toEqual([]);
+    expect(await data(await app.request(`/catalog/assignments/mine?midtermId=${MIDTERM}`))).toEqual(
+      [],
+    );
   });
 
-  test('download route still answers 401 without authentication', async () => {
+  test('download route refuses an unverified guest (class access, not sign-in)', async () => {
     const app = new Hono<AppEnv>();
     app.route('/catalog', createCatalogRoutes({} as never));
     registerErrorHandler(app as unknown as Hono);
     const response = await app.request(`/catalog/content/${CONTENT_PHYSICS}/download`);
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 });

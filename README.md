@@ -113,8 +113,10 @@ All responses use `{ success, data }` or `{ success, error: { code, message, iss
 | POST | `/api/auth/logout` | student/admin | Revoke the current token |
 | GET | `/api/auth/me` | student/admin | Current profile |
 | PATCH | `/api/auth/users/:id/role` | admin | Promote/demote a user |
-| GET | `/api/quiz/blueprint` | auth + enrollment | Categories, weights, question counts |
-| GET | `/api/quiz/practice?count=&categories=` | auth + enrollment | Practice set **with** answers |
+| POST | `/api/enrollment/verify` | public (rate-limited) | Verify a class enrollment code; returns class info, never the code |
+| POST | `/api/enrollment/join` | authenticated student (rate-limited) | Bind a code's class to a signed-in student who has no class yet |
+| GET | `/api/quiz/blueprint` | public + class access | Categories, weights, question counts |
+| GET | `/api/quiz/practice?count=&categories=` | public + class access | Practice set **with** answers (guests grade locally) |
 | GET | `/api/quiz/admin/stats` | admin | Bank distribution |
 | POST | `/api/attempts` | student/admin | Start a graded attempt (answers withheld, deadline + attempt cap enforced) |
 | GET | `/api/attempts/active` | student/admin | Live attempt with saved draft answers, for resume |
@@ -135,10 +137,61 @@ All responses use `{ success, data }` or `{ success, error: { code, message, iss
 | POST | `/api/analytics/attempts/:id/void` | admin | Void an attempt; excluded from analytics, kept in the audit trail |
 | GET | `/api/admin/settings` | admin | Allowed student email domains + live rate-limit settings |
 | PATCH | `/api/admin/settings` | admin | Save settings; applied on the next request |
+| GET | `/api/admin/enrollment-codes` | admin | List generated class codes with usage and status |
+| POST | `/api/admin/enrollment-codes` | admin | Generate a unique code for a class (optional expiry/usage cap) |
+| PATCH | `/api/admin/enrollment-codes/:id` | admin | Rename, activate/deactivate, change expiry or usage cap |
+| DELETE | `/api/admin/enrollment-codes/:id` | admin | Delete a code; guest access is re-checked on every request |
 
 Attempt start uses weighted selection: the requested length is allocated across the chosen
 categories by weight (largest remainder), then spread across difficulty buckets. Grading happens
 server-side from the question bank snapshot stored on the attempt.
+
+## Guest students and optional authentication
+
+Student pages and student content APIs are public. Signing in is optional; class
+access is still required for class-specific material.
+
+| Feature | Guest student | Authenticated student |
+|---|---|---|
+| Student routes | Public | Public |
+| Class enrollment | Admin-issued enrollment code | Existing account classroom |
+| Class verification | Backend re-validates the code on every class request | Backend uses the profile's class |
+| Content (questions, papers, notes) | Backend API, scoped to the verified class | Backend API, scoped to the enrolled class |
+| Reports, progress, attempts | IndexedDB in this browser only | Server storage and sync |
+| Offline | Downloaded content + app shell cached locally | Existing server-backed behavior |
+| Student activity sent to the server | None | Yes |
+
+- **Class verification** — `POST /api/enrollment/verify` checks the code, atomically
+  consumes one use, and returns the class and semester. The browser stores only that
+  class record and the code; every later class request sends
+  `X-Class-Enrollment-Code`. The API resolves the class from the code itself and never
+  trusts a class id or name from the client. A locally altered class id therefore
+  cannot widen access.
+- **Signing in later** — a signed-in student with no class can enter the same code in
+  the class gate. `POST /api/enrollment/join` validates and consumes it, then binds the
+  class and semester to the account through the existing one-time classroom assignment;
+  the normal account workflow takes over immediately. If the account already has a
+  class, no code use is consumed and the existing no-switching rule applies.
+- **Codes** — generated in the admin panel (**Enrollment codes**) or with the admin API.
+  Codes are uppercase, unique, readable (`GQ-XXXX-XXXX`), revocable, and may have an
+  expiry and a usage cap. Verification is rate-limited per IP. Usage caps limit *new*
+  enrollments; a guest who already verified keeps content access until the code is
+  deactivated or expires, at which point the next request clears the local class and
+  asks for a current code. Codes are never included in public class listings and are
+  not sign-in credentials.
+- **Guest data** — graded attempts, drafts, reports, progress and offline downloads are
+  written to IndexedDB (`go-quiz-guest-data`) and graded with the same domain aggregate
+  and report builders as the server. No guest POST/PUT creates an attempt, response or
+  report on the backend. Signing in switches to the server workflow without uploading
+  guest data.
+- **Offline** — in production a small service worker caches the app shell and public
+  catalog/quiz GET responses; guest file downloads are stored as bytes in IndexedDB and
+  can be reopened from **Study content → Available offline**. Guest activity is never
+  queued for later sync.
+- **Security** — class-scoped APIs reject both a missing code and a revoked/expired
+  code; admin and analytics routes still require a bearer token and the admin role;
+  guest attempts never exist server-side; the existing authorization rules for
+  authenticated students are unchanged.
 
 ## Google-only authentication
 
@@ -278,6 +331,7 @@ React Query hook set per API module. Every route is covered:
 | quiz | `useQuizBlueprint` `usePracticeQuestions` `useBankStats` |
 | attempts | `useStartAttempt` `useActiveAttempt` `useSaveProgress` `useAbandonAttempt` `useSubmitAttempt` `useMyAttempts` `useAttemptDetail` |
 | analytics | `useAnalyticsOverview` `useStudents` `useInfiniteStudents` `useAllAttempts` `useStudentReport` `useMyReport` `useStudentAttempts` `useAdminAttemptDetail` `useExtendAttempt` `useVoidAttempt` |
+| enrollment | `useVerifyEnrollmentCode` `useEnrollmentCodes` `useCreateEnrollmentCode` `useUpdateEnrollmentCode` `useDeleteEnrollmentCode` |
 | settings | `useSecuritySettings` `useUpdateSecuritySettings` |
 
 ```tsx
@@ -385,6 +439,20 @@ home, privacy and terms pages are in the sitemap; signed-in pages are disallowed
    have their own descriptions and canonical URLs.
 
 ## Notes and limitations
+
+- Guest graded tests are selected by the API but graded in the browser, so the guest can
+  inspect the downloaded answers. That is inherent to offline/local grading; guest
+  attempts are practice evidence for the student, not a proctored assessment.
+- The guest enrollment code is stored in `localStorage` so the API can re-verify it; it
+  is a class-access secret, not a session. Clearing site data (or **Settings → Change
+  class**) removes it. A student with the code can reach the class content, so rotate
+  codes after sharing them broadly.
+- Guest reports and attempts survive refreshes and offline use but not clearing browser
+  storage, and they are not visible to instructors.
+- The offline service worker is registered in production builds only, to avoid stale
+  caches during development.
+- Code usage counts verifications, not individual content requests; the cap limits how
+  many students can enrol with a code, not how much they study.
 
 - Practice answers are returned by the practice endpoint on purpose; graded attempts never
   expose `correctOption` until submission.

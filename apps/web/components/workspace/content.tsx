@@ -1,9 +1,11 @@
-"use client";
+'use client';
 
-import { catalogService, useSubjectTree } from "app-frontend";
-import type { ChapterContent } from "app-shared";
+import { useQueryClient } from '@tanstack/react-query';
+import { useSubjectTree } from 'app-frontend';
+import type { ChapterContent } from 'app-shared';
 import {
   BookOpen,
+  ChevronDown,
   Download,
   ExternalLink,
   FileArchive,
@@ -13,66 +15,52 @@ import {
   Layers3,
   Link2,
   Loader2,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/input";
-import { StatusPill } from "@/components/workspace/primitives";
-import { graphemeTruncate } from "@/lib/format";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from "./ui";
-import { useWorkspaceScope } from "./scope";
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SearchInput } from '@/components/ui/input';
+import { StatusPill } from '@/components/workspace/primitives';
+import { useStudentAccess } from '@/lib/student/access';
+import { useOfflineDownloads } from '@/lib/student/hooks';
+import {
+  downloadContent,
+  openOfflineDownload,
+  removeOfflineDownload,
+} from '@/lib/student/offline';
+import { cn } from '@/lib/utils';
+import { useWorkspaceScope } from './scope';
+import { AccessGate, Empty, FilterChip, Panel, WorkspacePage } from './ui';
 
-function contentFileName(content: ChapterContent): string {
-  const extension =
-    content.kind === "zip"
-      ? "zip"
-      : content.kind === "pdf"
-        ? "pdf"
-        : content.kind === "image"
-          ? (content.mimeType?.split("/")[1] ?? "img").replace(/[^a-z0-9]/gi, "")
-          : "txt";
-  const base = graphemeTruncate(
-    (content.title || "chapter-content")
-      .replace(/[/\\?%*:|"<>]/g, "-")
-      .replace(/\s+/g, " ")
-      .trim()
-      .replace(/(?:\.(?:pdf|zip))+$/i, "")
-      .trim(),
-    100,
-  );
-  return `${base || "chapter-content"}.${extension || "bin"}`;
-}
-
-function KindIcon({ kind }: { kind: ChapterContent["kind"] }) {
-  if (kind === "zip") return <FileArchive className="size-4 shrink-0" aria-hidden />;
-  if (kind === "pdf") return <FileText className="size-4 shrink-0" aria-hidden />;
-  if (kind === "image") return <ImageIcon className="size-4 shrink-0" aria-hidden />;
+function KindIcon({ kind }: { kind: ChapterContent['kind'] }) {
+  if (kind === 'zip') return <FileArchive className="size-4 shrink-0" aria-hidden />;
+  if (kind === 'pdf') return <FileText className="size-4 shrink-0" aria-hidden />;
+  if (kind === 'image') return <ImageIcon className="size-4 shrink-0" aria-hidden />;
   return <Link2 className="size-4 shrink-0" aria-hidden />;
 }
 
-function ContentLinks({ contents }: { contents: ChapterContent[] }) {
+function ContentLinks({
+  contents,
+  saveOffline,
+}: {
+  contents: ChapterContent[];
+  saveOffline: boolean;
+}) {
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function download(content: ChapterContent) {
     setBusy(content.id);
-    setError("");
+    setError('');
     try {
-      const blob = await catalogService.downloadContent(content.id);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = contentFileName(content);
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadContent(content, { saveOffline });
+      if (saveOffline) {
+        await queryClient.invalidateQueries({ queryKey: ['guest', 'downloads'] });
+      }
     } catch {
-      setError("Download failed. Try again.");
+      setError('Download failed. Try again.');
     } finally {
       setBusy(null);
     }
@@ -82,11 +70,11 @@ function ContentLinks({ contents }: { contents: ChapterContent[] }) {
     <div className="min-w-0 space-y-2">
       <div className="flex min-w-0 flex-wrap gap-2">
         {contents.map((content) => {
-          const external = content.kind === "link" || content.kind === "note";
+          const external = content.kind === 'link' || content.kind === 'note';
           const isBusy = busy === content.id;
           const shared = cn(
-            buttonVariants({ variant: "outline", size: "xs" }),
-            "h-auto min-h-8 max-w-full px-2.5 py-1.5 text-fluid-2xs",
+            buttonVariants({ variant: 'outline', size: 'xs' }),
+            'h-auto min-h-8 max-w-full px-2.5 py-1.5 text-fluid-2xs',
           );
           return external && content.url ? (
             <a
@@ -131,13 +119,15 @@ function ContentLinks({ contents }: { contents: ChapterContent[] }) {
 }
 
 export function ContentPage() {
-  const signedIn = useSignedIn();
+  const access = useStudentAccess();
+  const queryClient = useQueryClient();
   const { subjects, loadingSubjects, needsClass } = useWorkspaceScope();
-  const [subjectId, setSubjectId] = useState("");
-  const [query, setQuery] = useState("");
+  const { data: downloads = [] } = useOfflineDownloads(access.isGuest && access.hasClass);
+  const [subjectId, setSubjectId] = useState('');
+  const [query, setQuery] = useState('');
   const [chapterLimit, setChapterLimit] = useState(12);
 
-  const selectedSubjectId = subjectId || subjects[0]?.id || "";
+  const selectedSubjectId = subjectId || subjects[0]?.id || '';
   const { data: tree, isLoading, isError, refetch } = useSubjectTree(selectedSubjectId);
 
   const chapters = useMemo(() => tree?.chapters ?? [], [tree]);
@@ -155,21 +145,11 @@ export function ContentPage() {
   const visible = filtered.slice(0, chapterLimit);
   const withContent = chapters.filter((chapter) => chapter.contents.length > 0).length;
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to open study content"
-        description="Chapter notes, slides and links are available to students in your class."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Study content follows your class subjects. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to open notes and slides for your class."
         action="class"
       />
     );
@@ -201,7 +181,7 @@ export function ContentPage() {
             }}
             placeholder="Search chapters..."
             aria-label="Search chapters and topics"
-            className="w-44 sm:w-56"
+            className="w-full min-w-0 sm:w-56"
           />
         }
       >
@@ -231,7 +211,7 @@ export function ContentPage() {
       </Panel>
 
       <Panel
-        title={tree?.subject.name ?? "Chapters"}
+        title={tree?.subject.name ?? 'Chapters'}
         description="Download a chapter's files, or open a link in a new tab."
         count={filtered.length}
         flush
@@ -270,10 +250,10 @@ export function ContentPage() {
           <div className="card-body">
             <Empty
               icon={FolderDown}
-              title={needle ? "No chapters match that search." : "No chapters in this subject yet."}
+              title={needle ? 'No chapters match that search.' : 'No chapters in this subject yet.'}
               action={
                 needle ? (
-                  <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+                  <Button variant="outline" size="sm" onClick={() => setQuery('')}>
                     Clear search
                   </Button>
                 ) : undefined
@@ -283,50 +263,67 @@ export function ContentPage() {
         ) : (
           <ul className="divide-y divide-border">
             {visible.map((chapter) => (
-              <li key={chapter.id} className="list-row transition-colors hover:bg-muted/25">
+              <li key={chapter.id} className="list-row">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p dir="auto" className="t-body truncate font-medium" title={chapter.title}>
+                    <p dir="auto" className="t-body break-words font-medium" title={chapter.title}>
                       {chapter.title}
                     </p>
                     {chapter.description && (
-                      <p dir="auto" className="t-meta mt-0.5 line-clamp-2 text-muted-foreground">
+                      <p
+                        dir="auto"
+                        className="t-meta mt-0.5 line-clamp-2 break-words text-muted-foreground"
+                      >
                         {chapter.description}
                       </p>
                     )}
                   </div>
-                  <StatusPill tone={chapter.contents.length ? "primary" : "neutral"}>
+                  <StatusPill tone={chapter.contents.length ? 'primary' : 'neutral'}>
                     {chapter.contents.length
-                      ? `${chapter.contents.length} file${chapter.contents.length === 1 ? "" : "s"}`
-                      : "No files"}
+                      ? `${chapter.contents.length} file${chapter.contents.length === 1 ? '' : 's'}`
+                      : 'No files'}
                   </StatusPill>
                 </div>
-                {chapter.topics.length > 0 && (
-                  <div className="mt-2.5 flex min-w-0 flex-wrap gap-1.5">
-                    {chapter.topics.slice(0, 8).map((topic) => (
-                      <Badge
-                        key={topic.id}
-                        variant="muted"
-                        size="sm"
-                        className="max-w-52 rounded-md"
-                        title={topic.title}
-                      >
-                        <span dir="auto" className="truncate">
-                          {topic.title}
-                        </span>
-                      </Badge>
-                    ))}
-                    {chapter.topics.length > 8 && (
-                      <Badge variant="outline" size="sm" className="rounded-md">
-                        +{chapter.topics.length - 8}
-                      </Badge>
-                    )}
-                  </div>
-                )}
-                {chapter.contents.length > 0 && (
+
+                {/* Downloads stay visible; only the long topic list is folded away. */}
+                {chapter.contents.length > 0 ? (
                   <div className="mt-3">
-                    <ContentLinks contents={chapter.contents} />
+                    <ContentLinks contents={chapter.contents} saveOffline={access.isGuest} />
                   </div>
+                ) : (
+                  <p className="t-meta mt-2 text-muted-foreground">No files for this chapter.</p>
+                )}
+
+                {chapter.topics.length > 0 && (
+                  <details className="group mt-3 border-t border-border/70 pt-2.5">
+                    <summary className="t-meta flex cursor-pointer list-none items-center justify-between gap-2 text-muted-foreground [&::-webkit-details-marker]:hidden">
+                      <span>Topics ({chapter.topics.length})</span>
+                      <ChevronDown
+                        className="size-3.5 shrink-0 transition-transform group-open:rotate-180"
+                        aria-hidden
+                      />
+                    </summary>
+                    <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
+                      {chapter.topics.slice(0, 8).map((topic) => (
+                        <Badge
+                          key={topic.id}
+                          variant="muted"
+                          size="sm"
+                          className="max-w-full rounded-md sm:max-w-52"
+                          title={topic.title}
+                        >
+                          <span dir="auto" className="truncate">
+                            {topic.title}
+                          </span>
+                        </Badge>
+                      ))}
+                      {chapter.topics.length > 8 && (
+                        <Badge variant="outline" size="sm" className="rounded-md">
+                          +{chapter.topics.length - 8}
+                        </Badge>
+                      )}
+                    </div>
+                  </details>
                 )}
               </li>
             ))}
@@ -334,9 +331,51 @@ export function ContentPage() {
         )}
       </Panel>
 
+      {access.isGuest && downloads.length > 0 && (
+        <Panel
+          title="Available offline"
+          description="Files saved in this browser. They stay available without a connection."
+          count={downloads.length}
+          flush
+        >
+          <ul className="divide-y divide-border">
+            {downloads.map((download) => (
+              <li key={download.id} className="list-row flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p dir="auto" className="t-body truncate font-medium">
+                    {download.title}
+                  </p>
+                  <p className="t-meta text-muted-foreground">{download.fileName}</p>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void openOfflineDownload(download.id)}
+                  >
+                    Open
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      await removeOfflineDownload(download.id);
+                      await queryClient.invalidateQueries({ queryKey: ['guest', 'downloads'] });
+                    }}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       <p className="t-meta flex items-center gap-1.5 text-muted-foreground">
         <Layers3 className="size-3.5 shrink-0" aria-hidden />
         Files are served through short-lived signed links, so downloads stay private to your class.
+        {access.isGuest ? ' Guest downloads are also saved on this device for offline use.' : ''}
       </p>
     </WorkspacePage>
   );

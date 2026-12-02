@@ -1,22 +1,19 @@
-"use client";
+'use client';
 
-import { BarChart3, ChartNoAxesCombined, Layers3, Target, TrendingUp } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useMyReport } from "app-frontend";
-
-import { Progress } from "@/components/ui/progress";
-import { formatPercent } from "@/lib/format";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
-import { useWorkspaceScope } from "./scope";
+import { BarChart3, ChartNoAxesCombined, Layers3, Target, TrendingUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Progress } from '@/components/ui/progress';
+import { formatPercent } from '@/lib/format';
+import { useMyReport } from '@/lib/student/hooks';
+import { cn } from '@/lib/utils';
+import { useWorkspaceScope } from './scope';
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 export function ProgressPage() {
-  const signedIn = useSignedIn();
   const { progress, loadingProgress, currentMidtermName, currentMidtermId, needsClass } =
     useWorkspaceScope();
   const { data: report, isLoading: loadingReport } = useMyReport();
-  const [midtermId, setMidtermId] = useState("");
+  const [midtermId, setMidtermId] = useState('');
 
   const midterms = useMemo(() => progress?.midterms ?? [], [progress]);
   const selectedId = midtermId || currentMidtermId;
@@ -26,21 +23,11 @@ export function ProgressPage() {
   );
   const subjects = selected?.subjects ?? progress?.subjects ?? [];
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to view progress"
-        description="Accuracy, weak concepts and exam-period history are available after sign-in."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Progress is calculated from your class quizzes. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to see progress for your class."
         action="class"
       />
     );
@@ -72,7 +59,7 @@ export function ProgressPage() {
               {midterms.map((midterm) => (
                 <option key={midterm.midtermId} value={midterm.midtermId}>
                   {midterm.midtermName}
-                  {midterm.current ? " (current)" : ""}
+                  {midterm.current ? ' (current)' : ''}
                 </option>
               ))}
             </select>
@@ -81,8 +68,19 @@ export function ProgressPage() {
       }
     >
       <KpiRow>
-        <Kpi label="Attempts" value={totals?.attempts ?? 0} icon={BarChart3} loading={loadingProgress} />
-        <Kpi label="Questions" value={totals?.questions ?? 0} icon={Target} tone="muted" loading={loadingProgress} />
+        <Kpi
+          label="Attempts"
+          value={totals?.attempts ?? 0}
+          icon={BarChart3}
+          loading={loadingProgress}
+        />
+        <Kpi
+          label="Questions"
+          value={totals?.questions ?? 0}
+          icon={Target}
+          tone="muted"
+          loading={loadingProgress}
+        />
         <Kpi
           label="Accuracy"
           value={formatPercent(selectedAccuracy)}
@@ -122,7 +120,10 @@ export function ProgressPage() {
               {subjects.map((subject) => (
                 <li key={subject.subjectId} className="min-w-0 px-4 py-2.5">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="min-w-0 truncate text-fluid-2xs font-medium" title={subject.subjectName}>
+                    <p
+                      className="min-w-0 truncate text-fluid-2xs font-medium"
+                      title={subject.subjectName}
+                    >
                       {subject.subjectName}
                     </p>
                     <span className="shrink-0 text-fluid-2xs font-medium tabular-nums">
@@ -133,14 +134,16 @@ export function ProgressPage() {
                     <Progress
                       value={Math.min(100, subject.accuracy)}
                       className="h-1.5"
-                      indicatorClassName={subject.accuracy < 50 ? "bg-warning" : "bg-primary"}
+                      indicatorClassName={subject.accuracy < 50 ? 'bg-warning' : 'bg-primary'}
                       label={`${subject.subjectName} accuracy`}
                     />
                   </div>
                   <p className="mt-1 truncate t-meta text-muted-foreground">
-                    {subject.attempts} attempt{subject.attempts === 1 ? "" : "s"} ·{" "}
-                    {subject.questions} questions ·{" "}
-                    {subject.weakestConcept ? `weakest: ${subject.weakestConcept}` : "no weak concept"}
+                    {subject.attempts} attempt{subject.attempts === 1 ? '' : 's'} ·{' '}
+                    {subject.questions} questions ·{' '}
+                    {subject.weakestConcept
+                      ? `weakest: ${subject.weakestConcept}`
+                      : 'no weak concept'}
                   </p>
                 </li>
               ))}
@@ -149,7 +152,12 @@ export function ProgressPage() {
         </Panel>
 
         <div className="app-stack">
-          <Panel title="Period history" description="Accuracy per exam period." count={midterms.length} flush>
+          <Panel
+            title="Period history"
+            description="Accuracy per exam period."
+            count={midterms.length}
+            flush
+          >
             {midterms.length === 0 ? (
               <div className="card-body">
                 <Empty icon={Layers3} title="No exam periods yet." />
@@ -160,8 +168,8 @@ export function ProgressPage() {
                   <li
                     key={midterm.midtermId}
                     className={cn(
-                      "min-w-0 px-4 py-2.5",
-                      midterm.midtermId === selectedId && "bg-primary-soft/40",
+                      'min-w-0 px-4 py-2.5',
+                      midterm.midtermId === selectedId && 'bg-primary-soft/40',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -173,8 +181,8 @@ export function ProgressPage() {
                       </span>
                     </div>
                     <p className="truncate t-meta text-muted-foreground">
-                      {midterm.attempts} attempt{midterm.attempts === 1 ? "" : "s"}
-                      {midterm.current ? " · current" : ""}
+                      {midterm.attempts} attempt{midterm.attempts === 1 ? '' : 's'}
+                      {midterm.current ? ' · current' : ''}
                     </p>
                   </li>
                 ))}
@@ -238,7 +246,7 @@ export function ProgressPage() {
                 <Progress
                   value={stat.percentage}
                   className="mt-1.5 h-1.5"
-                  indicatorClassName={stat.percentage < 50 ? "bg-warning" : "bg-primary"}
+                  indicatorClassName={stat.percentage < 50 ? 'bg-warning' : 'bg-primary'}
                   label={`${stat.label} accuracy`}
                 />
               </div>
