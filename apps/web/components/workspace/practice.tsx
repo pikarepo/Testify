@@ -199,14 +199,14 @@ export function PracticePage() {
               ) : topicsLoading ? (
                 <div className="space-y-2">
                   {[0, 1].map((key) => (
-                    <div key={key} className="h-20 animate-pulse rounded-lg bg-muted" />
+                    <div key={key} className="h-20 animate-pulse rounded-xl bg-muted" />
                   ))}
                 </div>
               ) : categories.length === 0 ? (
                 <Empty icon={Inbox} title="No topics in this scope." />
               ) : (
                 <div className="space-y-2.5">
-                  <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-muted p-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="t-meta text-muted-foreground">
                       {topicIds.length === 0
                         ? 'All topics are ticked for one mixed set. Tap a topic to focus on it.'
@@ -232,7 +232,7 @@ export function PracticePage() {
                   {groupTopicsByChapter(categories).map((group) => (
                     <section
                       key={group.chapter}
-                      className="rounded-lg border border-border bg-card p-2.5"
+                      className="rounded-xl border border-border/60 bg-card p-2.5"
                     >
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <h3 className="t-label min-w-0 leading-snug">{group.chapter}</h3>
@@ -335,20 +335,20 @@ export function PracticePage() {
                 </div>
               ))}
             </div>
-            <div className="mt-2 rounded-lg border border-border bg-surface-muted p-3">
+            <div className="mt-2 rounded-xl border border-border/60 bg-surface-muted p-3">
               <p className="t-label">Answer formats</p>
               <p className="t-body mt-1 font-medium">{formatLabel}</p>
               <p className="t-meta mt-1 text-muted-foreground">{styleLabel}</p>
             </div>
             {practice.isError && (
-              <p className="t-meta mt-3 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-destructive">
+              <p className="t-meta mt-3 rounded-xl bg-destructive-soft px-2.5 py-1.5 text-destructive">
                 {practice.error instanceof Error
                   ? practice.error.message
                   : 'Could not load a practice set.'}
               </p>
             )}
             {!hasScope && (
-              <p className="t-meta mt-3 rounded-lg border border-dashed border-border bg-surface-muted px-3 py-2 text-muted-foreground">
+              <p className="t-meta mt-3 rounded-xl border border-dashed border-border/60 bg-surface-muted px-3 py-2 text-muted-foreground">
                 Choose a subject and chapter to start.
               </p>
             )}
@@ -564,7 +564,7 @@ export function PracticePage() {
               <img
                 src={current.imageUrl}
                 alt="Question illustration"
-                className="mt-3 max-h-64 w-auto max-w-full rounded-lg border border-border object-contain"
+                className="mt-3 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
               />
             )}
 
@@ -577,7 +577,7 @@ export function PracticePage() {
                   }
                   rows={4}
                   placeholder="Write your answer…"
-                  className="w-full rounded-lg border border-border bg-surface p-2.5 text-fluid-sm outline-none focus:border-primary/50"
+                  className="w-full rounded-xl border border-input bg-surface p-2.5 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
                 />
               ) : (
                 current.options.map((option, index) => {
@@ -600,7 +600,7 @@ export function PracticePage() {
                               : 'border-border bg-surface hover:border-primary/30 hover:bg-muted/50',
                       )}
                     >
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-current/30 text-fluid-2xs font-semibold">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-lg border border-current/30 text-fluid-2xs font-semibold">
                         {String.fromCharCode(65 + index)}
                       </span>
                       <span dir="auto" className="min-w-0 break-words">
@@ -613,7 +613,7 @@ export function PracticePage() {
             </div>
 
             {isRevealed && (
-              <div className="mt-3 rounded-lg border border-border bg-surface-muted p-2.5">
+              <div className="mt-3 rounded-xl border border-border/60 bg-surface-muted p-2.5">
                 <p className="t-meta break-words">
                   <span className="font-semibold text-foreground">
                     {written ? 'Reference answer: ' : 'Correct answer: '}

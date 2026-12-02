@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { OAuthCallback } from '@/components/oauth-callback';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/toast-provider';
+import { AppMotionConfig } from '@/components/ui/motion';
 import { StudentAccessRuntime } from '@/lib/student/access-runtime';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -17,11 +18,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <ToastProvider>
-          <StudentAccessRuntime />
-          <OAuthCallback />
-          {children}
-        </ToastProvider>
+        <AppMotionConfig>
+          <ToastProvider>
+            <StudentAccessRuntime />
+            <OAuthCallback />
+            {children}
+          </ToastProvider>
+        </AppMotionConfig>
       </ThemeProvider>
     </QueryClientProvider>
   );
