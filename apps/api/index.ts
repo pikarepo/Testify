@@ -73,7 +73,7 @@ app.use(
     origin: (origin) => resolveCorsOrigin(origin),
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Class-Enrollment-Code'],
   }),
 );
 app.options('*', (c) => c.text(''));

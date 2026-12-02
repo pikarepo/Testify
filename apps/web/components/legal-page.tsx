@@ -6,6 +6,9 @@ export interface LegalSection {
   heading: string;
   paragraphs?: string[];
   bullets?: string[];
+  paragraphClass?: string;
+  headingClass?: string;
+  bulletClass?: string;
 }
 
 interface LegalPageProps {
@@ -23,6 +26,10 @@ function slugify(value: string) {
 }
 
 export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
+  const defaultParagraphClass = "body-thin-school";
+  const defaultHeadingClass = "heading-thin-school heading-thin-school-lg";
+  const defaultBulletClass = "body-thin-school-light";
+
   return (
     <main className="flex-1">
       <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
@@ -43,7 +50,7 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
               <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
                 {title}
               </h1>
-              <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="body-thin-school text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {intro}
               </p>
             </header>
@@ -55,22 +62,22 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
                   id={slugify(section.heading)}
                   className="scroll-mt-24"
                 >
-                  <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
+                  <h2 className={`${section.headingClass || defaultHeadingClass} text-lg sm:text-xl`}>
                     {section.heading}
                   </h2>
                   <div className="mt-3 space-y-3">
                     {section.paragraphs?.map((paragraph) => (
                       <p
                         key={paragraph}
-                        className="text-pretty text-[15px] leading-7 text-foreground/80 sm:text-base"
+                        className={`${section.paragraphClass || defaultParagraphClass} text-pretty text-[15px] leading-7 text-foreground/80 sm:text-base`}
                       >
                         {paragraph}
                       </p>
                     ))}
                     {section.bullets && (
-                      <ul className="list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/80 marker:text-primary/60 sm:text-base">
+                      <ul className="list-thin-school space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/80 marker:text-primary/60 sm:text-base">
                         {section.bullets.map((bullet) => (
-                          <li key={bullet} className="pl-1">
+                          <li key={bullet} className={`pl-1 ${section.bulletClass || defaultBulletClass}`}>
                             {bullet}
                           </li>
                         ))}
@@ -81,7 +88,7 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
               ))}
             </div>
 
-            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-14 rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground body-thin-school-light">
               This document describes how the go-quiz application is built and operated today.
             </p>
           </article>

@@ -3,12 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStatus, useMe } from '../auth/auth.hook';
 import type { PracticeInput, QuizBlueprintScope } from './quiz.service';
-import { practiceQueryKey, quizBlueprintQueryKey, QUIZ_QUERY_KEY } from './quiz-query-keys';
 import { quizService } from './quiz.service';
+import { practiceQueryKey, QUIZ_QUERY_KEY, quizBlueprintQueryKey } from './quiz-query-keys';
 
 export { QUIZ_QUERY_KEY } from './quiz-query-keys';
 
-export function useQuizBlueprint(scope: QuizBlueprintScope = {}) {
+export function useQuizBlueprint(scope: QuizBlueprintScope = {}, enabled = true) {
   // The blueprint is scoped by the signed-in profile's class, so the cache key
   // must include the profile. Without this, an admin's or another student's
   // blueprint is reused after signing in as a different user.
@@ -24,7 +24,9 @@ export function useQuizBlueprint(scope: QuizBlueprintScope = {}) {
   return useQuery({
     queryKey: quizBlueprintQueryKey(viewer, viewerClass, scope),
     queryFn: () => quizService.getBlueprint(scope),
-    enabled: eligible,
+    // `enabled` lets guest callers opt in once a class code is verified; a
+    // signed-in student still needs a class on their account.
+    enabled: eligible || (!signedIn && enabled),
     // Refresh on every mount/reload; keep cached data only to avoid a blank
     // frame while the scoped request is in flight.
     staleTime: 0,

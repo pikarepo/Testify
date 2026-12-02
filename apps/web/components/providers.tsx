@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { createQueryClient } from "app-frontend";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { ClassGate } from "@/components/workspace/class-gate";
-import { OAuthCallback } from "@/components/oauth-callback";
-import { ThemeProvider } from "@/components/theme-provider";
-import { ToastProvider } from "@/components/toast-provider";
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from 'app-frontend';
+import { useState } from 'react';
+import { OAuthCallback } from '@/components/oauth-callback';
+import { ThemeProvider } from '@/components/theme-provider';
+import { ToastProvider } from '@/components/toast-provider';
+import { StudentAccessRuntime } from '@/lib/student/access-runtime';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // One client per mounted provider. Creating it in state (instead of at module
@@ -18,8 +18,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
+          <StudentAccessRuntime />
           <OAuthCallback />
-          <ClassGate />
           {children}
         </ToastProvider>
       </ThemeProvider>

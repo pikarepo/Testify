@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "app-domain": "workspace:*",
     "app-frontend": "workspace:*",
     "app-shared": "workspace:*",
     "@tanstack/react-query": "^5.102.8",

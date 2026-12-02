@@ -6,6 +6,7 @@ import {
   Noto_Color_Emoji,
   Noto_Nastaliq_Urdu,
 } from "next/font/google";
+import { Cormorant_Garamond } from "next/font/google";
 import { InlineScript } from "@/components/inline-script";
 import { LocaleProvider } from "@/components/locale-provider";
 import { Providers } from "@/components/providers";
@@ -21,6 +22,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Thin school serif - lightweight, elegant serif for headings and special text
+const thinSchool = Cormorant_Garamond({
+  variable: "--font-thin-school",
+  subsets: ["latin"],
+  weight: ["300", "400"],
+  display: "swap",
 });
 
 // Urdu/Arabic shaping and colour emoji are not covered by the Latin-only
@@ -102,7 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       dir={localeDirection("en")}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${urdu.variable} ${emoji.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${thinSchool.variable} ${urdu.variable} ${emoji.variable} h-full antialiased`}
     >
       <head>
         <InlineScript html={themeScript} />

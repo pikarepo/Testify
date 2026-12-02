@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { beginGoogleSignIn } from "app-frontend";
+import { beginGoogleSignIn } from 'app-frontend';
 import {
   BookOpen,
   ChartNoAxesCombined,
@@ -11,6 +11,7 @@ import {
   LibraryBig,
   LogIn,
   LogOut,
+  type LucideIcon,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -18,55 +19,55 @@ import {
   ShieldCheck,
   Target,
   X,
-  type LucideIcon,
-} from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Brand } from "@/components/brand";
-import { focusRing } from "@/components/workspace/primitives";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { useAuthView } from "@/lib/use-auth-view";
+} from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { Brand } from '@/components/brand';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
+import { focusRing } from '@/components/workspace/primitives';
+import { useStudentAccess } from '@/lib/student/access';
+import { useAuthView } from '@/lib/use-auth-view';
+import { cn } from '@/lib/utils';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 type NavSection = { label: string; items: NavItem[] };
 
 const navigation: NavSection[] = [
   {
-    label: "Overview",
+    label: 'Overview',
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/subjects", label: "My subjects", icon: LibraryBig },
-      { href: "/assignments", label: "Assignments", icon: GraduationCap },
-      { href: "/progress", label: "My progress", icon: ChartNoAxesCombined },
+      { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/subjects', label: 'My subjects', icon: LibraryBig },
+      { href: '/assignments', label: 'Assignments', icon: GraduationCap },
+      { href: '/progress', label: 'My progress', icon: ChartNoAxesCombined },
     ],
   },
   {
-    label: "Study",
+    label: 'Study',
     items: [
-      { href: "/practice", label: "Practice", icon: Target },
-      { href: "/test", label: "Graded test", icon: ShieldCheck },
-      { href: "/questions", label: "Question bank", icon: BookOpen },
-      { href: "/topics", label: "Topics", icon: Layers3 },
-      { href: "/content", label: "Study content", icon: FolderDown },
-      { href: "/results", label: "Results", icon: ChartNoAxesCombined },
+      { href: '/practice', label: 'Practice', icon: Target },
+      { href: '/test', label: 'Graded test', icon: ShieldCheck },
+      { href: '/questions', label: 'Question bank', icon: BookOpen },
+      { href: '/topics', label: 'Topics', icon: Layers3 },
+      { href: '/content', label: 'Study content', icon: FolderDown },
+      { href: '/results', label: 'Results', icon: ChartNoAxesCombined },
     ],
   },
 ];
 
 const accountSection: NavSection = {
-  label: "Account",
-  items: [{ href: "/settings", label: "Settings", icon: Settings }],
+  label: 'Account',
+  items: [{ href: '/settings', label: 'Settings', icon: Settings }],
 };
 
 const adminSection: NavSection = {
-  label: "Admin",
-  items: [{ href: "/admin", label: "Admin console", icon: ShieldCheck }],
+  label: 'Admin',
+  items: [{ href: '/admin', label: 'Admin console', icon: ShieldCheck }],
 };
 
-const COLLAPSE_KEY = "go-quiz:sidebar-collapsed";
+const COLLAPSE_KEY = 'go-quiz:sidebar-collapsed';
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -79,10 +80,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const { signedIn, profile, signOut, signingOut } = useAuthView();
+  const { guestClass } = useStudentAccess();
 
   useEffect(() => {
     try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === '1');
     } catch {
       // Storage may be blocked; the rail stays expanded.
     }
@@ -92,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCollapsed((value) => {
       const next = !value;
       try {
-        window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+        window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
       } catch {
         // Preference is still applied for this session.
       }
@@ -110,15 +112,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     const menuButton = menuButtonRef.current;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
         return;
       }
-      if (event.key !== "Tab") return;
+      if (event.key !== 'Tab') return;
 
       const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -136,31 +138,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     drawerRef.current?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown);
       (menuButton ?? previouslyFocused)?.focus();
     };
   }, [open]);
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === 'admin';
   const sections: NavSection[] = isAdmin
     ? [...navigation, accountSection, adminSection]
     : [...navigation, accountSection];
   const allItems = sections.flatMap((section) => section.items);
   const activeItem = allItems.find((item) => isActive(pathname, item.href));
 
-  const fullName = profile?.fullName?.trim() ?? "";
+  const fullName = profile?.fullName?.trim() ?? '';
   const initials =
     fullName
       .split(/\s+/)
       .map((part) => part[0])
-      .join("")
+      .join('')
       .slice(0, 2)
-      .toUpperCase() || "?";
+      .toUpperCase() || '?';
 
   const navLink = (item: NavItem, compact: boolean, onNavigate?: () => void) => {
     const active = isActive(pathname, item.href);
@@ -169,15 +171,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         key={item.href}
         href={item.href}
         onClick={onNavigate}
-        aria-current={active ? "page" : undefined}
+        aria-current={active ? 'page' : undefined}
         aria-label={compact ? item.label : undefined}
         title={compact ? item.label : undefined}
         className={cn(
-          "flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors lg:min-h-9 4xl:min-h-11 4xl:text-base",
-          compact && "justify-center px-0",
+          'flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors lg:min-h-9 4xl:min-h-11 4xl:text-base',
+          compact && 'justify-center px-0',
           active
-            ? "bg-primary-soft text-primary"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            ? 'bg-primary-soft text-primary'
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           focusRing,
         )}
       >
@@ -209,18 +211,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const accountBlock = (compact: boolean) => (
     <div className="min-w-0 space-y-2 border-t border-border pt-3">
-      <div className={cn("flex min-w-0 items-center gap-2", compact ? "justify-center" : "px-1")}>
+      <div className={cn('flex min-w-0 items-center gap-2', compact ? 'justify-center' : 'px-1')}>
         <span
           className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-fluid-2xs font-semibold text-primary-foreground"
-          title={fullName || "Guest"}
+          title={fullName || 'Guest'}
         >
           {initials}
         </span>
         {!compact && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-fluid-2xs font-medium">{fullName || "Guest"}</p>
+            <p className="truncate text-fluid-2xs font-medium">{fullName || 'Guest'}</p>
             <p className="truncate text-fluid-2xs text-muted-foreground">
-              {profile ? (isAdmin ? "Administrator" : "Student") : "Not signed in"}
+              {profile
+                ? isAdmin
+                  ? 'Administrator'
+                  : 'Student'
+                : guestClass
+                  ? `${guestClass.className} · Guest`
+                  : 'Not signed in'}
             </p>
           </div>
         )}
@@ -234,21 +242,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           disabled={signingOut}
           aria-label="Sign out"
           className={cn(
-            "min-h-9 w-full rounded-lg text-fluid-2xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-            compact ? "justify-center px-0" : "justify-start px-2.5",
+            'min-h-9 w-full rounded-lg text-fluid-2xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
+            compact ? 'justify-center px-0' : 'justify-start px-2.5',
           )}
         >
           <LogOut aria-hidden />
-          {!compact && "Sign out"}
+          {!compact && 'Sign out'}
         </Button>
       ) : (
         <Button
-          className={cn("min-h-9 w-full rounded-lg text-fluid-2xs", compact && "px-0")}
+          className={cn('min-h-9 w-full rounded-lg text-fluid-2xs', compact && 'px-0')}
           aria-label="Sign in"
-          onClick={() => beginGoogleSignIn("/")}
+          onClick={() => beginGoogleSignIn('/')}
         >
           <LogIn aria-hidden />
-          {!compact && "Sign in"}
+          {!compact && 'Sign in'}
         </Button>
       )}
     </div>
@@ -257,14 +265,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "min-h-dvh w-full max-w-full bg-background text-foreground [--sidebar-w:13rem]",
-        collapsed ? "lg:[--sidebar-w:4.25rem]" : "4xl:[--sidebar-w:17rem]",
+        'min-h-dvh w-full max-w-full bg-background text-foreground [--sidebar-w:13rem]',
+        collapsed ? 'lg:[--sidebar-w:4.25rem]' : '4xl:[--sidebar-w:17rem]',
       )}
     >
       <a
         href="#app-content"
         className={cn(
-          "sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-fluid-sm focus:shadow-lift",
+          'sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-fluid-sm focus:shadow-lift',
           focusRing,
         )}
       >
@@ -275,19 +283,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[var(--sidebar-w)] border-e border-border bg-surface transition-[width] duration-200 ease-out lg:flex lg:flex-col">
         <div
           className={cn(
-            "flex items-center gap-2 px-3 py-4",
-            collapsed ? "flex-col" : "justify-between px-4",
+            'flex items-center gap-2 px-3 py-4',
+            collapsed ? 'flex-col' : 'justify-between px-4',
           )}
         >
-
           {!collapsed && <Brand className="text-xl" />}
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
             className={cn(
-              "grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              'grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
               focusRing,
             )}
           >
@@ -299,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <div className={cn("flex min-h-0 flex-1 flex-col gap-4", collapsed ? "px-2" : "px-3")}>
+        <div className={cn('flex min-h-0 flex-1 flex-col gap-4', collapsed ? 'px-2' : 'px-3')}>
           {nav(collapsed)}
           {accountBlock(collapsed)}
         </div>
@@ -318,7 +325,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-controls="app-navigation"
               onClick={() => setOpen(true)}
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                'grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                 focusRing,
               )}
             >
@@ -327,7 +334,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Brand className="text-lg" />
             <span className="mx-1 h-5 w-px bg-border" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-fluid-2xs font-medium text-muted-foreground">
-              {activeItem?.label ?? "Workspace"}
+              {activeItem?.label ?? 'Workspace'}
             </span>
             <ThemeToggle />
           </div>
@@ -358,8 +365,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         inert={!open}
         tabIndex={-1}
         className={cn(
-          "fixed inset-y-0 start-0 z-50 flex w-[min(19rem,86vw)] flex-col gap-5 overflow-y-auto border-e border-border bg-surface px-3 py-4 pt-safe-top pb-safe-bottom transition-transform duration-200 ease-out focus:outline-none lg:hidden",
-          open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
+          'fixed inset-y-0 start-0 z-50 flex w-[min(19rem,86vw)] flex-col gap-5 overflow-y-auto border-e border-border bg-surface px-3 py-4 pt-safe-top pb-safe-bottom transition-transform duration-200 ease-out focus:outline-none lg:hidden',
+          open ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full',
         )}
       >
         <div className="flex items-center justify-between px-1">
@@ -369,7 +376,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Close navigation"
             onClick={() => setOpen(false)}
             className={cn(
-              "grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              'grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
               focusRing,
             )}
           >

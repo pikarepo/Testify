@@ -1,18 +1,16 @@
-"use client";
+'use client';
 
-import { ArrowRight, BookOpen, GraduationCap, Layers3, Search } from "lucide-react";
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { ArrowRight, BookOpen, GraduationCap, Layers3, Search } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 
-import { buttonVariants } from "@/components/ui/button";
-import { formatPercent } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
-import { scopeHref, useWorkspaceScope } from "./scope";
-import { useSignedIn } from "@/lib/use-auth-view";
+import { buttonVariants } from '@/components/ui/button';
+import { formatPercent } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { scopeHref, useWorkspaceScope } from './scope';
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 export function SubjectsPage() {
-  const signedIn = useSignedIn();
   const {
     subjects,
     loadingSubjects,
@@ -22,7 +20,7 @@ export function SubjectsPage() {
     currentMidtermName,
     needsClass,
   } = useWorkspaceScope();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
 
   const rows = useMemo(() => {
     const stats = new Map(
@@ -43,21 +41,11 @@ export function SubjectsPage() {
       .filter((row) => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   }, [subjects, progress, query]);
 
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to view subjects"
-        description="Your class subjects, chapters and topics are available after sign-in."
-        action="signin"
-      />
-    );
-  }
-
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Subjects are assigned to your class. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to see the subjects assigned to your class."
         action="class"
       />
     );
@@ -88,8 +76,8 @@ export function SubjectsPage() {
       }
       actions={
         <Link
-          href={scopeHref("/practice", { midtermId: currentMidtermId })}
-          className={cn(buttonVariants({ size: "sm" }), "h-9 min-h-9 px-3")}
+          href={scopeHref('/practice', { midtermId: currentMidtermId })}
+          className={cn(buttonVariants({ size: 'sm' }), 'h-9 min-h-9 px-3')}
         >
           Practice all <ArrowRight aria-hidden />
         </Link>
@@ -97,10 +85,16 @@ export function SubjectsPage() {
     >
       <KpiRow>
         <Kpi label="Subjects" value={subjects.length} icon={BookOpen} loading={loadingSubjects} />
-        <Kpi label="Attempts" value={totalAttempts} icon={Layers3} tone="muted" loading={loadingProgress} />
+        <Kpi
+          label="Attempts"
+          value={totalAttempts}
+          icon={Layers3}
+          tone="muted"
+          loading={loadingProgress}
+        />
         <Kpi
           label="Average accuracy"
-          value={totalAttempts ? formatPercent(weighted) : "—"}
+          value={totalAttempts ? formatPercent(weighted) : '—'}
           icon={GraduationCap}
           tone="success"
           loading={loadingProgress}
@@ -139,7 +133,7 @@ export function SubjectsPage() {
           <div className="card-body">
             <Empty
               icon={BookOpen}
-              title={query ? "No subjects match that search." : "No subjects assigned yet."}
+              title={query ? 'No subjects match that search.' : 'No subjects assigned yet.'}
               description="Subjects appear here once an administrator assigns them to your class."
             />
           </div>
@@ -153,19 +147,28 @@ export function SubjectsPage() {
                       {row.name}
                     </p>
                     <p className="mt-0.5 line-clamp-2 t-meta text-muted-foreground">
-                      {row.description || "No description provided."}
+                      {row.description || 'No description provided.'}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Link
-                      href={scopeHref("/topics", { subjectIds: [row.id], midtermId: currentMidtermId })}
-                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 min-h-9 px-3")}
+                      href={scopeHref('/topics', {
+                        subjectIds: [row.id],
+                        midtermId: currentMidtermId,
+                      })}
+                      className={cn(
+                        buttonVariants({ variant: 'outline', size: 'sm' }),
+                        'h-9 min-h-9 px-3',
+                      )}
                     >
                       Topics
                     </Link>
                     <Link
-                      href={scopeHref("/practice", { subjectIds: [row.id], midtermId: currentMidtermId })}
-                      className={cn(buttonVariants({ size: "sm" }), "h-9 min-h-9 px-3")}
+                      href={scopeHref('/practice', {
+                        subjectIds: [row.id],
+                        midtermId: currentMidtermId,
+                      })}
+                      className={cn(buttonVariants({ size: 'sm' }), 'h-9 min-h-9 px-3')}
                     >
                       Practice
                     </Link>
@@ -178,12 +181,14 @@ export function SubjectsPage() {
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">Accuracy</dt>
-                    <dd className="truncate font-medium tabular-nums">{formatPercent(row.accuracy)}</dd>
+                    <dd className="truncate font-medium tabular-nums">
+                      {formatPercent(row.accuracy)}
+                    </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">Weakest concept</dt>
                     <dd className="truncate font-medium" title={row.weakest ?? undefined}>
-                      {row.weakest ?? "—"}
+                      {row.weakest ?? '—'}
                     </dd>
                   </div>
                 </dl>
@@ -192,7 +197,6 @@ export function SubjectsPage() {
           </ul>
         )}
       </Panel>
-
     </WorkspacePage>
   );
 }

@@ -1,4 +1,5 @@
-import { UnauthorizedError, type ProfileSnapshot } from 'app-domain';
+import { type ProfileSnapshot, UnauthorizedError } from 'app-domain';
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
 import { ForbiddenError } from '../errors/app-error';
@@ -19,12 +20,15 @@ export function configureActorResolver(resolver: ActorResolver): void {
   resolveActor = resolver;
 }
 
-export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
-  const token = getBearerToken(c.req.header('Authorization'));
-  if (!token) {
-    throw new UnauthorizedError('An authentication token is required.');
-  }
-
+/**
+ * Verifies a bearer token, resolves the actor and applies the same role,
+ * blocklist and domain rules everywhere. Shared by the required and optional
+ * auth middlewares so the two can never drift apart.
+ */
+export async function resolveAuthContext(
+  c: Context<AppEnv>,
+  token: string,
+): Promise<ProfileSnapshot> {
   const {
     data: { user },
     error,
@@ -65,6 +69,28 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   c.set('userId', user.id);
   c.set('email', email);
   c.set('accessToken', token);
+  return profile;
+}
 
+export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  const token = getBearerToken(c.req.header('Authorization'));
+  if (!token) {
+    throw new UnauthorizedError('An authentication token is required.');
+  }
+  await resolveAuthContext(c, token);
+  await next();
+});
+
+/**
+ * Student routes are public: a valid token still establishes the account's
+ * scope, but an absent token is not an error. An *invalid* token is rejected so
+ * the SDK can refresh it instead of silently downgrading a signed-in student
+ * to guest mode.
+ */
+export const optionalAuthMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  const token = getBearerToken(c.req.header('Authorization'));
+  if (token) {
+    await resolveAuthContext(c, token);
+  }
   await next();
 });

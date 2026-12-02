@@ -4,6 +4,10 @@ import { createAnalyticsRoutes } from '../modules/analytics/presentation/analyti
 import { createAttemptRoutes } from '../modules/attempt/presentation/attempt.routes';
 import { createAuthRoutes } from '../modules/auth/presentation/auth.routes';
 import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
+import {
+  createEnrollmentAdminRoutes,
+  createEnrollmentRoutes,
+} from '../modules/enrollment/presentation/enrollment.routes';
 import { createQuizRoutes } from '../modules/quiz/presentation/quiz.routes';
 import { createSettingsRoutes } from '../modules/settings/presentation/settings.routes';
 
@@ -12,6 +16,11 @@ export function createRoutes({ modules }: Application) {
 
   routes.route('/auth', createAuthRoutes(modules.auth.controller));
   routes.route('/catalog', createCatalogRoutes(modules.catalog.controller));
+  routes.route('/enrollment', createEnrollmentRoutes(modules.enrollment.controller));
+  routes.route(
+    '/admin/enrollment-codes',
+    createEnrollmentAdminRoutes(modules.enrollment.controller),
+  );
   routes.route('/quiz', createQuizRoutes(modules.quiz.controller));
   routes.route('/attempts', createAttemptRoutes(modules.attempt.controller));
   routes.route('/analytics', createAnalyticsRoutes(modules.analytics.controller));

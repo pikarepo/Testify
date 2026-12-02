@@ -85,6 +85,15 @@
   --animate-fade-in: fade-in 0.35s ease-out both;
   --animate-pop: pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 
+    /* Thin school font family - a lightweight, readable serif for headings */
+  --font-thin-school: var(--font-thin-school),
+    ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-thin-school-thin: 300;
+
+  /* Thin school font weights (Cormorant Garamond supports 300, 400, 500, 600, 700) */
+  --font-thin-school-wght-300: 300;
+  --font-thin-school-wght-400: 400;
+
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -172,6 +181,77 @@
     background: color-mix(in oklab, var(--color-primary) 22%, transparent);
   }
 
+  /* Global thin school text style for body copy */
+  .thin-school-body {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+    color: var(--color-foreground);
+  }
+
+  /* Legal page paragraphs in thin school style */
+  .legal-paragraph {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.7;
+    letter-spacing: -0.008em;
+    font-size: var(--text-fluid-base);
+    color: var(--color-foreground);
+    margin-bottom: 1rem;
+  }
+
+  .legal-paragraph:last-child {
+    margin-bottom: 0;
+  }
+
+  .legal-heading {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-400);
+    font-size: var(--text-fluid-lg);
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    color: var(--color-foreground);
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .legal-heading:first-child {
+    margin-top: 0;
+  }
+
+  .legal-subheading {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    font-size: var(--text-fluid-base);
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: var(--color-muted-foreground);
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .legal-bullet {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.6;
+    letter-spacing: -0.008em;
+    font-size: var(--text-fluid-sm);
+    color: var(--color-foreground);
+    margin-left: 1.25rem;
+    margin-bottom: 0.5rem;
+    position: relative;
+    padding-left: 1.5rem;
+  }
+
+  .legal-bullet::before {
+    content: "\2022";
+    position: absolute;
+    left: 0;
+    color: var(--color-primary);
+    font-weight: var(--font-thin-school-wght-400);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -250,12 +330,12 @@
   .app-stack {
     display: flex;
     flex-direction: column;
-    gap: clamp(1.25rem, 1.7vw, 2.5rem);
+    gap: clamp(0.875rem, 1.15vw, 1.375rem);
   }
 
   /* ------------------------------------------------------------------
      One spacing + type rhythm for every workspace surface.
-     Padding is only ever 12/16px on cards and 10/16px on rows; headings
+     Padding is compact and consistent across viewports; headings
      use a 3-step scale. Pages compose these instead of ad-hoc values.
      ------------------------------------------------------------------ */
   .surface {
@@ -263,39 +343,40 @@
   }
 
   .card-head {
-    @apply flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4;
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3;
   }
 
   .card-body {
-    @apply min-w-0 p-5;
+    @apply min-w-0 p-4;
   }
 
   .list-row {
-    @apply min-w-0 px-4 py-3.5;
+    @apply min-w-0 px-4 py-2.5;
   }
 
   .card-foot {
-    @apply border-t border-border px-4 py-3.5;
+    @apply border-t border-border px-4 py-2.5;
   }
 
-  /* Tablet and up get the shipped panel rhythm (20px), not a cramped 16px. */
+  /* Tablet and up get a slightly wider horizontal rhythm without inflating height. */
   @media (min-width: 40rem) {
     .card-head {
-      padding-inline: 1.5rem;
-      padding-block: 1.125rem;
+      padding-inline: 1.25rem;
+      padding-block: 0.875rem;
     }
 
     .card-body {
-      padding: 1.5rem;
+      padding: 1.25rem;
     }
 
     .list-row {
-      padding-inline: 1.5rem;
+      padding-inline: 1.25rem;
+      padding-block: 0.75rem;
     }
 
     .card-foot {
-      padding-inline: 1.5rem;
-      padding-block: 1.125rem;
+      padding-inline: 1.25rem;
+      padding-block: 0.75rem;
     }
   }
 
@@ -303,7 +384,7 @@
   @media (min-width: 100rem) {
     .card-head {
       padding-inline: 1.5rem;
-      padding-block: 1.125rem;
+      padding-block: 1rem;
     }
 
     .card-body {
@@ -316,7 +397,7 @@
     }
 
     .card-foot {
-      padding: 1.25rem 1.5rem;
+      padding: 1rem 1.5rem;
     }
   }
 
@@ -458,6 +539,117 @@
 
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Thin school font utilities */
+  .font-thin-school {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-thin);
+    letter-spacing: -0.01em;
+  }
+
+  .font-thin-school-light {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    letter-spacing: -0.015em;
+    font-style: italic;
+  }
+
+  .tracking-thin-school {
+    letter-spacing: -0.02em;
+  }
+
+  .text-balance-thin-school {
+    text-wrap: balance;
+    hyphens: auto;
+  }
+
+  /* Thin school heading styles */
+  .heading-thin-school {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-thin);
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+
+  .heading-thin-school-lg {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-thin);
+    font-size: var(--text-fluid-xl);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .heading-thin-school-xl {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-thin);
+    font-size: var(--text-fluid-2xl);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .heading-thin-school-2xl {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-thin);
+    font-size: var(--text-fluid-3xl);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  /* Body text in thin school style */
+  .body-thin-school {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+  }
+
+  .body-thin-school-light {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.65;
+    letter-spacing: -0.015em;
+    font-style: italic;
+  }
+
+  .body-thin-school-regular {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-400);
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+  }
+
+  /* Special: elegant display text for large headings (uses 300 weight, italic for contrast) */
+  .display-thin-school {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    font-size: var(--text-fluid-3xl);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    font-style: normal;
+  }
+
+  .display-thin-school-italic {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    font-size: var(--text-fluid-3xl);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    font-style: italic;
+  }
+
+  /* Thin school list style */
+  .list-thin-school {
+    list-style-type: disc;
+  }
+
+  .list-thin-school li {
+    font-family: var(--font-thin-school);
+    font-weight: var(--font-thin-school-wght-300);
+    line-height: 1.6;
+    letter-spacing: -0.008em;
   }
 }
 

@@ -1,36 +1,44 @@
-"use client";
+'use client';
 
-import { useMe, useMidterms, useMyProgress, useSubjects } from "app-frontend";
+import { useMidterms } from 'app-frontend';
+
+import { useStudentAccess } from '@/lib/student/access';
+import { useMyProgress, useStudentSubjects } from '@/lib/student/hooks';
 
 /**
- * One server-resolved scope shared by every workspace page.
+ * One access-aware scope shared by every workspace page.
  *
- * The current midterm is admin-configured: the progress report wins, then the
- * active midterm assigned to the student's class. Pages never invent scope
- * from the URL.
+ * A signed-in student's class comes from their account; a guest's comes from
+ * the verified enrollment code stored on this device. The backend still
+ * re-validates the code for every class request. The current midterm is
+ * admin-configured and resolved the same way for both modes.
  */
 export function useWorkspaceScope() {
-  const me = useMe();
-  const profile = me.data;
-  const classId = profile?.classId ?? undefined;
+  const access = useStudentAccess();
+  const classId = access.classId ?? undefined;
 
-  const subjectsQuery = useSubjects(classId);
+  const subjectsQuery = useStudentSubjects();
   const midtermsQuery = useMidterms(classId ? { classId } : {}, Boolean(classId));
   const progressQuery = useMyProgress();
 
   const midterms = midtermsQuery.data ?? [];
   const progress = progressQuery.data;
   const currentMidtermId =
-    progress?.currentMidtermId ?? midterms.find((midterm) => midterm.isActive)?.id ?? "";
+    progress?.currentMidtermId ?? midterms.find((midterm) => midterm.isActive)?.id ?? '';
   const currentMidtermName =
     progress?.currentMidtermName ??
     midterms.find((midterm) => midterm.id === currentMidtermId)?.name ??
-    "Current midterm";
+    'Current midterm';
 
   return {
-    profile,
-    loadingProfile: me.isLoading,
+    access,
+    profile: access.profile,
+    guestClass: access.guestClass,
+    isGuest: access.isGuest,
+    signedIn: access.signedIn,
+    loadingProfile: access.loading,
     classId,
+    className: access.className,
     subjects: subjectsQuery.data ?? [],
     loadingSubjects: subjectsQuery.isLoading,
     midterms,
@@ -39,8 +47,8 @@ export function useWorkspaceScope() {
     loadingProgress: progressQuery.isLoading,
     currentMidtermId,
     currentMidtermName,
-    /** True when a signed-in student still has no class assigned. */
-    needsClass: Boolean(profile && profile.role === "student" && !profile.classId),
+    /** True when neither an account nor a verified guest code supplies a class. */
+    needsClass: access.needsClass,
   };
 }
 
@@ -51,8 +59,8 @@ export function scopeHref(
 ): string {
   const params = new URLSearchParams();
   const ids = [...new Set((subjectIds ?? []).filter(Boolean))];
-  if (ids.length) params.set("subjectId", ids.join(","));
-  if (midtermId) params.set("midtermId", midtermId);
+  if (ids.length) params.set('subjectId', ids.join(','));
+  if (midtermId) params.set('midtermId', midtermId);
   const search = params.toString();
   return search ? `${path}?${search}` : path;
 }

@@ -1,14 +1,16 @@
-import { ProfileRepository } from './modules/auth/infrastructure/profile.repository';
+import { configureBlocklistChecker } from './lib/blocklist';
+import { isBootstrapAdmin } from './lib/env';
+import { configureActorResolver } from './middleware/auth';
+import { configureGuestClassResolver } from './middleware/class-access';
 import { createAnalyticsModule } from './modules/analytics/analytics.module';
 import { CatalogCategoryRepository } from './modules/analytics/infrastructure/catalog-category.repository';
 import { createAttemptModule } from './modules/attempt/attempt.module';
 import { createAuthModule } from './modules/auth/auth.module';
+import { ProfileRepository } from './modules/auth/infrastructure/profile.repository';
 import { createCatalogModule } from './modules/catalog/catalog.module';
+import { createEnrollmentModule } from './modules/enrollment/enrollment.module';
 import { createQuizModule } from './modules/quiz/quiz.module';
 import { createSettingsModule } from './modules/settings/settings.module';
-import { isBootstrapAdmin } from './lib/env';
-import { configureBlocklistChecker } from './lib/blocklist';
-import { configureActorResolver } from './middleware/auth';
 
 export async function createApplication() {
   const profiles = new ProfileRepository();
@@ -30,6 +32,12 @@ export async function createApplication() {
     catalog: catalog.appService,
   });
   const settings = createSettingsModule();
+  const enrollment = createEnrollmentModule({
+    // Signed-in students use the same admin-issued code to bind their profile
+    // to the class; setClassroom keeps the one-time-choice and active-class checks.
+    enrollStudent: (input) =>
+      catalog.appService.setClassroom(input.userId, input.semesterId, input.classId),
+  });
 
   // Refresh security settings at startup without failing the whole app when the
   // settings table is not yet present (fresh DB, migrations pending, or local
@@ -56,6 +64,21 @@ export async function createApplication() {
     );
   }
   configureBlocklistChecker((userId) => auth.blocklist.isBlocked(userId));
+
+  // Guest class access is validated by the enrollment service on every
+  // class-scoped read; the middleware never trusts a client-supplied class id.
+  configureGuestClassResolver(async (code) => {
+    try {
+      const access = await enrollment.appService.resolveGuestAccess(code);
+      return {
+        enrollmentCodeId: access.enrollmentCodeId,
+        classId: access.class.id,
+        semesterId: access.class.semesterId,
+      };
+    } catch {
+      return null;
+    }
+  });
 
   configureActorResolver(async ({ userId, email }) => {
     const existing = await profiles.findById(userId);
@@ -85,7 +108,7 @@ export async function createApplication() {
   });
 
   return {
-    modules: { analytics, attempt, auth, catalog, quiz, settings },
+    modules: { analytics, attempt, auth, catalog, enrollment, quiz, settings },
   };
 }
 

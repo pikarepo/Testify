@@ -1,16 +1,7 @@
-"use client";
+'use client';
 
-import {
-  useAbandonAttempt,
-  useActiveAttempt,
-  useQuizBlueprint,
-  useSaveProgress,
-  useStartAttempt,
-  useSubmitAttempt,
-  type QuestionTypeFilter,
-  type StartedQuestion,
-} from "app-frontend";
-import type { SubmitAttemptDTO } from "app-shared";
+import type { QuestionTypeFilter, StartedQuestion } from 'app-frontend';
+import type { SubmitAttemptDTO } from 'app-shared';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,35 +13,41 @@ import {
   RotateCcw,
   ShieldCheck,
   X,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { focusRing, StatusPill } from '@/components/workspace/primitives';
+import { formatDate, formatDuration, formatPercent } from '@/lib/format';
+import {
+  useAbandonAttempt,
+  useActiveAttempt,
+  useSaveProgress,
+  useStartAttempt,
+  useStudentBlueprint,
+  useSubmitAttempt,
+} from '@/lib/student/hooks';
+import { QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
+import { cn } from '@/lib/utils';
+import { QuestionFilters } from './question-filters';
+import { useWorkspaceScope } from './scope';
+import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { focusRing, StatusPill } from "@/components/workspace/primitives";
-import { formatDate, formatDuration, formatPercent } from "@/lib/format";
-import { QUESTION_KIND_LABELS, type QuestionKindFilter } from "@/lib/topics";
-import { useSignedIn } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
-import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from "./ui";
-import { QuestionFilters } from "./question-filters";
-import { useWorkspaceScope } from "./scope";
-import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from "./subject-chapter-picker";
-
-type Step = "setup" | "quiz" | "result";
+type Step = 'setup' | 'quiz' | 'result';
 type Answers = Record<string, number | null>;
 
 const LENGTHS = [10, 20, 30, 50, 100];
 const PALETTE_PAGE = 30;
 
 function kindOf(question: StartedQuestion): QuestionKindFilter {
-  return question.questionKind === "short_answer" || question.questionKind === "long_answer"
+  return question.questionKind === 'short_answer' || question.questionKind === 'long_answer'
     ? question.questionKind
-    : "mcq";
+    : 'mcq';
 }
 
 function isWritten(question: StartedQuestion) {
-  return kindOf(question) !== "mcq";
+  return kindOf(question) !== 'mcq';
 }
 
 function clock(seconds: number) {
@@ -59,24 +56,25 @@ function clock(seconds: number) {
   const minutes = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
   if (hours) {
-    return `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
-  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function TestPage() {
-  const signedIn = useSignedIn();
   const { currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
 
-  const [step, setStep] = useState<Step>("setup");
-  const [attempt, setAttempt] = useState<ReturnType<typeof useStartAttempt>["data"] | null>(null);
-  const [result, setResult] = useState<ReturnType<typeof useSubmitAttempt>["data"] | null>(null);
-  const [subjectId, setSubjectId] = useState("");
-  const [chapterId, setChapterId] = useState("");
+  const [step, setStep] = useState<Step>('setup');
+  const [attempt, setAttempt] = useState<ReturnType<typeof useStartAttempt>['data'] | null>(null);
+  const [result, setResult] = useState<ReturnType<typeof useSubmitAttempt>['data'] | null>(null);
+  const [subjectId, setSubjectId] = useState('');
+  const [chapterId, setChapterId] = useState('');
   const [count, setCount] = useState(30);
   const [kinds, setKinds] = useState<QuestionKindFilter[]>([]);
   const [questionTypes, setQuestionTypes] = useState<QuestionTypeFilter[]>([]);
-  const [difficulty, setDifficulty] = useState<"mixed" | "easy" | "moderate" | "difficult">("mixed");
+  const [difficulty, setDifficulty] = useState<'mixed' | 'easy' | 'moderate' | 'difficult'>(
+    'mixed',
+  );
   const [answers, setAnswers] = useState<Answers>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
@@ -84,8 +82,8 @@ export function TestPage() {
   const [remaining, setRemaining] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [assignmentId, setAssignmentId] = useState("");
+  const [error, setError] = useState('');
+  const [assignmentId, setAssignmentId] = useState('');
   // The countdown must tick once before it can trigger an auto-submit.
   const [timerReady, setTimerReady] = useState(false);
 
@@ -94,7 +92,7 @@ export function TestPage() {
   // Queries run after the state they depend on, so the filter counts match the
   // current selection instead of a stale first render.
   const { data: activeAttempt, isLoading: loadingActive } = useActiveAttempt();
-  const { data: blueprint, isLoading: loadingBlueprint } = useQuizBlueprint({
+  const { data: blueprint, isLoading: loadingBlueprint } = useStudentBlueprint({
     subjectId: subjectId || undefined,
     chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
@@ -114,10 +112,10 @@ export function TestPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const requested = Number(params.get("count"));
-    const assignment = params.get("assignmentId") ?? "";
-    const subject = params.get("subjectId") ?? "";
-    const chapter = params.get("chapterId") ?? "";
+    const requested = Number(params.get('count'));
+    const assignment = params.get('assignmentId') ?? '';
+    const subject = params.get('subjectId') ?? '';
+    const chapter = params.get('chapterId') ?? '';
     queueMicrotask(() => {
       if (Number.isFinite(requested) && LENGTHS.includes(requested)) setCount(requested);
       if (assignment) setAssignmentId(assignment);
@@ -131,7 +129,7 @@ export function TestPage() {
 
   // Countdown from the server expiry, never a client-invented duration.
   useEffect(() => {
-    if (step !== "quiz" || !attempt) return;
+    if (step !== 'quiz' || !attempt) return;
     const expires = new Date(attempt.expiresAt).getTime();
     const tick = () => {
       setRemaining(Math.max(0, (expires - Date.now()) / 1000));
@@ -150,7 +148,7 @@ export function TestPage() {
   }, [saveProgress.mutate]);
 
   useEffect(() => {
-    if (step !== "quiz" || !attempt || !dirtyRef.current) return;
+    if (step !== 'quiz' || !attempt || !dirtyRef.current) return;
     const attemptId = attempt.id;
     const answersPayload = questions.map((question) => ({
       questionId: question.id,
@@ -171,7 +169,7 @@ export function TestPage() {
     return () => window.clearTimeout(id);
   }, [answers, texts, timeSpent, step, attempt, questions]);
 
-  function buildAnswers(): SubmitAttemptDTO["answers"] {
+  function buildAnswers(): SubmitAttemptDTO['answers'] {
     return questions.map((question) => ({
       questionId: question.id,
       selectedOption: answers[question.id] ?? null,
@@ -183,7 +181,7 @@ export function TestPage() {
   async function submit() {
     if (!attempt || submittedRef.current) return;
     submittedRef.current = true;
-    setError("");
+    setError('');
     try {
       const grade = await submitAttempt.mutateAsync({
         attemptId: attempt.id,
@@ -191,16 +189,16 @@ export function TestPage() {
       });
       setResult(grade);
       setAttempt(null);
-      setStep("result");
+      setStep('result');
     } catch (cause) {
       submittedRef.current = false;
-      setError(cause instanceof Error ? cause.message : "Could not submit this attempt.");
+      setError(cause instanceof Error ? cause.message : 'Could not submit this attempt.');
     }
   }
 
   // Auto-submit once the server expiry passes.
   useEffect(() => {
-    if (step === "quiz" && attempt && timerReady && remaining <= 0 && !submittedRef.current) {
+    if (step === 'quiz' && attempt && timerReady && remaining <= 0 && !submittedRef.current) {
       void submit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,7 +216,7 @@ export function TestPage() {
     }
     questionStart.current = Date.now();
     setPosition(clamped);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function resume(source: NonNullable<typeof activeAttempt>) {
@@ -233,13 +231,13 @@ export function TestPage() {
     setTexts(draftTexts);
     setTimeSpent({});
     setPosition(0);
-    setStep("quiz");
+    setStep('quiz');
     questionStart.current = Date.now();
     submittedRef.current = false;
   }
 
   function reset() {
-    setStep("setup");
+    setStep('setup');
     setAttempt(null);
     setResult(null);
     setAnswers({});
@@ -247,45 +245,35 @@ export function TestPage() {
     setTimeSpent({});
     setPosition(0);
     setConfirmOpen(false);
-    setError("");
+    setError('');
     submittedRef.current = false;
-  }
-
-  if (!signedIn) {
-    return (
-      <AccessGate
-        title="Sign in to take a graded test"
-        description="Graded tests are timed, saved as you go and compared across your class."
-        action="signin"
-      />
-    );
   }
 
   if (needsClass) {
     return (
       <AccessGate
-        title="Class assignment required"
-        description="Graded tests draw from your class question bank. Ask an administrator to assign it."
+        title="Class access required"
+        description="Verify your class enrollment code to take timed tests from your class bank."
         action="class"
       />
     );
   }
 
-  if (step === "setup") {
+  if (step === 'setup') {
     const subjects = blueprint?.subjects ?? [];
     const chapters = blueprint?.chapters ?? [];
     const hasScope = Boolean(assignmentId || (subjectId && chapterId));
     const subjectLabel = assignmentId
-      ? "From assignment"
-      : (subjects.find((subject) => subject.id === subjectId)?.name ?? "Not selected");
+      ? 'From assignment'
+      : (subjects.find((subject) => subject.id === subjectId)?.name ?? 'Not selected');
     const chapterLabel = assignmentId
-      ? "From assignment"
+      ? 'From assignment'
       : chapterId === ALL_CHAPTERS
-        ? "All chapters"
-        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? "Not selected");
+        ? 'All chapters'
+        : (chapters.find((chapter) => chapter.id === chapterId)?.title ?? 'Not selected');
     const answerFormat =
-      kinds.length > 0 ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(", ") : "All formats";
-    const styleLabel = questionTypes.length ? questionTypes.join(", ") : "All styles";
+      kinds.length > 0 ? kinds.map((kind) => QUESTION_KIND_LABELS[kind]).join(', ') : 'All formats';
+    const styleLabel = questionTypes.length ? questionTypes.join(', ') : 'All styles';
 
     return (
       <WorkspacePage
@@ -308,14 +296,14 @@ export function TestPage() {
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
               <div className="t-meta min-w-0 space-y-0.5">
                 <p className="font-medium text-foreground">
-                  {activeAttempt.questionCount} questions · started{" "}
+                  {activeAttempt.questionCount} questions · started{' '}
                   {formatDate(activeAttempt.startedAt)}
                 </p>
                 <p>Expires {formatDate(activeAttempt.expiresAt)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
-                  className={cn(focusRing, "rounded-lg")}
+                  className={cn(focusRing, 'rounded-lg')}
                   onClick={() => resume(activeAttempt)}
                 >
                   <Play aria-hidden /> Resume
@@ -350,13 +338,13 @@ export function TestPage() {
                   <p className="t-label">Subjects</p>
                   <p className="t-body mt-1 truncate font-semibold">
                     {subjects.length
-                      ? subjects.map((subject) => subject.name).join(", ")
-                      : "All subjects in this midterm"}
+                      ? subjects.map((subject) => subject.name).join(', ')
+                      : 'All subjects in this midterm'}
                   </p>
                 </div>
               </div>
               <p className="t-meta mt-3 text-muted-foreground">
-                {blueprint?.chapters.length ?? 0} chapters · {blueprint?.totalQuestions ?? 0}{" "}
+                {blueprint?.chapters.length ?? 0} chapters · {blueprint?.totalQuestions ?? 0}{' '}
                 questions available
               </p>
             </Panel>
@@ -374,10 +362,10 @@ export function TestPage() {
                     onClick={() => setCount(value)}
                     className={cn(
                       focusRing,
-                      "flex flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 transition-colors",
+                      'flex flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 transition-colors',
                       count === value
-                        ? "border-primary bg-primary-soft text-primary"
-                        : "border-border bg-surface hover:bg-muted",
+                        ? 'border-primary bg-primary-soft text-primary'
+                        : 'border-border bg-surface hover:bg-muted',
                     )}
                   >
                     <span className="text-xl font-semibold leading-none tabular-nums">{value}</span>
@@ -398,7 +386,7 @@ export function TestPage() {
                 loading={loadingBlueprint}
                 onSubjectChange={(nextSubjectId) => {
                   setSubjectId(nextSubjectId);
-                  setChapterId("");
+                  setChapterId('');
                 }}
                 onChapterChange={setChapterId}
               />
@@ -427,13 +415,13 @@ export function TestPage() {
           >
             <div className="grid grid-cols-2 gap-2">
               {[
-                { label: "Questions", value: String(count) },
-                { label: "Time limit", value: formatDuration(count * 60) },
-                { label: "Subject", value: subjectLabel },
-                { label: "Chapter", value: chapterLabel },
-                { label: "Difficulty", value: difficulty },
-                { label: "Format", value: answerFormat },
-                { label: "Style", value: styleLabel },
+                { label: 'Questions', value: String(count) },
+                { label: 'Time limit', value: formatDuration(count * 60) },
+                { label: 'Subject', value: subjectLabel },
+                { label: 'Chapter', value: chapterLabel },
+                { label: 'Difficulty', value: difficulty },
+                { label: 'Format', value: answerFormat },
+                { label: 'Style', value: styleLabel },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -446,8 +434,8 @@ export function TestPage() {
             </div>
             <p className="t-meta mt-3 text-muted-foreground">
               {assignmentId
-                ? "This attempt is linked to your assignment."
-                : "Not linked to an assignment — open one from Assignments to start it."}
+                ? 'This attempt is linked to your assignment.'
+                : 'Not linked to an assignment — open one from Assignments to start it.'}
             </p>
             {!hasScope && (
               <p className="t-meta mt-3 rounded-lg border border-dashed border-border bg-surface-muted px-3 py-2 text-muted-foreground">
@@ -461,10 +449,12 @@ export function TestPage() {
             )}
             <Button
               size="lg"
-              className={cn(focusRing, "mt-4 w-full")}
-              disabled={!hasScope || startAttempt.isPending || loadingBlueprint || Boolean(activeAttempt)}
+              className={cn(focusRing, 'mt-4 w-full')}
+              disabled={
+                !hasScope || startAttempt.isPending || loadingBlueprint || Boolean(activeAttempt)
+              }
               onClick={() => {
-                setError("");
+                setError('');
                 startAttempt.mutate(
                   {
                     questionCount: count,
@@ -480,13 +470,13 @@ export function TestPage() {
                     onSuccess: (started) => resume(started),
                     onError: (cause) =>
                       setError(
-                        cause instanceof Error ? cause.message : "Could not start the test.",
+                        cause instanceof Error ? cause.message : 'Could not start the test.',
                       ),
                   },
                 );
               }}
             >
-              {startAttempt.isPending ? "Starting…" : "Start graded test"}
+              {startAttempt.isPending ? 'Starting…' : 'Start graded test'}
               <ArrowRight aria-hidden />
             </Button>
             {activeAttempt && (
@@ -500,7 +490,7 @@ export function TestPage() {
     );
   }
 
-  if (step === "result") {
+  if (step === 'result') {
     const grade = result;
     if (!grade) {
       return (
@@ -527,12 +517,16 @@ export function TestPage() {
         title="Test submitted"
         description={`${grade.correctCount} correct · ${formatPercent(grade.percentage)} score`}
         meta={
-          <StatusPill tone={grade.percentage >= 50 ? "success" : "danger"}>
-            {grade.percentage >= 50 ? "Passed" : "Below pass mark"}
+          <StatusPill tone={grade.percentage >= 50 ? 'success' : 'danger'}>
+            {grade.percentage >= 50 ? 'Passed' : 'Below pass mark'}
           </StatusPill>
         }
         actions={
-          <Button variant="outline" className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs" onClick={reset}>
+          <Button
+            variant="outline"
+            className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs"
+            onClick={reset}
+          >
             <RotateCcw aria-hidden /> New test
           </Button>
         }
@@ -553,7 +547,7 @@ export function TestPage() {
           <Progress
             value={grade.percentage}
             className="h-2"
-            indicatorClassName={grade.percentage >= 50 ? "bg-success" : "bg-destructive"}
+            indicatorClassName={grade.percentage >= 50 ? 'bg-success' : 'bg-destructive'}
             label="Test score"
           />
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -594,7 +588,7 @@ export function TestPage() {
                   <Progress
                     value={concept.percentage}
                     className="mt-1.5 h-1"
-                    indicatorClassName={concept.percentage < 50 ? "bg-warning" : "bg-primary"}
+                    indicatorClassName={concept.percentage < 50 ? 'bg-warning' : 'bg-primary'}
                     label={concept.concept}
                   />
                 </li>
@@ -630,7 +624,7 @@ export function TestPage() {
                   </div>
                   <p className="t-meta text-muted-foreground">
                     {row.correct}/{row.total} correct
-                    {row.pending ? ` · ${row.pending} pending` : ""}
+                    {row.pending ? ` · ${row.pending} pending` : ''}
                   </p>
                 </li>
               ))}
@@ -642,8 +636,8 @@ export function TestPage() {
           <ul className="divide-y divide-border">
             {grade.responses.map((response, index) => {
               const written =
-                response.questionKind === "short_answer" || response.questionKind === "long_answer";
-              const pending = response.gradingStatus === "pending_review";
+                response.questionKind === 'short_answer' || response.questionKind === 'long_answer';
+              const pending = response.gradingStatus === 'pending_review';
               return (
                 <li key={response.questionId} className="list-row">
                   <div className="flex min-w-0 items-start justify-between gap-2">
@@ -655,33 +649,33 @@ export function TestPage() {
                     </p>
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium",
+                        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium',
                         pending
-                          ? "bg-warning-soft text-warning"
+                          ? 'bg-warning-soft text-warning'
                           : response.isCorrect
-                            ? "bg-success-soft text-success"
-                            : "bg-destructive-soft text-destructive",
+                            ? 'bg-success-soft text-success'
+                            : 'bg-destructive-soft text-destructive',
                       )}
                     >
-                      {pending ? "Pending" : response.isCorrect ? "Correct" : "Wrong"}
+                      {pending ? 'Pending' : response.isCorrect ? 'Correct' : 'Wrong'}
                     </span>
                   </div>
                   <p className="t-meta mt-1 whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-muted px-2 py-1.5">
                     <span className="font-semibold text-foreground">Your answer: </span>
                     {written
-                      ? response.answerText?.trim() || "No answer"
+                      ? response.answerText?.trim() || 'No answer'
                       : response.selectedOption == null
-                        ? "No answer"
+                        ? 'No answer'
                         : `${String.fromCharCode(65 + response.selectedOption)}. ${
-                            response.options[response.selectedOption] ?? ""
+                            response.options[response.selectedOption] ?? ''
                           }`}
                   </p>
                   <p className="t-meta mt-1 whitespace-pre-wrap break-words text-muted-foreground">
                     <span className="font-semibold text-foreground">Expected: </span>
                     {written
-                      ? response.expectedAnswer || "No reference answer supplied."
+                      ? response.expectedAnswer || 'No reference answer supplied.'
                       : `${String.fromCharCode(65 + response.correctOption)}. ${
-                          response.options[response.correctOption] ?? ""
+                          response.options[response.correctOption] ?? ''
                         }`}
                   </p>
                 </li>
@@ -713,9 +707,7 @@ export function TestPage() {
   }
 
   const answered = questions.filter((question) =>
-    isWritten(question)
-      ? Boolean((texts[question.id] ?? "").trim())
-      : answers[question.id] != null,
+    isWritten(question) ? Boolean((texts[question.id] ?? '').trim()) : answers[question.id] != null,
   ).length;
   const last = position === questions.length - 1;
   const paletteStart = Math.floor(position / PALETTE_PAGE) * PALETTE_PAGE;
@@ -729,10 +721,10 @@ export function TestPage() {
       className="border-warning/40"
     >
       <p className="t-body">
-        You answered {answered} of {questions.length} questions.{" "}
+        You answered {answered} of {questions.length} questions.{' '}
         {questions.length - answered > 0
           ? `${questions.length - answered} unanswered will be marked as no answer.`
-          : "Everything is answered."}
+          : 'Everything is answered.'}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Button
@@ -740,7 +732,7 @@ export function TestPage() {
           disabled={submitAttempt.isPending}
           onClick={() => void submit()}
         >
-          {submitAttempt.isPending ? "Submitting…" : "Submit now"}
+          {submitAttempt.isPending ? 'Submitting…' : 'Submit now'}
         </Button>
         <Button
           variant="outline"
@@ -763,8 +755,8 @@ export function TestPage() {
         <>
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium tabular-nums",
-              lowTime ? "bg-destructive-soft text-destructive" : "bg-primary-soft text-primary",
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium tabular-nums',
+              lowTime ? 'bg-destructive-soft text-destructive' : 'bg-primary-soft text-primary',
             )}
           >
             <Clock3 className="size-3" aria-hidden /> {clock(remaining)}
@@ -789,7 +781,10 @@ export function TestPage() {
             title={`${QUESTION_KIND_LABELS[kindOf(current)]} · ${current.difficulty}`}
             description={current.concept}
           >
-            <p dir="auto" className="t-body whitespace-pre-wrap break-words text-pretty font-medium">
+            <p
+              dir="auto"
+              className="t-body whitespace-pre-wrap break-words text-pretty font-medium"
+            >
               {current.prompt}
             </p>
             {current.imageUrl && (
@@ -804,7 +799,7 @@ export function TestPage() {
             <div className="mt-3 space-y-1.5">
               {isWritten(current) ? (
                 <textarea
-                  value={texts[current.id] ?? ""}
+                  value={texts[current.id] ?? ''}
                   onChange={(event) => {
                     dirtyRef.current = true;
                     const value = event.target.value;
@@ -827,16 +822,18 @@ export function TestPage() {
                         setAnswers((prev) => ({ ...prev, [current.id]: index }));
                       }}
                       className={cn(
-                        "flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors",
+                        'flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-fluid-sm transition-colors',
                         selected
-                          ? "border-primary/40 bg-primary-soft text-primary"
-                          : "border-border bg-surface hover:border-primary/30 hover:bg-muted/50",
+                          ? 'border-primary/40 bg-primary-soft text-primary'
+                          : 'border-border bg-surface hover:border-primary/30 hover:bg-muted/50',
                       )}
                     >
                       <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-current/30 text-fluid-2xs font-semibold">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      <span dir="auto" className="min-w-0 break-words">{option}</span>
+                      <span dir="auto" className="min-w-0 break-words">
+                        {option}
+                      </span>
                     </button>
                   );
                 })
@@ -857,10 +854,7 @@ export function TestPage() {
                   Review & submit <ArrowRight aria-hidden />
                 </Button>
               ) : (
-                <Button
-                  className="h-9 min-h-9 text-fluid-2xs"
-                  onClick={() => goTo(position + 1)}
-                >
+                <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => goTo(position + 1)}>
                   Next <ArrowRight aria-hidden />
                 </Button>
               )}
@@ -872,17 +866,13 @@ export function TestPage() {
           <Panel title="Time" description="Countdown from the server expiry.">
             <p
               className={cn(
-                "text-fluid-2xl font-semibold tabular-nums tracking-tight",
-                lowTime && "text-destructive",
+                'text-fluid-2xl font-semibold tabular-nums tracking-tight',
+                lowTime && 'text-destructive',
               )}
             >
               {clock(remaining)}
             </p>
-            <Progress
-              value={progressValue}
-              className="mt-2 h-1.5"
-              label="Question progress"
-            />
+            <Progress value={progressValue} className="mt-2 h-1.5" label="Question progress" />
             <p className="t-meta mt-1.5 text-muted-foreground">
               {answered} of {questions.length} answered
             </p>
@@ -896,22 +886,22 @@ export function TestPage() {
                   const index = paletteStart + offset;
                   const active = index === position;
                   const done = isWritten(question)
-                    ? Boolean((texts[question.id] ?? "").trim())
+                    ? Boolean((texts[question.id] ?? '').trim())
                     : answers[question.id] != null;
                   return (
                     <button
                       key={question.id}
                       type="button"
                       aria-label={`Go to question ${index + 1}`}
-                      aria-current={active ? "step" : undefined}
+                      aria-current={active ? 'step' : undefined}
                       onClick={() => goTo(index)}
                       className={cn(
-                        "grid min-h-9 place-items-center rounded-md border text-fluid-2xs font-semibold tabular-nums transition-colors",
+                        'grid min-h-9 place-items-center rounded-md border text-fluid-2xs font-semibold tabular-nums transition-colors',
                         active
-                          ? "border-primary bg-primary text-primary-foreground"
+                          ? 'border-primary bg-primary text-primary-foreground'
                           : done
-                            ? "border-primary/30 bg-primary-soft text-primary"
-                            : "border-border bg-surface hover:bg-muted",
+                            ? 'border-primary/30 bg-primary-soft text-primary'
+                            : 'border-border bg-surface hover:bg-muted',
                       )}
                     >
                       {index + 1}
@@ -921,7 +911,7 @@ export function TestPage() {
             </div>
             {questions.length > PALETTE_PAGE && (
               <p className="t-meta mt-2 text-muted-foreground">
-                {paletteStart + 1}–{Math.min(paletteStart + PALETTE_PAGE, questions.length)} of{" "}
+                {paletteStart + 1}–{Math.min(paletteStart + PALETTE_PAGE, questions.length)} of{' '}
                 {questions.length}
               </p>
             )}

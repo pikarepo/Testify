@@ -2,68 +2,74 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../../core/http/app-env';
 import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
-import { authMiddleware } from '../../../middleware/auth';
-import { enrollmentMiddleware } from '../../../middleware/enrollment';
-import { rateLimit } from '../../../middleware/rate-limit';
+import { authMiddleware, optionalAuthMiddleware } from '../../../middleware/auth';
+import { classAccessMiddleware } from '../../../middleware/class-access';
+import { clientIp, rateLimit } from '../../../middleware/rate-limit';
 import { uploadBodyLimit } from '../../../middleware/request-limits';
 import type { CatalogController } from './catalog.controller';
+
+/** Signed-in identity, or the guest's IP (never a shared class code bucket). */
+const accessKey = (c: Parameters<typeof clientIp>[0]) => c.get('userId') ?? clientIp(c);
 
 export function createCatalogRoutes(controller: CatalogController) {
   const routes = new Hono<AppEnv>();
 
-  // Semesters, classes and classroom selection stay open to signed-in students
-  // so they can enrol. Everything else is gated on an enrolled classroom.
-  routes.get('/semesters', authMiddleware, controller.listSemesters);
-  routes.get('/classes', authMiddleware, controller.listClasses);
+  // Public discovery: signed-in students and guests may list semesters and
+  // classes. Class listings never include enrollment codes.
+  routes.get('/semesters', optionalAuthMiddleware, controller.listSemesters);
+  routes.get('/classes', optionalAuthMiddleware, controller.listClasses);
   routes.patch('/me/classroom', authMiddleware, controller.selectClassroom);
-  routes.get('/subjects', authMiddleware, enrollmentMiddleware, controller.listSubjects);
+
+  // Class-scoped learning content: a signed-in student's class or a verified
+  // guest enrollment code. The code is rechecked on every request.
+  routes.get('/subjects', optionalAuthMiddleware, classAccessMiddleware, controller.listSubjects);
   routes.get(
     '/subjects/:id/tree',
-    authMiddleware,
-    enrollmentMiddleware,
+    optionalAuthMiddleware,
+    classAccessMiddleware,
     controller.subjectTree,
   );
-  routes.get('/chapters', authMiddleware, enrollmentMiddleware, controller.listChapters);
-  routes.get('/topics', authMiddleware, enrollmentMiddleware, controller.listTopics);
+  routes.get('/chapters', optionalAuthMiddleware, classAccessMiddleware, controller.listChapters);
+  routes.get('/topics', optionalAuthMiddleware, classAccessMiddleware, controller.listTopics);
   routes.get(
     '/questions',
-    authMiddleware,
-    enrollmentMiddleware,
+    optionalAuthMiddleware,
+    classAccessMiddleware,
     rateLimit({
       name: 'catalog-questions',
       windowMs: () => getSecuritySettings().rateLimit.windowMs,
       max: () => Math.max(10, Math.floor(getSecuritySettings().rateLimit.max / 4)),
-      key: (c) => c.get('profile').id,
+      key: accessKey,
     }),
     controller.listQuestions,
   );
   routes.get(
     '/chapters/:id/content',
-    authMiddleware,
-    enrollmentMiddleware,
+    optionalAuthMiddleware,
+    classAccessMiddleware,
     controller.listContent,
   );
   routes.get(
     '/content/:id/download',
-    authMiddleware,
-    enrollmentMiddleware,
+    optionalAuthMiddleware,
+    classAccessMiddleware,
     rateLimit({
       name: 'catalog-download',
       windowMs: () => getSecuritySettings().rateLimit.windowMs,
       max: () => Math.max(10, Math.floor(getSecuritySettings().rateLimit.max / 6)),
-      key: (c) => c.get('profile').id,
+      key: accessKey,
     }),
     controller.downloadContent,
   );
   routes.get(
     '/assignments/mine',
-    authMiddleware,
-    enrollmentMiddleware,
+    optionalAuthMiddleware,
+    classAccessMiddleware,
     controller.listMyAssignments,
   );
 
-  // Midterm exam periods: readable by enrolled students, managed by admins.
-  routes.get('/midterms', authMiddleware, enrollmentMiddleware, controller.listMidterms);
+  // Midterm exam periods: readable by enrolled/verified students, managed by admins.
+  routes.get('/midterms', optionalAuthMiddleware, classAccessMiddleware, controller.listMidterms);
 
   // Every write is admin-only.
   routes.post('/midterms', authMiddleware, adminMiddleware, controller.createMidterm);
@@ -104,8 +110,20 @@ export function createCatalogRoutes(controller: CatalogController) {
   routes.patch('/questions/:id', authMiddleware, adminMiddleware, controller.updateQuestion);
   routes.delete('/questions', authMiddleware, adminMiddleware, controller.deleteQuestions);
   routes.delete('/questions/:id', authMiddleware, adminMiddleware, controller.deleteQuestion);
-  routes.post('/questions/:id/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionImage);
-  routes.post('/questions/:id/pdf', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadQuestionPdf);
+  routes.post(
+    '/questions/:id/image',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(),
+    controller.uploadQuestionImage,
+  );
+  routes.post(
+    '/questions/:id/pdf',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(),
+    controller.uploadQuestionPdf,
+  );
   routes.delete(
     '/questions/:id/assets/:kind',
     authMiddleware,
@@ -113,10 +131,33 @@ export function createCatalogRoutes(controller: CatalogController) {
     controller.removeQuestionAsset,
   );
 
-  routes.post('/chapters/:id/content', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadContent);
-  routes.post('/chapters/:id/content/image', authMiddleware, adminMiddleware, uploadBodyLimit(), controller.uploadImage);
-  routes.post('/chapters/:id/content/zip', authMiddleware, adminMiddleware, uploadBodyLimit(60 * 1024 * 1024), controller.uploadZip);
-  routes.post('/chapters/:id/content/link', authMiddleware, adminMiddleware, controller.createLinkContent);
+  routes.post(
+    '/chapters/:id/content',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(),
+    controller.uploadContent,
+  );
+  routes.post(
+    '/chapters/:id/content/image',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(),
+    controller.uploadImage,
+  );
+  routes.post(
+    '/chapters/:id/content/zip',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(60 * 1024 * 1024),
+    controller.uploadZip,
+  );
+  routes.post(
+    '/chapters/:id/content/link',
+    authMiddleware,
+    adminMiddleware,
+    controller.createLinkContent,
+  );
   routes.delete('/content/:id', authMiddleware, adminMiddleware, controller.deleteContent);
 
   routes.get('/assignments', authMiddleware, adminMiddleware, controller.listAssignments);
