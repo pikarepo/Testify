@@ -120,9 +120,8 @@ function ContentLinks({
 }
 
 export function ContentPage() {
-  const access = useStudentAccess();
   const queryClient = useQueryClient();
-  const { subjects, loadingSubjects, needsClass } = useWorkspaceScope();
+  const { access, subjects, loadingSubjects, needsClass } = useWorkspaceScope();
   const { data: downloads = [] } = useOfflineDownloads(access.isGuest && access.hasClass);
   const [subjectId, setSubjectId] = useState('');
   const [query, setQuery] = useState('');
@@ -145,6 +144,17 @@ export function ContentPage() {
   );
   const visible = filtered.slice(0, chapterLimit);
   const withContent = chapters.filter((chapter) => chapter.contents.length > 0).length;
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={FolderDown} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (

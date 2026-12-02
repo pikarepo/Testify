@@ -4,6 +4,10 @@ import { useAuthStatus, useMe } from 'app-frontend';
 import type { VerifiedClassAccess } from 'app-shared';
 import { useMemo, useSyncExternalStore } from 'react';
 
+const subscribeHydration = () => () => {};
+const hydrationSnapshot = () => true;
+const hydrationServerSnapshot = () => false;
+
 /**
  * One durable record of a verified guest class. It contains the enrollment
  * code because the backend re-verifies that code on every class-scoped read;
@@ -129,6 +133,7 @@ export interface StudentAccess {
   signedIn: boolean;
   isGuest: boolean;
   isAdmin: boolean;
+  /** True while auth/profile bootstrap is unresolved; do not show class-code gates. */
   loading: boolean;
   profile: ReturnType<typeof useMe>['data'];
   guestClass: GuestClass | null;
@@ -146,9 +151,29 @@ export interface StudentAccess {
  * scope consume this instead of checking auth or storage individually.
  */
 export function useStudentAccess(): StudentAccess {
+  const hydrated = useSyncExternalStore(subscribeHydration, hydrationSnapshot, hydrationServerSnapshot);
   const signedIn = useAuthStatus();
-  const { data: profile, isPending } = useMe();
+  const { data: profile, isPending, isFetching, isError } = useMe();
   const guestClass = useGuestClass();
+
+  // First client paint must match server snapshot and avoid confusing guest UI
+  // while auth/profile adapters bootstrap from local storage.
+  if (!hydrated) {
+    return {
+      mode: 'loading',
+      signedIn: false,
+      isGuest: false,
+      isAdmin: false,
+      loading: true,
+      profile: undefined,
+      guestClass: null,
+      classId: null,
+      className: null,
+      enrollmentCode: null,
+      hasClass: false,
+      needsClass: false,
+    };
+  }
 
   if (!signedIn) {
     return {
@@ -169,10 +194,10 @@ export function useStudentAccess(): StudentAccess {
 
   const isAdmin = profile?.role === 'admin';
   const isStudent = Boolean(profile);
-  const loading = isPending && !profile;
+  const loading = !profile && (isPending || isFetching || !isError);
 
   return {
-    mode: isAdmin ? 'admin' : isStudent ? 'student' : 'loading',
+    mode: loading ? 'loading' : isAdmin ? 'admin' : isStudent ? 'student' : 'guest',
     signedIn: true,
     isGuest: false,
     isAdmin,

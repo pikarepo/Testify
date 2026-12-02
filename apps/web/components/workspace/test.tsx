@@ -65,7 +65,7 @@ function clock(seconds: number) {
 }
 
 export function TestPage() {
-  const { currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
+  const { access, currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
 
   const [step, setStep] = useState<Step>('setup');
   const [attempt, setAttempt] = useState<ReturnType<typeof useStartAttempt>['data'] | null>(null);
@@ -251,6 +251,17 @@ export function TestPage() {
     setConfirmOpen(false);
     setError('');
     submittedRef.current = false;
+  }
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={ShieldCheck} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
   }
 
   if (needsClass) {

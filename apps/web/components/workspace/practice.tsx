@@ -26,7 +26,7 @@ function kindOf(question: PracticeQuestion): QuestionKindFilter {
 }
 
 export function PracticePage() {
-  const { currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
+  const { access, currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
   const [step, setStep] = useState<Step>('setup');
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
   const [chapterId, setChapterId] = useState('');
@@ -102,6 +102,17 @@ export function PracticePage() {
     setRevealed({});
     setPosition(0);
     setRequest(null);
+  }
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={Target} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
   }
 
   if (needsClass) {

@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarClock,
   ChartNoAxesCombined,
+  LayoutDashboard,
   Play,
   ShieldCheck,
   Sparkles,
@@ -35,6 +36,7 @@ function ToneBar({ value }: { value: number }) {
 
 export function DashboardPage() {
   const {
+    access,
     profile,
     subjects,
     loadingSubjects,
@@ -51,6 +53,17 @@ export function DashboardPage() {
   const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts();
   // Declared before any early return: hooks must keep the same order.
   const [expanded, setExpanded] = useState(false);
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={LayoutDashboard} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (
