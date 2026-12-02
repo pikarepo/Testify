@@ -219,7 +219,7 @@ export function Kpi({
     <div className="surface min-w-0 px-3.5 py-2.5 sm:px-4 sm:py-3">
       <div className="flex items-center justify-between gap-2">
         <p className="t-label truncate">{label}</p>
-        <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', toneClass[tone])}>
+        <span className={cn('grid size-6 shrink-0 place-items-center rounded-lg', toneClass[tone])}>
           <Icon className="size-3.5" aria-hidden />
         </span>
       </div>

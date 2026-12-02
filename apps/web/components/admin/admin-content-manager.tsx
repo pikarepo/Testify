@@ -664,7 +664,7 @@ export function AdminContentManager({
                             href={content.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
                           >
                             <ExternalLink className="size-3.5" /> Open
                           </a>

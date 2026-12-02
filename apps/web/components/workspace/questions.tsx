@@ -330,7 +330,7 @@ export function QuestionsPage() {
                       </p>
                       <span
                         className={cn(
-                          'mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors',
+                          'mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors',
                           open && 'bg-primary-soft text-primary',
                         )}
                       >
@@ -387,7 +387,7 @@ export function QuestionsPage() {
                               >
                                 <span
                                   className={cn(
-                                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums',
+                                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-lg text-[11px] font-semibold tabular-nums',
                                     isCorrect
                                       ? 'bg-success text-white'
                                       : 'bg-muted text-muted-foreground',

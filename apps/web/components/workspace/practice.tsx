@@ -258,7 +258,7 @@ export function PracticePage() {
                               }
                               className={cn(
                                 focusRing,
-                                'flex min-h-11 items-start gap-1.5 rounded-md border px-2 py-2 text-left transition-colors',
+                                'flex min-h-11 items-start gap-1.5 rounded-lg border px-2 py-2 text-left transition-colors',
                                 active
                                   ? 'border-primary bg-primary-soft text-primary'
                                   : 'border-border bg-card hover:bg-muted',
@@ -678,7 +678,7 @@ export function PracticePage() {
                   aria-current={active ? 'step' : undefined}
                   aria-label={`Go to question ${index + 1}`}
                   className={cn(
-                    'grid min-h-9 place-items-center rounded-md border text-fluid-2xs font-semibold tabular-nums transition-colors',
+                    'grid min-h-9 place-items-center rounded-lg border text-fluid-2xs font-semibold tabular-nums transition-colors',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : isAnswered(question)

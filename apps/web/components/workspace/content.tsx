@@ -309,7 +309,7 @@ export function ContentPage() {
                           key={topic.id}
                           variant="muted"
                           size="sm"
-                          className="max-w-full rounded-md sm:max-w-52"
+                          className="max-w-full rounded-lg sm:max-w-52"
                           title={topic.title}
                         >
                           <span dir="auto" className="truncate">
@@ -318,7 +318,7 @@ export function ContentPage() {
                         </Badge>
                       ))}
                       {chapter.topics.length > 8 && (
-                        <Badge variant="outline" size="sm" className="rounded-md">
+                        <Badge variant="outline" size="sm" className="rounded-lg">
                           +{chapter.topics.length - 8}
                         </Badge>
                       )}

@@ -206,7 +206,7 @@ export function AdminEnrollmentCodes() {
                   <li key={row.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm font-semibold tracking-wider">
+                        <code className="rounded-lg bg-muted px-2 py-1 font-mono text-sm font-semibold tracking-wider">
                           {row.code}
                         </code>
                         <Badge variant={status.variant} size="sm">
