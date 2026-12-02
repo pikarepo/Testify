@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowRight, BookOpen, GraduationCap, Layers3, Search } from 'lucide-react';
+import { ArrowRight, BookOpen, GraduationCap, Layers3 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { formatPercent } from '@/lib/format';
@@ -20,26 +20,22 @@ export function SubjectsPage() {
     currentMidtermName,
     needsClass,
   } = useWorkspaceScope();
-  const [query, setQuery] = useState('');
-
   const rows = useMemo(() => {
     const stats = new Map(
       (progress?.subjects ?? []).map((subject) => [subject.subjectId, subject]),
     );
-    return subjects
-      .map((subject) => {
-        const stat = stats.get(subject.id);
-        return {
-          id: subject.id,
-          name: subject.name,
-          description: subject.description,
-          attempts: stat?.attempts ?? 0,
-          accuracy: stat?.accuracy ?? 0,
-          weakest: stat?.weakestConcept ?? null,
-        };
-      })
-      .filter((row) => row.name.toLowerCase().includes(query.trim().toLowerCase()));
-  }, [subjects, progress, query]);
+    return subjects.map((subject) => {
+      const stat = stats.get(subject.id);
+      return {
+        id: subject.id,
+        name: subject.name,
+        description: subject.description,
+        attempts: stat?.attempts ?? 0,
+        accuracy: stat?.accuracy ?? 0,
+        weakest: stat?.weakestConcept ?? null,
+      };
+    });
+  }, [subjects, progress]);
 
   if (needsClass) {
     return (
@@ -107,21 +103,6 @@ export function SubjectsPage() {
         description="Open a subject to practice it directly."
         count={rows.length}
         flush
-        actions={
-          <label className="relative block w-44 sm:w-56">
-            <span className="sr-only">Search subjects</span>
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search subjects"
-              className="h-8 w-full rounded-lg border border-border bg-surface pl-8 pr-2.5 text-fluid-2xs outline-none focus:border-primary/50"
-            />
-          </label>
-        }
       >
         {loadingSubjects || loadingProgress ? (
           <div className="card-body space-y-2">
@@ -133,7 +114,7 @@ export function SubjectsPage() {
           <div className="card-body">
             <Empty
               icon={BookOpen}
-              title={query ? 'No subjects match that search.' : 'No subjects assigned yet.'}
+              title="No subjects assigned yet."
               description="Subjects appear here once an administrator assigns them to your class."
             />
           </div>
