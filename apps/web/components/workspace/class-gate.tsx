@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  beginGoogleSignIn,
-  useJoinEnrollmentCode,
-  useLogout,
-  useVerifyEnrollmentCode,
-} from 'app-frontend';
+import { useJoinEnrollmentCode, useLogout, useVerifyEnrollmentCode } from 'app-frontend';
 import { KeyRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -31,7 +26,7 @@ export function ClassGate() {
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  const visible = access.loading ? false : access.needsClass;
+  const visible = !access.loading && access.needsClass;
   const guest = access.isGuest;
   const pending = guest ? verify.isPending : join.isPending;
 
@@ -162,20 +157,7 @@ export function ClassGate() {
             </Button>
           </form>
 
-          {guest ? (
-            <div className="mt-4 border-t border-border pt-3">
-              <p className="t-meta text-muted-foreground">
-                Want your reports saved across devices?
-              </p>
-              <Button
-                variant="outline"
-                className="mt-2 h-9 min-h-9 w-full rounded-lg text-fluid-2xs"
-                onClick={() => beginGoogleSignIn('/')}
-              >
-                Sign in with Google (optional)
-              </Button>
-            </div>
-          ) : (
+          {!guest && (
             <Button
               variant="ghost"
               className="mt-3 h-8 min-h-8 w-full rounded-lg text-fluid-2xs"

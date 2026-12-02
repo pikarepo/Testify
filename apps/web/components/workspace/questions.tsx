@@ -37,7 +37,7 @@ const DIFFICULTIES = [
 const PAGE_SIZE = 12;
 
 export function QuestionsPage() {
-  const { subjects, loadingSubjects, currentMidtermId, needsClass } = useWorkspaceScope();
+  const { access, subjects, loadingSubjects, currentMidtermId, needsClass } = useWorkspaceScope();
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
   const [query, setQuery] = useState('');
@@ -63,6 +63,17 @@ export function QuestionsPage() {
     offset,
     includeTotal: true,
   });
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={BookOpen} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (

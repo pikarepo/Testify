@@ -13,7 +13,7 @@ import { resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker
 import { AccessGate, Empty, Panel, WorkspacePage } from './ui';
 
 export function TopicsPage() {
-  const { subjects, loadingSubjects, currentMidtermId, currentMidtermName, needsClass } =
+  const { access, subjects, loadingSubjects, currentMidtermId, currentMidtermName, needsClass } =
     useWorkspaceScope();
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
@@ -31,6 +31,17 @@ export function TopicsPage() {
     chapterId: resolvedChapterId,
     midtermId: currentMidtermId || undefined,
   });
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={Layers3} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (

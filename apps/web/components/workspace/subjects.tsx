@@ -12,6 +12,7 @@ import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 export function SubjectsPage() {
   const {
+    access,
     subjects,
     loadingSubjects,
     progress,
@@ -36,6 +37,17 @@ export function SubjectsPage() {
       };
     });
   }, [subjects, progress]);
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={BookOpen} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (

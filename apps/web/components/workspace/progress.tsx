@@ -10,7 +10,7 @@ import { useWorkspaceScope } from './scope';
 import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 export function ProgressPage() {
-  const { progress, loadingProgress, currentMidtermName, currentMidtermId, needsClass } =
+  const { access, progress, loadingProgress, currentMidtermName, currentMidtermId, needsClass } =
     useWorkspaceScope();
   const { data: report, isLoading: loadingReport } = useMyReport();
   const [midtermId, setMidtermId] = useState('');
@@ -22,6 +22,17 @@ export function ProgressPage() {
     [midterms, selectedId],
   );
   const subjects = selected?.subjects ?? progress?.subjects ?? [];
+
+  if (access.loading) {
+    return (
+      <WorkspacePage icon={ChartNoAxesCombined} title="Loading workspace" description="Checking your class access…">
+        <div className="space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </WorkspacePage>
+    );
+  }
 
   if (needsClass) {
     return (
