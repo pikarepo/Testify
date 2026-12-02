@@ -880,7 +880,7 @@ export function TestPage() {
         <>
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium tabular-nums',
+              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium tabular-nums',
               lowTime ? 'bg-destructive-soft text-destructive' : 'bg-primary-soft text-primary',
             )}
           >
@@ -892,10 +892,13 @@ export function TestPage() {
       }
       actions={
         <Button
-          className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs"
+          size="sm"
+          className="h-9 min-h-9 px-2.5 text-fluid-2xs sm:px-3"
           onClick={() => setConfirmOpen(true)}
         >
-          <Flag aria-hidden /> Submit test
+          <Flag aria-hidden />
+          <span className="hidden sm:inline">Submit test</span>
+          <span className="sm:hidden">Submit</span>
         </Button>
       }
     >
