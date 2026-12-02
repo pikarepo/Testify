@@ -33,7 +33,7 @@ export function WorkspacePage({
   children?: ReactNode;
 }) {
   return (
-    <div className="app-container app-gutter py-5 sm:py-6 lg:py-7 4xl:py-9">
+    <div className="app-container app-gutter py-4 sm:py-6 lg:py-7 4xl:py-9">
       <Reveal>
         <header className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-2.5">

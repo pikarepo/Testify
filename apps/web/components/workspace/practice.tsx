@@ -542,10 +542,12 @@ export function PracticePage() {
       actions={
         <Button
           variant="outline"
-          className="h-9 min-h-11 sm:min-h-9 text-fluid-2xs"
+          size="sm"
+          className="h-9 min-h-9 px-2.5 text-fluid-2xs sm:px-3"
           onClick={() => setStep('result')}
         >
-          Finish set
+          <span className="sm:hidden">Finish</span>
+          <span className="hidden sm:inline">Finish set</span>
         </Button>
       }
     >
