@@ -172,8 +172,10 @@ export async function startGuestAttempt(input: GuestStartInput): Promise<Started
   // chooses a class id for the request.
   const practice = await quizService.getPractice({
     count: input.questionCount,
+    categoryIds: input.categoryIds,
     subjectId: input.subjectId,
     chapterId: input.chapterId,
+    topicIds: input.topicIds,
     midtermId: input.midtermId,
     questionKinds: input.questionKinds,
     types: input.types,

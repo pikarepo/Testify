@@ -2,7 +2,7 @@
 
 import { beginGoogleSignIn } from 'app-frontend';
 import { ChevronDown, GraduationCap, LogIn, type LucideIcon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/workspace/primitives';
@@ -110,6 +110,67 @@ export function Panel({
       )}
       <div className={cn(flush ? 'min-w-0' : 'card-body', bodyClassName)}>{children}</div>
       {footer && <div className="card-foot">{footer}</div>}
+    </section>
+  );
+}
+
+/**
+ * A Panel whose header expands and collapses its body. It starts collapsed and
+ * keeps each instance's open state independent. Child selections live in the
+ * owning page, so collapsing never clears them.
+ */
+export function CollapsiblePanel({
+  title,
+  description,
+  children,
+  flush = false,
+  className,
+  bodyClassName,
+  defaultOpen = false,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  flush?: boolean;
+  className?: string;
+  bodyClassName?: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+
+  return (
+    <section className={cn('@container surface min-w-0 overflow-hidden shadow-card', className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className={cn(focusRing, 'card-head w-full cursor-pointer text-left')}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="t-panel block truncate">{title}</span>
+          {description && (
+            <span className="t-meta mt-0.5 line-clamp-2 text-pretty text-muted-foreground">
+              {description}
+            </span>
+          )}
+        </span>
+        <span className="flex min-w-0 shrink items-center justify-end gap-2">
+          <ChevronDown
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-150',
+              open && 'rotate-180',
+            )}
+            aria-hidden
+          />
+        </span>
+      </button>
+      {open && (
+        <div id={bodyId} className={cn(flush ? 'min-w-0' : 'card-body', bodyClassName)}>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
