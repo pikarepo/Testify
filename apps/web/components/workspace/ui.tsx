@@ -418,7 +418,7 @@ export function FilterChip({
       onClick={onClick}
       className={cn(
         focusRing,
-        'inline-flex min-h-9 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-fluid-2xs font-medium transition-all active:scale-[0.98]',
+        'inline-flex min-h-8 sm:min-h-7.5 max-w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-fluid-2xs font-medium transition-colors',
         active
           ? 'border-primary/35 bg-primary-soft text-primary shadow-2xs'
           : 'border-border bg-surface text-muted-foreground hover:border-primary/30 hover:text-foreground',

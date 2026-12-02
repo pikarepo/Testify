@@ -22,11 +22,11 @@ export const buttonVariants = cva(
       },
       size: {
         xs: "h-7 rounded-md px-2.5 text-xs [&_svg]:size-3.5",
-        sm: "h-8.5 rounded-lg px-3 text-xs [&_svg]:size-3.5",
-        default: "h-9.5 px-4",
-        lg: "h-10.5 rounded-xl px-5 text-sm",
-        icon: "size-9.5",
-        "icon-sm": "size-8 rounded-lg [&_svg]:size-3.5",
+        sm: "h-8.5 rounded-md px-3 text-xs [&_svg]:size-3.5",
+        default: "h-9.5 rounded-lg px-4",
+        lg: "h-10.5 rounded-lg px-5 text-sm",
+        icon: "size-9.5 rounded-lg",
+        "icon-sm": "size-8 rounded-md [&_svg]:size-3.5",
       },
     },
     defaultVariants: {
