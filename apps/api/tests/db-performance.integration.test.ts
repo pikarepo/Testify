@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 import {
-  adminEmail,
   apiCall,
   apiHealthy,
   createUser,
+  dbQuery,
   deleteUser,
   integrationConfigured,
   percentile,
-  serviceKey,
-  signIn,
-  supabaseUrl,
   unwrap,
 } from './helpers/integration';
 
@@ -47,7 +45,8 @@ async function sample(path: string, repeats = 6): Promise<number[]> {
 beforeAll(async () => {
   if (!integrationConfigured || !(await apiHealthy())) return;
 
-  const bootstrap = await signIn(adminEmail);
+  await seedCatalog();
+  const bootstrap = await ensureAdminSession();
   const classes = unwrap<any[]>(await apiCall('/api/catalog/classes', { token: bootstrap }));
   const classroom =
     classes.find((item) => item.code === 'bscs-1a') ?? classes.find((item) => item.isActive);
@@ -89,17 +88,12 @@ describe.skipIf(!integrationConfigured)('database and catalog read performance',
       samples.push(
         (
           await timed(async () => {
-            const response = await fetch(
-              `${supabaseUrl}/rest/v1/questions?select=id&subject_id=eq.${subjectId}`,
-              {
-                headers: {
-                  apikey: serviceKey,
-                  Authorization: `Bearer ${serviceKey}`,
-                },
-              },
+            const rows = await dbQuery(
+              'select id from public.questions where subject_id = $1::uuid limit 500',
+              [subjectId],
             );
-            expect(response.status).toBe(200);
-            return response.json();
+            expect(rows.length).toBeGreaterThan(0);
+            return rows;
           })
         ).ms,
       );

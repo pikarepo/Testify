@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 import {
-  adminEmail,
   apiBase,
   apiCall,
   apiHealthy,
   createUser,
   deleteUser,
   integrationConfigured,
-  signIn,
   unwrap,
 } from './helpers/integration';
 import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
@@ -22,7 +21,6 @@ const liveContentTests = process.env.CATALOG_CONTENT_INTEGRATION === '1';
 interface User {
   id: string;
   token: string;
-  refreshToken: string;
 }
 
 let ready = false;
@@ -34,7 +32,8 @@ const createdContentIds: string[] = [];
 beforeAll(async () => {
   if (!liveContentTests || !integrationConfigured || !(await apiHealthy())) return;
 
-  adminToken = await signIn(adminEmail);
+  await seedCatalog();
+  adminToken = await ensureAdminSession();
   const classes = unwrap<any[]>(await apiCall('/api/catalog/classes', { token: adminToken }));
   const classroom = classes.find((item) => item.isActive) ?? classes[0];
   if (!classroom) return;
@@ -135,17 +134,21 @@ describe.skipIf(!liveContentTests || !integrationConfigured)('chapter content (o
     const anonymous = await apiCall(
       `/api/catalog/content/${createdContentIds[0] ?? crypto.randomUUID()}/download`,
     );
-    expect(anonymous.status).toBe(401);
+    // Class content is gated by class access, not just sign-in: a guest with
+    // no verified enrollment code gets 403.
+    expect(anonymous.status).toBe(403);
   });
 
   test('zip uploads reject an invalid MIME type', async () => {
     if (!ready) return;
     const form = new FormData();
     form.set('title', 'Invalid archive');
-    form.set('file', new File(['not a zip'], 'fake.zip', { type: 'text/plain' }));
+    // Bun/Hono derives the part type from the filename, so a `.zip` name would
+    // arrive as application/zip. Use a genuinely non-archive upload.
+    form.set('file', new File(['not a zip'], 'notes.txt', { type: 'text/plain' }));
     const response = await fetch(`${apiBase}/api/catalog/chapters/${chapterId}/content/zip`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${adminToken}` },
+      headers: { Cookie: adminToken },
       body: form,
     });
     expect(response.status).toBe(400);

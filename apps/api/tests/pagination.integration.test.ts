@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  adminEmail,
-  apiCall,
-  apiHealthy,
-  integrationConfigured,
-  signIn,
-  unwrap,
-} from './helpers/integration';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
+import { apiCall, apiHealthy, integrationConfigured, unwrap } from './helpers/integration';
 
 /** Pagination + bounded-read regressions for the high-volume catalog lists. */
 
@@ -15,7 +9,8 @@ let subjectId = '';
 
 async function setup(): Promise<boolean> {
   if (!integrationConfigured || !(await apiHealthy())) return false;
-  if (!token) token = await signIn(adminEmail);
+  await seedCatalog();
+  if (!token) token = await ensureAdminSession();
   if (!subjectId) {
     // Any subject that actually has questions is enough; a bounded probe keeps
     // setup fast even when the catalog grows large.

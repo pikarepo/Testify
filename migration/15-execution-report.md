@@ -115,7 +115,8 @@ apps/api/modules/rate-limit/
 bun run build                                   pass
 bun run typecheck                               pass
 bunx tsc --noEmit -p apps/web/tsconfig.json     pass
-bun test                                        246 pass / 4 skip / 0 fail
+bun test (offline)                              227 pass / 23 skip / 0 fail
+live API suites (opt-in)                        24 pass / 0 fail
 git diff --check                                clean
 integrity grep (domain + application)           empty
 pg in domain/application                        empty
@@ -141,9 +142,41 @@ All new files are ≤200 lines (largest: local storage adapter, 191).
 
 - `minimatch@11.0.9`, nested under `@typescript-eslint/typescript-estree`, dev-only (ESLint). The fixed `11.0.10` is published, but Bun keeps the nested lock entry; forcing it requires regenerating the lockfile or an upstream release. Not a runtime/production path.
 
-## Phase 8 — Not executed
+## Phase 8 — Application verification (Bun HTTP substitution)
 
-Browser verification was not run: Chrome is not installed in this environment and Google OAuth credentials remain placeholders. The Bun test suite substitutes for the non-visual cases only. Student/admin routes, mobile viewport, and live Google sign-in are unverified in a browser.
+No browser was available (Chrome is not installed) and Playwright is not an approved dependency, so the phase was executed as live Bun HTTP tests against the local API, Postgres, Redis, and real Better Auth cookie sessions (`NODE_ENV=test` test-utils). The Supabase bearer/admin test helpers were replaced with `pg` + Better Auth helpers (`tests/helpers/integration.ts`, `tests/helpers/seed.ts`).
+
+Result: **24 pass / 0 fail** across `api-security`, `chapter-content`, `pagination`, and `db-performance`:
+
+- anonymous and forged cookie → 401; student → admin routes 403
+- midterm listing stays in the student's semester; classroom choice cannot be switched
+- blocked user denied immediately on read, write, and attempt routes; unblock restores
+- email-domain allowlist blocks students and never admins
+- assignment cannot be started by another student or an unclassed student
+- learning routes locked until a class is joined; guests get 403
+- cross-user attempt read, progress write, and submit all 403
+- partial assignment update preserves scope and question count
+- link/note content create + list; students cannot create/delete; anonymous download 403; invalid archive 400
+- pagination bounds and catalog read P95 thresholds pass
+
+Still unverified: the real Google round-trip (credentials are placeholders) and visual/mobile browser rendering. Both need a human-supplied client and a browser session.
+
+## Google OAuth — dev console setup
+
+Dev callback URL (matches `BETTER_AUTH_URL=http://localhost:3000` and the Next `/api` rewrite):
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
+Google Cloud Console → Credentials → OAuth client ID → Web application:
+
+- Authorized JavaScript origin: `http://localhost:3000`
+- Authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+- OAuth consent screen: External + Testing; add the Google account as a test user
+- Scopes: `openid`, `email`, `profile`
+
+Then put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL=http://localhost:3000` in `.env.local`. Register only the direct-API URI (`http://localhost:8000/api/auth/callback/google`) instead if `BETTER_AUTH_URL` points at the API origin.
 
 ## Remaining blockers and human tasks
 
@@ -152,7 +185,7 @@ Browser verification was not run: Chrome is not installed in this environment an
 3. **Source data parity:** no live Supabase credentials are available in this environment, so source/target row-count parity was not re-measured here. The earlier audit counts remain the reference.
 4. **Content bucket copy:** `chapter-content` object inventory and byte-for-byte copy/checksums are blocked on source storage credentials. The local adapter and signed-URL path are ready; DB keys are unchanged.
 5. **Cutover window and rollback:** keep the old database/bucket until Gate 10; rollback is the previous commit plus the previous env.
-6. **Phase 8 browser pass** once Chrome and Google credentials exist.
+6. **Browser pass:** Google sign-in and mobile/narrow viewport rendering once Chrome and Google credentials exist. The non-visual Phase 8 cases already pass as live Bun tests.
 
 ## Push status
 
