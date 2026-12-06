@@ -16,7 +16,10 @@ export const StudentProgressQuerySchema = z.object({
   subjectIds: z.string().max(500).optional(),
 });
 
-/** Optional period filter for the signed-in student's own report. */
+/**
+ * Optional period filter for the signed-in student's own report. The API still
+ * resolves the current period first, so a past id cannot expose old attempts.
+ */
 export const StudentReportQuerySchema = z.object({
   midtermId: z.uuid().optional(),
 });

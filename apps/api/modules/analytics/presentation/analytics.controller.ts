@@ -29,7 +29,7 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     this.noCache(c);
     return this.ok(
       c,
-      await this.service.getStudentReport(c.get('profile').id, query.midtermId),
+      await this.service.getMyReport(c.get('profile').id, c.get('profile'), query.midtermId),
     );
   };
 

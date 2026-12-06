@@ -140,8 +140,7 @@ export function useMyAttempts(midtermId?: string) {
     queryKey: guestKey('attempts', classId, midtermId ?? 'all'),
     queryFn: async () => {
       if (!classId) return [];
-      const rows = await listGuestAttemptSummaries(classId);
-      return midtermId ? rows.filter((row) => row.midtermId === midtermId) : rows;
+      return listGuestAttemptSummaries(classId, midtermId);
     },
     enabled: access.isGuest && Boolean(classId),
     staleTime: 1000 * 10,

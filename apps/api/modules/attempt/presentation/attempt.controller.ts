@@ -43,11 +43,14 @@ export class AttemptController extends BaseController<AttemptAppService> {
   };
 
   listMine = async (c: Context) => {
-    return this.ok(c, await this.service.listMine(c.get('profile').id));
+    return this.ok(c, await this.service.listMine(c.get('profile').id, c.get('profile')));
   };
 
   getMine = async (c: Context) => {
     const attemptId = this.param(c, 'id', AttemptIdParamSchema);
-    return this.ok(c, await this.service.getMine(c.get('profile').id, attemptId));
+    return this.ok(
+      c,
+      await this.service.getMine(c.get('profile').id, attemptId, c.get('profile')),
+    );
   };
 }

@@ -10,13 +10,19 @@ import { focusRing } from '@/components/workspace/primitives';
 import { formatDate, formatDuration, formatPercent } from '@/lib/format';
 import { useAttemptDetail, useMyAttempts, useMyReport } from '@/lib/student/hooks';
 import { cn } from '@/lib/utils';
+import { useWorkspaceScope } from './scope';
 import { Empty, Kpi, KpiRow, Panel, Segmented, WorkspacePage } from './ui';
 
 type Filter = 'all' | 'graded' | 'voided';
 
 export function ResultsPage() {
-  const { data: report, isLoading: loadingReport } = useMyReport();
-  const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts();
+  const { currentMidtermId } = useWorkspaceScope();
+  const { data: report, isLoading: loadingReport } = useMyReport(
+    currentMidtermId || undefined,
+  );
+  const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts(
+    currentMidtermId || undefined,
+  );
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedId, setSelectedId] = useState('');
 

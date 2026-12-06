@@ -9,6 +9,7 @@ import {
   ForbiddenError,
   NotFoundError,
   reviewResponse,
+  selectCurrentMidterm,
   type AdminAttemptListItem,
   type AttemptGrade,
   type AttemptState,
@@ -264,6 +265,21 @@ export class AnalyticsAppService {
     });
   }
 
+  /**
+   * The signed-in student's own report. The current period is resolved from
+   * the admin-configured catalog, so a query-string value cannot open a past
+   * midterm. The request is only a fallback for classes with no active period.
+   */
+  async getMyReport(
+    studentId: string,
+    profile: ProfileSnapshot,
+    requestedMidtermId?: string,
+  ): Promise<StudentReport> {
+    const midterms = await this.catalog.listMidterms(undefined, undefined, profile);
+    const current = selectCurrentMidterm(midterms);
+    return this.getStudentReport(studentId, current?.id ?? requestedMidtermId);
+  }
+
   /** Signed-in student view; the profile scopes midterms to the student's class. */
   async getMyProgress(
     studentId: string,
@@ -274,6 +290,7 @@ export class AnalyticsAppService {
     // the active midterm from the catalog rows scoped to this student's class.
     return this.buildStudentProgress(studentId, profile, query, {
       honorMidtermFilter: false,
+      restrictToCurrent: true,
     });
   }
 
@@ -293,6 +310,7 @@ export class AnalyticsAppService {
     if (!student) throw new NotFoundError('Student not found.');
     return this.buildStudentProgress(studentId, student, query, {
       honorMidtermFilter: true,
+      restrictToCurrent: false,
     });
   }
 
@@ -300,7 +318,7 @@ export class AnalyticsAppService {
     studentId: string,
     profile: ProfileSnapshot,
     query: StudentProgressQueryDTO,
-    options: { honorMidtermFilter: boolean },
+    options: { honorMidtermFilter: boolean; restrictToCurrent: boolean },
   ): Promise<StudentProgress> {
     const subjectFilter = this.subjectFilter(query.subjectIds);
     const midtermFilter = options.honorMidtermFilter ? query.midtermId : undefined;
@@ -313,11 +331,21 @@ export class AnalyticsAppService {
       this.catalog.listSubjects(profile.role === 'admin' ? undefined : profile.classId ?? undefined),
       this.resolveCurrentSemester(profile),
     ]);
+    // The student's own view is locked to the admin-selected current period.
+    // Past and unattributed attempts stay available to admins, not to students.
+    const selfCurrent = options.restrictToCurrent ? selectCurrentMidterm(midterms) : null;
+    const baseSubjects =
+      selfCurrent && selfCurrent.subjectIds.length > 0
+        ? subjects.filter((subject) => selfCurrent.subjectIds.includes(subject.id))
+        : subjects;
     // Topic summaries pair each catalog topic with its owning subject without
     // exposing unscoped catalog topics to the progress builder.
-    const progressTopics = await this.catalog.listTopicSummaries(subjects.map((subject) => subject.id));
+    const progressTopics = await this.catalog.listTopicSummaries(
+      baseSubjects.map((subject) => subject.id),
+    );
     const topicToSubject = new Map(progressTopics.map((topic) => [topic.id, topic.subjectId]));
     const scopedAttempts = attempts.filter((attempt) => {
+      if (selfCurrent && attempt.midtermId !== selfCurrent.id) return false;
       if (midtermFilter && attempt.midtermId && attempt.midtermId !== midtermFilter) {
         return false;
       }
@@ -336,12 +364,14 @@ export class AnalyticsAppService {
       if (subjectFilter && subjectId && !subjectFilter.has(subjectId)) return false;
       return true;
     });
-    const scopedMidterms = midtermFilter
-      ? midterms.filter((midterm) => midterm.id === midtermFilter)
-      : midterms;
+    const scopedMidterms = selfCurrent
+      ? midterms.filter((midterm) => midterm.id === selfCurrent.id)
+      : midtermFilter
+        ? midterms.filter((midterm) => midterm.id === midtermFilter)
+        : midterms;
     const scopedSubjects = subjectFilter
-      ? subjects.filter((subject) => subjectFilter.has(subject.id))
-      : subjects;
+      ? baseSubjects.filter((subject) => subjectFilter.has(subject.id))
+      : baseSubjects;
 
     // With no attempts or no catalog rows the domain builder still produces a
     // well-formed payload with empty arrays/zeros.

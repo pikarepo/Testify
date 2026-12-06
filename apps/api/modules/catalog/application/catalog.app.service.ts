@@ -756,7 +756,14 @@ export class CatalogAppService {
     midtermId?: string,
   ): Promise<QuizAssignment[]> {
     if (!profile.classId) return [];
-    const visibleMidterms = await this.activeMidtermIdsForClass(profile.classId);
+    const current = await this.currentMidtermFor(
+      await this.repository.findClass(profile.classId),
+    );
+    // Students only see assignments from the current period (plus legacy
+    // assignments with no period attached). Past periods stay admin-only.
+    const visibleMidterms = current
+      ? new Set([current.id])
+      : await this.activeMidtermIdsForClass(profile.classId);
     if (midtermId && !visibleMidterms.has(midtermId)) {
       throw new NotFoundError('Midterm not found.');
     }
@@ -791,7 +798,12 @@ export class CatalogAppService {
       throw new ForbiddenError('That quiz belongs to a different midterm.');
     }
     if (assignment.midtermId) {
-      const visibleMidterms = await this.activeMidtermIdsForClass(profile.classId);
+      const current = await this.currentMidtermFor(
+        await this.repository.findClass(profile.classId),
+      );
+      const visibleMidterms = current
+        ? new Set([current.id])
+        : await this.activeMidtermIdsForClass(profile.classId);
       if (!visibleMidterms.has(assignment.midtermId)) {
         throw new ForbiddenError('That quiz belongs to a different midterm.');
       }
@@ -988,6 +1000,12 @@ export class CatalogAppService {
     }));
   }
 
+  /** The active period for a class, using the same rule as quiz/practice scope. */
+  private async currentMidtermFor(classroom: ClassRoom | null) {
+    if (!classroom) return null;
+    return selectCurrentMidterm(await this.midterms.list(classroom.semesterId));
+  }
+
   /**
    * Single source of truth for student catalog reads. Class, semester and the
    * current midterm all come from the signed-in profile (or its class row);
@@ -1002,9 +1020,7 @@ export class CatalogAppService {
       assigned.filter((subject) => subject.isActive).map((subject) => subject.id),
     );
     const classroom = await this.repository.findClass(profile.classId);
-    const midterm = classroom
-      ? selectCurrentMidterm(await this.midterms.list(classroom.semesterId))
-      : undefined;
+    const midterm = await this.currentMidtermFor(classroom);
     if (midterm?.subjectIds.length) {
       const inMidterm = new Set(midterm.subjectIds);
       subjectIds = new Set([...subjectIds].filter((id) => inMidterm.has(id)));
