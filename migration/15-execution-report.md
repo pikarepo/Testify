@@ -105,7 +105,7 @@ apps/api/modules/rate-limit/
 - `ContentStorage` port at `catalog/application/ports/content-storage.ts`.
 - `LocalContentStorage` at `catalog/infrastructure/storage/local-content-storage.ts` writes byte-for-byte beneath `STORAGE_ROOT` (default `.local/storage` in dev), preserving the old key layout `{folder}/pdf|images|archives/{uuid}.ext`.
 - Upload limits and MIME rules are unchanged. Filesystem errors are logged; clients still receive the safe `BadRequestError` messages.
-- `signedUrl` now returns a one-hour `hono/jwt` capability URL (`/api/content/signed?token=…`); `GET /api/content/signed` streams the file with its content type. No public static alias was added.
+- `signedUrl` returns a one-hour `hono/jwt` capability URL (`/api/catalog/content/signed?token=…`); that route streams the file with its content type. No public static alias was added.
 - Metadata stays in `chapter_contents` / `question_assets`; no `files` table.
 - Round-trip test covers upload, byte-identical download, signed-token verification, invalid token, removal, and traversal rejection. `content-storage.ts` and all Supabase storage calls are deleted.
 
@@ -116,7 +116,8 @@ bun run build                                   pass
 bun run typecheck                               pass
 bunx tsc --noEmit -p apps/web/tsconfig.json     pass
 bun test (offline)                              227 pass / 23 skip / 0 fail
-live API suites (opt-in)                        24 pass / 0 fail
+live API suites (opt-in)                        27 pass / 0 fail
+migrations:verify (fresh + replay)              pass
 git diff --check                                clean
 integrity grep (domain + application)           empty
 pg in domain/application                        empty
@@ -146,7 +147,7 @@ All new files are ≤200 lines (largest: local storage adapter, 191).
 
 No browser was available (Chrome is not installed) and Playwright is not an approved dependency, so the phase was executed as live Bun HTTP tests against the local API, Postgres, Redis, and real Better Auth cookie sessions (`NODE_ENV=test` test-utils). The Supabase bearer/admin test helpers were replaced with `pg` + Better Auth helpers (`tests/helpers/integration.ts`, `tests/helpers/seed.ts`).
 
-Result: **24 pass / 0 fail** across `api-security`, `chapter-content`, `pagination`, and `db-performance`:
+Result: **27 pass / 0 fail** across `api-security`, `chapter-content`, `pagination`, `db-performance`, and `app-e2e`:
 
 - anonymous and forged cookie → 401; student → admin routes 403
 - midterm listing stays in the student's semester; classroom choice cannot be switched
@@ -158,6 +159,10 @@ Result: **24 pass / 0 fail** across `api-security`, `chapter-content`, `paginati
 - partial assignment update preserves scope and question count
 - link/note content create + list; students cannot create/delete; anonymous download 403; invalid archive 400
 - pagination bounds and catalog read P95 thresholds pass
+- PDF upload → listing → signed same-origin download (byte-identical) → delete → 404
+- student starts an attempt, submits, and receives a graded result through `submit_attempt`
+- logout revokes the server-side session (next request is 401)
+- web smoke: all 14 app routes return 200 and `/api/*` proxies through Next to the API
 
 Still unverified: the real Google round-trip (credentials are placeholders) and visual/mobile browser rendering. Both need a human-supplied client and a browser session.
 

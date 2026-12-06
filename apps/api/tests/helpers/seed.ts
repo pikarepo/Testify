@@ -2,7 +2,7 @@ import { adminEmail, createUser, dbExec, dbQuery, signIn } from './integration';
 
 /**
  * The local `testify_dev` schema is migration-only. These helpers create the
- * smallest catalog that the API and the security suite need, once.
+ * smallest catalog that the API and the security suite need, idempotently.
  */
 export async function ensureAdminSession(): Promise<string> {
   try {
@@ -14,9 +14,6 @@ export async function ensureAdminSession(): Promise<string> {
 }
 
 export async function seedCatalog(): Promise<void> {
-  const existing = await dbQuery<{ id: string }>('select id from public.classes limit 1');
-  if (existing.length > 0) return;
-
   const semesterId = await dbQuery<{ id: string }>(
     `insert into public.semesters (code, name, is_active)
      values ('dev-2026', 'Dev Semester', true)
@@ -45,19 +42,55 @@ export async function seedCatalog(): Promise<void> {
     [classId, subjectId],
   );
 
-  const chapterId = await dbQuery<{ id: string }>(
-    `insert into public.chapters (subject_id, title, description, position)
-     values ($1::uuid, 'Mechanics', 'Mechanics', 0)
+  // Self-started practice/attempts resolve scope against the active midterm.
+  const midtermId = await dbQuery<{ id: string }>(
+    `insert into public.midterms (semester_id, code, name, position, is_active)
+     values ($1::uuid, 'dev-midterm', 'Dev Midterm', 0, true)
+     on conflict (semester_id, code) do update set is_active = true
      returning id::text`,
-    [subjectId],
+    [semesterId],
   ).then((rows) => rows[0]!.id);
+  await dbExec(
+    `insert into public.midterm_subjects (midterm_id, subject_id)
+     values ($1::uuid, $2::uuid) on conflict do nothing`,
+    [midtermId, subjectId],
+  );
 
-  const topicId = await dbQuery<{ id: string }>(
-    `insert into public.topics (chapter_id, title, description, position)
-     values ($1::uuid, 'Kinematics', 'Kinematics', 0)
-     returning id::text`,
+  const existingChapter = await dbQuery<{ id: string }>(
+    `select id::text from public.chapters where subject_id = $1::uuid and title = 'Mechanics' limit 1`,
+    [subjectId],
+  );
+  const chapterId =
+    existingChapter[0]?.id ??
+    (await dbQuery<{ id: string }>(
+      `insert into public.chapters (subject_id, title, description, position)
+       values ($1::uuid, 'Mechanics', 'Mechanics', 0)
+       returning id::text`,
+      [subjectId],
+    ).then((rows) => rows[0]!.id));
+
+  await dbExec('update public.chapters set weight_percent = 100 where id = $1::uuid', [chapterId]);
+
+  const existingTopic = await dbQuery<{ id: string }>(
+    `select id::text from public.topics where chapter_id = $1::uuid and title = 'Kinematics' limit 1`,
     [chapterId],
-  ).then((rows) => rows[0]!.id);
+  );
+  const topicId =
+    existingTopic[0]?.id ??
+    (await dbQuery<{ id: string }>(
+      `insert into public.topics (chapter_id, title, description, position)
+       values ($1::uuid, 'Kinematics', 'Kinematics', 0)
+       returning id::text`,
+      [chapterId],
+    ).then((rows) => rows[0]!.id));
+
+  await dbExec('update public.topics set weight_percent = 100 where id = $1::uuid', [topicId]);
+
+  const [{ count }] = await dbQuery<{ count: string }>(
+    'select count(*)::text from public.questions where chapter_id = $1::uuid',
+    [chapterId],
+  );
+  if (Number(count) > 0) return;
 
   for (let index = 0; index < 12; index += 1) {
     await dbExec(

@@ -161,7 +161,7 @@ export class LocalContentStorage implements ContentStorage {
     if (!path) return null;
     const exp = Math.floor(Date.now() / 1000) + SIGNED_URL_SECONDS;
     const token = await sign({ path, exp }, this.secret, 'HS256');
-    return `${this.baseUrl}/api/content/signed?token=${encodeURIComponent(token)}`;
+    return `${this.baseUrl}/api/catalog/content/signed?token=${encodeURIComponent(token)}`;
   }
 
   async verifySignedUrl(token: string): Promise<SignedContent | null> {
