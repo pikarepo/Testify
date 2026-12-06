@@ -277,6 +277,7 @@ describe('server-authoritative current scope for progress', () => {
       } as never,
       {} as never,
       {} as never,
+      {} as never,
       {
         create: async (midterm: Midterm) => midterm,
         deactivateOthers: async (_semesterId: string, keepId: string) => {
@@ -305,6 +306,7 @@ describe('server-authoritative current scope for progress', () => {
         listSubjects: async () => [],
         findChapter: async () => null,
       } as never,
+      {} as never,
       {} as never,
       {} as never,
       { create: async (midterm: Midterm) => midterm } as never,

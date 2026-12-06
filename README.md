@@ -327,7 +327,7 @@ React Query hook set per API module. Every route is covered:
 
 | Module | Hooks |
 |---|---|
-| auth | `beginGoogleSignIn` `completeGoogleSignIn` `useCompleteGoogleSignIn` `useRefreshSession` `useLogout` `useMe` `useSetRole` |
+| auth | `beginGoogleSignIn` `completeGoogleSignIn` `useCompleteGoogleSignIn` `useLogout` `useMe` `useSetRole` |
 | quiz | `useQuizBlueprint` `usePracticeQuestions` `useBankStats` |
 | attempts | `useStartAttempt` `useActiveAttempt` `useSaveProgress` `useAbandonAttempt` `useSubmitAttempt` `useMyAttempts` `useAttemptDetail` |
 | analytics | `useAnalyticsOverview` `useStudents` `useInfiniteStudents` `useAllAttempts` `useStudentReport` `useMyReport` `useStudentAttempts` `useAdminAttemptDetail` `useExtendAttempt` `useVoidAttempt` |
@@ -362,12 +362,13 @@ function App() {
 }
 ```
 
-- **HTTP client** attaches the bearer token, retries one 401 after `/auth/refresh`, and
-  unwraps `{ success, data }` / `{ data, meta }` into typed values. Failures are `HttpError`
-  with the API `code`, `message` and `issues` (plus `isValidationError` / `isAuthError`).
-- **Auth adapter** stores `{ accessToken, refreshToken, expiresAt, profile }` under
-  `physics-test-session` — the same key the vanilla web app uses. Swap it for cookies or
-  native storage with `configureAuthAdapter`.
+- **HTTP client** sends `credentials: 'include'` on every request, relies on the Better Auth
+  httpOnly cookie, and unwraps `{ success, data }` / `{ data, meta }` into typed values.
+  Failures are `HttpError` with the API `code`, `message` and `issues`
+  (plus `isValidationError` / `isAuthError`).
+- **Auth adapter** caches only the non-sensitive profile; the session itself stays in the
+  httpOnly `better-auth.session_token` cookie. Swap the profile cache with
+  `configureAuthAdapter`.
 - **Query client** retries network/5xx errors twice and never auto-retries mutations.
   Sign-in/sign-out clear the cache so one student never sees another's cached data.
 - Admin hooks map the page-based envelope (`meta.hasNextPage`) through

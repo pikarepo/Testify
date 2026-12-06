@@ -23,11 +23,10 @@ afterEach(() => {
   authAdapter.setSession = originalSetSession;
 });
 
-function installWindow(search: string, hash: string): string[] {
+function installWindow(search: string): string[] {
   const replaced: string[] = [];
-  const location = { pathname: '/', search, hash };
   globalThis.window = {
-    location,
+    location: { pathname: '/', search, hash: '' },
     history: {
       replaceState: (_state: unknown, _title: string, url: string) => {
         replaced.push(url);
@@ -37,33 +36,27 @@ function installWindow(search: string, hash: string): string[] {
   return replaced;
 }
 
-describe('completeGoogleSignIn OAuth callback handling', () => {
-  test('ignores and scrubs tokens supplied in the query string', async () => {
-    const replaced = installWindow(
-      '?access_token=query-token&refresh_token=query-refresh&expires_in=3600&keep=1',
-      '',
-    );
+describe('completeGoogleSignIn cookie callback handling', () => {
+  test('does nothing without a callback marker', async () => {
+    installWindow('?keep=1');
     let getCalls = 0;
     http.get = (async () => {
       getCalls += 1;
       return profile;
     }) as typeof http.get;
 
-    const result = await completeGoogleSignIn();
-
-    expect(result).toBeNull();
+    expect(await completeGoogleSignIn()).toBeNull();
     expect(getCalls).toBe(0);
-    expect(replaced).toEqual(['/?keep=1']);
   });
 
-  test('accepts fragment tokens, verifies them, and scrubs both URL parts', async () => {
-    const replaced = installWindow(
-      '?access_token=query-token&refresh_token=query-refresh&keep=1',
-      '#access_token=hash-token&refresh_token=hash-refresh&expires_in=60&token_type=bearer',
-    );
-    const authorizationHeaders: Array<string | undefined> = [];
-    http.get = (async (_url: string, options?: { headers?: Record<string, string> }) => {
-      authorizationHeaders.push(options?.headers?.Authorization);
+  test('verifies the cookie through /auth/me and caches only the profile', async () => {
+    const replaced = installWindow('?auth=google&keep=1');
+    const requests: Array<{
+      url: string;
+      headers?: Record<string, string>;
+    }> = [];
+    http.get = (async (url: string, options?: { headers?: Record<string, string> }) => {
+      requests.push({ url, headers: options?.headers });
       return profile;
     }) as typeof http.get;
     const stored: AuthSessionPayload[] = [];
@@ -73,16 +66,15 @@ describe('completeGoogleSignIn OAuth callback handling', () => {
 
     const result = await completeGoogleSignIn();
 
-    expect(authorizationHeaders).toEqual(['Bearer hash-token']);
-    expect(result?.session.accessToken).toBe('hash-token');
-    expect(result?.session.refreshToken).toBe('hash-refresh');
-    expect(stored[0]?.profile).toEqual(profile);
+    expect(requests).toEqual([{ url: '/auth/me', headers: undefined }]);
+    expect(requests[0]?.headers?.Authorization).toBeUndefined();
+    expect(result?.profile).toEqual(profile);
+    expect(stored[0]).toEqual({ profile });
     expect(replaced).toEqual(['/?keep=1']);
   });
 
-  test('scrubs fragment error params without persisting a session', async () => {
-    const replaced = installWindow('', '#error=access_denied&error_description=Denied');
-    http.get = (async () => profile) as typeof http.get;
+  test('surfaces callback errors and scrubs them without persisting a session', async () => {
+    const replaced = installWindow('?auth=error&error=access_denied&error_description=Denied&keep=1');
     let setSessionCalls = 0;
     authAdapter.setSession = (async () => {
       setSessionCalls += 1;
@@ -90,11 +82,11 @@ describe('completeGoogleSignIn OAuth callback handling', () => {
 
     await expect(completeGoogleSignIn()).rejects.toThrow('Denied');
     expect(setSessionCalls).toBe(0);
-    expect(replaced).toEqual(['/']);
+    expect(replaced).toEqual(['/?keep=1']);
   });
 
-  test('keeps query error diagnostics for the toast but scrubs them', async () => {
-    const replaced = installWindow('?error=access_denied&error_description=Denied&keep=1', '');
+  test('scrubs provider error diagnostics', async () => {
+    const replaced = installWindow('?error=access_denied&error_description=Denied&keep=1');
 
     await expect(completeGoogleSignIn()).rejects.toThrow('Denied');
     expect(replaced).toEqual(['/?keep=1']);

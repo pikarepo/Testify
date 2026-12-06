@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   NotFoundError,
   selectCurrentMidterm,
+  type IProfileRepository,
   type ProfileSnapshot,
 } from 'app-domain';
 import type {
@@ -23,8 +24,6 @@ import type {
   Subject,
   SubjectTree,
 } from 'app-shared';
-import { getSupabaseAdmin } from '../../../lib/supabase';
-import { failOnDbError } from '../../../lib/supabase-errors';
 import { AssignmentRepository } from '../infrastructure/assignment.repository';
 import {
   ALL_QUESTION_TYPES,
@@ -99,9 +98,10 @@ function isMidtermCodeConflict(error: unknown): boolean {
 export class CatalogAppService {
   constructor(
     private readonly repository: CatalogRepository,
-    private readonly assignments = new AssignmentRepository(),
-    private readonly questionAssets = new QuestionAssetRepository(),
-    private readonly midterms = new MidtermRepository(),
+    private readonly profiles: IProfileRepository,
+    private readonly assignments: AssignmentRepository,
+    private readonly questionAssets: QuestionAssetRepository,
+    private readonly midterms: MidtermRepository,
   ) {}
 
   listSemesters(): Promise<Semester[]> {
@@ -615,15 +615,8 @@ export class CatalogAppService {
 
     // Compare-and-set: two concurrent requests must not both pass the
     // one-time-choice check and let the later write silently win.
-    const { data, error } = await getSupabaseAdmin()
-      .from('profiles')
-      .update({ semester_id: semesterId, class_id: classId })
-      .eq('id', userId)
-      .is('class_id', null)
-      .select('id')
-      .maybeSingle<{ id: string }>();
-    failOnDbError(error, 'Could not save your class selection.');
-    if (!data) {
+    const saved = await this.profiles.setClassroomIfUnset(userId, semesterId, classId);
+    if (!saved) {
       throw new ConflictError('Your class was changed by another request. Reload and try again.');
     }
   }

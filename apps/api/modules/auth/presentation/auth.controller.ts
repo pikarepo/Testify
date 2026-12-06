@@ -1,7 +1,6 @@
 import { NotFoundError, ServiceUnavailableError } from 'app-domain';
 import {
   BlockUserDTOSchema,
-  RefreshSessionDTOSchema,
   SetRoleDTOSchema,
   StudentIdParamSchema,
   UpdateUserDTOSchema,
@@ -12,6 +11,7 @@ import { BaseController } from '../../../core/controller/base.controller';
 import { env, isGoogleConfigured } from '../../../lib/env';
 import type { AuthAppService } from '../application/auth.app.service';
 import type { BlocklistAppService } from '../application/blocklist.app.service';
+import { auth } from '../infrastructure/better-auth.provider';
 
 const GOOGLE_RETURN_PATHS = new Set(['/', '/admin']);
 
@@ -23,39 +23,48 @@ export class AuthController extends BaseController<AuthAppService> {
     super(service);
   }
 
-  /** Starts Supabase's Google OAuth flow; tokens come back to the app on redirect. */
-  google = (c: Context) => {
+  /** Starts Better Auth's Google flow; the state cookie is set on the redirect. */
+  google = async (c: Context) => {
     if (!isGoogleConfigured()) {
       throw new ServiceUnavailableError(
-        'Google sign-in is not configured. Set SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SECRET_KEY.',
+        'Google sign-in is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET and BETTER_AUTH_URL.',
       );
     }
 
     const requested = c.req.query('next') ?? '/';
     const next = GOOGLE_RETURN_PATHS.has(requested) ? requested : '/';
-    const appUrl = (env.appUrl || new URL(c.req.url).origin).replace(/\/$/, '');
+    const origin = (env.betterAuthUrl || new URL(c.req.url).origin).replace(/\/$/, '');
+    const callbackURL = `${origin}${next}?auth=google`;
+    const errorCallbackURL = `${origin}${next}?auth=error`;
 
-    const authorize = new URL('/auth/v1/authorize', env.supabaseUrl);
-    authorize.searchParams.set('provider', 'google');
-    authorize.searchParams.set('redirect_to', `${appUrl}${next}`);
-    // This is the publishable/anon key, which is safe in a browser URL. The
-    // service-role key must never be used here.
-    authorize.searchParams.set('apikey', env.supabaseAnonKey);
-    authorize.searchParams.set('scopes', 'email profile');
+    const signInUrl = new URL('/api/auth/sign-in/social', c.req.url);
+    const headers = new Headers(c.req.raw.headers);
+    headers.set('content-type', 'application/json');
+    const request = new Request(signInUrl.toString(), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ provider: 'google', callbackURL, errorCallbackURL }),
+    });
+    const response = await auth.handler(request);
+    if (!response.ok) return response;
 
-    return c.redirect(authorize.toString());
-  };
-
-  refresh = async (c: Context<AppEnv>) => {
-    const { refreshToken } = await this.body(c, RefreshSessionDTOSchema);
-    // The blocklist guard already rotated this token and checked the account.
-    const session = c.get('refreshedSession') ?? (await this.service.refresh(refreshToken));
-    return this.ok(c, { session });
+    const payload = (await response.json()) as { url?: string };
+    if (!payload.url) {
+      throw new ServiceUnavailableError('Google sign-in did not return an authorization URL.');
+    }
+    const redirectHeaders = new Headers(response.headers);
+    redirectHeaders.set('location', payload.url);
+    return new Response(null, { status: 302, headers: redirectHeaders });
   };
 
   logout = async (c: Context) => {
-    await this.service.signOut(c.get('accessToken'));
-    return this.noContent(c);
+    const signOutUrl = new URL('/api/auth/sign-out', c.req.url);
+    const response = await auth.handler(
+      new Request(signOutUrl.toString(), { method: 'POST', headers: c.req.raw.headers }),
+    );
+    // Preserve Better Auth's cookie-clearing headers while keeping the API's
+    // existing 204 response for the SDK.
+    return new Response(null, { status: 204, headers: response.headers });
   };
 
   me = (c: Context) => {

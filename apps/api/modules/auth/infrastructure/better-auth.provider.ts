@@ -1,0 +1,71 @@
+import { betterAuth } from 'better-auth';
+import { testUtils } from 'better-auth/plugins';
+import { env } from '../../../lib/env';
+import { getPool } from '../../../lib/pg';
+import type { AuthPort } from '../application/ports/AuthPort';
+
+let instance: ReturnType<typeof buildAuth> | null = null;
+
+function buildAuth() {
+  const baseURL = env.betterAuthUrl || 'http://localhost:8000';
+  const trustedOrigins = [
+    ...new Set([baseURL, env.appUrl, ...env.corsOrigins].filter(Boolean)),
+  ];
+
+  return betterAuth({
+    database: getPool(),
+    baseURL,
+    basePath: '/api/auth',
+    secret: env.betterAuthSecret,
+    trustedOrigins,
+    emailAndPassword: { enabled: false },
+    socialProviders: {
+      google: {
+        clientId: env.googleClientId,
+        clientSecret: env.googleClientSecret,
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+    },
+    advanced: {
+      database: { generateId: 'uuid' },
+      useSecureCookies: env.nodeEnv === 'production',
+      defaultCookieAttributes: {
+        httpOnly: true,
+        secure: env.nodeEnv === 'production',
+        sameSite: 'lax',
+        path: '/',
+      },
+    },
+    // Test-only helpers create a real session without exposing an HTTP provider.
+    plugins: env.nodeEnv === 'test' ? [testUtils()] : [],
+  });
+}
+
+/** Lazy so importing a route in a unit test does not require DATABASE_URL. */
+export function getAuth(): ReturnType<typeof buildAuth> {
+  if (!instance) instance = buildAuth();
+  return instance;
+}
+
+export const auth = new Proxy({} as ReturnType<typeof buildAuth>, {
+  get(_target, property) {
+    const current = getAuth();
+    const value = Reflect.get(current, property, current);
+    return typeof value === 'function' ? value.bind(current) : value;
+  },
+});
+
+export const authPort: AuthPort = {
+  async getSession(headers) {
+    const result = await getAuth().api.getSession({ headers });
+    if (!result) return null;
+    return {
+      userId: result.user.id,
+      email: result.user.email,
+      token: result.session.token,
+    };
+  },
+};

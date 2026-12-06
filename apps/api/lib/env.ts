@@ -38,6 +38,14 @@ export const env = {
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY ?? '',
   /** Publishable/anon key: safe in the OAuth redirect URL. */
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY ?? '',
+  databaseUrl: process.env.DATABASE_URL ?? '',
+  databasePoolMax: positiveInt(process.env.DATABASE_POOL_MAX, 10),
+  betterAuthSecret: process.env.BETTER_AUTH_SECRET ?? '',
+  betterAuthUrl: (process.env.BETTER_AUTH_URL ?? process.env.APP_URL ?? '').replace(/\/$/, ''),
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+  storageDriver: process.env.STORAGE_DRIVER === 's3' ? 's3' : 'local',
+  storageRoot: process.env.STORAGE_ROOT ?? '',
   /** Public origin used for OAuth return URLs, e.g. http://localhost:8000. */
   appUrl: (process.env.APP_URL ?? '').replace(/\/$/, ''),
   corsOrigins: csv(process.env.CORS_ORIGIN),
@@ -81,7 +89,17 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function isGoogleConfigured(): boolean {
-  return Boolean(env.supabaseUrl && env.supabaseAnonKey && isSupabaseConfigured());
+  const configured = (value: string): boolean => Boolean(value && value !== 'replace-me');
+  return Boolean(
+    configured(env.googleClientId) &&
+      configured(env.googleClientSecret) &&
+      env.betterAuthSecret &&
+      env.betterAuthUrl,
+  );
+}
+
+export function isDatabaseConfigured(): boolean {
+  return Boolean(env.databaseUrl);
 }
 
 export function isRedisConfigured(): boolean {

@@ -4,7 +4,7 @@ import { useCompleteGoogleSignIn } from "app-frontend";
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/toast-provider";
 
-/** Consumes Supabase's token fragment wherever the provider redirects back. */
+/** Verifies the Better Auth cookie after the Google callback. */
 export function OAuthCallback() {
   const { mutate } = useCompleteGoogleSignIn();
   const { show } = useToast();

@@ -152,7 +152,7 @@ describe('catalog content download (offline)', () => {
         uploadedBy: null,
         createdAt: '',
       }),
-    } as never);
+    } as never, {} as never, {} as never, {} as never, {} as never);
 
     try {
       const result = await service.downloadContent(contentId);
@@ -173,8 +173,8 @@ describe('catalog content download (offline)', () => {
           sizeBytes: null,
           uploadedBy: null,
           createdAt: '',
-        }),
-      } as never);
+              }),
+    } as never, {} as never, {} as never, {} as never, {} as never);
       await expect(linkService.downloadContent(contentId)).rejects.toThrow(
         'Only PDF and ZIP content can be downloaded.',
       );
