@@ -94,6 +94,20 @@ export class MidtermRepository {
     return (data ?? []).map(toMidterm);
   }
 
+  /**
+   * Only one midterm can be current per semester. The service calls this after
+   * saving the chosen midterm so a stale active row can never hijack scope.
+   */
+  async deactivateOthers(semesterId: string, keepId: string): Promise<void> {
+    const { error } = await getSupabaseAdmin()
+      .from('midterms')
+      .update({ is_active: false })
+      .eq('semester_id', semesterId)
+      .eq('is_active', true)
+      .neq('id', keepId);
+    failOnDbError(error, 'Could not deactivate the other midterms.');
+  }
+
   async findById(id: string): Promise<Midterm | null> {
     const { data, error } = await getSupabaseAdmin()
       .from('midterms')

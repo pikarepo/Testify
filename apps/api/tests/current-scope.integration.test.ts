@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  BadRequestError,
   ForbiddenError,
   NotFoundError,
   type AttemptSummary,
@@ -13,7 +14,7 @@ import {
 import type { ClassRoom, Midterm, Semester, Subject } from 'app-shared';
 import { AnalyticsAppService } from '../modules/analytics/application/analytics.app.service';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
-import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
+import { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
 import type { QuizAppService } from '../modules/quiz/application/quiz.app.service';
 
 const SEMESTER_ID = '11111111-1111-4111-8111-111111111111';
@@ -257,6 +258,69 @@ describe('server-authoritative current scope for progress', () => {
       NotFoundError,
     );
     expect((await service.getMine(student.id, 'a-high', student)).attempt.id).toBe('a-high');
+  });
+
+  test('saving a current midterm retires the previous one', async () => {
+    const retired: string[] = [];
+    const subject: Subject = {
+      id: 'physics',
+      slug: 'physics',
+      name: 'Physics',
+      description: '',
+      isActive: true,
+    };
+    const service = new CatalogAppService(
+      {
+        listSemesters: async () => [semester],
+        listSubjects: async () => [subject],
+        findChapter: async () => null,
+      } as never,
+      {} as never,
+      {} as never,
+      {
+        create: async (midterm: Midterm) => midterm,
+        deactivateOthers: async (_semesterId: string, keepId: string) => {
+          retired.push(keepId);
+        },
+      } as never,
+    );
+
+    const created = await service.createMidterm({
+      semesterId: SEMESTER_ID,
+      code: 'mid-3',
+      name: 'Mid 3',
+      position: 3,
+      isActive: true,
+      subjectIds: [subject.id],
+      chapterIds: [],
+    });
+
+    expect(retired).toEqual([created.id]);
+  });
+
+  test('a current midterm cannot have an empty subject scope', async () => {
+    const service = new CatalogAppService(
+      {
+        listSemesters: async () => [semester],
+        listSubjects: async () => [],
+        findChapter: async () => null,
+      } as never,
+      {} as never,
+      {} as never,
+      { create: async (midterm: Midterm) => midterm } as never,
+    );
+
+    await expect(
+      service.createMidterm({
+        semesterId: SEMESTER_ID,
+        code: 'mid-empty',
+        name: 'Empty',
+        position: 4,
+        isActive: true,
+        subjectIds: [],
+        chapterIds: [],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
   });
 
   test('admin per-student progress keeps midtermId but refuses non-admins', async () => {

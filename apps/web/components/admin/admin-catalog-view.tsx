@@ -233,7 +233,7 @@ function midtermValues(midterm?: Midterm): MidtermValues {
     code: midterm?.code ?? "",
     name: midterm?.name ?? "",
     position: String(midterm?.position ?? 0),
-    isActive: String(midterm?.isActive ?? true),
+    isActive: String(midterm?.isActive ?? false),
     subjectIds: [...(midterm?.subjectIds ?? [])],
     chapterIds: [...(midterm?.chapterIds ?? [])],
   };
@@ -380,8 +380,12 @@ function MidtermForm({
             setValues({ ...values, isActive: event.target.checked ? "true" : "false" })
           }
         />
-        Active midterm
+        Current midterm
       </label>
+      <p className="text-sm text-muted-foreground">
+        Only one midterm per semester can be current. Saving this as current deactivates the
+        others, and every student page follows it.
+      </p>
 
       <div className="space-y-2">
         <p className="text-sm font-medium">Subjects in this midterm</p>
@@ -467,8 +471,9 @@ function MidtermsPanel() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Each midterm owns its own subjects, chapters and quizzes. Assign quizzes to a midterm in
-          the Assignments tab.
+          Each midterm owns its own subjects, chapters and quizzes. Only one midterm per semester
+          is current, and every student page follows it. Assign quizzes to a midterm in the
+          Assignments tab.
         </p>
         {creating ? (
           <MidtermForm
@@ -546,7 +551,8 @@ function MidtermsPanel() {
                   <p className="text-sm font-medium">{midterm.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {midterm.code} · {midterm.subjectIds.length} subjects ·{" "}
-                    {midterm.chapterIds.length} chapters · {midterm.isActive ? "active" : "inactive"}
+                    {midterm.chapterIds.length} chapters ·{" "}
+                    {midterm.isActive ? "current" : "inactive"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
