@@ -22,7 +22,7 @@ Tick every item. A phase gate failing twice stops execution.
 - [ ] Add the chosen storage SDK only if decision 6 is S3.
 - [ ] Pin exact versions and commit `bun.lock`.
 - [ ] Do not remove `@supabase/supabase-js` yet.
-- [ ] Do not add an ORM.
+- [ ] Do not add a direct ORM; Better Auth's transitive Kysely is accepted.
 
 **Gate:** `bun install --frozen-lockfile` clean; dependency-direction check clean.
 
