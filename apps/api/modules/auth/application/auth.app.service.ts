@@ -1,8 +1,6 @@
 import {
   BadRequestError,
   NotFoundError,
-  type AuthSession,
-  type IAuthProvider,
   type IProfileRepository,
   type ProfileSnapshot,
   type Role,
@@ -10,18 +8,7 @@ import {
 import { isBootstrapAdmin } from '../../../lib/env';
 
 export class AuthAppService {
-  constructor(
-    private readonly auth: IAuthProvider,
-    private readonly profiles: IProfileRepository,
-  ) {}
-
-  async refresh(refreshToken: string): Promise<AuthSession> {
-    return this.auth.refresh(refreshToken);
-  }
-
-  async signOut(accessToken: string): Promise<void> {
-    await this.auth.signOut(accessToken);
-  }
+  constructor(private readonly profiles: IProfileRepository) {}
 
   getMe(profile: ProfileSnapshot): ProfileSnapshot {
     return profile;

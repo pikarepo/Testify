@@ -1,4 +1,3 @@
-import type { AuthSession } from 'app-domain';
 import { authAdapter } from '../adapters/auth';
 import { HttpError } from './http-error';
 
@@ -55,57 +54,15 @@ export function getEnrollmentCode(): string | null {
   }
 }
 
-let refreshInFlight: Promise<AuthSession | null> | null = null;
-
-/**
- * Refreshes once for concurrent 401s. The refresh call bypasses the HTTP
- * client so a failed refresh can never recurse.
- */
-async function refreshAccessToken(): Promise<AuthSession | null> {
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
-      const refreshToken = await authAdapter.getRefreshToken();
-      if (!refreshToken) return null;
-
-      try {
-        const response = await fetch(`${baseUrl}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        });
-        if (!response.ok) {
-          await authAdapter.clear();
-          return null;
-        }
-        const payload = await response.json();
-        const session = payload?.data?.session as AuthSession | undefined;
-        if (!session?.accessToken) {
-          await authAdapter.clear();
-          return null;
-        }
-        await authAdapter.updateSession(session);
-        return session;
-      } catch {
-        return null;
-      }
-    })().finally(() => {
-      refreshInFlight = null;
-    });
-  }
-  return refreshInFlight;
-}
-
-/** Shared fetch: applies the Bearer token and timeout, but never parses a body. */
+/** Shared fetch: cookies provide auth and the timeout guards stalled requests. */
 async function executeRequest(
   endpoint: string,
   options: InternalRequestOptions,
-  token: string | null,
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (!token) {
+  if (!authAdapter.isSignedIn()) {
     const enrollmentCode = getEnrollmentCode();
     if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;
   }
@@ -120,6 +77,7 @@ async function executeRequest(
     return await fetch(`${baseUrl}${endpoint}`, {
       method: options.method ?? 'GET',
       headers,
+      credentials: 'include',
       signal: controller.signal,
       body:
         options.body === undefined
@@ -144,29 +102,24 @@ async function executeRequest(
   }
 }
 
-/** Refresh-and-retry once, exactly like JSON requests, for any authenticated call. */
+/** Cookie-authenticated request. A 401 clears the cached profile; no retry. */
 async function authorizedFetch(
   endpoint: string,
   options: InternalRequestOptions,
 ): Promise<Response> {
   const useAuth = options.auth !== false;
-  let token = useAuth ? await authAdapter.getToken() : null;
-  let response = await executeRequest(endpoint, options, token);
+  const response = await executeRequest(endpoint, options);
 
   // A guest's code can be revoked between requests. Surface that once so the
   // app can ask for a new code instead of showing empty class content forever.
-  if (response.status === 403 && !token && getEnrollmentCode()) {
+  if (response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event(ENROLLMENT_INVALID_EVENT));
     }
   }
 
   if (response.status === 401 && useAuth) {
-    const session = await refreshAccessToken();
-    if (session) {
-      token = session.accessToken;
-      response = await executeRequest(endpoint, options, token);
-    }
+    await authAdapter.clear();
   }
   return response;
 }

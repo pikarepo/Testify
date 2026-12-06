@@ -4,9 +4,8 @@ import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
 import { ForbiddenError } from '../errors/app-error';
 import { isUserBlocked } from '../lib/blocklist';
-import { getBearerToken } from '../lib/getBearerToken';
 import { isEmailDomainAllowed } from '../lib/security-settings';
-import { getSupabaseAdmin } from '../lib/supabase';
+import { authPort } from '../modules/auth/infrastructure/better-auth.provider';
 
 export type ActorResolver = (input: {
   userId: string;
@@ -21,29 +20,22 @@ export function configureActorResolver(resolver: ActorResolver): void {
 }
 
 /**
- * Verifies a bearer token, resolves the actor and applies the same role,
+ * Resolves the Better Auth cookie session, then applies the same role,
  * blocklist and domain rules everywhere. Shared by the required and optional
  * auth middlewares so the two can never drift apart.
  */
-export async function resolveAuthContext(
-  c: Context<AppEnv>,
-  token: string,
-): Promise<ProfileSnapshot> {
-  const {
-    data: { user },
-    error,
-  } = await getSupabaseAdmin().auth.getUser(token);
-
-  if (error || !user) {
-    throw new UnauthorizedError('The provided token is invalid or has expired.');
+export async function resolveAuthContext(c: Context<AppEnv>): Promise<ProfileSnapshot> {
+  const session = await authPort.getSession(c.req.raw.headers);
+  if (!session) {
+    throw new UnauthorizedError('An authenticated session is required.');
   }
 
-  const email = user.email ?? '';
+  const { userId, email } = session;
   if (!resolveActor) {
     throw new Error('Actor resolver is not configured.');
   }
 
-  const profile = await resolveActor({ userId: user.id, email });
+  const profile = await resolveActor({ userId, email });
   if (!profile) {
     throw new UnauthorizedError('User profile not found.');
   }
@@ -51,7 +43,7 @@ export async function resolveAuthContext(
     throw new ForbiddenError('This account has no valid role.');
   }
 
-  if (isUserBlocked(user.id)) {
+  if (isUserBlocked(userId)) {
     throw new ForbiddenError(
       'This account has been blocked by your instructor. Please contact them for access.',
     );
@@ -66,31 +58,27 @@ export async function resolveAuthContext(
   }
 
   c.set('profile', profile);
-  c.set('userId', user.id);
+  c.set('userId', userId);
   c.set('email', email);
-  c.set('accessToken', token);
+  // Keep the context shape stable. Better Auth's session token is opaque and
+  // stays server-side; no bearer token is exposed to the client.
+  c.set('accessToken', session.token);
   return profile;
 }
 
 export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
-  const token = getBearerToken(c.req.header('Authorization'));
-  if (!token) {
-    throw new UnauthorizedError('An authentication token is required.');
-  }
-  await resolveAuthContext(c, token);
+  await resolveAuthContext(c);
   await next();
 });
 
 /**
- * Student routes are public: a valid token still establishes the account's
- * scope, but an absent token is not an error. An *invalid* token is rejected so
- * the SDK can refresh it instead of silently downgrading a signed-in student
- * to guest mode.
+ * Student routes are public: a valid cookie still establishes the account's
+ * scope, but no cookie is not an error. An invalid/expired cookie resolves to
+ * no session and falls back to guest access.
  */
 export const optionalAuthMiddleware = createMiddleware<AppEnv>(async (c, next) => {
-  const token = getBearerToken(c.req.header('Authorization'));
-  if (token) {
-    await resolveAuthContext(c, token);
+  if (c.req.header('cookie')) {
+    await resolveAuthContext(c);
   }
   await next();
 });

@@ -2,7 +2,6 @@ import type { Context } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import type { ZodSchema } from 'zod';
-import { getBearerToken } from '../../lib/getBearerToken';
 
 // ─── Shared Types ─────────────────────────────────────────────────────────────
 
@@ -147,17 +146,6 @@ export abstract class BaseController<TService> {
   /** Read a single cookie (requires Hono cookie middleware) */
   protected cookie(c: Context, key: string): string | undefined {
     return getCookie(c, key);
-  }
-
-  /**
-   * Extract the token from an `Authorization: Bearer <token>` header.
-   *
-   * @example
-   * const token = this.bearerToken(c);
-   * if (!token) return this.unauthorized(c);
-   */
-  protected bearerToken(c: Context): string | undefined {
-    return getBearerToken(c.req.header('Authorization')) ?? undefined;
   }
 
   // ── Guards ───────────────────────────────────────────────────────────────────

@@ -12,6 +12,8 @@ export interface IProfileRepository {
   listStudents(): Promise<ProfileSnapshot[]>;
   listAll(): Promise<ProfileSnapshot[]>;
   updateRole(id: string, role: Role): Promise<ProfileSnapshot | null>;
+  /** Compare-and-set only while class_id is NULL. Returns false if already set. */
+  setClassroomIfUnset(id: string, semesterId: string, classId: string): Promise<boolean>;
   updateProfile(
     id: string,
     patch: {

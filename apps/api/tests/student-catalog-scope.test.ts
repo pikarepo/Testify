@@ -247,6 +247,7 @@ function harness(profile: ProfileSnapshot | undefined = student) {
   const midtermRepo = { list: async () => midterms } as never;
   const service = new CatalogAppService(
     repository,
+    {} as never,
     { list: async () => [] } as never,
     { list: async () => ({}) } as never,
     midtermRepo,

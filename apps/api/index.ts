@@ -16,8 +16,8 @@ import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { crawlerGuard } from './middleware/crawler-guard';
 import { rateLimit } from './middleware/rate-limit';
-import { refreshBlocklistMiddleware } from './middleware/refresh-blocklist';
 import { jsonBodyLimit, requestGuards } from './middleware/request-limits';
+import { auth } from './modules/auth/infrastructure/better-auth.provider';
 import { createRoutes } from './routes';
 
 const application = await createApplication();
@@ -73,7 +73,7 @@ app.use(
     origin: (origin) => resolveCorsOrigin(origin),
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization', 'X-Class-Enrollment-Code'],
+    allowHeaders: ['Content-Type', 'X-Class-Enrollment-Code'],
   }),
 );
 app.options('*', (c) => c.text(''));
@@ -113,12 +113,12 @@ app.use(
   }),
 );
 
-// Refresh has no access token, so it needs its own blocklist guard before the
-// controller can issue a new session. Other auth routes are guarded by
-// authMiddleware, which already rejects blocked accounts.
-app.use('/api/auth/refresh', refreshBlocklistMiddleware);
-
 app.route('/api', createRoutes(application));
+
+// Better Auth owns the remaining /api/auth/* endpoints (get-session, sign-out,
+// callback, sign-in/social). Custom auth routes above win because Hono matches
+// in registration order.
+app.all('/api/auth/*', (c) => auth.handler(c.req.raw));
 
 
 

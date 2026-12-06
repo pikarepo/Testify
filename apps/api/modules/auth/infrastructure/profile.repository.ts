@@ -130,6 +130,19 @@ export class ProfileRepository implements IProfileRepository {
     return data ? toProfile(data) : null;
   }
 
+  async setClassroomIfUnset(id: string, semesterId: string, classId: string): Promise<boolean> {
+    const { data, error } = await getSupabaseAdmin()
+      .from('profiles')
+      .update({ semester_id: semesterId, class_id: classId })
+      .eq('id', id)
+      .is('class_id', null)
+      .select('id')
+      .maybeSingle<{ id: string }>();
+
+    failOnDbError(error, 'Could not save your class selection.');
+    return Boolean(data);
+  }
+
   async updateProfile(
     id: string,
     patch: {

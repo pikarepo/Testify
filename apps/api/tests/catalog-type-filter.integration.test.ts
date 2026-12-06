@@ -153,6 +153,7 @@ function listService(role: string) {
   const real = new CatalogAppService(
     repository as never,
     {} as never,
+    {} as never,
     { list: async () => ({}) } as never,
     {} as never,
   );
@@ -275,7 +276,7 @@ describe('catalog question type filters (offline)', () => {
     };
     const midterms = { list: async () => [], findById: async () => null };
     const service = new CatalogAppService(
-      catalog as never, assignments as never, {} as never, midterms as never,
+      catalog as never, {} as never, assignments as never, {} as never, midterms as never,
     );
     const created = await service.createAssignment('actor-1', {
       title: 'Style quiz', classId: 'class-1', subjectId: 'subject-1',

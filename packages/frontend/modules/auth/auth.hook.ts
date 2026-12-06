@@ -107,22 +107,6 @@ export function useCompleteGoogleSignIn() {
   });
 }
 
-export function useRefreshSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (refreshToken: string) => authService.refresh(refreshToken),
-    onSuccess: async ({ session }) => {
-      await authAdapter.updateSession(session);
-      const profile = await authAdapter.getProfile();
-      // A refresh can accompany an account switch; never reuse the old viewer's data.
-      clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
-      if (profile) {
-        queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], profile);
-      }
-    },
-  });
-}
-
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({

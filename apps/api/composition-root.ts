@@ -16,7 +16,7 @@ export async function createApplication() {
   const profiles = new ProfileRepository();
 
   const auth = createAuthModule({ profiles });
-  const catalog = createCatalogModule();
+  const catalog = createCatalogModule({ profiles });
   const quiz = createQuizModule({ catalog: catalog.appService });
   const attempt = createAttemptModule({
     questions: quiz.questions,
