@@ -3,7 +3,7 @@ import type { AppEnv } from '../../../core/http/app-env';
 import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware } from '../../../middleware/auth';
-import { clientIp, rateLimit } from '../../../middleware/rate-limit';
+import { clientIp, rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import type { EnrollmentController } from './enrollment.controller';
 
 /**

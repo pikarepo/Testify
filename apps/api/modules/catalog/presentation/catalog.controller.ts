@@ -461,6 +461,17 @@ export class CatalogController extends BaseController<CatalogAppService> {
     return c.body(file.bytes, 200);
   };
 
+  /** Private content via a one-hour, path-scoped capability token. */
+  signedContent = async (c: Context) => {
+    const token = c.req.query('token');
+    if (!token) throw new BadRequestError('A signed URL token is required.');
+    const file = await this.service.resolveSignedContent(token);
+    c.header('Content-Type', file.mimeType);
+    c.header('Content-Disposition', `inline; filename="${encodeURIComponent(file.title)}"`);
+    c.header('Cache-Control', 'private, max-age=3600');
+    return c.body(file.bytes, 200);
+  };
+
   createLinkContent = async (c: Context) => {
     const chapterId = this.param(c, 'id', IdSchema);
     const input = await this.body(c, ContentLinkDTOSchema);

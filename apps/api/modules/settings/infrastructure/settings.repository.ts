@@ -1,10 +1,9 @@
 import { ConflictError } from 'app-domain';
 import type { SecuritySettings } from 'app-shared';
-import { getSupabaseAdmin } from '../../../lib/supabase';
-import { failOnDbError } from '../../../lib/supabase-errors';
+import { queryOne } from '../../../lib/db';
 
 interface SecuritySettingsRow {
-  allowed_email_domains: string[];
+  allowed_email_domains: string[] | null;
   rate_limit_enabled: boolean;
   rate_limit_window_ms: number;
   rate_limit_max: number;
@@ -12,7 +11,7 @@ interface SecuritySettingsRow {
   rate_limit_overall_max: number;
   rate_limit_auth_max: number;
   rate_limit_submit_max: number;
-  updated_at: string;
+  updated_at: Date | string;
 }
 
 /** Stored settings plus the version token used as a compare-and-set guard. */
@@ -20,18 +19,6 @@ export interface SecuritySettingsSnapshot {
   settings: Partial<SecuritySettings>;
   updatedAt: string;
 }
-
-const COLUMNS = [
-  'allowed_email_domains',
-  'rate_limit_enabled',
-  'rate_limit_window_ms',
-  'rate_limit_max',
-  'rate_limit_ip_max',
-  'rate_limit_overall_max',
-  'rate_limit_auth_max',
-  'rate_limit_submit_max',
-  'updated_at',
-].join(', ');
 
 const CONFLICT_MESSAGE =
   'Settings changed while they were being saved. Reload and try again.';
@@ -43,28 +30,31 @@ const CONFLICT_MESSAGE =
  */
 export class SettingsRepository {
   async read(): Promise<SecuritySettingsSnapshot | null> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('security_settings')
-      .select(COLUMNS)
-      .eq('id', true)
-      .maybeSingle<SecuritySettingsRow>();
-    failOnDbError(error, 'Could not load security settings.');
-    if (!data) return null;
+    const row = await queryOne<SecuritySettingsRow>(
+      `select allowed_email_domains, rate_limit_enabled, rate_limit_window_ms,
+              rate_limit_max, rate_limit_ip_max, rate_limit_overall_max,
+              rate_limit_auth_max, rate_limit_submit_max, updated_at
+       from public.security_settings
+       where id = true`,
+      [],
+      'Could not load security settings.',
+    );
+    if (!row) return null;
 
     return {
       settings: {
-        allowedEmailDomains: data.allowed_email_domains ?? [],
+        allowedEmailDomains: row.allowed_email_domains ?? [],
         rateLimit: {
-          enabled: data.rate_limit_enabled,
-          windowMs: data.rate_limit_window_ms,
-          max: data.rate_limit_max,
-          ipMax: data.rate_limit_ip_max,
-          overallMax: data.rate_limit_overall_max,
-          authMax: data.rate_limit_auth_max,
-          submitMax: data.rate_limit_submit_max,
+          enabled: row.rate_limit_enabled,
+          windowMs: row.rate_limit_window_ms,
+          max: row.rate_limit_max,
+          ipMax: row.rate_limit_ip_max,
+          overallMax: row.rate_limit_overall_max,
+          authMax: row.rate_limit_auth_max,
+          submitMax: row.rate_limit_submit_max,
         },
       },
-      updatedAt: data.updated_at,
+      updatedAt: new Date(row.updated_at).toISOString(),
     };
   }
 
@@ -85,41 +75,54 @@ export class SettingsRepository {
     const nextUpdatedAt = new Date(
       Math.max(Date.now(), Number.isFinite(previousMs) ? previousMs + 1 : 0),
     ).toISOString();
-    const values = {
-      allowed_email_domains: settings.allowedEmailDomains,
-      rate_limit_enabled: settings.rateLimit.enabled,
-      rate_limit_window_ms: settings.rateLimit.windowMs,
-      rate_limit_max: settings.rateLimit.max,
-      rate_limit_ip_max: settings.rateLimit.ipMax,
-      rate_limit_overall_max: settings.rateLimit.overallMax,
-      rate_limit_auth_max: settings.rateLimit.authMax,
-      rate_limit_submit_max: settings.rateLimit.submitMax,
-      updated_at: nextUpdatedAt,
-      updated_by: updatedBy,
-    };
+    const values = [
+      settings.allowedEmailDomains,
+      settings.rateLimit.enabled,
+      settings.rateLimit.windowMs,
+      settings.rateLimit.max,
+      settings.rateLimit.ipMax,
+      settings.rateLimit.overallMax,
+      settings.rateLimit.authMax,
+      settings.rateLimit.submitMax,
+      nextUpdatedAt,
+      updatedBy,
+    ];
 
     if (expectedUpdatedAt === null) {
-      // No row existed at read time. Insert it, but fail rather than overwrite
-      // if another writer created the singleton in the meantime.
-      const { error } = await getSupabaseAdmin()
-        .from('security_settings')
-        .insert({ id: true, ...values })
-        .select('id')
-        .maybeSingle();
-      if (error?.code === '23505') throw new ConflictError(CONFLICT_MESSAGE);
-      failOnDbError(error, 'Could not save security settings.');
+      // No row existed at read time. ON CONFLICT makes a concurrent creator
+      // surface as the same 409 instead of a raw unique violation.
+      const inserted = await queryOne<{ id: boolean }>(
+        `insert into public.security_settings (
+           id, allowed_email_domains, rate_limit_enabled, rate_limit_window_ms,
+           rate_limit_max, rate_limit_ip_max, rate_limit_overall_max,
+           rate_limit_auth_max, rate_limit_submit_max, updated_at, updated_by
+         ) values (true, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         on conflict (id) do nothing
+         returning id`,
+        values,
+        'Could not save security settings.',
+      );
+      if (!inserted) throw new ConflictError(CONFLICT_MESSAGE);
       return;
     }
 
-    const { data, error } = await getSupabaseAdmin()
-      .from('security_settings')
-      .update(values)
-      .eq('id', true)
-      .eq('updated_at', expectedUpdatedAt)
-      .select('id')
-      .maybeSingle<{ id: boolean }>();
-
-    failOnDbError(error, 'Could not save security settings.');
-    if (!data) throw new ConflictError(CONFLICT_MESSAGE);
+    const updated = await queryOne<{ id: boolean }>(
+      `update public.security_settings
+       set allowed_email_domains = $1,
+           rate_limit_enabled = $2,
+           rate_limit_window_ms = $3,
+           rate_limit_max = $4,
+           rate_limit_ip_max = $5,
+           rate_limit_overall_max = $6,
+           rate_limit_auth_max = $7,
+           rate_limit_submit_max = $8,
+           updated_at = $9,
+           updated_by = $10
+       where id = true and updated_at = $11
+       returning id`,
+      [...values, expectedUpdatedAt],
+      'Could not save security settings.',
+    );
+    if (!updated) throw new ConflictError(CONFLICT_MESSAGE);
   }
 }

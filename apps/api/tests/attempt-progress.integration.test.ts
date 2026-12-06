@@ -1,66 +1,51 @@
-import { describe, expect, test } from 'bun:test';
-import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
-import { BadRequestError, ConflictError, type SubmittedAnswer } from 'app-domain';
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import {
-  AttemptRepository,
-  resetAttemptRevisionCache,
-  serializeDraftAnswers,
-  shouldRetryDraftWithoutRevision,
-} from '../modules/attempt/infrastructure/attempt.repository';
+  BadRequestError,
+  ConflictError,
+  type AttemptGrade,
+  type SubmittedAnswer,
+} from 'app-domain';
 
-/** Deterministic guard tests: no live Supabase or dev server is required. */
+/** Deterministic guard tests: the `lib/db` module is mocked, so no live DB is required. */
 
-interface Response {
-  data: { id: string } | null;
-  error: PostgrestError | null;
+interface DbCall {
+  text: string;
+  params: unknown[];
+  fallback: string;
 }
 
-function dbError(code: string, message: string): PostgrestError {
-  return { code, message, details: '', hint: '' } as PostgrestError;
+let queryOneResponse: unknown = { id: 'attempt-1' };
+let queryOneError: unknown = null;
+const queryOneCalls: DbCall[] = [];
+const queryCalls: DbCall[] = [];
+const executeCalls: DbCall[] = [];
+
+function record(calls: DbCall[], text: string, params: unknown[], fallback: string): void {
+  calls.push({ text, params, fallback });
 }
 
-class FakeQuery {
-  payload: Record<string, unknown> = {};
-  filters: Array<{ operation: string; column: string; value: unknown }> = [];
+// Mock before importing the repository so its `lib/db` imports resolve here.
+mock.module('../lib/db', () => ({
+  query: async (text: string, params: unknown[], fallback: string) => {
+    record(queryCalls, text, params, fallback);
+    return [];
+  },
+  queryOne: async (text: string, params: unknown[], fallback: string) => {
+    record(queryOneCalls, text, params, fallback);
+    if (queryOneError) throw queryOneError;
+    return queryOneResponse;
+  },
+  execute: async (text: string, params: unknown[], fallback: string) => {
+    record(executeCalls, text, params, fallback);
+    return 1;
+  },
+  transaction: async (work: (client: unknown) => Promise<unknown>) =>
+    work({ query: async () => ({ rows: [], rowCount: 0 }) }),
+}));
 
-  constructor(private readonly response: Response) {}
-
-  update(payload: Record<string, unknown>) {
-    this.payload = payload;
-    return this;
-  }
-
-  eq(column: string, value: unknown) {
-    this.filters.push({ operation: 'eq', column, value });
-    return this;
-  }
-
-  is(column: string, value: unknown) {
-    this.filters.push({ operation: 'is', column, value });
-    return this;
-  }
-
-  select() {
-    return this;
-  }
-
-  maybeSingle(): Promise<Response> {
-    return Promise.resolve(this.response);
-  }
-}
-
-class FakeClient {
-  readonly queries: FakeQuery[] = [];
-
-  constructor(private readonly responses: Response[]) {}
-
-  from(table: string) {
-    if (table !== 'attempts') throw new Error(`Unexpected table: ${table}`);
-    const query = new FakeQuery(this.responses[this.queries.length] ?? { data: null, error: null });
-    this.queries.push(query);
-    return query;
-  }
-}
+const { AttemptRepository, serializeDraftAnswers } = await import(
+  '../modules/attempt/infrastructure/repositories/attempt.repository'
+);
 
 const mcqDraft: SubmittedAnswer[] = [
   { questionId: 'mcq-1', selectedOption: 2, timeSpentSeconds: 4 },
@@ -75,105 +60,178 @@ const writtenDraft: SubmittedAnswer[] = [
   } as SubmittedAnswer,
 ];
 
-function repository(responses: Response[]): { repo: AttemptRepository; client: FakeClient } {
-  const client = new FakeClient(responses);
-  return { repo: new AttemptRepository(() => client as unknown as SupabaseClient), client };
-}
-
-function save(repo: AttemptRepository, expectedAnswers?: SubmittedAnswer[]) {
+function save(
+  repo: InstanceType<typeof AttemptRepository>,
+  overrides: Partial<Parameters<InstanceType<typeof AttemptRepository>['saveProgress']>[0]> = {},
+) {
   return repo.saveProgress({
     attemptId: 'attempt-1',
     studentId: 'student-1',
     answers: mcqDraft,
     savedAt: new Date('2026-11-30T12:00:00.000Z'),
-    ...(expectedAnswers === undefined ? {} : { expectedAnswers }),
+    expectedAnswers: writtenDraft,
     expectedSavedAt: new Date('2026-11-30T11:59:00.000Z'),
+    ...overrides,
   });
 }
 
-describe('attempt progress draft guard', () => {
+beforeEach(() => {
+  queryOneResponse = { id: 'attempt-1' };
+  queryOneError = null;
+  queryOneCalls.length = 0;
+  queryCalls.length = 0;
+  executeCalls.length = 0;
+});
+
+describe('serializeDraftAnswers', () => {
   test('serialises written and MCQ drafts as a JSON literal, not [object Object]', () => {
     expect(JSON.parse(serializeDraftAnswers(writtenDraft))).toEqual(writtenDraft);
     expect(JSON.parse(serializeDraftAnswers(mcqDraft))).toEqual(mcqDraft);
     expect(serializeDraftAnswers(mcqDraft)).toBe(
       '[{"questionId":"mcq-1","selectedOption":2,"timeSpentSeconds":4}]',
     );
+  });
+
+  test('rejects bigint values instead of emitting invalid JSON', () => {
     expect(() =>
       serializeDraftAnswers([{ ...mcqDraft[0]!, timeSpentSeconds: 1n } as never]),
     ).toThrow(BadRequestError);
+  });
+
+  test('rejects a null draft', () => {
     expect(() => serializeDraftAnswers(null as never)).toThrow(BadRequestError);
   });
+});
 
-  test('recognises schema and generic 400 revision failures, but not data errors', () => {
-    expect(shouldRetryDraftWithoutRevision(dbError('42703', 'column updated_at does not exist'))).toBe(
-      true,
-    );
-    expect(shouldRetryDraftWithoutRevision(dbError('PGRST204', 'updated_at missing'))).toBe(true);
-    expect(shouldRetryDraftWithoutRevision(dbError('400', 'Bad Request'))).toBe(true);
-    expect(shouldRetryDraftWithoutRevision(dbError('22P02', 'invalid input syntax for type json'))).toBe(
-      true,
-    );
-    expect(
-      shouldRetryDraftWithoutRevision(dbError('23514', 'new row violates check constraint')),
-    ).toBe(false);
-    expect(shouldRetryDraftWithoutRevision(null)).toBe(false);
+describe('attempt progress draft guard', () => {
+  test('saves a draft with one guarded statement and the expected parameters', async () => {
+    const repo = new AttemptRepository();
+
+    await save(repo);
+
+    expect(queryOneCalls).toHaveLength(1);
+    expect(queryCalls).toHaveLength(0);
+    expect(executeCalls).toHaveLength(0);
+
+    const call = queryOneCalls[0]!;
+    expect(call.text).toContain('update public.attempts');
+    expect(call.text).toContain('draft_answers = $3::jsonb');
+    expect(call.text).toContain('updated_at = $4');
+    expect(call.text).toContain('id = $1');
+    expect(call.text).toContain('student_id = $2');
+    expect(call.text).toContain("status = 'in_progress'");
+    expect(call.text).toContain('voided_at is null');
+    expect(call.text).toContain('draft_answers = $5::jsonb');
+    expect(call.text).toContain('updated_at = $6');
+
+    expect(call.params).toEqual([
+      'attempt-1',
+      'student-1',
+      serializeDraftAnswers(mcqDraft),
+      '2026-11-30T12:00:00.000Z',
+      serializeDraftAnswers(writtenDraft),
+      '2026-11-30T11:59:00.000Z',
+    ]);
   });
 
-  test('retries a generic Bad Request without the revision column, keeping every other guard', async () => {
-    resetAttemptRevisionCache();
-    const { repo, client } = repository([
-      { data: null, error: dbError('400', 'Bad Request') },
-      { data: { id: 'attempt-1' }, error: null },
-    ]);
+  test('sends null compare-and-set parameters when no expectations are supplied', async () => {
+    const repo = new AttemptRepository();
 
-    await save(repo, writtenDraft);
+    await repo.saveProgress({
+      attemptId: 'attempt-1',
+      studentId: 'student-1',
+      answers: mcqDraft,
+      savedAt: new Date('2026-11-30T12:00:00.000Z'),
+    });
 
-    expect(client.queries).toHaveLength(2);
-    expect(client.queries[0]!.payload.updated_at).toBe('2026-11-30T12:00:00.000Z');
-    expect(client.queries[1]!.payload).toEqual({ draft_answers: mcqDraft });
-    expect(client.queries[1]!.filters.some((filter) => filter.column === 'updated_at')).toBe(false);
-    expect(client.queries[1]!.filters).toContainEqual({
-      operation: 'eq',
-      column: 'draft_answers',
-      value: serializeDraftAnswers(writtenDraft),
-    });
-    expect(client.queries[1]!.filters).toContainEqual({
-      operation: 'eq',
-      column: 'student_id',
-      value: 'student-1',
-    });
-    expect(client.queries[1]!.filters).toContainEqual({
-      operation: 'eq',
-      column: 'status',
-      value: 'in_progress',
-    });
-    expect(client.queries[1]!.filters).toContainEqual({
-      operation: 'is',
-      column: 'voided_at',
-      value: null,
-    });
+    expect(queryOneCalls).toHaveLength(1);
+    const params = queryOneCalls[0]!.params;
+    expect(params).toHaveLength(6);
+    expect(params[4]).toBeNull();
+    expect(params[5]).toBeNull();
   });
 
-  test('a stale draft after the retry is a 409, never a silent 200', async () => {
-    resetAttemptRevisionCache();
-    const { repo, client } = repository([
-      { data: null, error: dbError('400', 'Bad Request') },
-      { data: null, error: null },
-    ]);
+  test('a stale draft is a 409, never a silent 200', async () => {
+    queryOneResponse = null;
+    const repo = new AttemptRepository();
 
-    const error = await save(repo, writtenDraft).catch((cause) => cause);
+    const error = await save(repo).catch((cause) => cause);
+
     expect(error).toBeInstanceOf(ConflictError);
     expect(error.status).toBe(409);
-    expect(client.queries).toHaveLength(2);
+    expect(queryOneCalls).toHaveLength(1);
   });
 
-  test('does not hide a genuine data error behind a retry', async () => {
-    resetAttemptRevisionCache();
-    const { repo, client } = repository([
-      { data: null, error: dbError('23514', 'new row violates check constraint') },
-    ]);
+  test('an invalid expectedSavedAt is a 400 and never reaches the database', async () => {
+    const repo = new AttemptRepository();
 
-    await expect(save(repo, [])).rejects.toMatchObject({ status: 500 });
-    expect(client.queries).toHaveLength(1);
+    const error = await save(repo, {
+      expectedSavedAt: new Date('not-a-date'),
+    }).catch((cause) => cause);
+
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(queryOneCalls).toHaveLength(0);
+    expect(queryCalls).toHaveLength(0);
+    expect(executeCalls).toHaveLength(0);
+  });
+});
+
+describe('AttemptRepository.submit', () => {
+  function grade(): AttemptGrade {
+    return {
+      total: 2,
+      correctCount: 1,
+      wrongCount: 0,
+      unansweredCount: 1,
+      pendingReviewCount: 0,
+      gradedCount: 1,
+      score: 1,
+      percentage: 50,
+      durationSeconds: 30,
+      concepts: [],
+      difficulties: [],
+      byQuestionKind: [],
+      responses: [],
+    };
+  }
+
+  test('issues exactly one submit_attempt call with 11 parameters', async () => {
+    const repo = new AttemptRepository();
+
+    await repo.submit({
+      attemptId: 'attempt-1',
+      studentId: 'student-1',
+      submittedAt: new Date('2026-11-30T12:00:00.000Z'),
+      grade: grade(),
+    });
+
+    expect(queryOneCalls).toHaveLength(1);
+    expect(executeCalls).toHaveLength(0);
+
+    const call = queryOneCalls[0]!;
+    expect(call.text).toContain('public.submit_attempt');
+    expect(call.params).toHaveLength(11);
+    expect(call.params[0]).toBe('attempt-1');
+    expect(call.params[1]).toBe('student-1');
+    expect(call.params[2]).toBe('2026-11-30T12:00:00.000Z');
+  });
+
+  test('maps an ATTEMPT_NOT_SUBMITTABLE failure to a 409 conflict', async () => {
+    const repo = new AttemptRepository();
+    queryOneError = Object.assign(new Error('ATTEMPT_NOT_SUBMITTABLE'), {
+      databaseCode: 'P0001',
+    });
+
+    const error = await repo
+      .submit({
+        attemptId: 'attempt-1',
+        studentId: 'student-1',
+        submittedAt: new Date('2026-11-30T12:00:00.000Z'),
+        grade: grade(),
+      })
+      .catch((cause) => cause);
+
+    expect(error).toBeInstanceOf(ConflictError);
+    expect(error.status).toBe(409);
   });
 });

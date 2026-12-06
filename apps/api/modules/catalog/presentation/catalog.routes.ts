@@ -4,7 +4,7 @@ import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware, optionalAuthMiddleware } from '../../../middleware/auth';
 import { classAccessMiddleware } from '../../../middleware/class-access';
-import { clientIp, rateLimit } from '../../../middleware/rate-limit';
+import { clientIp, rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import { uploadBodyLimit } from '../../../middleware/request-limits';
 import type { CatalogController } from './catalog.controller';
 
@@ -49,6 +49,7 @@ export function createCatalogRoutes(controller: CatalogController) {
     classAccessMiddleware,
     controller.listContent,
   );
+  routes.get('/content/signed', controller.signedContent);
   routes.get(
     '/content/:id/download',
     optionalAuthMiddleware,

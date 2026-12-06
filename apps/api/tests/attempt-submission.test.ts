@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { GradedResponse } from 'app-domain';
-import { toAttemptResponseRows } from '../modules/attempt/infrastructure/attempt.repository';
+import { toAttemptResponseRows } from '../modules/attempt/infrastructure/repositories/attempt-mappers';
 
 function expectSnakeCaseOnly(rows: Array<Record<string, unknown>>) {
   const camelCaseKeys = Object.keys(rows[0] ?? {}).filter((key) => /[a-z][A-Z]/.test(key));

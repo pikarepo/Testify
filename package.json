@@ -6,6 +6,9 @@
     "apps/*",
     "packages/*"
   ],
+  "overrides": {
+    "cross-spawn": "7.1.2"
+  },
   "scripts": {
     "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",
     "dev": "bun run redis:start && bun run --parallel --filter go-quiz-api --filter go-quiz-web dev",
@@ -30,5 +33,8 @@
     "@electric-sql/pglite": "^0.6.1",
     "@types/bun": "latest",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "@typescript-eslint/typescript-estree": "^8.74.0"
   }
 }

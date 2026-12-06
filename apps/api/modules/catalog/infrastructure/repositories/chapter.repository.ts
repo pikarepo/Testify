@@ -1,0 +1,115 @@
+import type { CatalogChapter } from 'app-shared';
+import { execute, query, queryOne } from '../../../../lib/db';
+import { MAX_LIST_ROWS } from '../../../../lib/pagination';
+import { type ChapterRow, softRead, toChapter } from './catalog-shared';
+
+const CHAPTER_SELECT = 'id, subject_id, title, description, position, weight_percent';
+
+/** Bounded read shared by every chapter list, ordered like the old repository. */
+async function loadChapters(
+  where: string,
+  params: unknown[],
+  limit: number,
+  offset: number,
+): Promise<CatalogChapter[]> {
+  const rows = await query<ChapterRow>(
+    `select ${CHAPTER_SELECT} from public.chapters ${where}
+      order by position asc, id asc
+      limit $${params.length + 1} offset $${params.length + 2}`,
+    [...params, Math.min(limit, MAX_LIST_ROWS), offset],
+    'Could not load chapters.',
+  );
+  return rows.map(toChapter);
+}
+
+export function listChapters(
+  subjectId: string,
+  limit = 1_000,
+  offset = 0,
+): Promise<CatalogChapter[]> {
+  return softRead(
+    () => loadChapters('where subject_id = $1', [subjectId], limit, offset),
+    'chapters',
+  );
+}
+
+/** Student reads: chapters limited to server-derived subject ids. */
+export function listChaptersInSubjects(
+  subjectIds: readonly string[],
+  limit = 1_000,
+  offset = 0,
+): Promise<CatalogChapter[]> {
+  const ids = [...new Set(subjectIds)];
+  if (ids.length === 0) return Promise.resolve([]);
+  return softRead(
+    () => loadChapters('where subject_id = any($1::uuid[])', [ids], limit, offset),
+    'chapters',
+  );
+}
+
+export function listAllChapters(limit = 1_000, offset = 0): Promise<CatalogChapter[]> {
+  return softRead(() => loadChapters('', [], limit, offset), 'chapters');
+}
+
+export async function findChapter(chapterId: string): Promise<CatalogChapter | null> {
+  const row = await queryOne<ChapterRow>(
+    `select ${CHAPTER_SELECT} from public.chapters where id = $1`,
+    [chapterId],
+    'Could not load the chapter.',
+  );
+  return row ? toChapter(row) : null;
+}
+
+export async function createChapter(input: {
+  subjectId: string;
+  title: string;
+  description: string;
+  position: number;
+  weightPercent: number;
+}): Promise<CatalogChapter> {
+  const row = await queryOne<ChapterRow>(
+    `insert into public.chapters (subject_id, title, description, position, weight_percent)
+     values ($1, $2, $3, $4, $5)
+     returning ${CHAPTER_SELECT}`,
+    [input.subjectId, input.title, input.description, input.position, input.weightPercent],
+    'Could not create the chapter.',
+  );
+  return toChapter(row!);
+}
+
+export async function updateChapter(
+  id: string,
+  input: Partial<{ title: string; description: string; position: number; weightPercent: number }>,
+): Promise<CatalogChapter> {
+  const columns: string[] = [];
+  const values: unknown[] = [];
+  const set = (column: string, value: unknown) => {
+    values.push(value);
+    columns.push(`${column} = $${values.length}`);
+  };
+  if (input.title !== undefined) set('title', input.title);
+  if (input.description !== undefined) set('description', input.description);
+  if (input.position !== undefined) set('position', input.position);
+  if (input.weightPercent !== undefined) set('weight_percent', input.weightPercent);
+  if (columns.length === 0) {
+    const existing = await queryOne<ChapterRow>(
+      `select ${CHAPTER_SELECT} from public.chapters where id = $1`,
+      [id],
+      'Could not update the chapter.',
+    );
+    return toChapter(existing!);
+  }
+  values.push(id);
+  const row = await queryOne<ChapterRow>(
+    `update public.chapters set ${columns.join(', ')}
+     where id = $${values.length}
+     returning ${CHAPTER_SELECT}`,
+    values,
+    'Could not update the chapter.',
+  );
+  return toChapter(row!);
+}
+
+export async function deleteChapter(id: string): Promise<void> {
+  await execute('delete from public.chapters where id = $1', [id], 'Could not delete the chapter.');
+}

@@ -60,6 +60,31 @@ The live `profiles` table does not match the migrations, and the ledger cannot s
 
 **Recommendation: A.** With 4 users and 4 attempts, a short window is safer than a dual-write system.
 
+## Decision 8 — Third-party package policy (locked 2026-12-07)
+
+Do **not** add a package unless there is a real capability gap. Prefer, in order:
+
+1. **Bun built-in APIs** (`Bun.file`, `Bun.write`, `Bun.CryptoHasher`, `node:fs/promises`, `node:crypto`).
+2. **A dependency already declared and locked** (for example Hono's `parseBody`, `hono/jwt`, or `jose`, which Better Auth already brings).
+3. **A new package**, only after the verification below.
+
+Before any new package is added, verify it from authoritative sources and record the evidence in `15-execution-report.md`:
+
+- npm registry metadata for the **exact** version: `https://registry.npmjs.org/<name>/<version>` — name, repository URL, license, maintainer, `dist.integrity`, and `dist.attestations`/provenance when published.
+- the official upstream repository (correct org, not a fork): license, recent commits/releases, not archived.
+- weekly downloads as a supply-chain signal: `https://api.npmjs.org/downloads/point/last-week/<name>`.
+- a vulnerability scan (`bun audit` and/or OSV) and no deprecation notice.
+- an exact version pin; **never** use `alpha`, `beta`, `rc`, or `latest` for production.
+- reject typo-squatted or malformed names, packages with no upstream source, and packages whose repo does not match the registry metadata.
+
+Storage decision under this policy:
+
+- Use Bun's built-in file APIs behind `ContentStorage`; do not add `unstorage`. The stable `1.17.6` release pulls eight transitive packages (including `chokidar`, `h3`, `ofetch`), and `2.0.0-beta.0` is a beta, so neither is appropriate for production.
+- Keep Hono `parseBody()` for multipart uploads (already in use), and use `node:crypto`/`Bun.CryptoHasher` for SHA-256 manifests.
+- Sign one-hour download URLs with `jose` (already in the tree via Better Auth, provenance-attested) or `hono/jwt`. Do not hand-roll crypto or token parsing.
+
+Existing custom code that stays: the Redis sliding-window Lua limiter. Decision 6/Phase 6 says move it, not replace it.
+
 ## Auto-resolved (do not ask)
 
 These are fixed by the audit or the user’s constraints:
@@ -78,6 +103,9 @@ These are fixed by the audit or the user’s constraints:
 | `.env` | Do not read, print, or modify production `.env`. Use `.env.local` / process env. |
 | Edge Functions / cron / queues | None. Do not add. |
 | Supabase project deletion | Not part of execution; human decision after rollback window. |
+| New packages | Only for a real gap; verify registry, upstream repo, downloads, and vulnerabilities first; pin exact; no alpha/beta/rc. |
+| Local storage | Bun built-ins behind `ContentStorage`; do not add `unstorage` or an ORM. |
+| Signed download URLs | Reuse `jose`/`hono/jwt`; no custom crypto. |
 
 ## Human-only tasks (cannot be done by the execution agent)
 

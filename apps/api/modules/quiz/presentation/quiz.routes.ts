@@ -4,7 +4,7 @@ import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware, optionalAuthMiddleware } from '../../../middleware/auth';
 import { classAccessMiddleware } from '../../../middleware/class-access';
-import { clientIp, rateLimit } from '../../../middleware/rate-limit';
+import { clientIp, rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import type { QuizController } from './quiz.controller';
 
 const accessKey = (c: Parameters<typeof clientIp>[0]) => c.get('userId') ?? clientIp(c);

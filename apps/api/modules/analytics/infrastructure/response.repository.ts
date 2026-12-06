@@ -5,9 +5,7 @@ import type {
   ResponseFact,
 } from 'app-domain';
 import { normalizeQuestionKind } from 'app-domain';
-import { fetchAllPages } from '../../../lib/pagination';
-import { failOnDbError } from '../../../lib/supabase-errors';
-import { getSupabaseAdmin } from '../../../lib/supabase';
+import { query } from '../../../lib/db';
 
 interface ResponseFactRow {
   attempt_id: string;
@@ -18,7 +16,7 @@ interface ResponseFactRow {
   difficulty: Difficulty;
   is_correct: boolean;
   time_spent_seconds: number;
-  submitted_at: string;
+  submitted_at: Date | string;
   question_kind?: QuestionKind | null;
   subject_id?: string | null;
   midterm_id?: string | null;
@@ -62,7 +60,7 @@ function toFact(row: ResponseFactRow): MappedResponseFact {
     difficulty: row.difficulty,
     isCorrect: row.is_correct,
     timeSpentSeconds: row.time_spent_seconds,
-    submittedAt: row.submitted_at,
+    submittedAt: new Date(row.submitted_at).toISOString(),
     questionKind: row.question_kind ? normalizeQuestionKind(row.question_kind) : undefined,
     subjectId: row.subject_id ?? null,
     midtermId: row.midterm_id ?? null,
@@ -74,31 +72,22 @@ function toFact(row: ResponseFactRow): MappedResponseFact {
 
 export class ResponseRepository implements IResponseRepository {
   async listByStudent(studentId: string): Promise<ResponseFact[]> {
-    const rows = await fetchAllPages<ResponseFactRow>(async (offset, limit) => {
-      const { data, error } = await getSupabaseAdmin()
-        .from('attempt_responses')
-        .select(COLUMNS)
-        .eq('student_id', studentId)
-        .order('submitted_at', { ascending: false })
-        .range(offset, offset + limit - 1)
-        .returns<ResponseFactRow[]>();
-      failOnDbError(error, 'Could not load student responses.');
-      return data ?? [];
-    });
+    const rows = await query<ResponseFactRow>(
+      `select ${COLUMNS} from public.attempt_responses
+       where student_id = $1
+       order by submitted_at desc`,
+      [studentId],
+      'Could not load student responses.',
+    );
     return rows.map(toFact);
   }
 
   async listAll(): Promise<ResponseFact[]> {
-    const rows = await fetchAllPages<ResponseFactRow>(async (offset, limit) => {
-      const { data, error } = await getSupabaseAdmin()
-        .from('attempt_responses')
-        .select(COLUMNS)
-        .order('submitted_at', { ascending: false })
-        .range(offset, offset + limit - 1)
-        .returns<ResponseFactRow[]>();
-      failOnDbError(error, 'Could not load responses.');
-      return data ?? [];
-    });
+    const rows = await query<ResponseFactRow>(
+      `select ${COLUMNS} from public.attempt_responses order by submitted_at desc`,
+      [],
+      'Could not load responses.',
+    );
     return rows.map(toFact);
   }
 }

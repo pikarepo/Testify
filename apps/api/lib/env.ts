@@ -84,10 +84,6 @@ export function resolveCorsOrigin(
   return allowed.includes(origin) ? origin : undefined;
 }
 
-export function isSupabaseConfigured(): boolean {
-  return Boolean(env.supabaseUrl && isServiceRoleKey(env.supabaseSecretKey));
-}
-
 export function isGoogleConfigured(): boolean {
   const configured = (value: string): boolean => Boolean(value && value !== 'replace-me');
   return Boolean(
