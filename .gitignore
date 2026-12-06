@@ -37,6 +37,9 @@ yarn-error.log*
 # legacy lockfile (this repo commits bun.lock)
 bun.lockb
 
+# local migration services and extracted Postgres
+.local/
+
 # local agent tooling
 .agents/
 /data/
