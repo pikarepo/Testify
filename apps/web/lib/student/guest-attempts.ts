@@ -5,6 +5,7 @@ import {
   type AttemptSummary,
   buildStudentProgress,
   buildStudentReport,
+  selectCurrentMidterm,
   type ProfileSnapshot,
   type ResponseFact,
   type StudentProgress,
@@ -267,8 +268,12 @@ export async function abandonGuestAttempt(attemptId: string): Promise<AttemptSum
   return summary;
 }
 
-export async function listGuestAttemptSummaries(classId: string): Promise<AttemptSummary[]> {
+export async function listGuestAttemptSummaries(
+  classId: string,
+  midtermId?: string,
+): Promise<AttemptSummary[]> {
   return (await classRecords(classId))
+    .filter((record) => !midtermId || record.midtermId === midtermId)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .map(guestAttemptSummary);
 }
@@ -346,11 +351,25 @@ export async function getGuestReport(
 
 /** Progress uses the public class catalog for scope and local attempts for data. */
 export async function getGuestProgress(classId: string): Promise<StudentProgress> {
-  const records = (await classRecords(classId)).filter((record) => record.submittedAt);
+  const allRecords = (await classRecords(classId)).filter((record) => record.submittedAt);
   const [subjects, midterms] = await Promise.all([
     catalogService.listSubjects(classId),
     catalogService.listMidterms({ classId }),
   ]);
+  const midtermInputs = midterms.map((midterm) => ({
+    id: midterm.id,
+    name: midterm.name,
+    position: midterm.position,
+    isActive: midterm.isActive,
+    subjectIds: midterm.subjectIds,
+  }));
+  const current = selectCurrentMidterm(midtermInputs);
+  const records = current
+    ? allRecords.filter((record) => record.midtermId === current.id)
+    : allRecords;
+  const visibleMidterms = current
+    ? midtermInputs.filter((midterm) => midterm.id === current.id)
+    : midtermInputs;
 
   const topics: Array<{ id: string; subjectId: string }> = [];
   for (const subject of subjects) {
@@ -369,13 +388,7 @@ export async function getGuestProgress(classId: string): Promise<StudentProgress
   return buildStudentProgress({
     attempts: records.map(guestAttemptSummary),
     responses: responseFacts(records),
-    midterms: midterms.map((midterm) => ({
-      id: midterm.id,
-      name: midterm.name,
-      position: midterm.position,
-      isActive: midterm.isActive,
-      subjectIds: midterm.subjectIds,
-    })),
+    midterms: visibleMidterms,
     subjects: subjects.map((subject) => ({ id: subject.id, name: subject.name })),
     topics,
   });

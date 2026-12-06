@@ -46,11 +46,15 @@ export function DashboardPage() {
     currentMidtermName,
     needsClass,
   } = useWorkspaceScope();
-  const { data: report, isLoading: loadingReport } = useMyReport();
+  const { data: report, isLoading: loadingReport } = useMyReport(
+    currentMidtermId || undefined,
+  );
   const { data: assignments = [], isLoading: loadingAssignments } = useStudentAssignments(
     currentMidtermId || undefined,
   );
-  const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts();
+  const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts(
+    currentMidtermId || undefined,
+  );
   // Declared before any early return: hooks must keep the same order.
   const [expanded, setExpanded] = useState(false);
 

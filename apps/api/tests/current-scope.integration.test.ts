@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   ForbiddenError,
+  NotFoundError,
   type AttemptSummary,
   type IAttemptRepository,
   type IProfileRepository,
@@ -11,7 +12,9 @@ import {
 } from 'app-domain';
 import type { ClassRoom, Midterm, Semester, Subject } from 'app-shared';
 import { AnalyticsAppService } from '../modules/analytics/application/analytics.app.service';
+import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
 import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
+import type { QuizAppService } from '../modules/quiz/application/quiz.app.service';
 
 const SEMESTER_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
@@ -156,7 +159,7 @@ function harness(profileOverrides: Partial<ProfileSnapshot> = {}) {
 }
 
 describe('server-authoritative current scope for progress', () => {
-  test('student /me/progress ignores a forged midtermId and keeps subject filters', async () => {
+  test('student /me/progress ignores a forged midtermId and shows only the current period', async () => {
     const { service, student } = harness();
 
     const progress = await service.getMyProgress(student.id, student, {
@@ -166,12 +169,9 @@ describe('server-authoritative current scope for progress', () => {
 
     expect(progress.currentMidtermId).toBe(CURRENT_MIDTERM_ID);
     expect(progress.currentMidtermName).toBe('Midterm 2');
-    expect(progress.midterms.map((midterm) => midterm.midtermId)).toEqual([
-      FORGED_MIDTERM_ID,
-      CURRENT_MIDTERM_ID,
-    ]);
-    // Both attempts are counted: the forged filter did not narrow the scope.
-    expect(progress.totals.attempts).toBe(2);
+    expect(progress.midterms.map((midterm) => midterm.midtermId)).toEqual([CURRENT_MIDTERM_ID]);
+    // The previous period's attempt is no longer counted in the student view.
+    expect(progress.totals.attempts).toBe(1);
     expect(progress.subjects.map((row) => row.subjectId)).toEqual(['physics']);
   });
 
@@ -208,7 +208,17 @@ describe('server-authoritative current scope for progress', () => {
     expect(serialised).not.toContain('answerHint');
   });
 
-  test('student /me/report scopes its numbers to an optional midterm', async () => {
+  test('student /me/report always uses the current period, never a past id', async () => {
+    const { service, student } = harness();
+
+    const forged = await service.getMyReport(student.id, student, FORGED_MIDTERM_ID);
+    expect(forged.totals.attempts).toBe(1);
+
+    const implicit = await service.getMyReport(student.id, student);
+    expect(implicit.totals.attempts).toBe(1);
+  });
+
+  test('admin report builder can still open a past midterm', async () => {
     const { service, student } = harness();
 
     const all = await service.getStudentReport(student.id);
@@ -218,6 +228,35 @@ describe('server-authoritative current scope for progress', () => {
     const scoped = await service.getStudentReport(student.id, CURRENT_MIDTERM_ID);
     expect(scoped.totals.attempts).toBe(1);
     expect(scoped.byCategory.reduce((total, row) => total + row.total, 0)).toBe(1);
+  });
+
+  test('student attempt history and detail hide previous midterms', async () => {
+    const rows = [attempt('a-low', FORGED_MIDTERM_ID), attempt('a-high', CURRENT_MIDTERM_ID)];
+    const repository = {
+      listByStudent: async () => rows,
+      findSummary: async (id: string) => rows.find((row) => row.id === id) ?? null,
+      findResponses: async () => [],
+    } as unknown as IAttemptRepository;
+    const service = new AttemptAppService(
+      {} as IQuestionRepository,
+      repository,
+      undefined,
+      { resolveCurrentMidtermId: async () => CURRENT_MIDTERM_ID } as unknown as QuizAppService,
+    );
+    const { student, admin } = harness();
+
+    expect((await service.listMine(student.id, student)).map((row) => row.id)).toEqual([
+      'a-high',
+    ]);
+    expect((await service.listMine(student.id, admin)).map((row) => row.id)).toEqual([
+      'a-low',
+      'a-high',
+    ]);
+
+    await expect(service.getMine(student.id, 'a-low', student)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    expect((await service.getMine(student.id, 'a-high', student)).attempt.id).toBe('a-high');
   });
 
   test('admin per-student progress keeps midtermId but refuses non-admins', async () => {

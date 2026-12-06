@@ -167,9 +167,14 @@ export class AttemptAppService {
       if (!this.catalog) throw new BadRequestError('Quiz assignments are not available.');
       if (!profile) throw new ForbiddenError('Sign in to take an assigned quiz.');
       // Never pass a caller-supplied midterm into resolution: the assignment's
-      // own midterm is the only authority for its scope.
+      // own midterm is the only authority for its scope. Legacy assignments have
+      // no period, so attribute the attempt to the class's current period;
+      // otherwise the new current-period history would hide it.
       const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
-      trustedMidtermId = assignment.midtermId ?? undefined;
+      const assignmentMidtermId =
+        assignment.midtermId ??
+        (this.quiz ? await this.quiz.resolveCurrentMidtermId(profile) : undefined);
+      trustedMidtermId = assignmentMidtermId;
       // The assignment is authoritative for both scope and question mix; a
       // legacy assignment without a mix falls back to the caller's request.
       scope = {
@@ -179,7 +184,7 @@ export class AttemptAppService {
         chapterId: assignment.chapterId ?? undefined,
         topicIds: assignment.topicIds.length > 0 ? assignment.topicIds : undefined,
         categoryIds: undefined,
-        midtermId: assignment.midtermId ?? undefined,
+        midtermId: assignmentMidtermId,
         questionKinds:
           assignment.questionKinds && assignment.questionKinds.length > 0
             ? assignment.questionKinds
@@ -398,21 +403,39 @@ export class AttemptAppService {
     return { ...grade, attemptId };
   }
 
-  async listMine(studentId: string): Promise<AttemptSummary[]> {
-    return this.attempts.listByStudent(studentId);
+  async listMine(studentId: string, profile?: ProfileSnapshot): Promise<AttemptSummary[]> {
+    const rows = await this.attempts.listByStudent(studentId);
+    const currentMidtermId = await this.currentMidtermId(profile);
+    // Students only see the period that is current for their class. Admins keep
+    // the full history for reporting, and classes without an active period keep
+    // the legacy unfiltered view.
+    return currentMidtermId
+      ? rows.filter((attempt) => attempt.midtermId === currentMidtermId)
+      : rows;
   }
 
   async getMine(
     studentId: string,
     attemptId: string,
+    profile?: ProfileSnapshot,
   ): Promise<{ attempt: AttemptSummary; responses: GradedResponse[] }> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.studentId !== studentId) {
       throw new ForbiddenError('You can only view your own attempt.');
     }
+    const currentMidtermId = await this.currentMidtermId(profile);
+    if (currentMidtermId && attempt.midtermId !== currentMidtermId) {
+      throw new NotFoundError('Attempt not found.');
+    }
     const responses = await this.attempts.findResponses(attemptId);
     return { attempt, responses };
+  }
+
+  /** Active period for a student; admins and classless legacy callers are unscoped. */
+  private async currentMidtermId(profile?: ProfileSnapshot): Promise<string | undefined> {
+    if (!this.quiz || !profile || profile.role === 'admin' || !profile.classId) return undefined;
+    return this.quiz.resolveCurrentMidtermId(profile);
   }
 
   private async countUsedAttempts(studentId: string): Promise<number> {
