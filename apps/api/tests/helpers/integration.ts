@@ -36,6 +36,9 @@ export async function apiCall<T = any>(
   const response = await fetch(`${apiBase}${path}`, {
     method: options.method ?? 'GET',
     headers: {
+      // Better Auth's CSRF guard trusts configured origins; browsers always
+      // send Origin on POST, so tests must too.
+      Origin: process.env.APP_URL ?? 'http://localhost:3000',
       ...(options.token ? { Cookie: options.token } : {}),
       ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,

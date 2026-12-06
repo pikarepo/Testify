@@ -27,7 +27,7 @@ describe('LocalContentStorage', () => {
     expect([...downloaded]).toEqual([...bytes]);
 
     const url = await storage.signedUrl(stored.path);
-    expect(url).toStartWith('http://localhost:8000/api/content/signed?token=');
+    expect(url).toStartWith('http://localhost:8000/api/catalog/content/signed?token=');
     const token = new URL(url!).searchParams.get('token')!;
     const signed = await storage.verifySignedUrl(token);
     expect(signed).toEqual({ path: stored.path, mimeType: 'application/pdf' });

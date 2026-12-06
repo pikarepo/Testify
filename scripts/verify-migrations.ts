@@ -248,18 +248,17 @@ if (firstPassOk) {
   );
   check('storage bucket chapter-content exists', bucket?.id === 'chapter-content');
 
-  // Profile trigger on auth.users.
+  // Profile trigger on Better Auth's user table (0031 moved it off auth.users).
   await db.query(
-    `insert into auth.users (id, email, raw_user_meta_data)
-     values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'student@example.com',
-             '{"full_name":"Ali Student"}'::jsonb)`,
+    `insert into public."user" (id, name, email, "emailVerified")
+     values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Ali Student', 'student@example.com', true)`,
   );
   const profile = await one<{ email: string; full_name: string; role: string }>(
     `select email, full_name, role::text as role from public.profiles
       where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'`,
   );
   check(
-    'inserting auth.users creates a student profile',
+    'inserting a Better Auth user creates a student profile',
     profile?.email === 'student@example.com' &&
       profile?.full_name === 'Ali Student' &&
       profile?.role === 'student',
