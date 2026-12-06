@@ -3,6 +3,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  selectCurrentMidterm,
   type ProfileSnapshot,
 } from 'app-domain';
 import type {
@@ -740,8 +741,8 @@ export class CatalogAppService {
   private async resolveDefaultMidtermId(classId: string): Promise<string | null> {
     const classroom = await this.repository.findClass(classId);
     if (!classroom) return null;
-    const mids = (await this.listMidterms(classroom.semesterId)).filter((item) => item.isActive);
-    return mids[0]?.id ?? null;
+    const mids = await this.listMidterms(classroom.semesterId);
+    return selectCurrentMidterm(mids)?.id ?? null;
   }
 
   // ── Admin-created quiz assignments ───────────────────────────────────────────
@@ -1002,7 +1003,7 @@ export class CatalogAppService {
     );
     const classroom = await this.repository.findClass(profile.classId);
     const midterm = classroom
-      ? (await this.midterms.list(classroom.semesterId)).find((item) => item.isActive)
+      ? selectCurrentMidterm(await this.midterms.list(classroom.semesterId))
       : undefined;
     if (midterm?.subjectIds.length) {
       const inMidterm = new Set(midterm.subjectIds);
@@ -1011,7 +1012,7 @@ export class CatalogAppService {
     return {
       classId: profile.classId,
       subjectIds,
-      chapterIds: midterm?.chapterIds.length ? new Set(midterm.chapterIds) : undefined,
+      chapterIds: midterm?.chapterIds?.length ? new Set(midterm.chapterIds) : undefined,
     };
   }
 

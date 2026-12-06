@@ -97,12 +97,12 @@ export function useStudentReport(studentId: string) {
   });
 }
 
-export function useMyReport() {
+export function useMyReport(midtermId?: string) {
   const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
-    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'me', 'report'),
-    queryFn: () => analyticsService.getMyReport(),
+    queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'me', 'report', midtermId ?? ''),
+    queryFn: () => analyticsService.getMyReport(midtermId),
     enabled: signedIn,
     staleTime: 1000 * 30,
   });

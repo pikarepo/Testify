@@ -10,6 +10,7 @@ import {
   isKnownQuestionType,
   normalizeQuestionKind,
   normalizeQuestionType,
+  selectCurrentMidterm,
   selectQuestions,
   type CategoryBlueprint,
   type CategorySnapshot,
@@ -247,7 +248,8 @@ export class QuizAppService {
   private async profileMidterm(profile?: ProfileSnapshot): Promise<Midterm | null> {
     if (!this.catalog || !profile?.classId) return null;
     const midterms = await this.catalog.listMidterms(undefined, profile.classId, profile);
-    return midterms.find((midterm) => midterm.isActive) ?? null;
+    const current = selectCurrentMidterm(midterms);
+    return current ? (midterms.find((midterm) => midterm.id === current.id) ?? null) : null;
   }
 
   /** Server-derived active midterm id for self-started quiz/practice requests. */
