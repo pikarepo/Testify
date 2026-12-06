@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 import {
-  adminEmail,
   apiCall,
   apiHealthy,
   createUser,
   deleteUser,
+  dbExec,
   integrationConfigured,
-  rest,
-  signIn,
   unwrap,
 } from './helpers/integration';
 
@@ -22,7 +21,6 @@ import {
 interface User {
   id: string;
   token: string;
-  refreshToken: string;
 }
 
 let ready = false;
@@ -43,7 +41,8 @@ let allowedDomains: string[] = [];
 beforeAll(async () => {
   if (!integrationConfigured || !(await apiHealthy())) return;
 
-  adminToken = await signIn(adminEmail);
+  await seedCatalog();
+  adminToken = await ensureAdminSession();
   const me = await apiCall('/api/auth/me', { token: adminToken });
   expect(me.status).toBe(200);
 
@@ -127,10 +126,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (attemptId) {
-    await rest(`attempts?id=eq.${attemptId}`, {
-      method: 'DELETE',
-      headers: { Prefer: 'return=minimal' },
-    }).catch(() => {});
+    await dbExec('delete from public.attempts where id = $1::uuid', [attemptId]).catch(() => 0);
   }
   if (assignmentId) {
     await apiCall(`/api/catalog/assignments/${assignmentId}`, {
@@ -323,14 +319,7 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
     expect((await apiCall('/api/auth/logout', { token: studentA.token, method: 'POST' })).status).toBe(
       403,
     );
-    expect(
-      (
-        await apiCall('/api/auth/refresh', {
-          method: 'POST',
-          body: { refreshToken: studentA.refreshToken },
-        })
-      ).status,
-    ).toBe(403);
+    expect((await apiCall('/api/attempts/active', { token: studentA.token })).status).toBe(403);
     expect((await apiCall('/api/catalog/assignments/mine', { token: studentA.token })).status).toBe(403);
 
     const unblocked = await apiCall(`/api/auth/users/${studentA.id}/block`, {
