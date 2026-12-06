@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "bun --env-file=.env run ./index.ts",
-    "dev:watch": "bun --env-file=.env run --watch ./index.ts",
-    "start": "NODE_ENV=production bun --env-file=.env run ./index.ts",
+    "dev": "bun --env-file=.env --env-file=../../.env.local run ./index.ts",
+    "dev:watch": "bun --env-file=.env --env-file=../../.env.local run --watch ./index.ts",
+    "start": "NODE_ENV=production bun --env-file=.env --env-file=../../.env.local run ./index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
