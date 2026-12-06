@@ -41,7 +41,9 @@ Pass criteria:
 
 ```bash
 bun install --frozen-lockfile
-bun pm ls --all | grep -E "@supabase|better-auth|ioredis| pg@|drizzle|prisma|kysely"
+node -e 'const p=require("./apps/api/package.json"); const bad=["drizzle-orm","drizzle-kit","prisma","@prisma/client","kysely"].filter((n)=>p.dependencies?.[n]||p.devDependencies?.[n]); if(bad.length){console.error(bad);process.exit(1)}'
+grep -rnE "drizzle-orm|prisma|kysely" packages/domain apps/api/modules/*/application
+bun pm ls --all | grep -E "@supabase|better-auth|ioredis| pg@"
 ```
 
 Pass criteria:
@@ -49,7 +51,7 @@ Pass criteria:
 - lockfile is consistent,
 - `pg`/`better-auth` are present only after the approved phase,
 - `@supabase/supabase-js` is still present until the final removal phase,
-- no ORM was added unless the user chose one.
+- no direct ORM dependency and no ORM source import; Better Auth's transitive Kysely adapters are accepted and expected.
 
 ## Gate 2 — Postgres and Redis
 

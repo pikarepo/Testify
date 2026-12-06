@@ -34,6 +34,15 @@ Exact versions must be pinned at execution time after checking the registry. Do 
 | S3 SDK (optional) | `apps/api` infrastructure | Object storage | Only if decision 6 chooses S3-compatible storage |
 | `@playwright/test` (optional) | root dev | Browser verification | Only if the execution phase adds Playwright; not currently installed |
 
+## Accepted transitive dependency — Better Auth and Kysely
+
+`better-auth@1.7.29` declares `kysely` plus its Drizzle/Prisma/Kysely/Mongo adapter packages as direct dependencies. This is internal to Better Auth, not an app-level ORM choice.
+
+- The application data layer remains `pg` + hand-written SQL.
+- Do not add a direct `drizzle`, `prisma`, or `kysely` dependency to any workspace.
+- Do not import Better Auth's adapters or Kysely from `packages/domain` or `apps/api/modules/*/application`.
+- `bun pm ls --all` will list Kysely and the adapters after Better Auth is installed; this is expected and is not a gate failure.
+
 ## Target removals (after cutover)
 
 | Package | When | Why |
@@ -68,7 +77,9 @@ apps/web               → app-frontend, app-domain, app-shared
 ## Verification
 
 ```bash
-bun pm ls --all | grep -E "@supabase|better-auth|ioredis| pg@|drizzle|prisma|kysely"
+node -e 'const p=require("./apps/api/package.json"); const bad=["drizzle-orm","drizzle-kit","prisma","@prisma/client","kysely"].filter((n)=>p.dependencies?.[n]||p.devDependencies?.[n]); if(bad.length){console.error(bad);process.exit(1)}'
+grep -rnE "drizzle-orm|prisma|kysely" packages/domain apps/api/modules/*/application
+bun pm ls --all | grep -E "@supabase|better-auth|ioredis| pg@"
 ```
 
-At audit time this returns Supabase and ioredis, and no `pg`, Better Auth, Drizzle, Prisma, or Kysely.
+At audit time this returned Supabase and ioredis, and no `pg` or Better Auth. After Phase 1 it returns `pg`, Better Auth, and ioredis. Better Auth's transitive Kysely adapters may also appear; the direct-dependency and source-import checks above are the authoritative gates.

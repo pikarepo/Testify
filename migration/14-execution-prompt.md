@@ -16,7 +16,7 @@ Audit date: **2026-12-06**. If files have moved since the audit, trust the repos
 |---|---|---|
 | 1 | Schema reconciliation | **A** — baseline live schema, add corrective forward migrations |
 | 2 | Auth identity strategy | **A** — Better Auth with preserved profile UUIDs; no FK updates |
-| 3 | Database access layer | **A** — `pg` Pool + hand-written SQL in infrastructure repositories. **No ORM.** |
+| 3 | Database access layer | **A** — `pg` Pool + hand-written SQL in infrastructure repositories. **No app-level ORM.** Better Auth's internal Kysely is an accepted transitive dependency (2026-12-06). |
 | 4 | Redis memory policy | **A** — 256 MB, `noeviction` |
 | 5 | Authorization source | **A** — DB lookup per request |
 | 6 | Storage backend | **A** — local filesystem behind `ContentStorage` |
@@ -43,7 +43,9 @@ Audit date: **2026-12-06**. If files have moved since the audit, trust the repos
 > STOP and report — this is a live vulnerability, not a migration issue.
 >
 > (E) The earlier generic prompt mentioned Drizzle. Ignore that. Decision 3A is `pg` + hand-written
-> SQL. The execution prompt must not reference Drizzle, Prisma, Kysely, or any ORM.
+> SQL. No app-level ORM: no direct Drizzle/Prisma/Kysely dependency and no ORM import in
+> domain/application. Better Auth 1.7.29 bundles Kysely internally; that transitive dependency
+> is accepted (user decision, 2026-12-06), but app code must not import it.
 >
 > (F) Preserve the existing auth middleware's behaviour parity for request-lifetime context:
 > anywhere the current code reads `auth.getUser()` per request, the new middleware must
@@ -788,8 +790,9 @@ Do not install an ORM. Do not install `hono-rate-limiter`, `@hono-rate-limiter/r
 
 ```bash
 bun install --frozen-lockfile
-bun pm ls --all | grep -Ei "drizzle|prisma|kysely"   # empty
+node -e 'const p=require("./apps/api/package.json"); const bad=["drizzle-orm","drizzle-kit","prisma","@prisma/client","kysely"].filter((n)=>p.dependencies?.[n]||p.devDependencies?.[n]); if(bad.length){console.error(bad);process.exit(1)}' # empty
 bun pm ls --all | grep -E " pg@|better-auth|ioredis" # pg + better-auth + ioredis
+# `bun pm ls --all` will also show Better Auth's transitive kysely adapters. That is accepted.
 ```
 
 `package.json` diff must contain only the approved additions. No source change in this phase.
@@ -1134,7 +1137,7 @@ Write `migration/15-execution-report.md` with:
 
 - files added/modified/deleted and line counts;
 - file count per layer;
-- dependency-direction proof (`pg` only in infrastructure; no ORM anywhere);
+- dependency-direction proof (`pg` only in infrastructure; no app-level ORM; Better Auth's transitive Kysely documented);
 - schema diff summary (baseline + corrections);
 - RLS strategy per table (final policy text: none, deny-by-default);
 - Redis inventory per call site and confirmation of no drift;
@@ -1158,7 +1161,7 @@ Write `migration/15-execution-report.md` with:
 - **No touching production `.env` files.** Use `.env.local`.
 - **No Docker.**
 - **No MongoDB.**
-- **No ORM.** Drizzle, Prisma, and Kysely are forbidden throughout.
+- **No app-level ORM.** No direct Drizzle/Prisma/Kysely dependency and no ORM import outside infrastructure. Better Auth's transitive Kysely is accepted; `pg` + SQL remains the application data layer.
 - **Stop and ask the user if any locked decision requires deviation.**
 
 ---
@@ -1177,7 +1180,7 @@ Copy of `migration/13-checklist.md`, extended with constraints (A)–(F).
 - [ ] Record baseline integrity-gate hit count (expected 2).
 - [ ] Confirm `migration/00`–`13` intact.
 - [ ] Constraint (D): record the RLS result.
-- [ ] Constraint (E): confirm no ORM will be installed.
+- [ ] Constraint (E): confirm no direct ORM; Better Auth's transitive Kysely is accepted.
 
 - [ ] Gate: RLS resolved, baseline recorded, branch created.
 
@@ -1185,8 +1188,8 @@ Copy of `migration/13-checklist.md`, extended with constraints (A)–(F).
 
 - [ ] Add `pg`, `@types/pg`, `better-auth`.
 - [ ] Keep `ioredis`.
-- [ ] Do not add an ORM or the unapproved packages.
-- [ ] Constraint (E): no Drizzle/Prisma/Kysely.
+- [ ] Do not add a direct ORM or the unapproved packages.
+- [ ] Constraint (E): no direct Drizzle/Prisma/Kysely and no ORM imports; Better Auth's transitive Kysely is accepted.
 - [ ] `bun install --frozen-lockfile` clean.
 
 - [ ] Gate: approved package diff only.
@@ -1307,7 +1310,7 @@ Copy of `migration/13-checklist.md`, extended with constraints (A)–(F).
 - [ ] (B) every repository ≤200; `catalog.repository.ts` split; stop on missing aggregate.
 - [ ] (C) `submit_attempt` PG function + `AttemptSubmission` port.
 - [ ] (D) live RLS pre-check in Phase 0; stop on the vulnerable policy.
-- [ ] (E) no ORM; `pg` only in infrastructure.
+- [ ] (E) no app-level ORM; `pg` only in infrastructure; Better Auth's transitive Kysely documented.
 - [ ] (F) middleware sets the same context keys/shapes.
 
 ---
