@@ -1,7 +1,9 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { selectCurrentMidterm } from 'app-domain';
 import { useMidterms } from 'app-frontend';
+import { useEffect, useRef } from 'react';
 
 import { useStudentAccess } from '@/lib/student/access';
 import { useMyProgress, useStudentSubjects } from '@/lib/student/hooks';
@@ -16,6 +18,7 @@ import { useMyProgress, useStudentSubjects } from '@/lib/student/hooks';
  */
 export function useWorkspaceScope() {
   const access = useStudentAccess();
+  const queryClient = useQueryClient();
   const classId = access.classId ?? undefined;
 
   const subjectsQuery = useStudentSubjects();
@@ -30,6 +33,24 @@ export function useWorkspaceScope() {
   const currentMidtermId = progress?.currentMidtermId ?? fallbackMidterm?.id ?? '';
   const currentMidtermName =
     progress?.currentMidtermName ?? fallbackMidterm?.name ?? 'Current midterm';
+
+  // Catalog and quiz query keys are class-scoped, not midterm-scoped. When the
+  // admin switches the current period, refetch them instead of serving a
+  // minute of the previous midterm from the client cache.
+  const lastCurrentMidtermId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentMidtermId) return;
+    if (
+      lastCurrentMidtermId.current &&
+      lastCurrentMidtermId.current !== currentMidtermId
+    ) {
+      void queryClient.invalidateQueries({ queryKey: ['catalog'] });
+      void queryClient.invalidateQueries({ queryKey: ['quiz'] });
+      void queryClient.invalidateQueries({ queryKey: ['attempts'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    }
+    lastCurrentMidtermId.current = currentMidtermId;
+  }, [currentMidtermId, queryClient]);
 
   return {
     access,

@@ -662,7 +662,14 @@ export class CatalogAppService {
     };
     await this.assertValidMidterm(midterm);
     try {
-      return await this.midterms.create(midterm);
+      const created = await this.midterms.create(midterm);
+      if (created.isActive) {
+        // Saving a current midterm retires the previous current one. Without
+        // this, an older active row with a higher position keeps winning the
+        // current-midterm selection on every student page.
+        await this.midterms.deactivateOthers(created.semesterId, created.id);
+      }
+      return created;
     } catch (error) {
       if (isMidtermCodeConflict(error)) {
         throw new BadRequestError('A midterm with this code already exists in the semester.');
@@ -692,7 +699,12 @@ export class CatalogAppService {
     };
     await this.assertValidMidterm(updated);
     try {
-      return await this.midterms.update(id, patch);
+      const saved = await this.midterms.update(id, patch);
+      if (saved.isActive) {
+        await this.midterms.deactivateOthers(saved.semesterId, saved.id);
+        return (await this.midterms.findById(id)) ?? saved;
+      }
+      return saved;
     } catch (error) {
       if (isMidtermCodeConflict(error)) {
         throw new BadRequestError('A midterm with this code already exists in the semester.');
@@ -719,6 +731,11 @@ export class CatalogAppService {
     );
     if (!semester || !semester.isActive) {
       throw new BadRequestError('Choose an active semester for this midterm.');
+    }
+    if (midterm.isActive && midterm.subjectIds.length === 0) {
+      throw new BadRequestError(
+        'Choose at least one subject before making this the current midterm.',
+      );
     }
     const subjects = await this.repository.listSubjects();
     const subjectIds = new Set(subjects.map((subject) => subject.id));

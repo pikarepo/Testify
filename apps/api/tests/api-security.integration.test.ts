@@ -268,12 +268,14 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
       const updatedResponse = await apiCall(`/api/catalog/midterms/${createdId}`, {
         token: adminToken,
         method: 'PATCH',
-        body: { name: 'Integration midterm updated', isActive: true, chapterIds: [] },
+        // Keep the test midterm inactive: activating it would replace the
+        // live current midterm if cleanup is interrupted.
+        body: { name: 'Integration midterm updated', isActive: false, chapterIds: [] },
       });
       expect(updatedResponse.status).toBe(200);
       const updated = unwrap<any>(updatedResponse);
       expect(updated.name).toBe('Integration midterm updated');
-      expect(updated.isActive).toBe(true);
+      expect(updated.isActive).toBe(false);
       expect(updated.chapterIds).toEqual([]);
 
       const listedResponse = await apiCall('/api/catalog/midterms', { token: adminToken });
