@@ -27,14 +27,16 @@ import type {
 import { AssignmentRepository } from '../infrastructure/assignment.repository';
 import {
   ALL_QUESTION_TYPES,
+  normalizeQuestionTypes,
+} from '../infrastructure/repositories/question-types';
+import {
   assertFound,
   CatalogRepository,
-  normalizeQuestionTypes,
   type QuestionListScope,
   type QuestionUpdateInput,
   type QuestionWriteInput,
-} from '../infrastructure/catalog.repository';
-import { contentStorage } from '../infrastructure/content-storage';
+} from '../infrastructure/repositories/catalog.repository';
+import { contentStorage } from '../infrastructure/storage/local-content-storage';
 import { MidtermRepository } from '../infrastructure/midterm.repository';
 import { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
 import {
@@ -80,7 +82,7 @@ function sameIdSet(next: string[], current: string[]): boolean {
 
 function isMidtermCodeConflict(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
-  // failOnDbError wraps PostgREST errors in an AppError; the SQLSTATE is kept
+  // toDatabaseError wraps driver errors in an AppError; the SQLSTATE is kept
   // in `databaseCode` (with `code` retained for legacy/raw errors).
   const value = error as { databaseCode?: unknown; code?: unknown; cause?: unknown };
   if (value.databaseCode === '23505' || value.code === '23505') return true;
@@ -497,6 +499,21 @@ export class CatalogAppService {
     const mimeType =
       content.mimeType ?? (content.kind === 'zip' ? 'application/zip' : 'application/pdf');
     return { title: content.title, mimeType, bytes: await contentStorage.download(content.storagePath) };
+  }
+
+  /** Resolve a one-hour capability link for private content listings. */
+  async resolveSignedContent(token: string): Promise<{
+    title: string;
+    mimeType: string;
+    bytes: ArrayBuffer;
+  }> {
+    const signed = await contentStorage.verifySignedUrl(token);
+    if (!signed) throw new NotFoundError('This content link has expired.');
+    return {
+      title: signed.path.split('/').pop() ?? 'content',
+      mimeType: signed.mimeType,
+      bytes: await contentStorage.download(signed.path),
+    };
   }
 
   async createLinkContent(input: {

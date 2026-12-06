@@ -3,7 +3,7 @@ import type { AppEnv } from '../../../core/http/app-env';
 import { getSecuritySettings } from '../../../lib/security-settings';
 import { authMiddleware } from '../../../middleware/auth';
 import { enrollmentMiddleware } from '../../../middleware/enrollment';
-import { rateLimit } from '../../../middleware/rate-limit';
+import { rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import type { AttemptController } from './attempt.controller';
 
 export function createAttemptRoutes(controller: AttemptController) {

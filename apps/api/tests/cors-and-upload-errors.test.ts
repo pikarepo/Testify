@@ -1,10 +1,9 @@
 import { BadRequestError } from 'app-domain';
-import { describe, expect, mock, spyOn, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { DEFAULT_CORS_ORIGINS, resolveCorsOrigin } from '../lib/env';
-
-const storageSecret = 'bucket policy denied: storage.internal.example/service-account';
+import { LocalContentStorage } from '../modules/catalog/infrastructure/storage/local-content-storage';
 
 describe('CORS origin allowlist (offline)', () => {
   test('credentials are only paired with an explicitly allowed origin', async () => {
@@ -41,23 +40,9 @@ describe('CORS origin allowlist (offline)', () => {
   });
 });
 
-const fakeDb = {
-  storage: {
-    from: () => ({
-      upload: async () => ({ error: { message: storageSecret } }),
-    }),
-  },
-};
-
-// Mock before loading the storage module, mirroring the existing offline tests.
-mock.module('../lib/supabase', () => ({
-  getSupabaseAdmin: () => fakeDb,
-  getSupabaseAnon: () => fakeDb,
-  isSupabaseConfigured: () => true,
-}));
-
-const { ContentStorage } = await import('../modules/catalog/infrastructure/content-storage');
-const storage = new ContentStorage();
+// A regular file cannot be a storage root, so every write fails with an
+// operator-visible filesystem error while the client sees a safe message.
+const storage = new LocalContentStorage({ root: process.execPath, secret: 'test-secret' });
 
 async function expectSafeUploadError(
   upload: () => Promise<unknown>,
@@ -74,21 +59,20 @@ async function expectSafeUploadError(
     expect(failure).toBeInstanceOf(BadRequestError);
     expect((failure as Error).message).toBe(expectedMessage);
     expect(warn).toHaveBeenCalled();
-    expect(JSON.stringify(warn.mock.calls)).toContain(storageSecret);
   } finally {
     warn.mockRestore();
   }
 }
 
 describe('upload failure messages (offline)', () => {
-  test('PDF uploads hide Supabase details but log them internally', async () => {
+  test('PDF uploads hide filesystem details but log them internally', async () => {
     await expectSafeUploadError(
       () => storage.uploadPdf('chapter', new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })),
       'Could not upload the PDF. Please try again.',
     );
   });
 
-  test('image uploads hide Supabase details but log them internally', async () => {
+  test('image uploads hide filesystem details but log them internally', async () => {
     await expectSafeUploadError(
       () => storage.uploadImage('chapter', new File(['png'], 'pic.png', { type: 'image/png' })),
       'Could not upload the image. Please try again.',

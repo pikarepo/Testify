@@ -7,15 +7,16 @@ import { createApplication } from './composition-root';
 import { registerErrorHandler } from './errors/error-handler';
 import {
   env,
+  isDatabaseConfigured,
   isGoogleConfigured,
   isRedisConfigured,
-  isSupabaseConfigured,
   resolveCorsOrigin,
 } from './lib/env';
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { crawlerGuard } from './middleware/crawler-guard';
-import { rateLimit } from './middleware/rate-limit';
+import { rateLimit } from './modules/rate-limit/presentation/rate-limit.middleware';
+import { strictLoginRateLimit } from './modules/rate-limit/presentation/strict-login-rate-limit';
 import { jsonBodyLimit, requestGuards } from './middleware/request-limits';
 import { auth } from './modules/auth/infrastructure/better-auth.provider';
 import { createRoutes } from './routes';
@@ -24,7 +25,7 @@ const application = await createApplication();
 
 // Load the admin-managed security settings before serving requests so the
 // domain allowlist and rate limits are enforced from the first request.
-if (isSupabaseConfigured()) {
+if (isDatabaseConfigured()) {
   const settingsTimer = setInterval(() => {
     try {
       application.modules.settings.appService?.refreshLax().catch(() => {});
@@ -83,7 +84,7 @@ app.get('/health', (c) =>
     success: true,
     data: {
       status: 'ok',
-      supabaseConfigured: isSupabaseConfigured(),
+      databaseConfigured: isDatabaseConfigured(),
       googleConfigured: isGoogleConfigured(),
       rateLimit: {
         enabled: getSecuritySettings().rateLimit.enabled,
@@ -112,6 +113,11 @@ app.use(
     max: () => getSecuritySettings().rateLimit.max,
   }),
 );
+// Strict sign-in gate: 5 attempts per IP per 15 minutes, separate from the
+// ordinary auth bucket. Both the custom redirect and Better Auth's social
+// endpoint are covered.
+app.use('/api/auth/google', strictLoginRateLimit());
+app.use('/api/auth/sign-in/*', strictLoginRateLimit());
 
 app.route('/api', createRoutes(application));
 

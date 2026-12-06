@@ -39,7 +39,20 @@ const LEDGER = 'public.schema_migrations';
 const LOCK_KEY = 8_427_311;
 
 const dryRun = process.argv.includes('--dry-run');
-const url = process.env.SUPABASE_DB_URL ?? process.env.DATABASE_URL;
+const primaryUrl = process.env.SUPABASE_DB_URL;
+const fallbackUrl = process.env.DATABASE_URL;
+
+// Two different targets are ambiguous: the runner must never guess which
+// database a deploy is about to change.
+if (primaryUrl && fallbackUrl && primaryUrl !== fallbackUrl) {
+  console.error(
+    'Refusing to run: SUPABASE_DB_URL and DATABASE_URL point at different databases. ',
+    'Set exactly one target.',
+  );
+  process.exit(1);
+}
+
+const url = primaryUrl ?? fallbackUrl;
 
 if (!url) {
   console.error(
@@ -54,6 +67,20 @@ if (!url) {
     ].join('\n'),
   );
   process.exit(1);
+}
+
+/** Host/database identity without credentials, printed before any DDL. */
+function describeTarget(value: string): string {
+  try {
+    const parsed = new URL(value);
+    return `${parsed.hostname}:${parsed.port || '5432'}${parsed.pathname} as ${parsed.username}`;
+  } catch {
+    return 'unparseable connection string';
+  }
+}
+
+if (!dryRun) {
+  console.log(`Migration target: ${describeTarget(url)}`);
 }
 
 const files = readdirSync(MIGRATIONS_DIR)

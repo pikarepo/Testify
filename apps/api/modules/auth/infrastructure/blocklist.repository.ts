@@ -1,10 +1,9 @@
 import type { BlockedUsers } from 'app-shared';
-import { getSupabaseAdmin } from '../../../lib/supabase';
-import { failOnDbError } from '../../../lib/supabase-errors';
+import { execute, query } from '../../../lib/db';
 
 interface BlockedRow {
   user_id: string;
-  updated_at: string;
+  updated_at: Date | string;
 }
 
 /** Stores admin-managed blocked users in public.blocked_users. */
@@ -14,16 +13,14 @@ export class BlocklistRepository {
    * in memory instead of silently unblocking everyone.
    */
   async read(): Promise<BlockedUsers> {
-    const { data, error } = await getSupabaseAdmin()
-      .from('blocked_users')
-      .select('user_id, updated_at')
-      .order('updated_at', { ascending: false })
-      .returns<BlockedRow[]>();
-    failOnDbError(error, 'Could not load the blocklist.');
-    const rows = data ?? [];
+    const rows = await query<BlockedRow>(
+      'select user_id, updated_at from public.blocked_users order by updated_at desc',
+      [],
+      'Could not load the blocklist.',
+    );
     return {
       userIds: rows.map((row) => row.user_id),
-      updatedAt: rows[0]?.updated_at,
+      updatedAt: rows[0] ? new Date(rows[0].updated_at).toISOString() : undefined,
     };
   }
 
@@ -38,26 +35,24 @@ export class BlocklistRepository {
     reason: string | undefined,
     updatedBy: string,
   ): Promise<void> {
-    const db = getSupabaseAdmin();
-
     if (!blocked) {
-      const { error } = await db
-        .from('blocked_users')
-        .delete()
-        .eq('user_id', userId);
-      failOnDbError(error, 'Could not unblock the user.');
+      await execute(
+        'delete from public.blocked_users where user_id = $1',
+        [userId],
+        'Could not unblock the user.',
+      );
       return;
     }
 
-    const { error } = await db.from('blocked_users').upsert(
-      {
-        user_id: userId,
-        reason: reason ?? null,
-        created_by: updatedBy,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' },
+    await execute(
+      `insert into public.blocked_users (user_id, reason, created_by, updated_at)
+       values ($1, $2, $3, now())
+       on conflict (user_id) do update
+         set reason = excluded.reason,
+             created_by = excluded.created_by,
+             updated_at = excluded.updated_at`,
+      [userId, reason ?? null, updatedBy],
+      'Could not block the user.',
     );
-    failOnDbError(error, 'Could not block the user.');
   }
 }

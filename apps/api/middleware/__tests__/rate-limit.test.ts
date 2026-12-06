@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../core/http/app-env';
-import { rateLimit } from '../rate-limit';
+import { rateLimit } from '../../modules/rate-limit/presentation/rate-limit.middleware';
+import { strictLoginRateLimit } from '../../modules/rate-limit/presentation/strict-login-rate-limit';
 
 describe('rateLimit', () => {
   test('allows up to the limit, then returns a 429 with headers', async () => {
@@ -79,6 +80,19 @@ describe('rateLimit', () => {
     expect((await app.request('/limited')).status).toBe(200);
     expect((await app.request('/limited')).status).toBe(200);
     expect((await app.request('/limited')).status).toBe(429);
+  });
+
+  test('the strict login limiter blocks the sixth attempt in its window', async () => {
+    const app = new Hono<AppEnv>();
+    app.use('/signin', strictLoginRateLimit());
+    app.get('/signin', (c) => c.text('ok'));
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await app.request('/signin')).status).toBe(200);
+    }
+    const blocked = await app.request('/signin');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('Retry-After')).toBeTruthy();
   });
 
   test('shares the overall bucket across different policies and IPs', async () => {

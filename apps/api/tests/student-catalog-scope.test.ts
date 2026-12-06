@@ -13,8 +13,8 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../core/http/app-env';
 import { registerErrorHandler } from '../errors/error-handler';
 import { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
-import type { CatalogRepository } from '../modules/catalog/infrastructure/catalog.repository';
-import { contentStorage } from '../modules/catalog/infrastructure/content-storage';
+import type { CatalogRepository } from '../modules/catalog/infrastructure/repositories/catalog.repository';
+import { contentStorage } from '../modules/catalog/infrastructure/storage/local-content-storage';
 import { CatalogController } from '../modules/catalog/presentation/catalog.controller';
 import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
 

@@ -2,7 +2,7 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import { Hono } from 'hono';
 import { registerErrorHandler } from '../errors/error-handler';
 import { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
-import { contentStorage } from '../modules/catalog/infrastructure/content-storage';
+import { contentStorage } from '../modules/catalog/infrastructure/storage/local-content-storage';
 import { CatalogController } from '../modules/catalog/presentation/catalog.controller';
 import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
 

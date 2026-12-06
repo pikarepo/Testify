@@ -2,7 +2,7 @@ import type { IAttemptRepository, IQuestionRepository } from 'app-domain';
 import type { CatalogAppService } from '../catalog/application/catalog.app.service';
 import type { QuizAppService } from '../quiz/application/quiz.app.service';
 import { AttemptAppService } from './application/attempt.app.service';
-import { AttemptRepository } from './infrastructure/attempt.repository';
+import { AttemptRepository } from './infrastructure/repositories/attempt.repository';
 import { AttemptController } from './presentation/attempt.controller';
 
 export function createAttemptModule(input: {

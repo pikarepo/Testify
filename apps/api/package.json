@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.114.0",
     "app-domain": "workspace:*",
     "app-shared": "workspace:*",
     "better-auth": "1.7.29",
