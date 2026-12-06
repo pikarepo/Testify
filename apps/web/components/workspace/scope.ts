@@ -1,5 +1,6 @@
 'use client';
 
+import { selectCurrentMidterm } from 'app-domain';
 import { useMidterms } from 'app-frontend';
 
 import { useStudentAccess } from '@/lib/student/access';
@@ -23,12 +24,12 @@ export function useWorkspaceScope() {
 
   const midterms = midtermsQuery.data ?? [];
   const progress = progressQuery.data;
-  const currentMidtermId =
-    progress?.currentMidtermId ?? midterms.find((midterm) => midterm.isActive)?.id ?? '';
+  // Same rule the API and progress report use, so the label never points at a
+  // different period than the one the server records attempts against.
+  const fallbackMidterm = selectCurrentMidterm(midterms);
+  const currentMidtermId = progress?.currentMidtermId ?? fallbackMidterm?.id ?? '';
   const currentMidtermName =
-    progress?.currentMidtermName ??
-    midterms.find((midterm) => midterm.id === currentMidtermId)?.name ??
-    'Current midterm';
+    progress?.currentMidtermName ?? fallbackMidterm?.name ?? 'Current midterm';
 
   return {
     access,

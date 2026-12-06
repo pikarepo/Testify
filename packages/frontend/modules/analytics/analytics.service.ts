@@ -106,8 +106,10 @@ export class AnalyticsService {
     );
   }
 
-  getMyReport(): Promise<StudentReport> {
-    return http.get<StudentReport>('/analytics/me/report');
+  /** Signed-in report, optionally narrowed to one exam period. */
+  getMyReport(midtermId?: string): Promise<StudentReport> {
+    const query = midtermId ? `?midtermId=${encodeURIComponent(midtermId)}` : '';
+    return http.get<StudentReport>(`/analytics/me/report${query}`);
   }
 
   /** Progress for the signed-in student, optionally scoped by midterm/subjects. */

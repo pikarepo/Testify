@@ -164,13 +164,13 @@ export function useAttemptDetail(attemptId: string) {
 
 /* ── Reports and progress ─────────────────────────────────────────────────── */
 
-export function useMyReport() {
+export function useMyReport(midtermId?: string) {
   const access = useStudentAccess();
-  const server = useServerMyReport();
+  const server = useServerMyReport(midtermId);
   const classId = access.classId;
   const guest = useQuery({
-    queryKey: guestKey('report', classId),
-    queryFn: () => (classId ? getGuestReport(classId) : Promise.resolve(null)),
+    queryKey: guestKey('report', classId, midtermId ?? 'all'),
+    queryFn: () => (classId ? getGuestReport(classId, midtermId) : Promise.resolve(null)),
     enabled: access.isGuest && Boolean(classId),
     staleTime: 1000 * 15,
   });

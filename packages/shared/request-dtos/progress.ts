@@ -16,6 +16,13 @@ export const StudentProgressQuerySchema = z.object({
   subjectIds: z.string().max(500).optional(),
 });
 
+/** Optional period filter for the signed-in student's own report. */
+export const StudentReportQuerySchema = z.object({
+  midtermId: z.uuid().optional(),
+});
+
+export type StudentReportQueryDTO = z.infer<typeof StudentReportQuerySchema>;
+
 /** Per-midterm progress view: the midterm is mandatory here. */
 export const StudentMidtermProgressQuerySchema = z.object({
   midtermId: z.uuid(),

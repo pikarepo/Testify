@@ -127,7 +127,9 @@ function harness(profileOverrides: Partial<ProfileSnapshot> = {}) {
   } as unknown as IProfileRepository;
   const attemptRepo = { listByStudent: async () => attempts } as unknown as IAttemptRepository;
   const responseRepo = { listByStudent: async () => responses } as unknown as IResponseRepository;
-  const questions = {} as IQuestionRepository;
+  const questions = {
+    listCategories: async () => [],
+  } as unknown as IQuestionRepository;
   const catalog = {
     listClasses: async () => {
       calls.listClasses += 1;
@@ -204,6 +206,18 @@ describe('server-authoritative current scope for progress', () => {
     expect(serialised).not.toContain('SECRET_HINT');
     expect(serialised).not.toContain('correctOption');
     expect(serialised).not.toContain('answerHint');
+  });
+
+  test('student /me/report scopes its numbers to an optional midterm', async () => {
+    const { service, student } = harness();
+
+    const all = await service.getStudentReport(student.id);
+    expect(all.totals.attempts).toBe(2);
+    expect(all.byCategory.reduce((total, row) => total + row.total, 0)).toBe(2);
+
+    const scoped = await service.getStudentReport(student.id, CURRENT_MIDTERM_ID);
+    expect(scoped.totals.attempts).toBe(1);
+    expect(scoped.byCategory.reduce((total, row) => total + row.total, 0)).toBe(1);
   });
 
   test('admin per-student progress keeps midtermId but refuses non-admins', async () => {

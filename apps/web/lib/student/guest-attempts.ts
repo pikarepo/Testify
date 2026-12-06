@@ -317,8 +317,13 @@ function categoryNames(records: GuestAttemptRecord[]): Map<string, string> {
 }
 
 /** Report built entirely from this browser's submitted guest attempts. */
-export async function getGuestReport(classId: string): Promise<StudentReport> {
-  const records = (await classRecords(classId)).filter((record) => record.submittedAt);
+export async function getGuestReport(
+  classId: string,
+  midtermId?: string,
+): Promise<StudentReport> {
+  const records = (await classRecords(classId)).filter(
+    (record) => record.submittedAt && (!midtermId || record.midtermId === midtermId),
+  );
   const attempts = records.map(guestAttemptSummary);
   const names = categoryNames(records);
   const categories = [

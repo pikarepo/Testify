@@ -242,7 +242,7 @@ export class AnalyticsAppService {
       .join('\r\n');
   }
 
-  async getStudentReport(studentId: string): Promise<StudentReport> {
+  async getStudentReport(studentId: string, midtermId?: string): Promise<StudentReport> {
     const [student, attempts, allResponses, categories] = await Promise.all([
       this.profiles.findById(studentId),
       this.attempts.listByStudent(studentId),
@@ -251,11 +251,16 @@ export class AnalyticsAppService {
     ]);
 
     if (!student) throw new NotFoundError('Student not found.');
+    // A requested period narrows this student's own report. Unattributed
+    // legacy attempts are left out rather than guessed into every period.
+    const scopedAttempts = midtermId
+      ? attempts.filter((attempt) => attempt.midtermId === midtermId)
+      : attempts;
     return buildStudentReport({
       student,
       categories,
-      attempts: attempts.filter((attempt) => !attempt.voidedAt),
-      responses: this.usableResponses(attempts, allResponses),
+      attempts: scopedAttempts.filter((attempt) => !attempt.voidedAt),
+      responses: this.usableResponses(scopedAttempts, allResponses),
     });
   }
 

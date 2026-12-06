@@ -12,7 +12,6 @@ import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 export function ProgressPage() {
   const { access, progress, loadingProgress, currentMidtermName, currentMidtermId, needsClass } =
     useWorkspaceScope();
-  const { data: report, isLoading: loadingReport } = useMyReport();
   const [midtermId, setMidtermId] = useState('');
 
   const midterms = useMemo(() => progress?.midterms ?? [], [progress]);
@@ -21,6 +20,9 @@ export function ProgressPage() {
     () => midterms.find((midterm) => midterm.midtermId === selectedId),
     [midterms, selectedId],
   );
+  // Topic accuracy and weakest concepts follow the selected period too; without
+  // this they kept showing every previous midterm's data.
+  const { data: report, isLoading: loadingReport } = useMyReport(selectedId || undefined);
   const subjects = selected?.subjects ?? progress?.subjects ?? [];
 
   if (access.loading) {
@@ -46,6 +48,10 @@ export function ProgressPage() {
 
   const totals = progress?.totals;
   const selectedAccuracy = selected?.accuracy ?? totals?.accuracy ?? 0;
+  const selectedAttempts = selected?.attempts ?? totals?.attempts ?? 0;
+  const selectedQuestions = selected
+    ? selected.subjects.reduce((sum, subject) => sum + subject.questions, 0)
+    : (totals?.questions ?? 0);
 
   return (
     <WorkspacePage
@@ -81,13 +87,13 @@ export function ProgressPage() {
       <KpiRow>
         <Kpi
           label="Attempts"
-          value={totals?.attempts ?? 0}
+          value={selectedAttempts}
           icon={BarChart3}
           loading={loadingProgress}
         />
         <Kpi
           label="Questions"
-          value={totals?.questions ?? 0}
+          value={selectedQuestions}
           icon={Target}
           tone="muted"
           loading={loadingProgress}

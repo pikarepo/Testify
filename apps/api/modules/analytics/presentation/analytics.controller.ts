@@ -7,6 +7,7 @@ import {
   StudentIdParamSchema,
   StudentListQuerySchema,
   StudentProgressQuerySchema,
+  StudentReportQuerySchema,
   VoidAttemptDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
@@ -24,8 +25,12 @@ const AttemptReviewRequestSchema = ReviewResponseDTOSchema.extend({
 
 export class AnalyticsController extends BaseController<AnalyticsAppService> {
   myReport = async (c: Context) => {
+    const query = this.query(c, StudentReportQuerySchema);
     this.noCache(c);
-    return this.ok(c, await this.service.getStudentReport(c.get('profile').id));
+    return this.ok(
+      c,
+      await this.service.getStudentReport(c.get('profile').id, query.midtermId),
+    );
   };
 
   myProgress = async (c: Context) => {

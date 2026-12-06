@@ -21,12 +21,14 @@ interface ResolvedResponse {
   pendingReview: boolean;
 }
 
-interface MidtermInput {
+export interface MidtermInput {
   id: string;
   name: string;
   position: number;
   isActive: boolean;
   subjectIds: string[];
+  /** Optional catalog chapters; progress itself only needs subjects. */
+  chapterIds?: string[];
 }
 
 function latest(attempts: ProgressAttempt[]): string | null {
@@ -96,8 +98,15 @@ function subjectRows(
   });
 }
 
-/** Highest position wins; ties go to the latest name and then latest id. */
-function selectCurrentMidterm(midterms: MidtermInput[]): MidtermInput | null {
+/**
+ * The single source of truth for the current midterm.
+ *
+ * Highest position wins; ties go to the latest name and then latest id. An
+ * active midterm with subjects is preferred over an unscoped active one. The
+ * API uses this same helper for catalog scope and attempt attribution so a
+ * student can never answer the previous period while this one is current.
+ */
+export function selectCurrentMidterm(midterms: MidtermInput[]): MidtermInput | null {
   const active = midterms.filter((midterm) => midterm.isActive);
   const scoped = active.filter((midterm) => midterm.subjectIds.length > 0);
   const pool = scoped.length > 0 ? scoped : active;
