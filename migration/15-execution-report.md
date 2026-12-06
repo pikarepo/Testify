@@ -181,6 +181,8 @@ Google Cloud Console → Credentials → OAuth client ID → Web application:
 - OAuth consent screen: External + Testing; add the Google account as a test user
 - Scopes: `openid`, `email`, `profile`
 
+`bun run dev` loads `apps/api/.env` and then the repo-root `.env.local` (later files win), so `DATABASE_URL`/`REDIS_URL`/`BETTER_AUTH_SECRET` stay in the ignored local file. With placeholder Google credentials `/api/auth/google` returns 503 by design (`isGoogleConfigured` gate); it returns a 302 with state once real credentials are present.
+
 Then put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL=http://localhost:3000` in `.env.local`. Register only the direct-API URI (`http://localhost:8000/api/auth/callback/google`) instead if `BETTER_AUTH_URL` points at the API origin.
 
 ## Remaining blockers and human tasks
