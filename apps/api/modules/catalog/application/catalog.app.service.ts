@@ -413,21 +413,9 @@ export class CatalogAppService {
     file: File,
     uploadedBy: string,
   ): Promise<ChapterContent> {
-    const uploaded = await contentStorage.uploadPdf(chapterId, file);
-    try {
-      return await this.repository.createContent({
-        chapterId,
-        title,
-        kind: 'pdf',
-        storagePath: uploaded.path,
-        mimeType: uploaded.mimeType,
-        sizeBytes: uploaded.sizeBytes,
-        uploadedBy,
-      });
-    } catch (error) {
-      await contentStorage.remove(uploaded.path);
-      throw error;
-    }
+    return this.createFileContent(chapterId, title, uploadedBy, 'pdf', () =>
+      contentStorage.uploadPdf(chapterId, file),
+    );
   }
 
   async createImageContent(
@@ -436,21 +424,9 @@ export class CatalogAppService {
     file: File,
     uploadedBy: string,
   ): Promise<ChapterContent> {
-    const uploaded = await contentStorage.uploadImage(chapterId, file);
-    try {
-      return await this.repository.createContent({
-        chapterId,
-        title,
-        kind: 'image',
-        storagePath: uploaded.path,
-        mimeType: uploaded.mimeType,
-        sizeBytes: uploaded.sizeBytes,
-        uploadedBy,
-      });
-    } catch (error) {
-      await contentStorage.remove(uploaded.path);
-      throw error;
-    }
+    return this.createFileContent(chapterId, title, uploadedBy, 'image', () =>
+      contentStorage.uploadImage(chapterId, file),
+    );
   }
 
   async createZipContent(
@@ -460,14 +436,25 @@ export class CatalogAppService {
     uploadedBy: string,
     filename?: string,
   ): Promise<ChapterContent> {
-    const uploaded = await contentStorage.uploadZip(chapterId, file, filename);
+    return this.createFileContent(chapterId, title, uploadedBy, 'zip', () =>
+      contentStorage.uploadZip(chapterId, file, filename),
+    );
+  }
+
+  /** Shared upload + persist + rollback flow for chapter file content. */
+  private async createFileContent(
+    chapterId: string,
+    title: string,
+    uploadedBy: string,
+    kind: 'pdf' | 'image' | 'zip',
+    upload: () => Promise<{ path: string; mimeType: string; sizeBytes: number }>,
+  ): Promise<ChapterContent> {
+    const uploaded = await upload();
     try {
       return await this.repository.createContent({
         chapterId,
         title,
-        // Persisted as `pdf` by the repository to satisfy the DB kind check;
-        // toContent() exposes it as `zip` via its mime type.
-        kind: 'zip',
+        kind,
         storagePath: uploaded.path,
         mimeType: uploaded.mimeType,
         sizeBytes: uploaded.sizeBytes,
