@@ -7,6 +7,7 @@ Wants=go-quiz-api.service
 Type=simple
 WorkingDirectory=/home/abdul/Testify/apps/web
 Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
 Environment=API_ORIGIN=http://127.0.0.1:8000
 Environment=NEXT_PUBLIC_SITE_URL=https://go-quiz.duckdns.org
 ExecStart=/home/abdul/.bun/bin/bun run start
