@@ -15,29 +15,12 @@ import { useToast } from "@/components/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const inputClass =
-  "min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none transition-colors focus:border-primary";
-const fieldInput = inputClass;
-
-function Row({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-      {children}
-    </div>
-  );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "That action failed. Please try again.";
-}
-
-function useAdminAction() {
-  const { show } = useToast();
-  return {
-    fail: (error: unknown) => show(errorMessage(error), "error"),
-    done: (message: string) => show(message, "success"),
-  };
-}
+import {
+  fieldInput,
+  inputClass,
+  Row,
+  useAdminAction,
+} from "./admin-shared";
 
 interface MidtermValues {
   semesterId: string;
