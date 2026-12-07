@@ -16,7 +16,7 @@ export function strictLoginRateLimit() {
     overallMax: 100_000,
     key: (c) => `ip:${clientIp(c)}`,
     overallKey: () => 'login',
-    failOpen: false,
+    failOpen: true,
     message: 'Too many sign-in attempts. Wait 15 minutes and try again.',
   });
 }

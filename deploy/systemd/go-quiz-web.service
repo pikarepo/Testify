@@ -1,0 +1,19 @@
+[Unit]
+Description=Go Quiz Web (Next.js)
+After=network.target go-quiz-api.service
+Wants=go-quiz-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/abdul/Testify/apps/web
+Environment=PORT=3000
+Environment=API_ORIGIN=http://127.0.0.1:8000
+Environment=NEXT_PUBLIC_SITE_URL=https://go-quiz.duckdns.org
+ExecStart=/home/abdul/.bun/bin/bun run start
+Restart=always
+RestartSec=3
+StandardOutput=append:/home/abdul/go-quiz-production.log
+StandardError=append:/home/abdul/go-quiz-production.log
+
+[Install]
+WantedBy=default.target

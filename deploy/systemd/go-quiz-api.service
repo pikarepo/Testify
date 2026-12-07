@@ -1,0 +1,18 @@
+[Unit]
+Description=Go Quiz API (Bun)
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/abdul/Testify
+Environment=NODE_ENV=production
+Environment=PORT=8000
+ExecStart=/home/abdul/.bun/bin/bun --env-file=/home/abdul/Testify/apps/api/.env /home/abdul/Testify/apps/api/dist/api/internal/index.js
+Restart=always
+RestartSec=3
+StandardOutput=append:/home/abdul/go-quiz-production.log
+StandardError=append:/home/abdul/go-quiz-production.log
+
+[Install]
+WantedBy=default.target

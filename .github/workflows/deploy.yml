@@ -73,6 +73,8 @@ jobs:
 
             # Stop only the production stack. No dev server is ever started.
             stop_stack() {
+              export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+              systemctl --user stop go-quiz-api go-quiz-web 2>/dev/null || true
               for pattern in \
                 '[b]un --env-file=.env run ./index.ts' \
                 '[b]un --env-file=apps/api/.env apps/api/dist/api/internal/index.js' \
@@ -101,15 +103,29 @@ jobs:
               curl -fsS https://go-quiz.duckdns.org/practice >/dev/null || return 1
             }
 
+            # systemd user units give us Restart=always on crash and on boot
+            # (once `loginctl enable-linger` has been run once on this host).
+            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+            UNIT_DIR="$HOME/.config/systemd/user"
+            mkdir -p "$UNIT_DIR"
+
+            install_units() {
+              sed "s|/home/abdul|$HOME|g" "$REPO/deploy/systemd/go-quiz-api.service" > "$UNIT_DIR/go-quiz-api.service"
+              sed "s|/home/abdul|$HOME|g" "$REPO/deploy/systemd/go-quiz-web.service" > "$UNIT_DIR/go-quiz-web.service"
+              systemctl --user daemon-reload
+              systemctl --user enable go-quiz-api go-quiz-web 2>/dev/null || true
+            }
+
             start_stack() {
               stop_stack
+              install_units
               for attempt in 1 2 3; do
-                setsid nohup bun run start:all > "$HOME/go-quiz-production.log" 2>&1 < /dev/null &
+                systemctl --user restart go-quiz-api go-quiz-web || true
                 for i in $(seq 1 90); do
                   if healthy; then return 0; fi
-                  if grep -q 'EADDRINUSE' "$HOME/go-quiz-production.log" 2>/dev/null; then break; fi
                   sleep 1
                 done
+                systemctl --user stop go-quiz-api go-quiz-web 2>/dev/null || true
                 stop_stack
                 sleep 2
               done

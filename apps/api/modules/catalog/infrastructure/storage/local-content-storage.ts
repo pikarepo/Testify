@@ -66,7 +66,15 @@ export class LocalContentStorage implements ContentStorage {
 
   constructor(options: LocalContentStorageOptions = {}) {
     this.root = resolve(options.root ?? (env.storageRoot || join(process.cwd(), '.local/storage')));
-    this.secret = options.secret ?? (env.betterAuthSecret || 'dev-only-content-signing-secret');
+    const secret = options.secret ?? env.betterAuthSecret;
+    if (!secret) {
+      if (env.nodeEnv === 'production') {
+        throw new Error('BETTER_AUTH_SECRET is required to sign content URLs in production.');
+      }
+      this.secret = 'dev-only-content-signing-secret';
+    } else {
+      this.secret = secret;
+    }
     this.baseUrl = (
       options.baseUrl ??
       (env.appUrl || env.betterAuthUrl || 'http://localhost:8000')
