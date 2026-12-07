@@ -9,7 +9,9 @@ import type {
   QuestionTypeValue,
 } from "app-shared";
 import { QUESTION_TYPES } from "app-shared";
+import { Save, X } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
+import { Button } from "@/components/ui/button";
 
 const inputClass =
   "w-full min-h-11 rounded-xl border border-input bg-surface px-3 py-2.5 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20";
@@ -115,12 +117,82 @@ function resolveQuestionScope(
   return resolvedChapterId;
 }
 
+
+
+interface EditorField {
+  name: string;
+  label?: string;
+  type?: string;
+  placeholder?: string;
+  options?: Array<{ value: string; label: string }>;
+}
+
+function InlineEditor({
+  fields,
+  initial,
+  onSave,
+  onCancel,
+}: {
+  fields: EditorField[];
+  initial: Record<string, string>;
+  onSave: (values: Record<string, string>) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <form
+      className="grid w-full gap-3 rounded-lg border border-primary/30 bg-primary-soft/40 p-3 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const values: Record<string, string> = {};
+        for (const field of fields) values[field.name] = String(form.get(field.name) ?? "");
+        onSave(values);
+      }}
+    >
+      {fields.map((field) => (
+        <label key={field.name} className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <span>{field.label ?? field.name}</span>
+          {field.options ? (
+            <select
+              name={field.name}
+              defaultValue={initial[field.name] ?? ""}
+              className={fieldInput}
+            >
+              {field.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name={field.name}
+              type={field.type ?? "text"}
+              defaultValue={initial[field.name] ?? ""}
+              placeholder={field.placeholder ?? field.name}
+              className={fieldInput}
+            />
+          )}
+        </label>
+      ))}
+      <div className="flex items-center gap-2 sm:col-span-2">
+        <Button size="sm" type="submit">
+          <Save /> Save
+        </Button>
+        <Button size="sm" variant="ghost" type="button" onClick={onCancel}>
+          <X /> Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
 export {
   DIFFICULTIES,
   DIFFICULTY_MODES,
   DIRECT_STYLE,
   errorMessage,
   fieldInput,
+  InlineEditor,
   inputClass,
   NON_STYLE_VALUES,
   normalizeQuestionType,
@@ -135,3 +207,4 @@ export {
   STYLE_OPTIONS,
   useAdminAction,
 };
+export type { EditorField };
