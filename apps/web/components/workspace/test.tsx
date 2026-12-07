@@ -64,6 +64,20 @@ function clock(seconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function buildAnswers(
+  questions: StartedQuestion[],
+  answers: Answers,
+  texts: Record<string, string>,
+  timeSpent: Record<string, number>,
+): SubmitAttemptDTO['answers'] {
+  return questions.map((question) => ({
+    questionId: question.id,
+    selectedOption: answers[question.id] ?? null,
+    answerText: texts[question.id]?.trim() || null,
+    timeSpentSeconds: timeSpent[question.id] ?? 0,
+  }));
+}
+
 export function TestPage() {
   const { access, currentMidtermId, currentMidtermName, needsClass } = useWorkspaceScope();
 
@@ -173,14 +187,6 @@ export function TestPage() {
     return () => window.clearTimeout(id);
   }, [answers, texts, timeSpent, step, attempt, questions]);
 
-  function buildAnswers(): SubmitAttemptDTO['answers'] {
-    return questions.map((question) => ({
-      questionId: question.id,
-      selectedOption: answers[question.id] ?? null,
-      answerText: texts[question.id]?.trim() || null,
-      timeSpentSeconds: timeSpent[question.id] ?? 0,
-    }));
-  }
 
   async function submit() {
     if (!attempt || submittedRef.current) return;
@@ -189,7 +195,7 @@ export function TestPage() {
     try {
       const grade = await submitAttempt.mutateAsync({
         attemptId: attempt.id,
-        dto: { answers: buildAnswers() },
+        dto: { answers: buildAnswers(questions, answers, texts, timeSpent) },
       });
       setResult(grade);
       setAttempt(null);
