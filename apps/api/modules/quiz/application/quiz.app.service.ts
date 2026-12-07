@@ -24,7 +24,7 @@ import {
   type QuestionSnapshot,
   type QuestionType,
 } from 'app-domain';
-import type { Midterm, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
+import type { CatalogQuestion, Midterm, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
 import { examPolicy } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { loadQuestionBank } from '../infrastructure/question-bank.file';
@@ -231,6 +231,29 @@ function toBankTallyRow(question: {
     type: question.type,
     // Legacy rows have no answer format column; they are all MCQs.
     questionKind: normalizeQuestionKind(question.questionKind ?? question.question_kind ?? 'mcq'),
+  };
+}
+
+/** Map a catalog question row into the snapshot shape the selector consumes. */
+function toQuestionSnapshot(question: CatalogQuestion): QuestionSnapshot {
+  return {
+    id: question.id,
+    categoryId: question.topicId,
+    subjectId: question.subjectId,
+    chapterId: question.chapterId,
+    topicId: question.topicId,
+    concept: question.concept || '',
+    difficulty: question.difficulty,
+    type: question.type,
+    questionKind: normalizeQuestionKind(question.questionKind),
+    expectedAnswer: question.expectedAnswer ?? null,
+    answerHint: question.answerHint ?? null,
+    prompt: question.prompt,
+    options: [...question.options],
+    correctOption: question.correctOption ?? -1,
+    imageUrl: question.imageUrl,
+    attachmentUrl: question.attachmentUrl,
+    attachmentTitle: question.attachmentTitle,
   };
 }
 
@@ -544,25 +567,7 @@ export class QuizAppService {
           .filter(
             (question) => !allowedTypes || allowedTypes.has(normalizeQuestionType(question.type)),
           )
-          .map<QuestionSnapshot>((question) => ({
-            id: question.id,
-            categoryId: question.topicId,
-            subjectId: question.subjectId,
-            chapterId: question.chapterId,
-            topicId: question.topicId,
-            concept: question.concept || '',
-            difficulty: question.difficulty,
-            type: question.type,
-            questionKind: normalizeQuestionKind(question.questionKind),
-            expectedAnswer: question.expectedAnswer ?? null,
-            answerHint: question.answerHint ?? null,
-            prompt: question.prompt,
-            options: [...question.options],
-            correctOption: question.correctOption ?? -1,
-            imageUrl: question.imageUrl,
-            attachmentUrl: question.attachmentUrl,
-            attachmentTitle: question.attachmentTitle,
-          }));
+          .map(toQuestionSnapshot);
         if (bank.length < query.count) {
           throw new BadRequestError(
             `Only ${bank.length} question(s) are available for this scope; ${query.count} requested.`,
