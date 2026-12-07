@@ -173,6 +173,37 @@ A healthy result ends with `preflight: ok`, `... required tables present`, and
 `pgcrypto present`. Before the first migration it will correctly fail on the
 missing tables — that is the next step.
 
+## 4.5 Supabase platform shim (one-time, self-hosted Postgres only)
+
+The migrations were written against Supabase's platform schema (`auth.users`,
+`storage.buckets`) and the `anon` / `authenticated` / `service_role` roles.
+A self-hosted Postgres does not have them, so create the minimal shim before
+running migrations. This is exactly what `bun run migrations:verify` does
+internally; on a real server it must be done by hand once:
+
+```bash
+sudo -u postgres psql -d testify -c "create extension if not exists pgcrypto"
+sudo -u postgres psql -d testify -c "create schema if not exists auth"
+sudo -u postgres psql -d testify -c "create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now())"
+sudo -u postgres psql -d testify -c "create schema if not exists storage"
+sudo -u postgres psql -d testify -c "create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false, created_at timestamptz not null default now())"
+sudo -u postgres psql -d testify -c "create role anon nologin" || true
+sudo -u postgres psql -d testify -c "create role authenticated nologin" || true
+sudo -u postgres psql -d testify -c "create role service_role nologin" || true
+sudo -u postgres psql -d testify -c "grant usage on schema auth to testify"
+sudo -u postgres psql -d testify -c "grant usage on schema storage to testify"
+sudo -u postgres psql -d testify -c "grant all privileges on auth.users to testify"
+sudo -u postgres psql -d testify -c "grant all privileges on storage.buckets to testify"
+sudo -u postgres psql -d testify -c "alter schema auth owner to testify"
+sudo -u postgres psql -d testify -c "alter schema storage owner to testify"
+sudo -u postgres psql -d testify -c "alter table auth.users owner to testify"
+sudo -u postgres psql -d testify -c "alter table storage.buckets owner to testify"
+```
+
+`0030_reconcile_profiles.sql` detaches `profiles.id` from `auth.users` and
+`0031_better_auth_functions.sql` drops the trigger, so `auth.users` ends up
+empty and unused. The shim is harmless and makes the migrations replayable.
+
 ## 5. Apply migrations
 
 ```bash
