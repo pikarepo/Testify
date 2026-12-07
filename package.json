@@ -26,7 +26,8 @@
     "catalog:status": "bun scripts/bank-status.ts",
     "catalog:build": "bun scripts/build-catalog-bank.ts",
     "migrations:verify": "bun scripts/verify-migrations.ts",
-    "migrations:apply": "bun --env-file=apps/api/.env scripts/apply-migrations.ts"
+    "migrations:apply": "bun --env-file=apps/api/.env scripts/apply-migrations.ts",
+    "db:preflight": "bun --env-file=apps/api/.env apps/api/scripts/preflight-db.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",

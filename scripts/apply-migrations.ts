@@ -1,5 +1,5 @@
 /**
- * Applies pending SQL migrations to THIS server's Supabase database.
+ * Applies pending SQL migrations to the database this server points at.
  *
  *   bun run migrations:apply             apply everything not yet applied
  *   bun run migrations:apply -- --dry-run  show what would run, write nothing
@@ -7,18 +7,16 @@
  * Each server runs this with its own credentials, so every environment keeps
  * its own database and its own progress:
  *
- *   SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+ *   DATABASE_URL=postgresql://testify:<password>@127.0.0.1:5432/testify
  *
- * Use the Supavisor **session pooler**, not `db.<ref>.supabase.co`: newer
- * Supabase projects publish that host as IPv6-only, so a VPS without IPv6
- * gets `ECONNREFUSED` / `Failed to connect`. The pooler is IPv4, needs the
- * username `postgres.<ref>` and TLS (`sslmode=require`). Its region is in
- * Project Settings → General.
+ * Post-migration the target is the local Postgres. `SUPABASE_DB_URL` is still
+ * accepted as a legacy fallback so the old Supabase server can apply migrations
+ * during the overlap; set exactly one target.
  *
  * Put it in `apps/api/.env` (the deploy workflow loads that file) or export it
- * for a one-off run. This is the Postgres connection string from
- * Project Settings → Database, NOT the service-role/secret API key: that key
- * only reaches PostgREST and cannot run DDL.
+ * for a one-off run. This is a Postgres connection string, NOT the
+ * service-role/secret API key: that key only reaches PostgREST and cannot run
+ * DDL.
  *
  * Applied files are recorded in `public.schema_migrations`, so a deploy only
  * runs what is new — the whole set is also replay-safe (see
@@ -39,14 +37,14 @@ const LEDGER = 'public.schema_migrations';
 const LOCK_KEY = 8_427_311;
 
 const dryRun = process.argv.includes('--dry-run');
-const primaryUrl = process.env.SUPABASE_DB_URL;
-const fallbackUrl = process.env.DATABASE_URL;
+const primaryUrl = process.env.DATABASE_URL;
+const fallbackUrl = process.env.SUPABASE_DB_URL;
 
 // Two different targets are ambiguous: the runner must never guess which
 // database a deploy is about to change.
 if (primaryUrl && fallbackUrl && primaryUrl !== fallbackUrl) {
   console.error(
-    'Refusing to run: SUPABASE_DB_URL and DATABASE_URL point at different databases. ',
+    'Refusing to run: DATABASE_URL and SUPABASE_DB_URL point at different databases. ',
     'Set exactly one target.',
   );
   process.exit(1);
@@ -57,13 +55,12 @@ const url = primaryUrl ?? fallbackUrl;
 if (!url) {
   console.error(
     [
-      'SUPABASE_DB_URL is not set, so no migration can be applied.',
+      'DATABASE_URL is not set, so no migration can be applied.',
       '',
       'Add the Postgres connection string to apps/api/.env on this server:',
-      '  SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require',
+      '  DATABASE_URL=postgresql://testify:<password>@127.0.0.1:5432/testify',
       '',
-      'Use Project Settings → Database → Connection string. The service-role',
-      'key (SUPABASE_SECRET_KEY) is an API key and cannot create tables.',
+      'The service-role/secret API key cannot run DDL.',
     ].join('\n'),
   );
   process.exit(1);
@@ -208,12 +205,10 @@ try {
       [
         '',
         'The database could not be reached with these credentials. Common causes:',
-        '  - db.<ref>.supabase.co is IPv6-only on newer projects. Use the session pooler:',
-        '    postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require',
-        '    The region is in Project Settings → General; the username is postgres.<ref>.',
-        '    "tenant/user not found" means the pooler region is wrong.',
-        '  - The database password is wrong (reset it in Project Settings → Database).',
-        '  - The project is paused (restore it from the Supabase dashboard).',
+        '  - postgresql is not running: systemctl status postgresql',
+        '  - DATABASE_URL points at the wrong host/port/database/role',
+        '  - pg_hba.conf rejects the connection (default Debian allows 127.0.0.1)',
+        '  - the connection string still points at the old Supabase project',
       ].join('\n'),
     );
   }

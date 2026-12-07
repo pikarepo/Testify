@@ -43,62 +43,31 @@ jobs:
             git fetch origin main
             git checkout main
             git pull --ff-only origin main
-            CURRENT_COMMIT="$(git rev-parse HEAD)"
             echo "Deploying $(git rev-parse --short HEAD)"
 
-            bun install --frozen-lockfile
-
-            # ── 1. Migrations, before anything is stopped ───────────────────
-            # This server migrates its own Supabase with its own credentials
-            # (SUPABASE_DB_URL in apps/api/.env). `set -e` means a failure
-            # aborts here, while the previous build is still serving.
+            # ── 1. The server owns its own database and environment ──────────
+            # Neither file is in git. Fail here, while the old build is still
+            # serving, rather than after the processes have been stopped.
             if [ ! -f apps/api/.env ]; then
-              echo "::error::apps/api/.env is missing on $(hostname); cannot run migrations"
+              echo "::error::apps/api/.env is missing on $(hostname); cannot read DATABASE_URL"
+              exit 1
+            fi
+            if ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?DATABASE_URL=' apps/api/.env; then
+              echo "::error::DATABASE_URL is not set in apps/api/.env on $(hostname)."
+              echo "::error::The app needs Postgres; the running stack was left untouched."
               exit 1
             fi
 
-            if grep -Eq '^[[:space:]]*(export[[:space:]]+)?SUPABASE_DB_URL=' apps/api/.env; then
-              echo "Applying pending migrations to this server's Supabase"
-              bun run migrations:apply
-            else
-              echo "::warning::SUPABASE_DB_URL is not set in apps/api/.env on $(hostname); migrations were skipped. Add the Postgres connection string (Project Settings → Database), not the service-role key."
-            fi
+            bun install --frozen-lockfile
 
-            env_value() {
-              grep -m1 "^[[:space:]]*$1=" apps/api/.env | cut -d= -f2- | tr -d '"' | tr -d "'"
-            }
+            # ── 2. Migrations, before anything is stopped ───────────────────
+            # `set -e` aborts on failure while the previous build keeps serving.
+            echo "Applying pending migrations to this server's Postgres"
+            bun run migrations:apply
 
-            # ── 2. Preflight: the app refuses to start without its schema ───
-            # Restarting a build against an empty database is what takes a
-            # server down and leaves it down. Check the required tables through
-            # the API's own keys before the old process is touched. PostgREST
-            # may need a moment after a migration, so retry briefly.
-            preflight_db() {
-              local url key table code attempt
-              url="$(env_value SUPABASE_URL)"
-              key="$(env_value SUPABASE_SECRET_KEY)"
-              if [ -z "$url" ] || [ -z "$key" ]; then
-                echo "::warning::no SUPABASE_URL/SUPABASE_SECRET_KEY in apps/api/.env; skipping the database preflight"
-                return 0
-              fi
-              for table in profiles blocked_users security_settings questions; do
-                code=000
-                for attempt in 1 2 3 4 5; do
-                  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-                    "$url/rest/v1/$table?select=*&limit=1" \
-                    -H "apikey: $key" -H "Authorization: Bearer $key" || echo 000)
-                  [ "$code" != "404" ] && break
-                  sleep 2
-                done
-                if [ "$code" = "404" ]; then
-                  echo "::error::table public.$table does not exist in Supabase ($url). Apply the migrations (SUPABASE_DB_URL) before deploying; the running app was left untouched."
-                  return 1
-                fi
-                echo "  preflight public.$table -> $code"
-              done
-            }
-
-            preflight_db
+            # Preflight: the schema this build needs is actually present, and
+            # local storage is writable. Read-only; it changes nothing.
+            bun run db:preflight
 
             bun run build
 
@@ -125,9 +94,11 @@ jobs:
             }
 
             healthy() {
-              curl -fsS http://127.0.0.1:8000/health >/dev/null && \
-                curl -fsS http://127.0.0.1:3000/practice >/dev/null && \
-                curl -fsS https://go-quiz.duckdns.org/practice >/dev/null
+              local health
+              health="$(curl -fsS http://127.0.0.1:8000/health)" || return 1
+              echo "$health" | grep -q '"databaseConfigured":true' || return 1
+              curl -fsS http://127.0.0.1:3000/practice >/dev/null || return 1
+              curl -fsS https://go-quiz.duckdns.org/practice >/dev/null || return 1
             }
 
             start_stack() {
@@ -147,6 +118,9 @@ jobs:
 
             # ── 3. Swap the build, with a way back ──────────────────────────
             if start_stack; then
+              if ! curl -fsS http://127.0.0.1:8000/health | grep -q '"googleConfigured":true'; then
+                echo "::warning::Google sign-in is not configured on $(hostname); guests can still browse."
+              fi
               echo "Production restarted at $(git rev-parse --short HEAD)"
               exit 0
             fi
