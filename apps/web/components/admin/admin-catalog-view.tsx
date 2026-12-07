@@ -1,101 +1,16 @@
 "use client";
 
-import {
-  authService,
-  catalogService,
-  useAdminUsers,
-  useAllChapters,
-  useAssignments,
-  useBlockedUsers,
-  useCatalogMutation,
-  useCatalogQuestions,
-  useChapterContent,
-  useChapters,
-  useClasses,
-  useMidterms,
-  useSemesters,
-  useSubjects,
-  useSubjectTree,
-  useTopics,
-  useUpdateUser,
-} from "app-frontend";
-import { useQueryClient } from "@tanstack/react-query";
-import type {
-  CatalogChapter,
-  CatalogQuestion,
-  CatalogTopic,
-  ClassRoom,
-  DifficultyLevelValue,
-  DifficultyModeValue,
-  Midterm,
-  QuestionKindValue,
-  QuestionTypeValue,
-  QuizAssignment,
-  Subject,
-} from "app-shared";
-import { QUESTION_TYPES } from "app-shared";
-import { FileText, Check, FolderOpen, Image as ImageIcon, Link2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useToast } from "@/components/toast-provider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DIFFICULTIES,
-  DIFFICULTY_MODES,
-  DIRECT_STYLE,
-  fieldInput,
-  InlineEditor,
-  inputClass,
-  normalizeQuestionType,
-  normalizeStyleKey,
-  QUESTION_KINDS,
-  questionKindLabel,
-  questionTypeLabel,
-  resolveQuestionScope,
-  Row,
-  STYLE_OPTIONS,
-  useAdminAction,
-} from "./admin-shared";
+import { useState } from "react";
+import { AssignmentsPanel } from "./assignments-panel";
 import { ContentPanel } from "./content-panel";
 import { EnrollmentPanel } from "./enrollment-panel";
+import { ImportPanel } from "./import-panel";
 import { MidtermsPanel } from "./midterms-panel";
 import { QuestionPanel } from "./question-panel";
-import { AssignmentsPanel } from "./assignments-panel";
 import { SetupPanel } from "./setup-panel";
 import { SubjectPanel } from "./subject-panel";
 import { UsersPanel } from "./users-panel";
-import { ImportPanel } from "./import-panel";
 
-// ── Semesters, classes and subject assignment ────────────────────────────────
-
-
-// ── Class enrollment ─────────────────────────────────────────────────────────
-
-// ── Subjects, chapters, topics and weights ───────────────────────────────────
-
-
-// ── Chapter content (PDF / image) ────────────────────────────────────────────
-
-
-// ── Question manager ─────────────────────────────────────────────────────────
-
-
-// ── Quiz assignments ─────────────────────────────────────────────────────────
-
-// ── Users: edit profiles, roles, classrooms and access ───────────────────────
-
-
-/**
- * Builds the template for the scope currently selected in the filters.
- *
- * The editor used to load a hardcoded "Applied Physics" payload whatever the
- * filters said, so importing into a chosen subject still carried that stray
- * subject (and a stray "Midterm 1"). The subject now comes from the selection;
- * with nothing selected the placeholders are empty so the API rejects the
- * import instead of creating a subject nobody asked for.
- */
 export function AdminCatalogView() {
   const [tab, setTab] = useState<
     "setup" | "midterms" | "subjects" | "content" | "questions" | "import" | "assignments" | "users"
