@@ -122,8 +122,15 @@ export class LocalContentStorage implements ContentStorage {
     return { path, mimeType: 'application/pdf', sizeBytes: file.size };
   }
 
+  private static readonly ALLOWED_IMAGE_TYPES = new Set([
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+  ]);
+
   async uploadImage(folder: string, file: File): Promise<StoredContent> {
-    if (!file.type.startsWith('image/')) {
+    if (!LocalContentStorage.ALLOWED_IMAGE_TYPES.has(file.type)) {
       throw new BadRequestError('Choose an image file (PNG, JPEG, WebP or GIF).');
     }
     if (file.size > MAX_IMAGE_BYTES) {
