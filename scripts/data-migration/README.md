@@ -36,7 +36,10 @@ DATABASE_URL=postgresql://localhost:5432/testify_restore_test \
 ```
 
 When Postgres lives outside `PATH` (the repo-local install), set
-`PG_BIN=/path/to/postgres/bin`.
+`PG_BIN=/path/to/postgres/bin`. If the source is newer than the restore target
+(for example a PG17 dev Supabase into local PG16), set `PSQL_BIN` and
+`PG_DUMP_BIN` separately: `pg_dump` must match the source, while `psql` may be
+the target version. `restore.sh` strips newer `SET` lines the target rejects.
 
 ## Output
 
