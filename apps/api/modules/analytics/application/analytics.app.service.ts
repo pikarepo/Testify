@@ -56,6 +56,34 @@ export interface ReviewedAttemptResponse {
 /** The review body may carry the response selector; the shared DTO does not. */
 type ReviewDecisionDTO = ReviewResponseDTO & { questionId?: string };
 
+/** Collapse per-response grading fields into the CSV cell values. */
+function summarizeResponses(responses: ResponseFact[]): {
+  questionKind: string;
+  gradingStatus: string;
+  awardedMarks: number | '';
+} {
+  const questionKind = [
+    ...new Set(
+      responses
+        .map((response) => response.questionKind)
+        .filter((kind): kind is NonNullable<ResponseFact['questionKind']> => Boolean(kind)),
+    ),
+  ].join('|');
+  const gradingStatus = [
+    ...new Set(
+      responses
+        .map((response) => response.gradingStatus)
+        .filter(
+          (status): status is NonNullable<ResponseFact['gradingStatus']> => Boolean(status),
+        ),
+    ),
+  ].join('|');
+  const awardedMarks = responses.some((response) => response.awardedMarks !== undefined)
+    ? responses.reduce((total, response) => total + (response.awardedMarks ?? 0), 0)
+    : '';
+  return { questionKind, gradingStatus, awardedMarks };
+}
+
 export class AnalyticsAppService {
   constructor(
     private readonly profiles: IProfileRepository,
@@ -196,25 +224,7 @@ export class AnalyticsAppService {
       // Response-level grading only exists on newer rows; legacy attempts get
       // empty cells rather than a broken export or synthetic values.
       const responses = responsesByAttempt.get(attempt.id) ?? [];
-      const questionKind = [
-        ...new Set(
-          responses
-            .map((response) => response.questionKind)
-            .filter((kind): kind is NonNullable<ResponseFact['questionKind']> => Boolean(kind)),
-        ),
-      ].join('|');
-      const gradingStatus = [
-        ...new Set(
-          responses
-            .map((response) => response.gradingStatus)
-            .filter(
-              (status): status is NonNullable<ResponseFact['gradingStatus']> => Boolean(status),
-            ),
-        ),
-      ].join('|');
-      const awardedMarks = responses.some((response) => response.awardedMarks !== undefined)
-        ? responses.reduce((total, response) => total + (response.awardedMarks ?? 0), 0)
-        : '';
+      const { questionKind, gradingStatus, awardedMarks } = summarizeResponses(responses);
       return [
         student?.fullName ?? '',
         student?.email ?? '',
