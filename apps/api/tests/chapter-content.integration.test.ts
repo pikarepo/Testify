@@ -30,7 +30,14 @@ let chapterId = '';
 const createdContentIds: string[] = [];
 
 beforeAll(async () => {
-  if (!liveContentTests || !integrationConfigured || !(await apiHealthy())) return;
+  if (!liveContentTests || !integrationConfigured) return;
+  // A plain `bun test` has no API_BASE_URL and skips; an explicit live run must
+  // fail loudly instead of passing with zero assertions.
+  if (process.env.API_BASE_URL && !(await apiHealthy())) {
+    throw new Error(
+      `CATALOG_CONTENT_INTEGRATION=1 but the API at ${apiBase} is not healthy; refusing to pass without running the live cases.`,
+    );
+  }
 
   await seedCatalog();
   adminToken = await ensureAdminSession();
