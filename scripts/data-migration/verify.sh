@@ -8,7 +8,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="${OUT_DIR:-$HERE/out}"
 TARGET="${DATABASE_URL:-}"
 PG_BIN="${PG_BIN:-}"
-PSQL="${PG_BIN:+$PG_BIN/}psql"
+PSQL="${PSQL_BIN:-${PG_BIN:+$PG_BIN/}psql}"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 

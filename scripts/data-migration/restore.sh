@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="${OUT_DIR:-$HERE/out}"
 TARGET="${DATABASE_URL:-}"
 PG_BIN="${PG_BIN:-}"
-PSQL="${PG_BIN:+$PG_BIN/}psql"
+PSQL="${PSQL_BIN:-${PG_BIN:+$PG_BIN/}psql}"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -26,7 +26,14 @@ fi
 echo "Restoring into: $DB_NAME"
 
 "$PSQL" "$TARGET" -v ON_ERROR_STOP=1 -c 'drop schema if exists public cascade; create schema public;'
-"$PSQL" "$TARGET" -v ON_ERROR_STOP=1 -f "$OUT/schema.sql"
+
+# A newer pg_dump may emit settings the target server does not know (for
+# example transaction_timeout from PG17 restored into PG16). Strip those
+# session settings; they do not affect the public schema.
+SCHEMA_COMPAT="$(mktemp)"
+trap 'rm -f "$SCHEMA_COMPAT"' EXIT
+grep -vE '^SET (transaction_timeout|default_toast_compression)' "$OUT/schema.sql" > "$SCHEMA_COMPAT"
+"$PSQL" "$TARGET" -v ON_ERROR_STOP=1 -f "$SCHEMA_COMPAT"
 
 # The Better Auth user trigger creates profiles. During a restore the profile
 # rows are already in data.sql, so running the trigger would collide on the PK.
