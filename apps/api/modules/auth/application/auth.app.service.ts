@@ -34,12 +34,7 @@ export class AuthAppService {
   ): Promise<ProfileSnapshot> {
     const target = await this.profiles.findById(targetId);
     if (!target) throw new NotFoundError('User profile not found.');
-    if (actorId === targetId && patch.role && patch.role !== 'admin') {
-      throw new BadRequestError('You cannot remove your own administrator role.');
-    }
-    if (patch.role === 'student' && isBootstrapAdmin(target.email)) {
-      throw new BadRequestError('A bootstrap administrator cannot be demoted.');
-    }
+    this.assertRoleChangeAllowed(actorId, targetId, target.email, patch.role);
     const updated = await this.profiles.updateProfile(targetId, patch);
     if (!updated) throw new NotFoundError('User profile not found.');
     return updated;
@@ -57,6 +52,22 @@ export class AuthAppService {
     const updated = await this.profiles.updateRole(targetId, role);
     if (!updated) throw new NotFoundError('User profile not found.');
     return updated;
+  }
+
+  /** Guard against self-demotion and demoting bootstrap admins. */
+  private assertRoleChangeAllowed(
+    actorId: string,
+    targetId: string,
+    targetEmail: string,
+    nextRole: Role | undefined,
+  ): void {
+    if (!nextRole) return;
+    if (actorId === targetId && nextRole !== 'admin') {
+      throw new BadRequestError('You cannot remove your own administrator role.');
+    }
+    if (nextRole === 'student' && isBootstrapAdmin(targetEmail)) {
+      throw new BadRequestError('A bootstrap administrator cannot be demoted.');
+    }
   }
 
   async deleteUser(actorId: string, targetId: string): Promise<void> {
