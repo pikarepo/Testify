@@ -59,7 +59,7 @@ export interface StartedAttempt {
   questions: StartedQuestion[];
 }
 
-/** Attribution stored on the attempt row but not part of the domain port. */
+/** Attribution stored on the attempt row but not part of the domain aggregate. */
 interface AttemptScopeMeta {
   subjectId?: string | null;
   chapterId?: string | null;
@@ -92,6 +92,12 @@ interface ConditionalVoidInput {
   reason: string | null;
   /** Abandon/expiry must never void an attempt that has already been graded. */
   onlyInProgress?: boolean;
+}
+
+/** Resolved scope for a new attempt, plus the trusted midterm id (if any). */
+interface ResolvedAttemptScope {
+  scope: StartAttemptDTO;
+  trustedMidtermId: string | undefined;
 }
 
 /**
@@ -142,13 +148,17 @@ export class AttemptAppService {
       throw new BadRequestError('Ask an administrator to assign your class.');
     }
 
-    let [active, usedAttempts] = await Promise.all([
+    const [activeAttempt, usedAttempts] = await Promise.all([
       this.attempts.findActiveByStudent(studentId),
       this.countUsedAttempts(studentId),
     ]);
+
     // An attempt past the grace deadline can no longer be submitted. Leave it in
     // history as voided so it stops occupying the single active-attempt slot.
-    if (active && (await this.clearExpiredActive(active))) active = null;
+    let active = activeAttempt;
+    if (active && (await this.clearExpiredActive(active))) {
+      active = null;
+    }
     if (active) {
       throw new ConflictError(
         'You already have an attempt in progress. Resume it before starting another.',
@@ -161,143 +171,22 @@ export class AttemptAppService {
       );
     }
 
-    let scope: StartAttemptDTO = dto;
-    let trustedMidtermId: string | undefined;
-    if (dto.assignmentId) {
-      if (!this.catalog) throw new BadRequestError('Quiz assignments are not available.');
-      if (!profile) throw new ForbiddenError('Sign in to take an assigned quiz.');
-      // Never pass a caller-supplied midterm into resolution: the assignment's
-      // own midterm is the only authority for its scope. Legacy assignments have
-      // no period, so attribute the attempt to the class's current period;
-      // otherwise the new current-period history would hide it.
-      const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
-      const assignmentMidtermId =
-        assignment.midtermId ??
-        (this.quiz ? await this.quiz.resolveCurrentMidtermId(profile) : undefined);
-      trustedMidtermId = assignmentMidtermId;
-      // The assignment is authoritative for both scope and question mix; a
-      // legacy assignment without a mix falls back to the caller's request.
-      scope = {
-        ...dto,
-        questionCount: assignment.questionCount,
-        subjectId: assignment.subjectId,
-        chapterId: assignment.chapterId ?? undefined,
-        topicIds: assignment.topicIds.length > 0 ? assignment.topicIds : undefined,
-        categoryIds: undefined,
-        midtermId: assignmentMidtermId,
-        questionKinds:
-          assignment.questionKinds && assignment.questionKinds.length > 0
-            ? assignment.questionKinds
-            : dto.questionKinds,
-        types: assignmentQuestionTypes(assignment) ?? dto.types,
-        difficultyMode: assignment.difficultyMode ?? dto.difficultyMode ?? 'mixed',
-      };
-    } else if (this.quiz) {
-      // Self-started tests use the active midterm of the signed-in class and
-      // semester; a caller-supplied midtermId is never trusted.
-      scope = { ...scope, midtermId: await this.quiz.resolveCurrentMidtermId(profile) };
-      trustedMidtermId = scope.midtermId;
-    }
-
-    // getPractice expects CSV filters, matching the public quiz API.
-    const questionKindsCsv = scope.questionKinds?.length ? scope.questionKinds.join(',') : undefined;
-    const typesCsv = scope.types?.length ? scope.types.join(',') : undefined;
-
-    let selected: QuestionSnapshot[];
-    if (this.quiz) {
-      const pool = await this.quiz.getPractice(
-        {
-          count: scope.questionCount,
-          categories: scope.categoryIds?.join(','),
-          subjectId: scope.subjectId,
-          chapterId: scope.chapterId,
-          topicIds: scope.topicIds?.join(','),
-          midtermId: scope.midtermId,
-          questionKinds: questionKindsCsv,
-          types: typesCsv,
-          difficultyMode: scope.difficultyMode ?? 'mixed',
-        },
-        profile,
-        trustedMidtermId ? { trustedMidtermId } : undefined,
-      );
-      if (pool.questions.length === 0) {
-        throw new BadRequestError(
-          'No questions are available for this subject, chapter or topic yet.',
-        );
-      }
-      selected = pool.questions;
-    } else {
-      const hasCatalogScope = Boolean(
-        dto.assignmentId ||
-          scope.subjectId ||
-          scope.chapterId ||
-          (scope.topicIds && scope.topicIds.length > 0) ||
-          scope.midtermId,
-      );
-      if (hasCatalogScope) {
-        // The file-backed bank cannot resolve assignment/midterm/subject scope.
-        // Refuse to start rather than silently picking from the whole bank.
-        throw new BadRequestError(
-          'This quiz is restricted to a catalog scope that is unavailable. Try again later.',
-        );
-      }
-      const categories = await this.questions.listCategories();
-      const bank = await this.questions.listQuestions();
-      if (bank.length === 0) {
-        throw new BadRequestError('The question bank is empty.');
-      }
-      selected = selectQuestions({
-        count: scope.questionCount,
-        categories,
-        questions: bank,
-        categoryIds: scope.categoryIds,
-        questionKinds: scope.questionKinds,
-        types: scope.types,
-        difficultyMode: scope.difficultyMode,
-      });
-    }
+    const { scope, trustedMidtermId } = await this.resolveStartScope(dto, profile);
+    const selectedQuestions = await this.selectStartQuestions(scope, profile, trustedMidtermId);
 
     const now = new Date();
     const expiresAt = new Date(
-      now.getTime() + this.gradedDurationMinutes(selected.length) * 60_000,
+      now.getTime() + this.gradedDurationMinutes(selectedQuestions.length) * 60_000,
     );
     const attempt = Attempt.start({
       id: crypto.randomUUID(),
       studentId,
       startedAt: now,
       expiresAt,
-      questions: selected.map((question) => ({
-        questionId: question.id,
-        categoryId: question.categoryId,
-        subjectId: question.subjectId,
-        chapterId: question.chapterId,
-        topicId: question.topicId,
-        concept: question.concept,
-        difficulty: question.difficulty,
-        type: question.type,
-        questionKind: normalizeQuestionKind(question.questionKind),
-        expectedAnswer: question.expectedAnswer ?? null,
-        answerHint: question.answerHint ?? null,
-        prompt: question.prompt,
-        options: [...question.options],
-        // Written questions have no option index; keep a stable non-option value.
-        correctOption: question.correctOption ?? -1,
-        imageUrl: question.imageUrl,
-        attachmentUrl: question.attachmentUrl,
-        attachmentTitle: question.attachmentTitle,
-      })),
+      questions: selectedQuestions.map((question) => this.toAttemptQuestion(question)),
     });
 
-    // Attribution is needed later for response progress rows. It lives on the
-    // database attempt, not in the domain aggregate, so keep it as extra state.
-    const snapshot: StoredAttemptState = {
-      ...attempt.snapshot,
-      subjectId: selected.find((question) => question.subjectId)?.subjectId ?? scope.subjectId ?? null,
-      chapterId: scope.chapterId ?? null,
-      midtermId: scope.midtermId ?? null,
-      assignmentId: dto.assignmentId ?? null,
-    };
-
+    const snapshot = this.buildStoredAttempt(attempt.snapshot, selectedQuestions, scope, dto);
     await this.attempts.create(snapshot);
 
     return this.present(snapshot, this.policy.maxAttempts - usedAttempts - 1);
@@ -435,10 +324,185 @@ export class AttemptAppService {
     return { attempt, responses };
   }
 
-  /** Active period for a student; admins and classless legacy callers are unscoped. */
-  private async currentMidtermId(profile?: ProfileSnapshot): Promise<string | undefined> {
-    if (!this.quiz || !profile || profile.role === 'admin' || !profile.classId) return undefined;
-    return this.quiz.resolveCurrentMidtermId(profile);
+  // ---------------------------------------------------------------------
+  // Private helpers
+  // ---------------------------------------------------------------------
+
+  private async resolveStartScope(
+    dto: StartAttemptDTO,
+    profile?: ProfileSnapshot,
+  ): Promise<ResolvedAttemptScope> {
+    let scope: StartAttemptDTO = dto;
+    let trustedMidtermId: string | undefined;
+
+    if (dto.assignmentId) {
+      if (!this.catalog) throw new BadRequestError('Quiz assignments are not available.');
+      if (!profile) throw new ForbiddenError('Sign in to take an assigned quiz.');
+      // Never pass a caller-supplied midterm into resolution: the assignment's
+      // own midterm is the only authority for its scope. Legacy assignments have
+      // no period, so attribute the attempt to the class's current period;
+      // otherwise the new current-period history would hide it.
+      const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
+      const assignmentMidtermId =
+        assignment.midtermId ??
+        (this.quiz ? await this.quiz.resolveCurrentMidtermId(profile) : undefined);
+      trustedMidtermId = assignmentMidtermId;
+      // The assignment is authoritative for both scope and question mix; a
+      // legacy assignment without a mix falls back to the caller's request.
+      scope = {
+        ...dto,
+        questionCount: assignment.questionCount,
+        subjectId: assignment.subjectId,
+        chapterId: assignment.chapterId ?? undefined,
+        topicIds: assignment.topicIds.length > 0 ? assignment.topicIds : undefined,
+        categoryIds: undefined,
+        midtermId: assignmentMidtermId,
+        questionKinds:
+          assignment.questionKinds && assignment.questionKinds.length > 0
+            ? assignment.questionKinds
+            : dto.questionKinds,
+        types: assignmentQuestionTypes(assignment) ?? dto.types,
+        difficultyMode: assignment.difficultyMode ?? dto.difficultyMode ?? 'mixed',
+      };
+    } else if (this.quiz) {
+      // Self-started tests use the active midterm of the signed-in class and
+      // semester; a caller-supplied midtermId is never trusted.
+      scope = { ...scope, midtermId: await this.quiz.resolveCurrentMidtermId(profile) };
+      trustedMidtermId = scope.midtermId;
+    }
+
+    return { scope, trustedMidtermId };
+  }
+
+  private async selectStartQuestions(
+    scope: StartAttemptDTO,
+    profile: ProfileSnapshot | undefined,
+    trustedMidtermId: string | undefined,
+  ): Promise<QuestionSnapshot[]> {
+    // getPractice expects CSV filters, matching the public quiz API.
+    const questionKindsCsv = scope.questionKinds?.length
+      ? scope.questionKinds.join(',')
+      : undefined;
+    const typesCsv = scope.types?.length ? scope.types.join(',') : undefined;
+
+    if (this.quiz) {
+      const pool = await this.quiz.getPractice(
+        {
+          count: scope.questionCount,
+          categories: scope.categoryIds?.join(','),
+          subjectId: scope.subjectId,
+          chapterId: scope.chapterId,
+          topicIds: scope.topicIds?.join(','),
+          midtermId: scope.midtermId,
+          questionKinds: questionKindsCsv,
+          types: typesCsv,
+          difficultyMode: scope.difficultyMode ?? 'mixed',
+        },
+        profile,
+        trustedMidtermId ? { trustedMidtermId } : undefined,
+      );
+      if (pool.questions.length === 0) {
+        throw new BadRequestError(
+          'No questions are available for this subject, chapter or topic yet.',
+        );
+      }
+      return pool.questions;
+    }
+
+    const hasCatalogScope = Boolean(
+      scope.subjectId ||
+        scope.chapterId ||
+        (scope.topicIds && scope.topicIds.length > 0) ||
+        scope.midtermId,
+    );
+    // The file-backed bank cannot resolve assignment/midterm/subject scope.
+    // Refuse to start rather than silently picking from the whole bank.
+    if (hasCatalogScope) {
+      throw new BadRequestError(
+        'This quiz is restricted to a catalog scope that is unavailable. Try again later.',
+      );
+    }
+    const categories = await this.questions.listCategories();
+    const bank = await this.questions.listQuestions();
+    if (bank.length === 0) {
+      throw new BadRequestError('The question bank is empty.');
+    }
+    return selectQuestions({
+      count: scope.questionCount,
+      categories,
+      questions: bank,
+      categoryIds: scope.categoryIds,
+      questionKinds: scope.questionKinds,
+      types: scope.types,
+      difficultyMode: scope.difficultyMode,
+    });
+  }
+
+  private toAttemptQuestion(question: QuestionSnapshot): AttemptState['questions'][number] {
+    return {
+      questionId: question.id,
+      categoryId: question.categoryId,
+      subjectId: question.subjectId,
+      chapterId: question.chapterId,
+      topicId: question.topicId,
+      concept: question.concept,
+      difficulty: question.difficulty,
+      type: question.type,
+      questionKind: normalizeQuestionKind(question.questionKind),
+      expectedAnswer: question.expectedAnswer ?? null,
+      answerHint: question.answerHint ?? null,
+      prompt: question.prompt,
+      options: [...question.options],
+      // Written questions have no option index; keep a stable non-option value.
+      correctOption: question.correctOption ?? -1,
+      imageUrl: question.imageUrl,
+      attachmentUrl: question.attachmentUrl,
+      attachmentTitle: question.attachmentTitle,
+    };
+  }
+
+  private buildStoredAttempt(
+    attemptSnapshot: AttemptState,
+    selectedQuestions: QuestionSnapshot[],
+    scope: StartAttemptDTO,
+    dto: StartAttemptDTO,
+  ): StoredAttemptState {
+    return {
+      ...attemptSnapshot,
+      subjectId:
+        selectedQuestions.find((question) => question.subjectId)?.subjectId ??
+        scope.subjectId ??
+        null,
+      chapterId: scope.chapterId ?? null,
+      midtermId: scope.midtermId ?? null,
+      assignmentId: dto.assignmentId ?? null,
+    };
+  }
+
+  /** Returns the live attempt so the client can resume after a refresh/crash. */
+  // (getActive defined above)
+
+  // ---------------------------------------------------------------------
+  // Private helpers (continued)
+  // ---------------------------------------------------------------------
+
+  private async clearExpiredActive(state: AttemptState): Promise<boolean> {
+    if (!this.isPastLateGrace(state)) return false;
+    if (state.status !== 'in_progress' || state.voidedAt) return true;
+
+    const input: ConditionalVoidInput = {
+      attemptId: state.id,
+      voidedAt: new Date(),
+      reason: 'Expired before submission',
+      onlyInProgress: true,
+    };
+    if (await this.attempts.markVoided(input)) return true;
+
+    // Another request may have voided/submitted it first; that is fine as long
+    // as it no longer occupies the active slot.
+    const current = await this.attempts.findById(state.id);
+    if (!current || current.status !== 'in_progress' || current.voidedAt) return true;
+    throw new ConflictError('The attempt changed while it was expiring. Try again.');
   }
 
   private async countUsedAttempts(studentId: string): Promise<number> {
@@ -462,26 +526,6 @@ export class AttemptAppService {
     return Date.now() > deadline;
   }
 
-  /** Frees the active slot by voiding an attempt that can no longer be submitted. */
-  private async clearExpiredActive(state: AttemptState): Promise<boolean> {
-    if (!this.isPastLateGrace(state)) return false;
-    if (state.status !== 'in_progress' || state.voidedAt) return true;
-
-    const input: ConditionalVoidInput = {
-      attemptId: state.id,
-      voidedAt: new Date(),
-      reason: 'Expired before submission',
-      onlyInProgress: true,
-    };
-    if (await this.attempts.markVoided(input)) return true;
-
-    // Another request may have voided/submitted it first; that is fine as long
-    // as it no longer occupies the active slot.
-    const current = await this.attempts.findById(state.id);
-    if (!current || current.status !== 'in_progress' || current.voidedAt) return true;
-    throw new ConflictError('The attempt changed while it was expiring. Try again.');
-  }
-
   private parseExpectedSavedAt(savedAt: string | undefined): Date | undefined {
     if (!savedAt) return undefined;
     const parsed = new Date(savedAt);
@@ -496,41 +540,35 @@ export class AttemptAppService {
     return gradedTestDurationMinutes(questionCount);
   }
 
-  private present(state: AttemptState, remainingAttempts: number): StartedAttempt {
-    const expiresAt =
-      state.expiresAt ??
-      new Date(
-        state.startedAt.getTime() + this.gradedDurationMinutes(state.questions.length) * 60_000,
-      );
+  /** Active period for a student; admins and classless legacy callers are unscoped. */
+  private async currentMidtermId(profile?: ProfileSnapshot): Promise<string | undefined> {
+    if (!this.quiz || !profile || profile.role === 'admin' || !profile.classId) return undefined;
+    return this.quiz.resolveCurrentMidtermId(profile);
+  }
 
+  private present(attempt: StoredAttemptState, remainingAttempts: number): StartedAttempt {
     return {
-      id: state.id,
-      startedAt: state.startedAt.toISOString(),
-      expiresAt: expiresAt.toISOString(),
-      questionCount: state.questions.length,
+      id: attempt.id,
+      startedAt: new Date(attempt.startedAt).toISOString(),
+      expiresAt: new Date(attempt.expiresAt as unknown as string | Date).toISOString(),
+      questionCount: attempt.questions.length,
       remainingAttempts: Math.max(0, remainingAttempts),
-      // Draft answers only carry the student's own input, never grading keys.
-      draftAnswers: state.draftAnswers.map((answer) => ({
+      draftAnswers: attempt.draftAnswers.map((answer) => ({
         questionId: answer.questionId,
         selectedOption: answer.selectedOption ?? null,
         timeSpentSeconds: answer.timeSpentSeconds,
-        ...(answer.answerText === undefined ? {} : { answerText: answer.answerText }),
+        answerText: answer.answerText ?? null,
       })),
-      questions: state.questions.map((question) => {
-        const questionKind = normalizeQuestionKind(question.questionKind);
-        // Answers (and answer hints) stay in the stored snapshot for grading,
-        // but must never reach the live attempt payload.
-        return {
-          id: question.questionId,
-          categoryId: question.categoryId,
-          concept: question.concept,
-          difficulty: question.difficulty,
-          type: question.type ?? 'conceptual',
-          questionKind,
-          prompt: question.prompt,
-          options: [...question.options],
-        };
-      }),
+      questions: attempt.questions.map((question) => ({
+        id: question.questionId,
+        categoryId: question.categoryId,
+        concept: question.concept,
+        difficulty: question.difficulty,
+        type: question.type as StartedQuestion['type'],
+        questionKind: question.questionKind,
+        prompt: question.prompt,
+        options: [...question.options],
+      })),
     };
   }
 }
