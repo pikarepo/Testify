@@ -384,6 +384,9 @@ export class AttemptAppService {
     if (state.studentId !== studentId) {
       throw new ForbiddenError('You can only submit your own attempt.');
     }
+    if (state.voidedAt) {
+      throw new ConflictError('This attempt has been voided and can no longer be submitted.');
+    }
     this.assertWithinTime(state);
 
     const attempt = Attempt.restore(state);

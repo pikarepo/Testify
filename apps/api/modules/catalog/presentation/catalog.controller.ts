@@ -467,7 +467,8 @@ export class CatalogController extends BaseController<CatalogAppService> {
     if (!token) throw new BadRequestError('A signed URL token is required.');
     const file = await this.service.resolveSignedContent(token);
     c.header('Content-Type', file.mimeType);
-    c.header('Content-Disposition', `inline; filename="${encodeURIComponent(file.title)}"`);
+    const safeTitle = (file.title || 'content').replace(/[\x00-\x1f\x7f"\\/;]+/g, ' ').trim() || 'content';
+    c.header('Content-Disposition', `inline; filename="${encodeURIComponent(safeTitle)}"`);
     c.header('Cache-Control', 'private, max-age=3600');
     return c.body(file.bytes, 200);
   };
