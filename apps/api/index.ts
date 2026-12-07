@@ -132,6 +132,9 @@ registerErrorHandler(app);
 
 export default {
   port: env.port,
+  // Bind to loopback only; nginx is the only public entry point. Keeps the
+  // API from being reachable on its raw port even if the firewall is bypassed.
+  hostname: '127.0.0.1',
   fetch: app.fetch,
   reusePort: false,
   idleTimeout: 60,
