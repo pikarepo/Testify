@@ -78,7 +78,13 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
  */
 export const optionalAuthMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   if (c.req.header('cookie')) {
-    await resolveAuthContext(c);
+    try {
+      await resolveAuthContext(c);
+    } catch (error) {
+      // An invalid/expired session resolves to guest access, as documented.
+      // Real authorization failures (blocked/domain/role) must still fail closed.
+      if (!(error instanceof UnauthorizedError)) throw error;
+    }
   }
   await next();
 });
