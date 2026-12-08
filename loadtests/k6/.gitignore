@@ -1,0 +1,6 @@
+# Provisioned load-test fixtures and cookie sessions (never commit real sessions)
+data/local.json
+
+# Generated k6 reports
+reports/
+summary.json

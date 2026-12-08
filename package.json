@@ -27,12 +27,23 @@
     "catalog:build": "bun scripts/build-catalog-bank.ts",
     "migrations:verify": "bun scripts/verify-migrations.ts",
     "migrations:apply": "bun --env-file=apps/api/.env scripts/apply-migrations.ts",
-    "db:preflight": "bun --env-file=apps/api/.env apps/api/scripts/preflight-db.ts"
+    "db:preflight": "bun --env-file=apps/api/.env apps/api/scripts/preflight-db.ts",
+    "load:typecheck": "tsc -p loadtests/k6/tsconfig.json --noEmit",
+    "load:provision": "NODE_ENV=test bun --env-file=apps/api/.env loadtests/k6/scripts/provision.ts",
+    "load:teardown": "NODE_ENV=test bun --env-file=apps/api/.env loadtests/k6/scripts/provision.ts --teardown",
+    "load:smoke": "bash loadtests/k6/scripts/run.sh smoke mixed",
+    "load:test": "bash loadtests/k6/scripts/run.sh load mixed",
+    "load:stress": "bash loadtests/k6/scripts/run.sh stress mixed",
+    "load:soak": "bash loadtests/k6/scripts/run.sh soak mixed",
+    "load:capacity": "bash loadtests/k6/scripts/run.sh capacity guest",
+    "load:read-only": "READ_ONLY=true bash loadtests/k6/scripts/run.sh smoke guest",
+    "load:rate-limit": "bash loadtests/k6/scripts/run.sh rate-limit rate-limit"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
     "@electric-sql/pglite": "^0.6.1",
     "@types/bun": "latest",
+    "@types/k6": "^2.4.1",
     "typescript": "^5.9.0"
   },
   "dependencies": {

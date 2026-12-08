@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "generatedAt": "1970-01-01T00:00:00.000Z",
+    "target": "http://127.0.0.1:8000",
+    "note": "Placeholder shape only. Run `bun run load:provision` to replace data/local.json with real fixture ids and cookie sessions."
+  },
+  "fixtures": {
+    "semesterId": "",
+    "classId": "",
+    "subjectId": "",
+    "chapterId": "",
+    "topicId": "",
+    "midtermId": "",
+    "enrollmentCode": ""
+  },
+  "sessions": []
+}
