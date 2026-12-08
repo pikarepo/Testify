@@ -278,12 +278,8 @@ Do this with the old stack still running and the old Supabase project intact.
 
 1. **Snapshot** the Supabase project (dashboard → Database → Backups) and note
    the time. Keep it for the rollback window.
-2. **Extract** from a machine that can reach Supabase (see
-   `scripts/data-migration/README.md`):
-   ```bash
-   SOURCE_DATABASE_URL=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
-     bash scripts/data-migration/extract.sh
-   ```
+2. **Extract** from a machine that can reach Supabase (one-time cutover
+   tooling removed after conversion; use `pg_dump`/storage copy manually).
 3. **Rehearse** the restore into a scratch database and run the app smoke test
    there. `restore.sh` drops `public` and replays the Supabase schema, so it is
    for rehearsal only.
@@ -294,8 +290,8 @@ Do this with the old stack still running and the old Supabase project intact.
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f cutover-data.sql
    ```
    Run it in a maintenance window, immediately after a fresh snapshot.
-5. **Copy storage** (`chapter-content` objects) into `STORAGE_ROOT` with
-   `scripts/data-migration/copy-storage.ts`.
+5. **Copy storage** (`chapter-content` objects) into `STORAGE_ROOT` manually
+   (one-time cutover tooling removed after conversion).
 6. **Convert identities.** Old `auth.users` UUIDs are not Better Auth IDs. This
    step is not automated and must be designed and rehearsed on staging before
    `main` is merged:
