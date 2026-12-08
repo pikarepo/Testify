@@ -37,9 +37,16 @@ import type {
 } from 'app-shared';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 
-function csvCell(value: unknown): string {
+/**
+ * Quote one CSV cell and neutralize spreadsheet formula injection. Names,
+ * emails and void reasons are user-controlled; a cell starting with `=`, `+`,
+ * `-`, `@`, a tab or a carriage return would otherwise be evaluated as a
+ * formula when an instructor opens the export in Excel or Sheets.
+ */
+export function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? '' : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export interface AttemptDetail {

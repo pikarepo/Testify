@@ -25,9 +25,51 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   '.gif': 'image/gif',
 };
 
-function extensionFor(file: File, fallback: string): string {
-  const fromName = file.name.includes('.') ? file.name.split('.').pop() : '';
-  return fromName && /^[a-z0-9]{1,8}$/i.test(fromName) ? fromName.toLowerCase() : fallback;
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'application/zip': 'zip',
+  'application/x-zip-compressed': 'zip',
+};
+
+const ZIP_SIGNATURES: number[][] = [
+  [0x50, 0x4b, 0x03, 0x04], // local file header
+  [0x50, 0x4b, 0x05, 0x06], // empty archive
+  [0x50, 0x4b, 0x07, 0x08], // spanned archive
+];
+
+const SIGNATURES: Record<string, number[][]> = {
+  'application/pdf': [[0x25, 0x50, 0x44, 0x46]], // %PDF
+  'image/png': [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  'image/jpeg': [[0xff, 0xd8, 0xff]],
+  'image/gif': [[0x47, 0x49, 0x46, 0x38]], // GIF8
+  'image/webp': [[0x52, 0x49, 0x46, 0x46]], // RIFF (WEBP marker checked below)
+  'application/zip': ZIP_SIGNATURES,
+  'application/x-zip-compressed': ZIP_SIGNATURES,
+};
+
+function startsWith(bytes: Uint8Array, signature: number[]): boolean {
+  return (
+    bytes.length >= signature.length && signature.every((byte, index) => bytes[index] === byte)
+  );
+}
+
+/**
+ * The declared MIME type and the filename both come from the client. Verify the
+ * bytes against the declared type so a script or SVG payload can never be
+ * stored as a PDF/image and later served back to a browser.
+ */
+function assertSignature(bytes: Uint8Array, mimeType: string, kind: string): void {
+  const signatures = SIGNATURES[mimeType] ?? ZIP_SIGNATURES;
+  const matches =
+    signatures.some((signature) => startsWith(bytes, signature)) &&
+    (mimeType !== 'image/webp' || String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP');
+  if (!matches) {
+    throw new BadRequestError(`The uploaded file is not a valid ${kind}.`);
+  }
 }
 
 function normalizeFolder(folder: string): string {
@@ -117,8 +159,10 @@ export class LocalContentStorage implements ContentStorage {
       throw new BadRequestError('PDF files must be 15 MB or smaller.');
     }
 
-    const path = `${normalizeFolder(folder)}/pdf/${crypto.randomUUID()}.${extensionFor(file, 'pdf')}`;
-    await this.write(path, await file.arrayBuffer(), 'PDF');
+    const buffer = await file.arrayBuffer();
+    assertSignature(new Uint8Array(buffer), 'application/pdf', 'PDF');
+    const path = `${normalizeFolder(folder)}/pdf/${crypto.randomUUID()}.pdf`;
+    await this.write(path, buffer, 'PDF');
     return { path, mimeType: 'application/pdf', sizeBytes: file.size };
   }
 
@@ -138,9 +182,11 @@ export class LocalContentStorage implements ContentStorage {
     }
 
     const mimeType = file.type;
-    const extension = extensionFor(file, mimeType.split('/')[1] ?? 'png');
+    const buffer = await file.arrayBuffer();
+    assertSignature(new Uint8Array(buffer), mimeType, 'image');
+    const extension = EXTENSION_BY_MIME[mimeType] ?? 'png';
     const path = `${normalizeFolder(folder)}/images/${crypto.randomUUID()}.${extension}`;
-    await this.write(path, await file.arrayBuffer(), 'image');
+    await this.write(path, buffer, 'image');
     return { path, mimeType, sizeBytes: file.size };
   }
 
@@ -153,8 +199,10 @@ export class LocalContentStorage implements ContentStorage {
       throw new BadRequestError('ZIP files must be 50 MB or smaller.');
     }
 
+    const buffer = await file.arrayBuffer();
+    assertSignature(new Uint8Array(buffer), file.type || 'application/zip', 'ZIP archive');
     const path = `${normalizeFolder(folder)}/archives/${crypto.randomUUID()}.zip`;
-    await this.write(path, await file.arrayBuffer(), 'ZIP archive');
+    await this.write(path, buffer, 'ZIP archive');
     return { path, mimeType: 'application/zip', sizeBytes: file.size };
   }
 
@@ -174,6 +222,12 @@ export class LocalContentStorage implements ContentStorage {
 
   async signedUrl(path: string | null | undefined): Promise<string | null> {
     if (!path) return null;
+    // Never mint a capability for a path that could escape the storage root.
+    try {
+      this.absolutePath(path);
+    } catch {
+      return null;
+    }
     const exp = Math.floor(Date.now() / 1000) + SIGNED_URL_SECONDS;
     const token = await sign({ path, exp }, this.secret, 'HS256');
     return `${this.baseUrl}/api/catalog/content/signed?token=${encodeURIComponent(token)}`;
@@ -183,6 +237,9 @@ export class LocalContentStorage implements ContentStorage {
     try {
       const payload = await verify(token, this.secret, 'HS256');
       if (typeof payload.path !== 'string') return null;
+      if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) return null;
+      // Defence in depth: verify the signed path again before it reaches disk.
+      this.absolutePath(payload.path);
       return { path: payload.path, mimeType: mimeForPath(payload.path) };
     } catch {
       return null;

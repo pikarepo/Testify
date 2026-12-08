@@ -4,6 +4,7 @@ import type { AppEnv } from '../core/http/app-env';
 
 const DEFAULT_MAX_BODY_BYTES = 1_000_000; // 1 MB JSON/form payloads
 const DEFAULT_MAX_UPLOAD_BYTES = 10_000_000; // 10 MB file uploads
+const MAX_MULTIPART_BYTES = 60_000_000; // hard ceiling before route upload limits
 const MAX_URL_LENGTH = 2_048;
 const MAX_QUERY_STRING_LENGTH = 2_048;
 const MAX_PARAM_LENGTH = 512;
@@ -74,9 +75,26 @@ export function requestGuards() {
 }
 
 export function jsonBodyLimit(maxSize = DEFAULT_MAX_BODY_BYTES) {
-  return bodyLimit({
+  const limit = bodyLimit({
     maxSize,
     onError: (c) => tooLarge(c, 'Request body is too large.'),
+  });
+
+  // This guard is mounted on `/api/*`, so a 1 MB cap here would run before the
+  // per-route upload limits and reject every legitimate file upload. Multipart
+  // bodies get a hard ceiling instead; the upload routes still enforce their
+  // own 10/15/50 MB limits after this point.
+  const multipartCeiling = bodyLimit({
+    maxSize: MAX_MULTIPART_BYTES,
+    onError: (c) => tooLarge(c, 'Uploaded file is too large.'),
+  });
+
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
+    if (contentType.startsWith('multipart/form-data')) {
+      return multipartCeiling(c, next);
+    }
+    return limit(c, next);
   });
 }
 
