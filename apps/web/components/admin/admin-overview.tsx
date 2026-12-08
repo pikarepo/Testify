@@ -1,7 +1,17 @@
 "use client";
 
 import { useAnalyticsOverview, useQuizBlueprint } from "app-frontend";
-import { BookOpen, ChartNoAxesCombined, ClipboardCheck, Target, Users } from "lucide-react";
+import {
+  BookOpen,
+  ChartNoAxesCombined,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  FolderOpen,
+  KeyRound,
+  Target,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -67,6 +77,37 @@ export function AdminOverview() {
       : []),
   ];
 
+  const quickActions = [
+    {
+      href: "/admin/questions",
+      label: "Add questions",
+      hint: "Grow the question bank",
+      icon: BookOpen,
+      tone: "bg-primary-soft text-primary",
+    },
+    {
+      href: "/admin/content",
+      label: "Upload content",
+      hint: "PDFs, images and archives",
+      icon: FolderOpen,
+      tone: "bg-accent text-accent-foreground",
+    },
+    {
+      href: "/admin/enrollment",
+      label: "Share a class code",
+      hint: "Enroll a new section",
+      icon: KeyRound,
+      tone: "bg-success-soft text-success",
+    },
+    {
+      href: "/admin/attempts",
+      label: "Review attempts",
+      hint: "Grade written answers",
+      icon: ClipboardList,
+      tone: "bg-warning-soft text-warning",
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -98,6 +139,40 @@ export function AdminOverview() {
             </CardContent>
           </Card>
         ))}
+      </section>
+
+      <section aria-labelledby="quick-actions" className="space-y-3">
+        <h2 id="quick-actions" className="text-lg font-semibold tracking-tight">
+          Quick actions
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map((action) => (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary-soft/40"
+            >
+              <span
+                className={cn(
+                  "grid size-9 shrink-0 place-items-center rounded-lg",
+                  action.tone,
+                )}
+              >
+                <action.icon className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{action.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {action.hint}
+                </span>
+              </span>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -228,7 +303,7 @@ export function AdminOverview() {
             ))}
           </div>
           <Link
-            href="/admin"
+            href="/admin/catalog"
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}
           >
             Manage catalog
