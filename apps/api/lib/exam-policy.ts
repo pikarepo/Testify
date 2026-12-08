@@ -1,23 +1,38 @@
 import type { ExamPolicy } from 'app-domain';
+import { getSecuritySettings } from './security-settings';
 
-function integer(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback;
+function integer(value: number | undefined, fallback: number): number {
+  return Number.isFinite(value) ? Math.trunc(value as number) : fallback;
 }
 
 /**
  * A single graded test policy for the whole class. Changing these values only
  * affects attempts started afterwards; existing attempts keep their `expires_at`.
+ *
+ * Values come from the admin-managed security settings (DB), not environment
+ * variables. `durationMinutes` stays 0 so the deadline is always derived from
+ * the attempt's own question count.
  */
 export const examPolicy: ExamPolicy = {
-  // 0 means "one minute per question". The graded deadline is computed per
-  // attempt from the question count (gradedTestDurationMinutes) and is
-  // deliberately not configurable, so no env value can impose a flat limit
-  // like 45 minutes on a 100-question test.
   durationMinutes: 0,
-  maxAttempts: Math.max(1, Math.min(20, integer(process.env.EXAM_MAX_ATTEMPTS, 3))),
-  passPercentage: Math.max(1, Math.min(100, integer(process.env.EXAM_PASS_PERCENTAGE, 50))),
-  lateGraceSeconds: Math.max(0, Math.min(600, integer(process.env.EXAM_LATE_GRACE_SECONDS, 60))),
+  get maxAttempts() {
+    return Math.max(
+      1,
+      Math.min(99, integer(getSecuritySettings().examMaxAttempts, 3)),
+    );
+  },
+  get passPercentage() {
+    return Math.max(
+      0,
+      Math.min(100, integer(getSecuritySettings().examPassPercentage, 50)),
+    );
+  },
+  get lateGraceSeconds() {
+    return Math.max(
+      0,
+      Math.min(300, integer(getSecuritySettings().examLateGraceSeconds, 60)),
+    );
+  },
 };
 
 /**

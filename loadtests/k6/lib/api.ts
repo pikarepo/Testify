@@ -203,7 +203,12 @@ export function rawGet(
   const callback = expectedStatuses(expected);
   if (callback) params.responseCallback = callback;
 
-  const response = http.get(url, params);
+  // Accept either a full URL (webGet) or a path (callers that forget to
+  // prefix the API origin) so a missing origin cannot turn into a request
+  // with an empty protocol scheme.
+  const target = /^https?:\/\//.test(url) ? url : apiUrl(url);
+
+  const response = http.get(target, params);
   const statusOk = expected.includes(response.status);
   const passed = check(response, {
     [`GET ${options.name || url} -> ${expected.join('|')}`]: () => statusOk,

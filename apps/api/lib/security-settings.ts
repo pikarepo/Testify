@@ -9,6 +9,10 @@ import { env } from './env';
 export function defaultSecuritySettings(): SecuritySettings {
   return {
     allowedEmailDomains: [...env.allowedEmailDomains],
+    examDurationMinutes: 45,
+    examMaxAttempts: 3,
+    examPassPercentage: 50,
+    examLateGraceSeconds: 60,
     rateLimit: {
       enabled: env.rateLimitEnabled,
       windowMs: env.rateLimitWindowMs,
@@ -40,7 +44,14 @@ export function normalizeSecuritySettings(settings: SecuritySettings): SecurityS
     ),
   ];
 
-  return { ...settings, allowedEmailDomains: domains };
+  return {
+    ...settings,
+    allowedEmailDomains: domains,
+    examDurationMinutes: Math.max(1, Math.min(480, Math.trunc(settings.examDurationMinutes))),
+    examMaxAttempts: Math.max(1, Math.min(99, Math.trunc(settings.examMaxAttempts))),
+    examPassPercentage: Math.max(0, Math.min(100, Math.trunc(settings.examPassPercentage))),
+    examLateGraceSeconds: Math.max(0, Math.min(300, Math.trunc(settings.examLateGraceSeconds))),
+  };
 }
 
 /**

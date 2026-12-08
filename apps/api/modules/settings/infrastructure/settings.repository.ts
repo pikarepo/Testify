@@ -4,6 +4,10 @@ import { queryOne } from '../../../lib/db';
 
 interface SecuritySettingsRow {
   allowed_email_domains: string[] | null;
+  exam_duration_minutes: number;
+  exam_max_attempts: number;
+  exam_pass_percentage: number;
+  exam_late_grace_seconds: number;
   rate_limit_enabled: boolean;
   rate_limit_window_ms: number;
   rate_limit_max: number;
@@ -31,9 +35,11 @@ const CONFLICT_MESSAGE =
 export class SettingsRepository {
   async read(): Promise<SecuritySettingsSnapshot | null> {
     const row = await queryOne<SecuritySettingsRow>(
-      `select allowed_email_domains, rate_limit_enabled, rate_limit_window_ms,
-              rate_limit_max, rate_limit_ip_max, rate_limit_overall_max,
-              rate_limit_auth_max, rate_limit_submit_max, updated_at
+      `select allowed_email_domains, exam_duration_minutes, exam_max_attempts,
+              exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
+              rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
+              rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
+              updated_at
        from public.security_settings
        where id = true`,
       [],
@@ -44,6 +50,10 @@ export class SettingsRepository {
     return {
       settings: {
         allowedEmailDomains: row.allowed_email_domains ?? [],
+        examDurationMinutes: row.exam_duration_minutes,
+        examMaxAttempts: row.exam_max_attempts,
+        examPassPercentage: row.exam_pass_percentage,
+        examLateGraceSeconds: row.exam_late_grace_seconds,
         rateLimit: {
           enabled: row.rate_limit_enabled,
           windowMs: row.rate_limit_window_ms,
@@ -77,6 +87,10 @@ export class SettingsRepository {
     ).toISOString();
     const values = [
       settings.allowedEmailDomains,
+      settings.examDurationMinutes,
+      settings.examMaxAttempts,
+      settings.examPassPercentage,
+      settings.examLateGraceSeconds,
       settings.rateLimit.enabled,
       settings.rateLimit.windowMs,
       settings.rateLimit.max,
@@ -93,10 +107,12 @@ export class SettingsRepository {
       // surface as the same 409 instead of a raw unique violation.
       const inserted = await queryOne<{ id: boolean }>(
         `insert into public.security_settings (
-           id, allowed_email_domains, rate_limit_enabled, rate_limit_window_ms,
-           rate_limit_max, rate_limit_ip_max, rate_limit_overall_max,
-           rate_limit_auth_max, rate_limit_submit_max, updated_at, updated_by
-         ) values (true, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           id, allowed_email_domains, exam_duration_minutes, exam_max_attempts,
+           exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
+           rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
+           rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
+           updated_at, updated_by
+         ) values (true, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          on conflict (id) do nothing
          returning id`,
         values,
@@ -109,16 +125,20 @@ export class SettingsRepository {
     const updated = await queryOne<{ id: boolean }>(
       `update public.security_settings
        set allowed_email_domains = $1,
-           rate_limit_enabled = $2,
-           rate_limit_window_ms = $3,
-           rate_limit_max = $4,
-           rate_limit_ip_max = $5,
-           rate_limit_overall_max = $6,
-           rate_limit_auth_max = $7,
-           rate_limit_submit_max = $8,
-           updated_at = $9,
-           updated_by = $10
-       where id = true and updated_at = $11
+           exam_duration_minutes = $2,
+           exam_max_attempts = $3,
+           exam_pass_percentage = $4,
+           exam_late_grace_seconds = $5,
+           rate_limit_enabled = $6,
+           rate_limit_window_ms = $7,
+           rate_limit_max = $8,
+           rate_limit_ip_max = $9,
+           rate_limit_overall_max = $10,
+           rate_limit_auth_max = $11,
+           rate_limit_submit_max = $12,
+           updated_at = $13,
+           updated_by = $14
+       where id = true and updated_at = $15
        returning id`,
       [...values, expectedUpdatedAt],
       'Could not save security settings.',

@@ -12,6 +12,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 interface FormState {
   domains: string;
+  examDurationMinutes: number;
+  examMaxAttempts: number;
+  examPassPercentage: number;
+  examLateGraceSeconds: number;
   enabled: boolean;
   windowMs: number;
   max: number;
@@ -23,6 +27,10 @@ interface FormState {
 
 const defaults: FormState = {
   domains: "",
+  examDurationMinutes: 45,
+  examMaxAttempts: 3,
+  examPassPercentage: 50,
+  examLateGraceSeconds: 60,
   enabled: true,
   windowMs: 60000,
   max: 120,
@@ -35,6 +43,10 @@ const defaults: FormState = {
 function toForm(data: SecuritySettings): FormState {
   return {
     domains: data.allowedEmailDomains.join("\n"),
+    examDurationMinutes: data.examDurationMinutes,
+    examMaxAttempts: data.examMaxAttempts,
+    examPassPercentage: data.examPassPercentage,
+    examLateGraceSeconds: data.examLateGraceSeconds,
     enabled: data.rateLimit.enabled,
     windowMs: data.rateLimit.windowMs,
     max: data.rateLimit.max,
@@ -70,6 +82,10 @@ export function AdminSettings() {
         .split(/[\n,]/)
         .map((value) => value.trim().replace(/^@/, "").toLowerCase())
         .filter(Boolean),
+      examDurationMinutes: Number(values.examDurationMinutes),
+      examMaxAttempts: Number(values.examMaxAttempts),
+      examPassPercentage: Number(values.examPassPercentage),
+      examLateGraceSeconds: Number(values.examLateGraceSeconds),
       rateLimit: {
         enabled: values.enabled,
         windowMs: Number(values.windowMs),
@@ -121,6 +137,68 @@ export function AdminSettings() {
                 aria-label="Allowed email domains"
                 className="min-h-32 font-mono"
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Exam policy</CardTitle>
+              <CardDescription>
+                Attempt cap, pass mark and network grace period. Changes affect
+                attempts started afterwards.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="examDurationMinutes">Exam duration (minutes)</Label>
+                  <Input
+                    id="examDurationMinutes"
+                    type="number"
+                    min={1}
+                    max={480}
+                    value={values.examDurationMinutes}
+                    onChange={(event) => patch({ examDurationMinutes: Number(event.target.value) })}
+                  />
+                  <p className="text-sm text-muted-foreground">1 – 480</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="examMaxAttempts">Max attempts</Label>
+                  <Input
+                    id="examMaxAttempts"
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={values.examMaxAttempts}
+                    onChange={(event) => patch({ examMaxAttempts: Number(event.target.value) })}
+                  />
+                  <p className="text-sm text-muted-foreground">1 – 99</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="examPassPercentage">Pass percentage</Label>
+                  <Input
+                    id="examPassPercentage"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={values.examPassPercentage}
+                    onChange={(event) => patch({ examPassPercentage: Number(event.target.value) })}
+                  />
+                  <p className="text-sm text-muted-foreground">0 – 100</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="examLateGraceSeconds">Late grace (seconds)</Label>
+                  <Input
+                    id="examLateGraceSeconds"
+                    type="number"
+                    min={0}
+                    max={300}
+                    value={values.examLateGraceSeconds}
+                    onChange={(event) => patch({ examLateGraceSeconds: Number(event.target.value) })}
+                  />
+                  <p className="text-sm text-muted-foreground">0 – 300</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -223,7 +301,9 @@ export function AdminSettings() {
               )}
               {update.isError && (
                 <p className="text-sm text-destructive" role="alert">
-                  Could not save settings. Check the values and try again.
+                  {update.error instanceof Error
+                    ? update.error.message
+                    : 'Could not save settings. Check the values and try again.'}
                 </p>
               )}
             </div>

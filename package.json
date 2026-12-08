@@ -37,7 +37,9 @@
     "load:soak": "bash loadtests/k6/scripts/run.sh soak mixed",
     "load:capacity": "bash loadtests/k6/scripts/run.sh capacity guest",
     "load:read-only": "READ_ONLY=true bash loadtests/k6/scripts/run.sh smoke guest",
-    "load:rate-limit": "bash loadtests/k6/scripts/run.sh rate-limit rate-limit"
+    "load:rate-limit": "bash loadtests/k6/scripts/run.sh rate-limit rate-limit",
+    "load:run": "bash loadtests/k6/scripts/run.sh",
+    "load:custom": "bash loadtests/k6/scripts/run.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",

@@ -18,6 +18,28 @@ export const EmailDomainSchema = z
  * These deliberately carry no defaults: defaults belong only to the full
  * document so a partial update can never invent values for omitted fields.
  */
+const examPolicyFields = {
+  examDurationMinutes: z.coerce.number().int().min(1).max(480),
+  examMaxAttempts: z.coerce.number().int().min(1).max(99),
+  examPassPercentage: z.coerce.number().int().min(0).max(100),
+  examLateGraceSeconds: z.coerce.number().int().min(0).max(300),
+};
+
+const examPolicyDefaults = {
+  examDurationMinutes: 45,
+  examMaxAttempts: 3,
+  examPassPercentage: 50,
+  examLateGraceSeconds: 60,
+};
+
+/** Full document exam policy with defaults. */
+export const ExamPolicySettingsSchema = z.object({
+  examDurationMinutes: examPolicyFields.examDurationMinutes.default(examPolicyDefaults.examDurationMinutes),
+  examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
+  examPassPercentage: examPolicyFields.examPassPercentage.default(examPolicyDefaults.examPassPercentage),
+  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(examPolicyDefaults.examLateGraceSeconds),
+});
+
 const rateLimitFields = {
   enabled: z.boolean(),
   windowMs: z.coerce.number().int().min(1_000).max(3_600_000),
@@ -58,6 +80,11 @@ export const SecuritySettingsSchema = z.object({
    * Google account; administrators always bypass the list.
    */
   allowedEmailDomains: z.array(EmailDomainSchema).max(100).default([]),
+  /** Exam attempt policy managed from the admin dashboard. */
+  examDurationMinutes: examPolicyFields.examDurationMinutes.default(examPolicyDefaults.examDurationMinutes),
+  examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
+  examPassPercentage: examPolicyFields.examPassPercentage.default(examPolicyDefaults.examPassPercentage),
+  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(examPolicyDefaults.examLateGraceSeconds),
   rateLimit: RateLimitSettingsSchema,
 });
 
@@ -68,6 +95,10 @@ export const SecuritySettingsSchema = z.object({
  */
 export const UpdateSecuritySettingsDTOSchema = z.object({
   allowedEmailDomains: z.array(EmailDomainSchema).max(100).optional(),
+  examDurationMinutes: examPolicyFields.examDurationMinutes.optional(),
+  examMaxAttempts: examPolicyFields.examMaxAttempts.optional(),
+  examPassPercentage: examPolicyFields.examPassPercentage.optional(),
+  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.optional(),
   rateLimit: z.object(rateLimitFields).partial().optional(),
 });
 
