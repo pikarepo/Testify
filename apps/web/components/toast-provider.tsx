@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -57,37 +56,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         role="region"
         aria-label="Notifications"
       >
-        <AnimatePresence initial={false}>
-          {items.map((item) => {
-            const Icon = toneIcon[item.tone];
-            return (
-              <motion.div
-                key={item.id}
-                layout
-                initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                role={item.tone === "error" ? "alert" : "status"}
-                className={cn(
-                  "pointer-events-auto flex items-start gap-3 rounded-2xl border border-border/60 bg-background p-4 text-sm shadow-card",
-                  toneStyle[item.tone],
-                )}
+        {items.map((item) => {
+          const Icon = toneIcon[item.tone];
+          return (
+            <div
+              key={item.id}
+              role={item.tone === "error" ? "alert" : "status"}
+              className={cn(
+                "pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-border/60 bg-background p-4 text-sm shadow-card motion-reduce:animate-none",
+                toneStyle[item.tone],
+              )}
+            >
+              <Icon className="mt-0.5 size-4 shrink-0" />
+              <span className="flex-1 leading-snug">{item.message}</span>
+              <button
+                type="button"
+                className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-200 ease-out hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:size-9"
+                aria-label="Dismiss notification"
+                onClick={() => dismiss(item.id)}
               >
-                <Icon className="mt-0.5 size-4 shrink-0" />
-                <span className="flex-1 leading-snug">{item.message}</span>
-                <button
-                  type="button"
-                  className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-200 ease-out hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:size-9"
-                  aria-label="Dismiss notification"
-                  onClick={() => dismiss(item.id)}
-                >
-                  <X className="size-4" />
-                </button>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+                <X className="size-4" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

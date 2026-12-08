@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // Rewrite barrel imports to the exact modules used, so a page that needs
+    // one icon or one hook does not pull the whole library into its chunk.
+    optimizePackageImports: ["lucide-react", "app-frontend"],
   },
   // The shared SDK talks to same-origin `/api`; forward it to the service.
   async rewrites() {
