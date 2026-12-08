@@ -1,20 +1,16 @@
-import { AdminView } from "@/components/admin/admin-view";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { noIndex } from "@/lib/seo";
+import { AdminOverview } from '@/components/admin/admin-overview';
+import { AdminPage } from '@/components/admin/admin-page';
+import { noIndex } from '@/lib/seo';
 
-export const metadata = { title: "Admin", robots: noIndex };
+export const metadata = { title: 'Dashboard', robots: noIndex };
 
-export default function AdminPage() {
+export default function AdminDashboardPage() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
-      <main className="flex-1 bg-surface/60 py-6 sm:py-10">
-        <div className="container-page">
-          <AdminView />
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
+    <AdminPage
+      title="Instructor dashboard"
+      description="A live snapshot of your class: accuracy, score distribution, the hardest concepts and the grading backlog."
+    >
+      <AdminOverview />
+    </AdminPage>
   );
 }
