@@ -1,6 +1,6 @@
 "use client";
 
-import { useCompleteGoogleSignIn } from "app-frontend";
+import { useCompleteGoogleSignIn } from "app-frontend/auth";
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/toast-provider";
 

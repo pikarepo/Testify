@@ -1,6 +1,6 @@
 "use client";
 
-import { beginGoogleSignIn } from "app-frontend";
+import { beginGoogleSignIn } from "app-frontend/auth";
 import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";

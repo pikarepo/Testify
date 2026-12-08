@@ -17,11 +17,15 @@ import "./globals.css";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  // Code faces are rarely above the fold; do not compete with the hero font.
+  preload: false,
 });
 
 // Thin school serif - lightweight, elegant serif for headings and special text
@@ -30,6 +34,7 @@ const thinSchool = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400"],
   display: "swap",
+  preload: false,
 });
 
 // Urdu/Arabic shaping and colour emoji are not covered by the Latin-only
@@ -38,6 +43,7 @@ const urdu = Noto_Nastaliq_Urdu({
   variable: "--font-urdu",
   subsets: ["arabic", "latin"],
   display: "swap",
+  preload: false,
 });
 
 const emoji = Noto_Color_Emoji({
@@ -45,6 +51,7 @@ const emoji = Noto_Color_Emoji({
   weight: "400",
   subsets: ["emoji"],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "types": "index.ts",
+  "sideEffects": false,
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
@@ -14,6 +15,14 @@
     "./auth": {
       "types": "./modules/auth/index.ts",
       "default": "./modules/auth/index.ts"
+    },
+    "./http": {
+      "types": "./lib/http-client.ts",
+      "default": "./lib/http-client.ts"
+    },
+    "./query": {
+      "types": "./lib/query-client.ts",
+      "default": "./lib/query-client.ts"
     },
     "./quiz": {
       "types": "./modules/quiz/index.ts",

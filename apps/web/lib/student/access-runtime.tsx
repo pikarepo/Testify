@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { configureEnrollmentCodeProvider, ENROLLMENT_INVALID_EVENT } from 'app-frontend';
+import { configureEnrollmentCodeProvider, ENROLLMENT_INVALID_EVENT } from 'app-frontend/http';
 import { useEffect } from 'react';
 import { clearGuestClass, readGuestClass, subscribeGuestClass } from './access';
 
