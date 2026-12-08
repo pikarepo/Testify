@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
 import { serveStatic } from 'hono/bun';
 import { createApplication } from './composition-root';
@@ -49,7 +48,17 @@ if (!application.modules.settings.appService) {
 const app = new Hono();
 const webRoot = new URL('../../web/', import.meta.url).pathname;
 
-app.use(logger());
+// Path-only request log. Query strings carry signed-content tokens and OAuth
+// codes, which must never be written to access logs.
+app.use('*', async (c, next) => {
+  const startedAt = performance.now();
+  await next();
+  console.log(
+    `${c.req.method} ${new URL(c.req.url).pathname} ${c.res.status} ${Math.round(
+      performance.now() - startedAt,
+    )}ms`,
+  );
+});
 app.use('*', requestGuards());
 app.use('*', crawlerGuard());
 app.use('/api/*', jsonBodyLimit());

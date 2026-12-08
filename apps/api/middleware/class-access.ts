@@ -22,8 +22,13 @@ export function configureGuestClassResolver(resolver: GuestClassResolver): void 
   resolveGuestClass = resolver;
 }
 
+/**
+ * Header only: a query-string code would be copied into access logs, browser
+ * history, and any Referer sent from the page, turning a shared class secret
+ * into a durable leak. The web client has always sent the header.
+ */
 export function enrollmentCodeFrom(c: Context<AppEnv>): string | null {
-  return c.req.header(ENROLLMENT_CODE_HEADER) ?? c.req.query('enrollmentCode') ?? null;
+  return c.req.header(ENROLLMENT_CODE_HEADER) || null;
 }
 
 /**

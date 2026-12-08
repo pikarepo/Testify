@@ -42,4 +42,37 @@ describe('LocalContentStorage', () => {
     await expect(storage.download('../etc/passwd')).rejects.toThrow();
     expect(await storage.verifySignedUrl('forged')).toBeNull();
   });
+
+  test('rejects uploads whose bytes do not match the declared type', async () => {
+    await expect(
+      storage.uploadPdf(
+        'chapter-id',
+        new File(['<html><script>alert(1)</script>'], 'notes.pdf', { type: 'application/pdf' }),
+      ),
+    ).rejects.toThrow('not a valid PDF');
+    await expect(
+      storage.uploadImage(
+        'chapter-id',
+        new File(['<svg onload="alert(1)"></svg>'], 'pic.png', { type: 'image/png' }),
+      ),
+    ).rejects.toThrow('not a valid image');
+    await expect(
+      storage.uploadZip(
+        'chapter-id',
+        new File(['not a zip'], 'bank.zip', { type: 'application/zip' }),
+      ),
+    ).rejects.toThrow('not a valid ZIP archive');
+  });
+
+  test('refuses to sign or resolve paths outside the storage root', async () => {
+    expect(await storage.signedUrl('../etc/passwd')).toBeNull();
+
+    const { sign } = await import('hono/jwt');
+    const token = await sign(
+      { path: '../etc/passwd', exp: Math.floor(Date.now() / 1000) + 60 },
+      'storage-test-secret',
+      'HS256',
+    );
+    expect(await storage.verifySignedUrl(token)).toBeNull();
+  });
 });

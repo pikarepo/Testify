@@ -1,6 +1,7 @@
+import { isIP } from 'node:net';
 import type { ProfileSnapshot } from 'app-domain';
-import { getConnInfo } from 'hono/bun';
 import type { Context } from 'hono';
+import { getConnInfo } from 'hono/bun';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../../../core/http/app-env';
 import { env } from '../../../lib/env';
@@ -41,13 +42,38 @@ function resolve<T>(value: T | (() => T) | undefined, fallback: T): T {
   return value ?? fallback;
 }
 
+/**
+ * Pick the client address out of a forwarding chain. A proxy appends the peer
+ * it saw to the end of `X-Forwarded-For`, so only the last `hops` entries were
+ * written by our own infrastructure. Everything before them is client-supplied
+ * and must never key a rate-limit bucket, or one client could rotate its own
+ * address and bypass every per-IP quota.
+ */
+export function forwardedClientIp(
+  headers: { forwardedFor?: string; realIp?: string },
+  hops: number,
+): string | null {
+  const chain =
+    headers.forwardedFor
+      ?.split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean) ?? [];
+  const hop = chain[chain.length - Math.max(1, Math.trunc(hops))];
+  const candidate = hop && isIP(hop) !== 0 ? hop : headers.realIp?.trim();
+  return candidate && isIP(candidate) !== 0 ? candidate : null;
+}
+
 export function clientIp(c: Context<AppEnv>): string {
   // Forwarded headers are only safe when a trusted proxy sets them.
   if (env.trustProxy) {
-    const forwarded = c.req.header('x-forwarded-for');
-    if (forwarded) {
-      return forwarded.split(',')[0]?.trim() || 'unknown';
-    }
+    const forwarded = forwardedClientIp(
+      {
+        forwardedFor: c.req.header('x-forwarded-for'),
+        realIp: c.req.header('x-real-ip'),
+      },
+      env.trustedProxyHops,
+    );
+    if (forwarded) return forwarded;
   }
 
   try {
@@ -124,7 +150,7 @@ export function rateLimit(options: RateLimitOptions) {
     let policyResult: Awaited<ReturnType<RateLimiter['consume']>> | null = null;
 
     for (const bucket of buckets) {
-      let result;
+      let result: Awaited<ReturnType<RateLimiter['consume']>>;
       try {
         if (redisConfigured) {
           result = await bucket.limiter.consume(bucket.key, bucket.max, windowMs);

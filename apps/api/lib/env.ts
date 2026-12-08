@@ -55,6 +55,8 @@ export const env = {
   ),
   redisUrl: process.env.REDIS_URL ?? '',
   trustProxy: process.env.TRUST_PROXY === 'true',
+  /** Reverse proxies in front of the API; only the hops they append are trusted. */
+  trustedProxyHops: positiveInt(process.env.TRUSTED_PROXY_HOPS, 1),
   rateLimitPrefix: process.env.RATE_LIMIT_PREFIX ?? 'physics:rl',
   rateLimitEnabled: process.env.RATE_LIMIT_ENABLED !== 'false',
   rateLimitWindowMs: positiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000),

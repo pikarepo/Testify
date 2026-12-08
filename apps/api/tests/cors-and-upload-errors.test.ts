@@ -74,7 +74,13 @@ describe('upload failure messages (offline)', () => {
 
   test('image uploads hide filesystem details but log them internally', async () => {
     await expectSafeUploadError(
-      () => storage.uploadImage('chapter', new File(['png'], 'pic.png', { type: 'image/png' })),
+      () =>
+        storage.uploadImage(
+          'chapter',
+          new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'pic.png', {
+            type: 'image/png',
+          }),
+        ),
       'Could not upload the image. Please try again.',
     );
   });
@@ -84,7 +90,9 @@ describe('upload failure messages (offline)', () => {
       () =>
         storage.uploadZip(
           'chapter',
-          new File(['PK'], 'ignored.zip', { type: 'application/zip' }),
+          new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'ignored.zip', {
+            type: 'application/zip',
+          }),
           'private-bank-title',
         ),
       'Could not upload the ZIP archive. Please try again.',

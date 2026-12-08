@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../core/http/app-env';
-import { rateLimit } from '../../modules/rate-limit/presentation/rate-limit.middleware';
+import {
+  forwardedClientIp,
+  rateLimit,
+} from '../../modules/rate-limit/presentation/rate-limit.middleware';
 import { strictLoginRateLimit } from '../../modules/rate-limit/presentation/strict-login-rate-limit';
 
 describe('rateLimit', () => {
@@ -123,5 +126,23 @@ describe('rateLimit', () => {
       requests.map((request) => Promise.resolve(request).then((response) => response.status)),
     );
     expect(statuses).toEqual([200, 200, 429]);
+  });
+});
+
+describe('forwardedClientIp', () => {
+  test('trusts only the hop appended by our proxy, not client-supplied entries', () => {
+    expect(forwardedClientIp({ forwardedFor: '1.2.3.4, 9.9.9.9' }, 1)).toBe('9.9.9.9');
+    expect(forwardedClientIp({ forwardedFor: '1.2.3.4, 5.6.7.8, 9.9.9.9' }, 1)).toBe('9.9.9.9');
+    expect(forwardedClientIp({ forwardedFor: '1.2.3.4, 5.6.7.8, 9.9.9.9' }, 2)).toBe('5.6.7.8');
+    expect(forwardedClientIp({ forwardedFor: '2001:db8::1' }, 1)).toBe('2001:db8::1');
+  });
+
+  test('rejects unparseable values and falls back to X-Real-IP', () => {
+    expect(forwardedClientIp({ forwardedFor: 'not-an-ip' }, 1)).toBeNull();
+    expect(forwardedClientIp({}, 1)).toBeNull();
+    expect(forwardedClientIp({ realIp: '203.0.113.7' }, 1)).toBe('203.0.113.7');
+    expect(forwardedClientIp({ forwardedFor: 'spoofed', realIp: '203.0.113.7' }, 1)).toBe(
+      '203.0.113.7',
+    );
   });
 });
