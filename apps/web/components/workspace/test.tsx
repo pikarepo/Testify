@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { QuestionFilters } from './question-filters';
 import { useWorkspaceScope } from './scope';
 import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { useCountdown } from './use-countdown';
 import { AccessGate, CollapsiblePanel, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
 type Step = 'setup' | 'quiz' | 'result';
@@ -97,13 +98,10 @@ export function TestPage() {
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
   const [position, setPosition] = useState(0);
-  const [remaining, setRemaining] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [assignmentId, setAssignmentId] = useState('');
-  // The countdown must tick once before it can trigger an auto-submit.
-  const [timerReady, setTimerReady] = useState(false);
 
   const resolvedChapterId = resolveChapterId(chapterId);
 
@@ -145,18 +143,10 @@ export function TestPage() {
   const questions = useMemo(() => attempt?.questions ?? [], [attempt]);
   const current = questions[position];
 
-  // Countdown from the server expiry, never a client-invented duration.
-  useEffect(() => {
-    if (step !== 'quiz' || !attempt) return;
-    const expires = new Date(attempt.expiresAt).getTime();
-    const tick = () => {
-      setRemaining(Math.max(0, (expires - Date.now()) / 1000));
-      setTimerReady(true);
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [step, attempt]);
+  const { remaining, ready: timerReady } = useCountdown(
+    step === 'quiz' && !!attempt,
+    attempt?.expiresAt ?? null,
+  );
 
   // Autosave: patch the draft a few seconds after the last change. The mutate
   // function lives in a ref so the 1s countdown re-render cannot reset the timer.
