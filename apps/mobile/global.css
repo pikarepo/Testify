@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Semantic design tokens. Values are space-separated RGB channels so Tailwind
+ * can apply opacity modifiers (e.g. `bg-primary/10`).
+ *
+ * Light is the default; `.dark:root` is applied by the theme adapter when the
+ * user picks dark or the OS is in dark mode.
+ */
+@layer base {
+  :root {
+    --background: 247 248 251;
+    --surface: 255 255 255;
+    --surface-muted: 241 243 248;
+    --foreground: 17 22 34;
+    --muted-foreground: 104 114 133;
+    --primary: 79 70 229;
+    --primary-foreground: 255 255 255;
+    --primary-soft: 238 240 255;
+    --border: 226 230 238;
+    --success: 21 145 76;
+    --success-soft: 222 248 232;
+    --warning: 190 105 8;
+    --warning-soft: 253 243 214;
+    --destructive: 205 40 40;
+    --destructive-soft: 253 230 230;
+  }
+
+  .dark:root {
+    --background: 9 12 20;
+    --surface: 18 23 34;
+    --surface-muted: 25 31 44;
+    --foreground: 240 243 249;
+    --muted-foreground: 148 160 178;
+    --primary: 132 142 250;
+    --primary-foreground: 12 16 28;
+    --primary-soft: 38 40 78;
+    --border: 40 48 64;
+    --success: 78 214 132;
+    --success-soft: 20 47 34;
+    --warning: 250 190 60;
+    --warning-soft: 51 38 12;
+    --destructive: 246 116 116;
+    --destructive-soft: 52 23 25;
+  }
+}
