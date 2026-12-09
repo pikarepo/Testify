@@ -21,7 +21,7 @@ export function useEnrollmentCodes(classId?: string) {
   const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...ENROLLMENT_QUERY_KEY, 'codes', classId ?? 'all'],
-    queryFn: () => enrollmentService.listCodes(classId),
+    queryFn: ({ signal }) => enrollmentService.listCodes(classId, { signal }),
     enabled: signedIn,
     staleTime: 1000 * 15,
   });

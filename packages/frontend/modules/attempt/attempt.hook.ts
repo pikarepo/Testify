@@ -33,7 +33,7 @@ export function useActiveAttempt() {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'active'),
-    queryFn: () => attemptService.getActive(),
+    queryFn: ({ signal }) => attemptService.getActive({ signal }),
     enabled: signedIn,
     // Backend marks attempt routes `no-store`; keep a short client-side TTL so
     // we stay current without hitting /attempts/active on every mount/focus.
@@ -111,7 +111,7 @@ export function useMyAttempts(midtermId?: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'my', midtermId ?? ''),
-    queryFn: () => attemptService.listMine(midtermId),
+    queryFn: ({ signal }) => attemptService.listMine(midtermId, { signal }),
     enabled: signedIn,
     staleTime: 1000 * 30,
   });
@@ -122,7 +122,7 @@ export function useAttemptDetail(attemptId: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'detail', attemptId),
-    queryFn: () => attemptService.getById(attemptId),
+    queryFn: ({ signal }) => attemptService.getById(attemptId, { signal }),
     enabled: signedIn && Boolean(attemptId),
     staleTime: 1000 * 60,
   });

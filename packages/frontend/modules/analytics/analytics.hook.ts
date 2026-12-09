@@ -29,7 +29,7 @@ export function useAnalyticsOverview() {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'overview'),
-    queryFn: () => analyticsService.getOverview(),
+    queryFn: ({ signal }) => analyticsService.getOverview({ signal }),
     staleTime: 1000 * 30,
   });
 }
@@ -41,7 +41,7 @@ export function useStudents(query: StudentListInput = {}) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', parsed),
-    queryFn: () => analyticsService.listStudents(parsed),
+    queryFn: ({ signal }) => analyticsService.listStudents(parsed, { signal }),
     staleTime: 1000 * 30,
   });
 }
@@ -58,12 +58,15 @@ export function useInfiniteStudents(filters: StudentInfiniteFilters = {}) {
   return useInfiniteQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', 'infinite', filters),
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
-      analyticsService.listStudents({
-        page: pageParam,
-        limit,
-        ...(filters.search ? { search: filters.search } : {}),
-      }),
+    queryFn: ({ pageParam, signal }) =>
+      analyticsService.listStudents(
+        {
+          page: pageParam,
+          limit,
+          ...(filters.search ? { search: filters.search } : {}),
+        },
+        { signal },
+      ),
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
     staleTime: 1000 * 30,
@@ -78,7 +81,7 @@ export function useAllAttempts(query: AttemptListInput = {}) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempts', parsed),
-    queryFn: () => analyticsService.listAllAttempts(parsed),
+    queryFn: ({ signal }) => analyticsService.listAllAttempts(parsed, { signal }),
     staleTime: 1000 * 15,
   });
 }
@@ -87,7 +90,7 @@ export function useStudentReport(studentId: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-report', studentId),
-    queryFn: () => analyticsService.getStudentReport(studentId),
+    queryFn: ({ signal }) => analyticsService.getStudentReport(studentId, { signal }),
     enabled: Boolean(studentId),
     staleTime: 1000 * 30,
   });
@@ -98,7 +101,7 @@ export function useMyReport(midtermId?: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'me', 'report', midtermId ?? ''),
-    queryFn: () => analyticsService.getMyReport(midtermId),
+    queryFn: ({ signal }) => analyticsService.getMyReport(midtermId, { signal }),
     enabled: signedIn,
     staleTime: 1000 * 30,
   });
@@ -110,7 +113,7 @@ export function useMyProgress(query: ProgressQuery = {}) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(PROGRESS_QUERY_KEY, viewer, 'me', progressFilters(query)),
-    queryFn: () => analyticsService.getMyProgress(query),
+    queryFn: ({ signal }) => analyticsService.getMyProgress(query, { signal }),
     enabled: signedIn,
     staleTime: 1000 * 30,
   });
@@ -127,7 +130,7 @@ export function useStudentProgress(studentId: string, query: ProgressQuery = {})
       studentId,
       progressFilters(query),
     ),
-    queryFn: () => analyticsService.getStudentProgress(studentId, query),
+    queryFn: ({ signal }) => analyticsService.getStudentProgress(studentId, query, { signal }),
     enabled: Boolean(studentId),
     staleTime: 1000 * 30,
   });
@@ -137,7 +140,7 @@ export function useStudentAttempts(studentId: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-attempts', studentId),
-    queryFn: () => analyticsService.listStudentAttempts(studentId),
+    queryFn: ({ signal }) => analyticsService.listStudentAttempts(studentId, { signal }),
     enabled: Boolean(studentId),
     staleTime: 1000 * 30,
   });
@@ -147,7 +150,7 @@ export function useAdminAttemptDetail(attemptId: string) {
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempt-detail', attemptId),
-    queryFn: () => analyticsService.getAttemptDetail(attemptId),
+    queryFn: ({ signal }) => analyticsService.getAttemptDetail(attemptId, { signal }),
     enabled: Boolean(attemptId),
     staleTime: 1000 * 60,
   });

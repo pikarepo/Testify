@@ -20,6 +20,13 @@ export interface HttpRequestOptions {
   auth?: boolean;
   /** Override the default 30s abort timeout (large file downloads need longer). */
   timeoutMs?: number;
+  /**
+   * Caller-owned cancellation, typically the `signal` React Query hands to a
+   * query function. Aborting it rejects with a `REQUEST_ABORTED` HttpError so
+   * abandoned mobile navigations stop consuming a limited connection and are
+   * never retried.
+   */
+  signal?: AbortSignal;
 }
 
 interface InternalRequestOptions extends HttpRequestOptions {
@@ -71,7 +78,18 @@ async function executeRequest(
   // Never let a stalled request leave a view spinning forever: surface it as
   // an error so the UI can show its unavailable state instead of loading.
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 30_000);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, options.timeoutMs ?? 30_000);
+
+  const callerSignal = options.signal;
+  const abortFromCaller = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort();
+    else callerSignal.addEventListener('abort', abortFromCaller, { once: true });
+  }
 
   try {
     return await fetch(`${baseUrl}${endpoint}`, {
@@ -87,7 +105,9 @@ async function executeRequest(
             : JSON.stringify(options.body),
     });
   } catch (error) {
-    const timedOut = controller.signal.aborted;
+    if (callerSignal?.aborted) {
+      throw new HttpError(499, 'REQUEST_ABORTED', 'Request cancelled');
+    }
     throw new HttpError(
       0,
       'NETWORK_ERROR',
@@ -99,6 +119,7 @@ async function executeRequest(
     );
   } finally {
     clearTimeout(timeout);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
   }
 }
 

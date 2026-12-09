@@ -119,7 +119,7 @@ export function useMe() {
   const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...AUTH_QUERY_KEY, 'me'],
-    queryFn: () => authService.me(),
+    queryFn: ({ signal }) => authService.me({ signal }),
     enabled: signedIn,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
@@ -130,7 +130,7 @@ export function useMe() {
 export function useAdminUsers() {
   return useQuery({
     queryKey: [...AUTH_QUERY_KEY, 'users'],
-    queryFn: () => authService.listUsers(),
+    queryFn: ({ signal }) => authService.listUsers({ signal }),
     staleTime: 1000 * 30,
   });
 }
