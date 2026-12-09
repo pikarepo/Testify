@@ -56,6 +56,26 @@ bun run android         # build + install on an emulator/device
 bun run typecheck
 ```
 
+### Expo dev server (phone on the same Wi-Fi)
+
+```bash
+cd apps/mobile
+bun run dev        # Metro on LAN, port 8081 (expo start --lan --port 8081)
+bun run dev:clear  # same, after clearing the Metro cache
+bun run dev:tunnel # expo start --tunnel, when phone and PC are not on one LAN
+```
+
+`--lan` binds all interfaces and prints a QR code (`exp://<LAN-IP>:8081`); scan it
+with Expo Go on a phone joined to the same Wi-Fi. `EXPO_PUBLIC_API_URL` must then be
+reachable **from the phone**: use your PC's LAN address
+(`http://<YOUR_LAN_IP>:3000/api`, or `:8000` for the API directly) — not `10.0.2.2`,
+which only works inside an emulator, and not `localhost`, which is the phone itself.
+If the machine has several NICs and Expo picks the wrong one, set
+`REACT_NATIVE_PACKAGER_HOSTNAME=<YOUR_LAN_IP>` in `.env` (see `.env.example`).
+Fast Refresh connects over the same LAN URL; if the phone cannot reach the PC
+(firewall/VPN), use `bun run dev:tunnel` instead. The GRADLE/Metro port is pinned
+to 8081 in the scripts so the phone URL stays stable across restarts.
+
 `EXPO_PUBLIC_API_URL` must include the `/api` suffix. It is inlined into the
 bundle at build time, so changing it needs a rebuild, not just a reload.
 
