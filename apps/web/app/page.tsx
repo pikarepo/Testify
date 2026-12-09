@@ -176,7 +176,9 @@ export default async function Home() {
                   key={step.number}
                   className="flex gap-4 rounded-xl border border-border bg-card p-4 sm:gap-5 sm:p-5"
                 >
-                  <span className="text-2xl font-semibold text-primary/40">{step.number}</span>
+                  <span className="text-2xl font-semibold tabular-nums text-primary/90">
+                    {step.number}
+                  </span>
                   <div>
                     <h3 className="font-semibold">{t(step.titleKey)}</h3>
                     <p className="text-sm text-muted-foreground">{t(step.textKey)}</p>
