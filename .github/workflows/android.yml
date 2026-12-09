@@ -12,11 +12,6 @@ on:
       - "package.json"
       - ".github/workflows/android.yml"
   workflow_dispatch:
-    inputs:
-      build_aab:
-        description: "Also build an Android App Bundle (.aab)"
-        type: boolean
-        default: false
 
 concurrency:
   group: android-${{ github.ref }}
@@ -64,37 +59,20 @@ jobs:
       - name: Typecheck mobile app
         run: bun run typecheck
 
+      # Generated android/ project is gitignored; prebuild recreates it here.
+      # --no-install keeps the frozen bun.lock install the only dependency step.
       - name: Generate Android project
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
+        run: bunx expo prebuild --platform android --no-install
 
       - name: Build release APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
-
-      - name: Build release AAB
-        if: ${{ inputs.build_aab }}
-        working-directory: apps/mobile/android
-        run: ./gradlew bundleRelease --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: go-quiz-android-apk
           path: apps/mobile/android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload AAB
-        if: ${{ inputs.build_aab }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: go-quiz-android-aab
-          path: apps/mobile/android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 30
 
