@@ -99,7 +99,7 @@ jobs:
       DATABASE_URL: postgresql://testify:testify@127.0.0.1:5432/testify_test
       BETTER_AUTH_SECRET: ci-test-secret-ci-test-secret-32chars
       BETTER_AUTH_URL: http://127.0.0.1:8000
-      APP_URL: http://127.0.0.1:3000
+      APP_URL: http://127.0.0.1:8000
       API_BASE_URL: http://127.0.0.1:8000
       CORS_ORIGIN: http://127.0.0.1:3000
       ADMIN_BOOTSTRAP_EMAILS: admin@testify.local
@@ -142,6 +142,18 @@ jobs:
           SQL
       - name: Apply migrations to isolated test database
         run: bun run migrations:apply
+      - name: Disable rate limits for integration tests
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          update public.security_settings
+          set rate_limit_enabled = false,
+              rate_limit_max = 100000,
+              rate_limit_ip_max = 100000,
+              rate_limit_overall_max = 1000000,
+              rate_limit_auth_max = 100000,
+              rate_limit_submit_max = 100000
+          where id = true;
+          SQL
       - name: Start API server
         run: |
           mkdir -p "$STORAGE_ROOT"
