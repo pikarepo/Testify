@@ -41,8 +41,7 @@ jobs:
             echo "Running from $(git rev-parse --short HEAD)"
 
             git fetch origin main
-            git checkout main
-            git pull --ff-only origin main
+            git checkout -B main origin/main
             echo "Deploying $(git rev-parse --short HEAD)"
 
             # ── 1. The server owns its own database and environment ──────────
