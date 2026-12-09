@@ -60,7 +60,7 @@ bun run typecheck
 bundle at build time, so changing it needs a rebuild, not just a reload.
 
 - Emulator: `http://10.0.2.2:3000/api` (the host machine as seen from the AVD)
-- Physical device: your machine's LAN address, e.g. `http://192.168.1.20:3000/api`
+- Physical device: your machine's LAN address, e.g. `http://<YOUR_LAN_IP>:3000/api`
 - Production: `https://go-quiz.duckdns.org/api`
 
 `.env` is git-ignored; `.env.example` is the documented template.
