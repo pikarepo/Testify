@@ -7,7 +7,7 @@ export const SETTINGS_QUERY_KEY = ['admin', 'settings'] as const;
 export function useSecuritySettings() {
   return useQuery({
     queryKey: SETTINGS_QUERY_KEY,
-    queryFn: () => settingsService.get(),
+    queryFn: ({ signal }) => settingsService.get({ signal }),
     staleTime: 1000 * 30,
   });
 }

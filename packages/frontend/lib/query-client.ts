@@ -9,11 +9,19 @@ export function createQueryClient(): QueryClient {
         gcTime: 5 * 60_000,
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
-          if (error instanceof HttpError && error.status !== 0 && error.status < 500) {
-            return false;
+          if (error instanceof HttpError) {
+            // A cancelled request is not a failure; retrying would immediately
+            // spend more of a mobile connection on data nobody is waiting for.
+            if (error.isAbortError) return false;
+            if (error.status !== 0 && error.status < 500) return false;
           }
           return failureCount < 2;
         },
+        // Mobile connections drop and recover constantly. Back off with a
+        // little jitter so every cached query does not retry in lockstep the
+        // moment the radio comes back.
+        retryDelay: (attemptIndex) =>
+          Math.min(1000 * 2 ** attemptIndex, 15_000) + Math.round(Math.random() * 250),
       },
       mutations: {
         retry: false,

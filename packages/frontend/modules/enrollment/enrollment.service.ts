@@ -1,5 +1,5 @@
 import type { ClassEnrollmentCode, VerifiedClassAccess } from 'app-shared';
-import { http } from '../../lib';
+import { http, type HttpRequestOptions } from '../../lib';
 
 export interface EnrollmentCodeCreateInput {
   classId: string;
@@ -27,9 +27,9 @@ export class EnrollmentService {
     return http.post<VerifiedClassAccess>('/enrollment/join', { code });
   }
 
-  listCodes(classId?: string): Promise<ClassEnrollmentCode[]> {
+  listCodes(classId?: string, options?: HttpRequestOptions): Promise<ClassEnrollmentCode[]> {
     const query = classId ? `?classId=${encodeURIComponent(classId)}` : '';
-    return http.get<ClassEnrollmentCode[]>(`/admin/enrollment-codes${query}`);
+    return http.get<ClassEnrollmentCode[]>(`/admin/enrollment-codes${query}`, options);
   }
 
   createCode(input: EnrollmentCodeCreateInput): Promise<ClassEnrollmentCode> {

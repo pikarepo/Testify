@@ -39,42 +39,79 @@ export function createWebAuthAdapter(
   storageKey: string = DEFAULT_STORAGE_KEY,
   storage: StorageAdapter = storageAdapter,
 ): AuthAdapter {
-  const read = (): StoredProfile | null => {
+  // `isSignedIn` is read on every request and every auth-store render check.
+  // Parsing a stored profile each time is a synchronous main-thread cost that
+  // is especially visible while scrolling or typing on a low-end phone, so
+  // keep the validated profile in memory and re-read only when this tab or
+  // another tab changes it.
+  let cached = false;
+  let profile: ProfileSnapshot | null = null;
+  let watchingStorage = false;
+
+  const read = (): ProfileSnapshot | null => {
     try {
       const raw = storage.getItem(storageKey);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return isStoredProfile(parsed) ? parsed : null;
+      return isStoredProfile(parsed) ? parsed.profile : null;
     } catch {
       return null;
     }
   };
 
-  const write = (profile: ProfileSnapshot): void => {
-    storage.setItem(storageKey, JSON.stringify({ profile }));
+  const invalidate = (): void => {
+    cached = false;
+    profile = null;
+  };
+
+  const watchStorage = (): void => {
+    if (watchingStorage || typeof window === 'undefined') return;
+    if (typeof window.addEventListener !== 'function') return;
+    watchingStorage = true;
+    window.addEventListener('storage', (event) => {
+      // `key === null` is the storage.clear() event.
+      if (event.key === storageKey || event.key === null) invalidate();
+    });
+  };
+
+  const current = (): ProfileSnapshot | null => {
+    watchStorage();
+    if (!cached) {
+      profile = read();
+      cached = true;
+    }
+    return profile;
+  };
+
+  const write = (next: ProfileSnapshot): void => {
+    storage.setItem(storageKey, JSON.stringify({ profile: next }));
+    profile = next;
+    cached = true;
   };
 
   return {
     isSignedIn(): boolean {
-      return Boolean(read()?.profile);
+      return Boolean(current());
     },
 
     async getProfile(): Promise<ProfileSnapshot | null> {
-      return read()?.profile ?? null;
+      return current();
     },
 
-    async setSession({ profile }: AuthSessionPayload): Promise<void> {
-      write(profile);
+    async setSession({ profile: next }: AuthSessionPayload): Promise<void> {
+      write(next);
       emitAuthChanged();
     },
 
-    async updateProfile(profile: ProfileSnapshot): Promise<void> {
-      write(profile);
+    async updateProfile(next: ProfileSnapshot): Promise<void> {
+      write(next);
       emitAuthChanged();
     },
 
     async clear(): Promise<void> {
       storage.removeItem(storageKey);
+      profile = null;
+      cached = true;
       emitAuthChanged();
     },
   };

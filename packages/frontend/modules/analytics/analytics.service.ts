@@ -16,7 +16,7 @@ import type {
   StudentListQueryDTO,
   VoidAttemptDTO,
 } from 'app-shared';
-import { http, type PaginatedResponse } from '../../lib';
+import { http, type HttpRequestOptions, type PaginatedResponse } from '../../lib';
 
 export interface AdminAttemptDetail {
   attempt: AttemptSummary;
@@ -58,20 +58,29 @@ function progressQueryString(query: ProgressQuery = {}): string {
 }
 
 export class AnalyticsService {
-  getOverview(): Promise<ClassOverview> {
-    return http.get<ClassOverview>('/analytics/overview');
+  getOverview(options?: HttpRequestOptions): Promise<ClassOverview> {
+    return http.get<ClassOverview>('/analytics/overview', options);
   }
 
-  listStudents(query: StudentListQueryDTO): Promise<PaginatedResponse<StudentListItem>> {
+  listStudents(
+    query: StudentListQueryDTO,
+    options?: HttpRequestOptions,
+  ): Promise<PaginatedResponse<StudentListItem>> {
     const params = new URLSearchParams({
       page: String(query.page),
       limit: String(query.limit),
     });
     if (query.search?.trim()) params.set('search', query.search.trim());
-    return http.get<PaginatedResponse<StudentListItem>>(`/analytics/students?${params.toString()}`);
+    return http.get<PaginatedResponse<StudentListItem>>(
+      `/analytics/students?${params.toString()}`,
+      options,
+    );
   }
 
-  listAllAttempts(query: AttemptListQueryDTO): Promise<PaginatedResponse<AdminAttemptListItem>> {
+  listAllAttempts(
+    query: AttemptListQueryDTO,
+    options?: HttpRequestOptions,
+  ): Promise<PaginatedResponse<AdminAttemptListItem>> {
     const params = new URLSearchParams({
       page: String(query.page),
       limit: String(query.limit),
@@ -81,6 +90,7 @@ export class AnalyticsService {
     if (query.includeVoided) params.set('includeVoided', 'true');
     return http.get<PaginatedResponse<AdminAttemptListItem>>(
       `/analytics/attempts?${params.toString()}`,
+      options,
     );
   }
 
@@ -96,36 +106,51 @@ export class AnalyticsService {
     });
   }
 
-  getStudentReport(studentId: string): Promise<StudentReport> {
-    return http.get<StudentReport>(`/analytics/students/${encodeURIComponent(studentId)}/report`);
+  getStudentReport(studentId: string, options?: HttpRequestOptions): Promise<StudentReport> {
+    return http.get<StudentReport>(
+      `/analytics/students/${encodeURIComponent(studentId)}/report`,
+      options,
+    );
   }
 
   /** Signed-in report, optionally narrowed to one exam period. */
-  getMyReport(midtermId?: string): Promise<StudentReport> {
+  getMyReport(midtermId?: string, options?: HttpRequestOptions): Promise<StudentReport> {
     const query = midtermId ? `?midtermId=${encodeURIComponent(midtermId)}` : '';
-    return http.get<StudentReport>(`/analytics/me/report${query}`);
+    return http.get<StudentReport>(`/analytics/me/report${query}`, options);
   }
 
   /** Progress for the signed-in student, optionally scoped by midterm/subjects. */
-  getMyProgress(query: ProgressQuery = {}): Promise<StudentProgress> {
-    return http.get<StudentProgress>(`/analytics/me/progress${progressQueryString(query)}`);
+  getMyProgress(query: ProgressQuery = {}, options?: HttpRequestOptions): Promise<StudentProgress> {
+    return http.get<StudentProgress>(
+      `/analytics/me/progress${progressQueryString(query)}`,
+      options,
+    );
   }
 
   /** Admin view of one student's progress with the same optional filters. */
-  getStudentProgress(studentId: string, query: ProgressQuery = {}): Promise<StudentProgress> {
+  getStudentProgress(
+    studentId: string,
+    query: ProgressQuery = {},
+    options?: HttpRequestOptions,
+  ): Promise<StudentProgress> {
     return http.get<StudentProgress>(
       `/analytics/students/${encodeURIComponent(studentId)}/progress${progressQueryString(query)}`,
+      options,
     );
   }
 
-  listStudentAttempts(studentId: string): Promise<AttemptSummary[]> {
+  listStudentAttempts(studentId: string, options?: HttpRequestOptions): Promise<AttemptSummary[]> {
     return http.get<AttemptSummary[]>(
       `/analytics/students/${encodeURIComponent(studentId)}/attempts`,
+      options,
     );
   }
 
-  getAttemptDetail(attemptId: string): Promise<AdminAttemptDetail> {
-    return http.get<AdminAttemptDetail>(`/analytics/attempts/${encodeURIComponent(attemptId)}`);
+  getAttemptDetail(attemptId: string, options?: HttpRequestOptions): Promise<AdminAttemptDetail> {
+    return http.get<AdminAttemptDetail>(
+      `/analytics/attempts/${encodeURIComponent(attemptId)}`,
+      options,
+    );
   }
 
   extendAttempt(attemptId: string, dto: ExtendAttemptDTO): Promise<AttemptSummary> {

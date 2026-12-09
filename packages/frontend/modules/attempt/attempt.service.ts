@@ -12,7 +12,7 @@ import {
   StartAttemptDTOSchema,
   type SubmitAttemptDTO,
 } from 'app-shared';
-import { http } from '../../lib';
+import { http, type HttpRequestOptions } from '../../lib';
 
 /** The start/active endpoints deliberately omit `correctOption`. */
 export type StartedQuestion = Omit<QuestionSnapshot, 'correctOption'>;
@@ -61,8 +61,8 @@ export class AttemptService {
     return http.post<StartedAttempt>('/attempts', dto);
   }
 
-  getActive(): Promise<StartedAttempt | null> {
-    return http.get<StartedAttempt | null>('/attempts/active');
+  getActive(options?: HttpRequestOptions): Promise<StartedAttempt | null> {
+    return http.get<StartedAttempt | null>('/attempts/active', options);
   }
 
   saveProgress(attemptId: string, dto: SaveProgressDTO): Promise<SavedProgress> {
@@ -79,13 +79,13 @@ export class AttemptService {
   }
 
   /** Optional midterm scope; older APIs ignore the query param. */
-  listMine(midtermId?: string): Promise<AttemptSummary[]> {
+  listMine(midtermId?: string, options?: HttpRequestOptions): Promise<AttemptSummary[]> {
     const query = midtermId ? `?midtermId=${encodeURIComponent(midtermId)}` : '';
-    return http.get<AttemptSummary[]>(`/attempts/my${query}`);
+    return http.get<AttemptSummary[]>(`/attempts/my${query}`, options);
   }
 
-  getById(attemptId: string): Promise<AttemptDetail> {
-    return http.get<AttemptDetail>(`/attempts/${encodeURIComponent(attemptId)}`);
+  getById(attemptId: string, options?: HttpRequestOptions): Promise<AttemptDetail> {
+    return http.get<AttemptDetail>(`/attempts/${encodeURIComponent(attemptId)}`, options);
   }
 }
 

@@ -5,7 +5,7 @@ import type {
   QuestionKindValue,
   QuestionTypeValue,
 } from 'app-shared';
-import { http } from '../../lib';
+import { http, type HttpRequestOptions } from '../../lib';
 
 export interface QuizSubjectOption {
   id: string;
@@ -99,7 +99,10 @@ function csv(values: readonly string[] | undefined): string | undefined {
 }
 
 export class QuizService {
-  getBlueprint(scope: QuizBlueprintScope = {}): Promise<QuizBlueprint> {
+  getBlueprint(
+    scope: QuizBlueprintScope = {},
+    options?: HttpRequestOptions,
+  ): Promise<QuizBlueprint> {
     const params = new URLSearchParams();
     if (scope.subjectId) params.set('subjectId', scope.subjectId);
     if (scope.chapterId) params.set('chapterId', scope.chapterId);
@@ -113,10 +116,10 @@ export class QuizService {
     if (types) params.set('types', types);
     if (scope.difficultyMode) params.set('difficultyMode', scope.difficultyMode);
     const suffix = params.toString();
-    return http.get<QuizBlueprint>(`/quiz/blueprint${suffix ? `?${suffix}` : ''}`);
+    return http.get<QuizBlueprint>(`/quiz/blueprint${suffix ? `?${suffix}` : ''}`, options);
   }
 
-  getPractice(input: PracticeInput): Promise<PracticeResult> {
+  getPractice(input: PracticeInput, options?: HttpRequestOptions): Promise<PracticeResult> {
     const params = new URLSearchParams({ count: String(input.count) });
     const categories = csv(input.categoryIds);
     if (categories) params.set('categories', categories);
@@ -130,14 +133,14 @@ export class QuizService {
     const types = csv(input.types);
     if (types) params.set('types', types);
     if (input.difficultyMode) params.set('difficultyMode', input.difficultyMode);
-    return http.get<PracticeResult>(`/quiz/practice?${params.toString()}`);
+    return http.get<PracticeResult>(`/quiz/practice?${params.toString()}`, options);
   }
 
-  getBankStats(subjectId?: string): Promise<BankStats> {
+  getBankStats(subjectId?: string, options?: HttpRequestOptions): Promise<BankStats> {
     const params = new URLSearchParams();
     if (subjectId) params.set('subjectId', subjectId);
     const suffix = params.toString();
-    return http.get<BankStats>(`/quiz/admin/stats${suffix ? `?${suffix}` : ''}`);
+    return http.get<BankStats>(`/quiz/admin/stats${suffix ? `?${suffix}` : ''}`, options);
   }
 }
 

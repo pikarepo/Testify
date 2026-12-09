@@ -26,6 +26,11 @@ export class HttpError extends Error {
     return this.code === 'NETWORK_ERROR';
   }
 
+  /** True when the caller cancelled the request (navigation, unmount, filter change). */
+  get isAbortError(): boolean {
+    return this.code === 'REQUEST_ABORTED';
+  }
+
   /** True when the session is missing or expired. */
   get isAuthError(): boolean {
     return this.status === 401 || this.code === 'UNAUTHORIZED';

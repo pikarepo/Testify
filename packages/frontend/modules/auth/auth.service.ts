@@ -1,6 +1,6 @@
 import type { ProfileSnapshot, Role } from 'app-domain';
 import { authAdapter } from '../../adapters/auth';
-import { getApiBaseUrl, http } from '../../lib';
+import { getApiBaseUrl, http, type HttpRequestOptions } from '../../lib';
 
 export interface AuthResult {
   profile: ProfileSnapshot;
@@ -65,12 +65,12 @@ export class AuthService {
     return http.post<null>('/auth/logout');
   }
 
-  me(): Promise<ProfileSnapshot> {
-    return http.get<ProfileSnapshot>('/auth/me');
+  me(options?: HttpRequestOptions): Promise<ProfileSnapshot> {
+    return http.get<ProfileSnapshot>('/auth/me', options);
   }
 
-  listUsers(): Promise<ProfileSnapshot[]> {
-    return http.get<ProfileSnapshot[]>('/auth/users');
+  listUsers(options?: HttpRequestOptions): Promise<ProfileSnapshot[]> {
+    return http.get<ProfileSnapshot[]>('/auth/users', options);
   }
 
   updateUser(

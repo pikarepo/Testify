@@ -23,14 +23,16 @@ export function useQuizBlueprint(scope: QuizBlueprintScope = {}, enabled = true)
 
   return useQuery({
     queryKey: quizBlueprintQueryKey(viewer, viewerClass, scope),
-    queryFn: () => quizService.getBlueprint(scope),
+    queryFn: ({ signal }) => quizService.getBlueprint(scope, { signal }),
     // `enabled` lets guest callers opt in once a class code is verified; a
     // signed-in student still needs a class on their account.
     enabled: eligible || (!signedIn && enabled),
-    // Refresh on every mount/reload; keep cached data only to avoid a blank
-    // frame while the scoped request is in flight.
-    staleTime: 0,
-    refetchOnMount: 'always',
+    // The blueprint is a large aggregate. Mobile navigation remounts pages
+    // constantly, and fetching it every time wastes latency and data; reuse it
+    // for a minute and let a fresh mount refresh older data. Every filter
+    // change still has its own key and therefore its own request.
+    staleTime: 1000 * 60,
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
   });
 }
@@ -38,7 +40,7 @@ export function useQuizBlueprint(scope: QuizBlueprintScope = {}, enabled = true)
 export function usePractice(input: PracticeInput) {
   return useQuery({
     queryKey: practiceQueryKey(input),
-    queryFn: () => quizService.getPractice(input),
+    queryFn: ({ signal }) => quizService.getPractice(input, { signal }),
     enabled: input.count > 0,
     staleTime: 1000 * 60,
     refetchOnWindowFocus: false,
@@ -48,7 +50,7 @@ export function usePractice(input: PracticeInput) {
 export function useBankStats(subjectId?: string) {
   return useQuery({
     queryKey: [...QUIZ_QUERY_KEY, 'admin', 'stats', subjectId],
-    queryFn: () => quizService.getBankStats(subjectId),
+    queryFn: ({ signal }) => quizService.getBankStats(subjectId, { signal }),
     staleTime: 1000 * 60,
   });
 }

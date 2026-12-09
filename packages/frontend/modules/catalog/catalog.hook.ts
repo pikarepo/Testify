@@ -12,7 +12,7 @@ const invalidateCatalog = (client: ReturnType<typeof useQueryClient>) =>
 export function useSemesters(enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'semesters'],
-    queryFn: () => catalogService.listSemesters(),
+    queryFn: ({ signal }) => catalogService.listSemesters({ signal }),
     enabled,
     staleTime: 1000 * 60,
   });
@@ -21,7 +21,7 @@ export function useSemesters(enabled = true) {
 export function useClasses(semesterId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'classes', semesterId ?? 'all'],
-    queryFn: () => catalogService.listClasses(semesterId),
+    queryFn: ({ signal }) => catalogService.listClasses(semesterId, { signal }),
     enabled,
     staleTime: 1000 * 60,
   });
@@ -38,7 +38,7 @@ export function useMidterms(
       params.semesterId ?? 'all',
       params.classId ?? 'all',
     ],
-    queryFn: () => catalogService.listMidterms(params),
+    queryFn: ({ signal }) => catalogService.listMidterms(params, { signal }),
     enabled,
     staleTime: 1000 * 60,
   });
@@ -47,7 +47,7 @@ export function useMidterms(
 export function useSubjects(classId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'subjects', classId ?? 'all'],
-    queryFn: () => catalogService.listSubjects(classId),
+    queryFn: ({ signal }) => catalogService.listSubjects(classId, { signal }),
     enabled,
     staleTime: 1000 * 60,
   });
@@ -56,7 +56,7 @@ export function useSubjects(classId?: string, enabled = true) {
 export function useSubjectTree(subjectId?: string, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'tree', subjectId],
-    queryFn: () => catalogService.getTree(subjectId!),
+    queryFn: ({ signal }) => catalogService.getTree(subjectId!, { signal }),
     enabled: Boolean(subjectId) && enabled,
     staleTime: 1000 * 60,
   });
@@ -65,7 +65,7 @@ export function useSubjectTree(subjectId?: string, enabled = true) {
 export function useChapters(subjectId?: string) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'chapters', subjectId],
-    queryFn: () => catalogService.listChapters(subjectId!),
+    queryFn: ({ signal }) => catalogService.listChapters(subjectId!, { signal }),
     enabled: Boolean(subjectId),
     staleTime: 1000 * 60,
   });
@@ -74,7 +74,7 @@ export function useChapters(subjectId?: string) {
 export function useAllChapters() {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'chapters', 'all'],
-    queryFn: () => catalogService.listAllChapters(),
+    queryFn: ({ signal }) => catalogService.listAllChapters({ signal }),
     staleTime: 1000 * 60,
   });
 }
@@ -82,7 +82,7 @@ export function useAllChapters() {
 export function useTopics(params: { chapterId?: string; subjectId?: string }) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'topics', params.subjectId, params.chapterId],
-    queryFn: () => catalogService.listTopics(params),
+    queryFn: ({ signal }) => catalogService.listTopics(params, { signal }),
     enabled: Boolean(params.subjectId || params.chapterId),
     staleTime: 1000 * 60,
   });
@@ -113,7 +113,7 @@ export function useCatalogQuestions(scope: {
       scope.offset ?? null,
       scope.includeTotal ?? false,
     ],
-    queryFn: () => catalogService.listQuestions(scope),
+    queryFn: ({ signal }) => catalogService.listQuestions(scope, { signal }),
     enabled: Boolean(scope.subjectId || scope.chapterId || scope.topicId),
     staleTime: 1000 * 30,
   });
@@ -122,7 +122,7 @@ export function useCatalogQuestions(scope: {
 export function useChapterContent(chapterId?: string) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'content', chapterId],
-    queryFn: () => catalogService.listContent(chapterId!),
+    queryFn: ({ signal }) => catalogService.listContent(chapterId!, { signal }),
     enabled: Boolean(chapterId),
     staleTime: 1000 * 30,
   });
@@ -152,7 +152,7 @@ export function useDeleteChapterContent() {
 export function useAssignments() {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'assignments'],
-    queryFn: () => catalogService.listAssignments(),
+    queryFn: ({ signal }) => catalogService.listAssignments({ signal }),
     staleTime: 1000 * 30,
   });
 }
@@ -160,7 +160,7 @@ export function useAssignments() {
 export function useMyAssignments(enabled = true, midtermId?: string) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'assignments', 'mine', midtermId ?? 'all'],
-    queryFn: () => catalogService.listMyAssignments(midtermId),
+    queryFn: ({ signal }) => catalogService.listMyAssignments(midtermId, { signal }),
     enabled,
     staleTime: 1000 * 30,
   });
@@ -169,7 +169,7 @@ export function useMyAssignments(enabled = true, midtermId?: string) {
 export function useBlockedUsers() {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'blocked'],
-    queryFn: () => catalogService.listBlocked(),
+    queryFn: ({ signal }) => catalogService.listBlocked({ signal }),
     staleTime: 1000 * 60,
   });
 }
