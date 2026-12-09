@@ -1,0 +1,19 @@
+# go-quiz (Testify)
+
+> Practice tests with instant feedback: topic-wise MCQ practice, graded tests, and progress reports for students.
+
+go-quiz is a study app. Visitors can browse the landing page and study content; practice tests, graded attempts, and progress tracking require signing in with Google and, for class-scoped content, an enrollment code from a teacher.
+
+## Pages
+
+- [Home](https://go-quiz.duckdns.org/): product overview, features, and how it works
+- [Practice](https://go-quiz.duckdns.org/practice): topic-wise MCQ practice with instant feedback (sign-in required)
+- [Study content](https://go-quiz.duckdns.org/content): study material for enrolled students (sign-in required)
+- [Dashboard](https://go-quiz.duckdns.org/dashboard): student progress and recent attempts (sign-in required)
+- [Privacy](https://go-quiz.duckdns.org/privacy): how personal data is handled
+- [Terms](https://go-quiz.duckdns.org/terms): terms of use
+
+## Discovery
+
+- [Sitemap](https://go-quiz.duckdns.org/sitemap.xml): public pages index
+- [Robots](https://go-quiz.duckdns.org/robots.txt): crawling rules

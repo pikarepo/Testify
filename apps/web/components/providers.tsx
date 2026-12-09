@@ -8,10 +8,19 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/toast-provider';
 import { StudentAccessRuntime } from '@/lib/student/access-runtime';
 
-// OAuth completion only matters on the callback navigation. Loading it on
-// demand keeps the auth SDK out of the first paint of every other page.
+// OAuth completion only matters on the callback navigation (?auth=google or
+// ?error=...). Skip the chunk entirely on every other page so phones do not
+// pay its parse/eval cost at first paint.
 const OAuthCallback = dynamic(
-  () => import('@/components/oauth-callback').then((module) => module.OAuthCallback),
+  () => {
+    if (
+      typeof window !== 'undefined' &&
+      !/[?&](auth|error|error_code|error_description)=/.test(window.location.search)
+    ) {
+      return Promise.resolve({ default: () => null });
+    }
+    return import('@/components/oauth-callback').then((module) => module.OAuthCallback);
+  },
   { ssr: false },
 );
 
