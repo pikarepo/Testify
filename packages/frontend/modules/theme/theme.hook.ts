@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type ThemeMode, type ThemeSnapshot, themeAdapter } from '../../adapters/theme';
 
 export function useTheme() {
   const [snapshot, setSnapshot] = useState<ThemeSnapshot>(() => themeAdapter.getServerSnapshot());
 
   useEffect(() => {
-    setSnapshot(themeAdapter.getSnapshot());
-    return themeAdapter.subscribe(() => {
-      setSnapshot(themeAdapter.getSnapshot());
-    });
+    const sync = () => setSnapshot(themeAdapter.getSnapshot());
+    sync();
+    return themeAdapter.subscribe(sync);
   }, []);
 
   const setMode = useCallback((mode: ThemeMode) => {
     setSnapshot(themeAdapter.setMode(mode));
   }, []);
 
-  return {
-    ...snapshot,
-    setMode,
-  };
+  // Stable identity: consumers render this object in dependency arrays and
+  // pass it down, so a fresh object per render would defeat memoization.
+  return useMemo(
+    () => ({
+      ...snapshot,
+      setMode,
+    }),
+    [snapshot, setMode],
+  );
 }
