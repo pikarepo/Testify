@@ -36,11 +36,13 @@
   --color-accent: oklch(93% 0.06 82);
   --color-accent-foreground: oklch(31% 0.09 70);
 
-  --color-success: oklch(59% 0.15 155);
+  /* Darkened from 59%/75%/56% lightness so status text and white-on-fill
+     buttons clear WCAG AA contrast (4.5:1) on their soft tints and on white. */
+  --color-success: oklch(48% 0.15 155);
   --color-success-soft: oklch(94% 0.04 155);
-  --color-warning: oklch(75% 0.16 75);
+  --color-warning: oklch(52% 0.17 75);
   --color-warning-soft: oklch(95% 0.045 80);
-  --color-destructive: oklch(56% 0.21 25);
+  --color-destructive: oklch(52% 0.21 25);
   --color-destructive-foreground: oklch(99% 0.01 25);
   --color-destructive-soft: oklch(94% 0.04 25);
 
