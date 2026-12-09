@@ -87,7 +87,6 @@ export const metadata: Metadata = {
     description: siteDescription,
   },
   robots: { index: true, follow: true },
-
 };
 
 export const viewport: Viewport = {
