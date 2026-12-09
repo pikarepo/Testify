@@ -1,0 +1,173 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useLogout, useTheme } from 'app-frontend';
+import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { Screen, ScreenHeader } from '@/components/ui/screen';
+import { AppText } from '@/components/ui/text';
+import { useStudentAccess } from '@/hooks/use-student-access';
+import { useThemeColors } from '@/hooks/use-theme-colors';
+import { initialsOf } from '@/lib/format';
+import { clearGuestClass } from '@/lib/guest-class';
+
+const MODES = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+] as const;
+
+function Row({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View className="flex-row items-center gap-3 py-3">
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-muted">
+        <Ionicons name={icon} size={16} color={colors.mutedForeground} />
+      </View>
+      <View className="flex-1">
+        <AppText className="text-sm font-medium" numberOfLines={1}>
+          {title}
+        </AppText>
+        {description ? (
+          <AppText variant="caption" numberOfLines={1}>
+            {description}
+          </AppText>
+        ) : null}
+      </View>
+      {action}
+    </View>
+  );
+}
+
+export function SettingsScreen() {
+  const router = useRouter();
+  const colors = useThemeColors();
+  const access = useStudentAccess();
+  const theme = useTheme();
+  const logout = useLogout();
+
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const profile = access.profile;
+
+  return (
+    <Screen>
+      <ScreenHeader title="Settings" />
+      <ScrollView contentContainerClassName="gap-3 px-4 pb-28 pt-1">
+        <Card className="items-center p-5">
+          <View className="h-16 w-16 items-center justify-center rounded-full bg-primary">
+            <AppText className="text-lg font-semibold text-primary-foreground">
+              {profile ? initialsOf(profile.fullName) : 'G'}
+            </AppText>
+          </View>
+          <AppText className="mt-3 text-base font-semibold" numberOfLines={1}>
+            {profile?.fullName?.trim() || 'Guest student'}
+          </AppText>
+          <AppText variant="caption" className="mt-0.5" numberOfLines={1}>
+            {profile?.email ?? 'Studying without an account'}
+          </AppText>
+          <View className="mt-2">
+            <Badge
+              label={access.isAdmin ? 'Administrator' : access.signedIn ? 'Student' : 'Guest'}
+              tone={access.signedIn ? 'primary' : 'neutral'}
+            />
+          </View>
+        </Card>
+
+        <Card className="p-4">
+          <AppText variant="label">Appearance</AppText>
+          <View className="mt-2 flex-row gap-2">
+            {MODES.map((mode) => (
+              <Chip
+                key={mode.value}
+                label={mode.label}
+                selected={theme.mode === mode.value}
+                onPress={() => theme.setMode(mode.value)}
+                className="flex-1"
+              />
+            ))}
+          </View>
+          <AppText variant="caption" className="mt-2">
+            Currently using the {theme.resolved} theme.
+          </AppText>
+        </Card>
+
+        <Card className="px-4">
+          <View className="pt-1">
+            <AppText variant="label">Class</AppText>
+          </View>
+          <Row
+            icon="school-outline"
+            title={
+              access.className ?? (access.signedIn ? 'Linked to your account' : 'No class yet')
+            }
+            description={access.guestClass ? `Code ${access.guestClass.enrollmentCode}` : undefined}
+          />
+          {access.isGuest && access.hasClass ? (
+            <View className="pb-3">
+              <Button
+                label="Change class"
+                variant="secondary"
+                fullWidth
+                onPress={() => clearGuestClass()}
+                icon={<Ionicons name="swap-horizontal" size={16} color={colors.foreground} />}
+              />
+            </View>
+          ) : null}
+        </Card>
+
+        <Card className="px-4">
+          <View className="pt-1">
+            <AppText variant="label">Account</AppText>
+          </View>
+          {access.signedIn ? (
+            <View className="pb-3">
+              <Button
+                label={logout.isPending ? 'Signing out…' : 'Sign out'}
+                variant="secondary"
+                fullWidth
+                loading={logout.isPending}
+                onPress={() => logout.mutate()}
+                icon={<Ionicons name="log-out-outline" size={16} color={colors.foreground} />}
+              />
+            </View>
+          ) : (
+            <View className="gap-3 pb-3">
+              <Row
+                icon="person-outline"
+                title="Guest mode"
+                description="Your class code is stored on this device only."
+              />
+              <Button
+                label="Sign in with Google"
+                fullWidth
+                onPress={() => router.push('/sign-in')}
+                icon={<Ionicons name="logo-google" size={16} color={colors.primaryForeground} />}
+              />
+            </View>
+          )}
+        </Card>
+
+        <Card className="px-4">
+          <View className="pt-1">
+            <AppText variant="label">About</AppText>
+          </View>
+          <Row icon="information-circle-outline" title="Version" description={version} />
+          <Row icon="phone-portrait-outline" title="Platform" description="Android" />
+        </Card>
+      </ScrollView>
+    </Screen>
+  );
+}

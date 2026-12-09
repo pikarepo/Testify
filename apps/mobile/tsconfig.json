@@ -1,0 +1,17 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "app-domain": ["../../packages/domain/index.ts"],
+      "app-domain/*": ["../../packages/domain/*"],
+      "app-shared": ["../../packages/shared/index.ts"],
+      "app-shared/*": ["../../packages/shared/*"],
+      "app-frontend": ["../../packages/frontend/index.ts"],
+      "app-frontend/*": ["../../packages/frontend/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"],
+  "exclude": ["node_modules", "android", "ios"]
+}

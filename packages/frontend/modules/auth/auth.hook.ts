@@ -7,7 +7,12 @@ import {
 } from '@tanstack/react-query';
 import type { ProfileSnapshot, Role } from 'app-domain';
 import { useSyncExternalStore } from 'react';
-import { AUTH_CHANGED_EVENT, authAdapter } from '../../adapters/auth';
+import {
+  AUTH_CHANGED_EVENT,
+  authAdapter,
+  emitAuthChanged,
+  subscribeAuthChanged,
+} from '../../adapters/auth';
 import { catalogService } from '../catalog/catalog.service';
 import { type AuthResult, authService, completeGoogleSignIn } from './auth.service';
 
@@ -60,10 +65,15 @@ export function useViewerId(): string {
 }
 
 function subscribeAuth(onStoreChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
+  // Native emits through subscribeAuthChanged (no window event). Web also
+  // listens to the DOM event so browser-only publishers still trigger updates.
+  const unsubscribe = subscribeAuthChanged(onStoreChange);
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function')
+    return unsubscribe;
   window.addEventListener(AUTH_CHANGED_EVENT, onStoreChange);
   window.addEventListener('storage', onStoreChange);
   return () => {
+    unsubscribe();
     window.removeEventListener(AUTH_CHANGED_EVENT, onStoreChange);
     window.removeEventListener('storage', onStoreChange);
   };
@@ -109,6 +119,9 @@ export function useLogout() {
     mutationFn: () => authService.logout(),
     onSettled: async () => {
       await authAdapter.clear();
+      // Emit before dropping caches so useAuthStatus flips and no observer
+      // reads a stale session against the next account's data.
+      emitAuthChanged();
       // Drop every viewer-scoped namespace so the next account starts clean.
       clearUserScopedQueries(queryClient);
     },
