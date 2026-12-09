@@ -11,6 +11,7 @@ import {
   useQuizBlueprint,
   useStartAttempt,
 } from 'app-frontend';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +76,7 @@ function Setup({
     difficultyMode: difficulty,
   });
 
+  const router = useRouter();
   if (!access.signedIn) {
     return (
       <Screen>
@@ -83,6 +85,7 @@ function Setup({
           icon={<Ionicons name="shield-outline" size={24} color={colors.mutedForeground} />}
           title="A student account is required"
           description="Graded tests are timed and recorded against your account. Practice is open to guests — open the Practice tab to study without signing in."
+          action={<Button label="Sign in with Google" onPress={() => router.push('/sign-in')} />}
         />
       </Screen>
     );
@@ -90,6 +93,7 @@ function Setup({
 
   const subjects = blueprint.data?.subjects ?? [];
   const chapters = blueprint.data?.chapters ?? [];
+  const active = activeAttempt.data;
   const locked = Boolean(assignmentId);
   const canStart = (locked || Boolean(subjectId)) && count > 0 && !start.isPending;
   const error = start.error instanceof Error ? start.error.message : '';
@@ -151,26 +155,22 @@ function Setup({
         contentContainerClassName="gap-3 px-4 pb-36 pt-1"
         keyboardShouldPersistTaps="handled"
       >
-        {activeAttempt.data ? (
+        {active ? (
           <Card className="border-warning/40 bg-warning-soft p-4">
             <View className="flex-row items-center justify-between">
               <AppText variant="heading">Resume attempt</AppText>
               <Badge label="In progress" tone="warning" />
             </View>
             <AppText variant="caption" className="mt-1">
-              {activeAttempt.data.questionCount} questions · expires{' '}
-              {formatDateTime(activeAttempt.data.expiresAt)}
+              {active.questionCount} questions · expires {formatDateTime(active.expiresAt)}
             </AppText>
             <View className="mt-3 flex-row gap-2">
-              <Button
-                label="Resume"
-                onPress={() => onResume(activeAttempt.data as StartedAttempt)}
-              />
+              <Button label="Resume" onPress={() => onResume(active)} />
               <Button
                 label="Discard"
                 variant="secondary"
                 loading={abandon.isPending}
-                onPress={() => abandon.mutate(activeAttempt.data?.id ?? '')}
+                onPress={() => abandon.mutate(active.id)}
               />
             </View>
           </Card>
@@ -294,7 +294,7 @@ function Setup({
           loading={start.isPending}
           disabled={!canStart || Boolean(activeAttempt.data)}
           onPress={begin}
-          icon={<Ionicons name="shield-checkmark" size={16} color="#ffffff" />}
+          icon={<Ionicons name="shield-checkmark" size={16} color={colors.primaryForeground} />}
         />
         <AppText variant="caption" className="mt-2 text-center">
           {activeAttempt.data

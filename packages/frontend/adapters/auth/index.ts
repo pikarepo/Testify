@@ -1,3 +1,9 @@
 export * from './auth-adapter.interface';
 export * from './auth-adapter.registry';
-export * from './auth-adapter.web';
+export {
+  AUTH_CHANGED_EVENT,
+  createWebAuthAdapter,
+  DEFAULT_STORAGE_KEY,
+  emitAuthChanged,
+  subscribeAuthChanged,
+} from './auth-adapter.web';

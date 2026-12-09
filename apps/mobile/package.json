@@ -4,6 +4,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
+    "export:android": "expo export --platform android",
     "prebuild": "expo prebuild --platform android",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
@@ -41,7 +42,7 @@
     "prettier": "^3.2.5",
     "tailwindcss": "^3.4.0",
     "prettier-plugin-tailwindcss": "^0.5.11",
-    "typescript": "~6.0.3"
+    "typescript": "^5.9.0"
   },
   "main": "expo-router/entry",
   "private": true

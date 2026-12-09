@@ -343,7 +343,13 @@ export function DashboardScreen() {
           ) : (
             <View className="p-2">
               {activeAssignments.slice(0, 4).map((assignment) => (
-                <View key={assignment.id} className="rounded-xl px-2 py-2.5">
+                <Pressable
+                  key={assignment.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${assignment.title}, ${assignment.questionCount} questions`}
+                  className="rounded-xl px-2 py-2.5 active:opacity-70"
+                  onPress={() => router.push('/assignments')}
+                >
                   <AppText className="text-sm font-medium" numberOfLines={1}>
                     {assignment.title}
                   </AppText>
@@ -351,7 +357,7 @@ export function DashboardScreen() {
                     {assignment.questionCount} questions
                     {assignment.dueAt ? ` · due ${formatDate(assignment.dueAt)}` : ''}
                   </AppText>
-                </View>
+                </Pressable>
               ))}
             </View>
           )}

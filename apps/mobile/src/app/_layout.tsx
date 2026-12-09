@@ -9,6 +9,7 @@ registerMobileAdapters();
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { AccessRuntime } from '@/features/access/access-runtime';
 import { ClassGate } from '@/features/access/class-gate';
 import { AppProviders } from '@/providers/app-providers';
 
@@ -23,6 +24,7 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
+      <AccessRuntime />
       <ClassGate>
         <Stack screenOptions={{ headerShown: false }} />
       </ClassGate>

@@ -85,9 +85,9 @@ function OptionRow({
         }`}
       >
         {state === 'correct' ? (
-          <Ionicons name="checkmark" size={16} color="#ffffff" />
+          <Ionicons name="checkmark" size={16} color={colors.primaryForeground} />
         ) : state === 'wrong' ? (
-          <Ionicons name="close" size={16} color="#ffffff" />
+          <Ionicons name="close" size={16} color={colors.primaryForeground} />
         ) : (
           <AppText
             className={`text-xs font-semibold ${
@@ -311,7 +311,7 @@ function SetupPanel({
           loading={start.isPending}
           disabled={!canStart}
           onPress={begin}
-          icon={<Ionicons name="flash" size={16} color="#ffffff" />}
+          icon={<Ionicons name="flash" size={16} color={colors.primaryForeground} />}
         />
         {!subjectId && !topicIds.length ? (
           <AppText variant="caption" className="mt-2 text-center">
@@ -529,7 +529,7 @@ function SessionPanel({
           fullWidth
           disabled={!answered}
           onPress={next}
-          icon={<Ionicons name="arrow-forward" size={16} color="#ffffff" />}
+          icon={<Ionicons name="arrow-forward" size={16} color={colors.primaryForeground} />}
         />
       </View>
     </Screen>
@@ -573,7 +573,7 @@ function SummaryPanel({
           size="lg"
           fullWidth
           onPress={onRestart}
-          icon={<Ionicons name="refresh" size={16} color="#ffffff" />}
+          icon={<Ionicons name="refresh" size={16} color={colors.primaryForeground} />}
         />
       </ScrollView>
     </Screen>

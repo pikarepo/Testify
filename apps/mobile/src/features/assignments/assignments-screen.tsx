@@ -94,7 +94,7 @@ export function AssignmentsScreen() {
                       `/test?assignmentId=${encodeURIComponent(assignment.id)}&count=${assignment.questionCount}`,
                     )
                   }
-                  icon={<Ionicons name="play" size={14} color="#ffffff" />}
+                  icon={<Ionicons name="play" size={14} color={colors.primaryForeground} />}
                 />
               </View>
             </Card>

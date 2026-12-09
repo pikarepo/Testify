@@ -1,5 +1,10 @@
 import type { ProfileSnapshot } from 'app-domain';
-import type { AuthAdapter, AuthSessionPayload, StorageAdapter } from 'app-frontend';
+import {
+  type AuthAdapter,
+  type AuthSessionPayload,
+  emitAuthChanged,
+  type StorageAdapter,
+} from 'app-frontend';
 
 /** Preferences key shared with the web app's profile cache format. */
 export const MOBILE_PROFILE_KEY = 'testify:auth-profile';
@@ -29,6 +34,9 @@ function isStoredProfile(value: unknown): value is StoredProfile {
  * Native profile cache. The session itself lives in the Better Auth cookie
  * jar; this adapter only remembers the non-sensitive profile so the signed-in
  * UI can paint before `/auth/me` confirms it.
+ *
+ * Every mutation also re-emits over `emitAuthChanged`, because native has no
+ * DOM event and the shared `useAuthStatus` hook needs a real push to flip.
  */
 export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
   let cached = false;
@@ -57,6 +65,7 @@ export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
     storage.setItem(MOBILE_PROFILE_KEY, JSON.stringify({ profile: next }));
     profile = next;
     cached = true;
+    emitAuthChanged();
   };
 
   return {
@@ -80,6 +89,7 @@ export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
       storage.removeItem(MOBILE_PROFILE_KEY);
       profile = null;
       cached = true;
+      emitAuthChanged();
     },
   };
 }

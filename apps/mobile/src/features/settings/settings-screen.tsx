@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLogout, useTheme } from 'app-frontend';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ function Row({
 }
 
 export function SettingsScreen() {
+  const router = useRouter();
   const colors = useThemeColors();
   const access = useStudentAccess();
   const theme = useTheme();
@@ -142,11 +144,19 @@ export function SettingsScreen() {
               />
             </View>
           ) : (
-            <Row
-              icon="person-outline"
-              title="Guest mode"
-              description="Your class code is stored on this device only."
-            />
+            <View className="gap-3 pb-3">
+              <Row
+                icon="person-outline"
+                title="Guest mode"
+                description="Your class code is stored on this device only."
+              />
+              <Button
+                label="Sign in with Google"
+                fullWidth
+                onPress={() => router.push('/sign-in')}
+                icon={<Ionicons name="logo-google" size={16} color={colors.primaryForeground} />}
+              />
+            </View>
           )}
         </Card>
 

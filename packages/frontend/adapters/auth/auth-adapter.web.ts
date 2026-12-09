@@ -8,7 +8,24 @@ export const DEFAULT_STORAGE_KEY = 'testify:auth-profile';
 /** Emitted when the cached profile is written or cleared, so nav bars can react. */
 export const AUTH_CHANGED_EVENT = 'test-platform:auth-changed';
 
-function emitAuthChanged(): void {
+/**
+ * Cross-platform auth-change pub/sub. On web this is also mirrored to the
+ * window event so storage-event listeners keep working; on native there is
+ * no window, so this listener set is the only channel. That matters: without
+ * it `useAuthStatus`/`useMe` never react to sign-in or sign-out at all.
+ */
+const authChangedListeners = new Set<() => void>();
+
+export function subscribeAuthChanged(listener: () => void): () => void {
+  authChangedListeners.add(listener);
+  return () => {
+    authChangedListeners.delete(listener);
+  };
+}
+
+/** Notify every `useAuthStatus` subscriber (web DOM event + cross-platform set). */
+export function emitAuthChanged(): void {
+  for (const listener of authChangedListeners) listener();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
   }

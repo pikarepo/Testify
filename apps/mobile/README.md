@@ -103,8 +103,32 @@ with values from GitHub Secrets (`ANDROID_KEYSTORE_BASE64`,
 Studying works without an account: a student enters the class enrollment code
 once, it is stored on the device, and the shared HTTP client sends it with every
 class-scoped request. Graded tests require a signed-in account because attempt
-records are server-side; Google sign-in is a cookie/browser flow on the web app
-and is not wired into the native app yet.
+records are server-side.
+
+Native Google sign-in runs in a system browser tab: the app POSTs
+`/auth/sign-in/social` for a Google authorization URL with
+`callbackURL=goquiz://auth/callback`, opens it, and when the browser returns to
+the app it reads `/auth/me` and stores the profile locally. The server must
+list `goquiz://*` in `trustedOrigins` (already configured in
+`better-auth.provider.ts`).
+
+### Google OAuth client setup (same client for dev and production)
+
+Google validates the **redirect URI against the API's host** — `goquiz://` is
+only the final hop back into the app and must **not** be a Google redirect URI.
+Keep the existing "Dev-supbase" client and set:
+
+| Setting                  | Dev                                              | Production (already live)                              |
+| ------------------------ | ------------------------------------------------ | ------------------------------------------------------ |
+| Authorized JS origins    | `http://localhost:3000`, `http://localhost:8000` | `https://go-quiz.duckdns.org`                          |
+| Authorized redirect URIs | `http://localhost:8000/api/auth/callback/google` | `https://go-quiz.duckdns.org/api/auth/callback/google` |
+
+Your current redirect URI `http://localhost:3000/api/auth/callback/google`
+goes to the Next.js server, which proxies `/api/*` to `:8000`, so it works
+today — but the API is the canonical callback. Add the `:8000` one alongside.
+
+One propagation note: Google Console changes can take minutes to hours to
+take effect. That's normal — it's Google's side, unchanged by the app.
 
 ## F-Droid
 

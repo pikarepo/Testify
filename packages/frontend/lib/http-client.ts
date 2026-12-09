@@ -43,6 +43,27 @@ export const ENROLLMENT_INVALID_EVENT = 'go-quiz:enrollment-invalid';
 let enrollmentCodeProvider: (() => string | null | undefined) | null = null;
 
 /**
+ * In-process subscribers for a revoked guest code. Native has no DOM event
+ * bus that works reliably, so this set is the primary channel and the window
+ * event (web) is only a mirror.
+ */
+const enrollmentInvalidListeners = new Set<() => void>();
+
+export function subscribeEnrollmentInvalid(listener: () => void): () => void {
+  enrollmentInvalidListeners.add(listener);
+  return () => {
+    enrollmentInvalidListeners.delete(listener);
+  };
+}
+
+function emitEnrollmentInvalid(): void {
+  for (const listener of enrollmentInvalidListeners) listener();
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new Event(ENROLLMENT_INVALID_EVENT));
+  }
+}
+
+/**
  * Guest students are authorized per request with their verified enrollment
  * code. The header is only added when no bearer token is attached, so a signed
  * in student's server-side class always wins.
@@ -134,9 +155,7 @@ async function authorizedFetch(
   // A guest's code can be revoked between requests. Surface that once so the
   // app can ask for a new code instead of showing empty class content forever.
   if (response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event(ENROLLMENT_INVALID_EVENT));
-    }
+    emitEnrollmentInvalid();
   }
 
   if (response.status === 401 && useAuth) {

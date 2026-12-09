@@ -7,7 +7,7 @@ import type {
   SubmittedAttempt,
 } from 'app-frontend';
 import { useAbandonAttempt, useSaveProgress, useSubmitAttempt } from 'app-frontend';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,13 +17,63 @@ import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { formatClock } from '@/lib/format';
-import { useCountdown } from './use-countdown';
 
 type Answers = Record<string, number | null>;
 
 function isWritten(question: StartedQuestion): boolean {
   return question.questionKind !== 'mcq';
 }
+
+/**
+ * The clock pill owns its own 1s state so the tick re-renders only the pill,
+ * not the whole session (options, palette, text input) every second.
+ */
+const ClockPill = memo(function ClockPill({
+  expiresAt,
+  onExpire,
+}: {
+  expiresAt: string;
+  onExpire: () => void;
+}) {
+  const colors = useThemeColors();
+  const [remaining, setRemaining] = useState(() =>
+    Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 1000)),
+  );
+  const expiredRef = useRef(false);
+
+  useEffect(() => {
+    const target = new Date(expiresAt).getTime();
+    if (Number.isNaN(target)) return;
+    const tick = () => {
+      const next = Math.max(0, Math.round((target - Date.now()) / 1000));
+      setRemaining(next);
+      if (next <= 0 && !expiredRef.current) {
+        expiredRef.current = true;
+        onExpire();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [expiresAt, onExpire]);
+
+  const lowTime = remaining < 300;
+  return (
+    <View
+      className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
+        lowTime ? 'bg-destructive-soft' : 'bg-primary-soft'
+      }`}
+    >
+      <Ionicons name="time" size={13} color={lowTime ? colors.destructive : colors.primary} />
+      <AppText
+        className={`text-xs font-semibold ${lowTime ? 'text-destructive' : 'text-primary'}`}
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {formatClock(remaining)}
+      </AppText>
+    </View>
+  );
+});
 
 export function TestSession({
   attempt,
@@ -52,7 +102,14 @@ export function TestSession({
     }
     return initial;
   });
-  const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
+  const [timeSpent, setTimeSpent] = useState<Record<string, number>>(() => {
+    // Resume: seed from the draft so earlier time is never double-counted or lost.
+    const initial: Record<string, number> = {};
+    for (const draft of attempt.draftAnswers ?? []) {
+      if (draft.timeSpentSeconds) initial[draft.questionId] = draft.timeSpentSeconds;
+    }
+    return initial;
+  });
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
@@ -64,8 +121,6 @@ export function TestSession({
   const questionStart = useRef(Date.now());
   const dirty = useRef(false);
   const submitted = useRef(false);
-
-  const { remaining, ready } = useCountdown(true, attempt.expiresAt);
 
   const current = questions[position];
   const answeredCount = questions.filter((question) =>
@@ -102,29 +157,30 @@ export function TestSession({
     return () => clearTimeout(id);
   }, [answersPayload, attempt.id]);
 
-  const submit = async () => {
+  const submitPayloadRef = useRef(answersPayload);
+  submitPayloadRef.current = answersPayload;
+  const submitMutateRef = useRef(submitAttempt.mutateAsync);
+  submitMutateRef.current = submitAttempt.mutateAsync;
+
+  const submit = useCallback(async () => {
     if (submitted.current) return;
     submitted.current = true;
     setError('');
     try {
-      const grade = await submitAttempt.mutateAsync({
+      const grade = await submitMutateRef.current({
         attemptId: attempt.id,
-        dto: { answers: answersPayload },
+        dto: { answers: submitPayloadRef.current },
       });
       onSubmitted(grade);
     } catch (cause) {
       submitted.current = false;
       setError(cause instanceof Error ? cause.message : 'Could not submit this attempt.');
     }
-  };
+  }, [attempt.id, onSubmitted]);
 
-  // Auto-submit when the server-side expiry passes. `submit` is intentionally
-  // excluded: it is guarded by `submitted` and re-creating it every render
-  // would restart the countdown effect.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: submit is guarded by submitted.current
-  useEffect(() => {
-    if (ready && remaining <= 0 && !submitted.current) void submit();
-  }, [ready, remaining]);
+  const handleExpire = useCallback(() => {
+    void submit();
+  }, [submit]);
 
   if (!current) {
     return (
@@ -148,26 +204,13 @@ export function TestSession({
     setPosition(Math.max(0, Math.min(questions.length - 1, next)));
   };
 
-  const lowTime = remaining < 300;
   const written = isWritten(current);
 
   return (
     <Screen>
       <View className="flex-row items-center justify-between px-4 pb-2 pt-2">
         <View className="flex-row items-center gap-2">
-          <View
-            className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
-              lowTime ? 'bg-destructive-soft' : 'bg-primary-soft'
-            }`}
-          >
-            <Ionicons name="time" size={13} color={lowTime ? colors.destructive : colors.primary} />
-            <AppText
-              className={`text-xs font-semibold ${lowTime ? 'text-destructive' : 'text-primary'}`}
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              {formatClock(remaining)}
-            </AppText>
-          </View>
+          <ClockPill expiresAt={attempt.expiresAt} onExpire={handleExpire} />
           <AppText variant="caption">
             {answeredCount}/{questions.length} answered
           </AppText>
@@ -340,7 +383,13 @@ export function TestSession({
         <Button
           label={position + 1 >= questions.length ? 'Review' : 'Next'}
           className="flex-1"
-          onPress={() => move(position + 1)}
+          onPress={() => {
+            if (position + 1 >= questions.length) {
+              setConfirming(true);
+            } else {
+              move(position + 1);
+            }
+          }}
         />
       </View>
     </Screen>

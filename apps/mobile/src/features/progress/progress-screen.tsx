@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMyAttempts, useMyReport } from 'app-frontend';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/empty-state';
@@ -26,6 +27,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 export function ProgressScreen() {
+  const router = useRouter();
   const colors = useThemeColors();
   const {
     progress,
@@ -187,9 +189,16 @@ export function ProgressScreen() {
           ) : (
             <View className="mt-2">
               {history.slice(0, 12).map((attempt) => (
-                <View
+                <Pressable
                   key={attempt.id}
-                  className="flex-row items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${attempt.questionCount} questions, ${formatPercent(attempt.percentage)}`}
+                  className="flex-row items-center justify-between gap-3 border-b border-border py-2.5 active:opacity-70 last:border-b-0"
+                  onPress={() =>
+                    attempt.subjectId
+                      ? router.push(`/practice?subjectId=${encodeURIComponent(attempt.subjectId)}`)
+                      : router.push('/practice')
+                  }
                 >
                   <View className="flex-1">
                     <AppText className="text-sm font-medium" numberOfLines={1}>
@@ -210,7 +219,7 @@ export function ProgressScreen() {
                           : 'destructive'
                     }
                   />
-                </View>
+                </Pressable>
               ))}
             </View>
           )}

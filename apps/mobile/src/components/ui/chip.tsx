@@ -23,7 +23,7 @@ export function Chip({ label, selected = false, onPress, className }: ChipProps)
       )}
     >
       <AppText
-        className={cn('text-xs font-semibold', selected ? 'text-primary' : 'text-muted-foreground')}
+        className={cn('text-xs font-medium', selected ? 'text-primary' : 'text-muted-foreground')}
         numberOfLines={1}
       >
         {label}

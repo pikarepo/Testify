@@ -8,7 +8,12 @@ let instance: ReturnType<typeof buildAuth> | null = null;
 
 function buildAuth() {
   const baseURL = env.betterAuthUrl || 'http://localhost:8000';
-  const trustedOrigins = [...new Set([baseURL, env.appUrl, ...env.corsOrigins].filter(Boolean))];
+  // `goquiz://*` trusts the Expo app deep link as a callbackURL, which lets
+  // native Google sign-in return into the app while the session cookie stays
+  // in the browser jar.
+  const trustedOrigins = [
+    ...new Set([baseURL, env.appUrl, ...env.corsOrigins, 'goquiz://*'].filter(Boolean)),
+  ];
 
   return betterAuth({
     database: getPool(),
