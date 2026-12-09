@@ -7,7 +7,9 @@
     "packages/*"
   ],
   "overrides": {
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   },
   "scripts": {
     "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",

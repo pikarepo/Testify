@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useJoinEnrollmentCode, useVerifyEnrollmentCode } from 'app-frontend';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
@@ -11,16 +12,18 @@ import { useThemeColors } from '@/hooks/use-theme-colors';
 import { guestClassFromAccess, saveGuestClass } from '@/lib/guest-class';
 
 /**
- * Class access gate for both modes.
+ * First screen of the app: class access for both modes, side by side.
  *
- * Guests verify an administrator-issued enrollment code and keep the class on
- * this device. Signed-in students without a class bind the same code to their
- * account. The gate never asks for an account.
+ * A guest verifies an administrator-issued enrollment code and keeps the class
+ * on this device; a signed-in student binds the same code to their account.
+ * Signing in is offered on the same screen (not buried in Settings) because a
+ * student can start as a guest and move to an account at any time.
  */
 export function ClassGate({ children }: { children: React.ReactNode }) {
   const access = useStudentAccess();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const verify = useVerifyEnrollmentCode();
   const join = useJoinEnrollmentCode();
 
@@ -67,7 +70,7 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
           </AppText>
           <AppText variant="caption" className="mt-2 text-center leading-5">
             {guest
-              ? 'Enter the class code from your instructor. No account needed — you can keep studying as a guest on this device.'
+              ? 'Enter the class code from your instructor, or sign in with Google to keep your progress across devices.'
               : 'Enter the class code from your instructor. We will link this class to your account.'}
           </AppText>
         </View>
@@ -91,7 +94,7 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             className="[&_input]:text-center"
           />
           <Button
-            label={pending ? 'Checking…' : guest ? 'Continue to my class' : 'Join this class'}
+            label={pending ? 'Checking…' : guest ? 'Continue as guest' : 'Join this class'}
             size="lg"
             fullWidth
             loading={pending}
@@ -101,6 +104,30 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
           <AppText variant="caption" className="text-center">
             Your instructor can give you this code.
           </AppText>
+
+          {guest ? (
+            <View className="mt-2">
+              <View className="flex-row items-center gap-3">
+                <View className="h-px flex-1 bg-border" />
+                <AppText variant="caption">or</AppText>
+                <View className="h-px flex-1 bg-border" />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Sign in with Google"
+                onPress={() => router.push('/sign-in')}
+                className="mt-4 h-12 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface active:opacity-80"
+              >
+                <Ionicons name="logo-google" size={16} color={colors.foreground} />
+                <AppText className="text-sm font-semibold text-foreground">
+                  Sign in with Google
+                </AppText>
+              </Pressable>
+              <AppText variant="caption" className="mt-2 text-center">
+                An account keeps your progress if you change devices.
+              </AppText>
+            </View>
+          ) : null}
         </View>
       </View>
     </KeyboardAvoidingView>

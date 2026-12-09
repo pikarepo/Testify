@@ -75,6 +75,88 @@ const ClockPill = memo(function ClockPill({
   );
 });
 
+/**
+ * Question header. Memoized on primitives so typing an answer does not
+ * re-render it on every keystroke.
+ */
+const QuestionCard = memo(function QuestionCard({
+  prompt,
+  position,
+  total,
+  difficulty,
+  kind,
+}: {
+  prompt: string;
+  position: number;
+  total: number;
+  difficulty: string;
+  kind: 'mcq' | 'written';
+}) {
+  return (
+    <Card className="p-4">
+      <View className="flex-row flex-wrap items-center gap-2">
+        <AppText variant="caption" className="flex-1">
+          Question {position} of {total}
+        </AppText>
+        <Badge label={difficulty} tone="neutral" />
+        <Badge label={kind === 'mcq' ? 'MCQ' : 'Written'} tone="primary" />
+      </View>
+      <AppText className="mt-3 text-base font-medium leading-6">{prompt}</AppText>
+    </Card>
+  );
+});
+
+/**
+ * Question navigator. Takes an answered-flags string instead of the answer
+ * maps so its props stay equal while the user types in one answer.
+ */
+const QuestionPalette = memo(function QuestionPalette({
+  total,
+  position,
+  answeredKey,
+  onSelect,
+}: {
+  total: number;
+  position: number;
+  answeredKey: string;
+  onSelect: (index: number) => void;
+}) {
+  const indexes = Array.from({ length: total }, (_, index) => index);
+  return (
+    <Card className="p-3">
+      <AppText variant="label">Questions</AppText>
+      <View className="mt-2 flex-row flex-wrap gap-1.5">
+        {indexes.map((index) => {
+          const done = answeredKey[index] === '1';
+          return (
+            <Pressable
+              key={index}
+              onPress={() => onSelect(index)}
+              accessibilityRole="button"
+              accessibilityLabel={`Go to question ${index + 1}`}
+              className={`h-9 w-9 items-center justify-center rounded-lg ${
+                index === position ? 'bg-primary' : done ? 'bg-primary-soft' : 'bg-surface-muted'
+              }`}
+            >
+              <AppText
+                className={`text-xs font-semibold ${
+                  index === position
+                    ? 'text-primary-foreground'
+                    : done
+                      ? 'text-primary'
+                      : 'text-muted-foreground'
+                }`}
+              >
+                {index + 1}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+});
+
 export function TestSession({
   attempt,
   onSubmitted,
@@ -123,9 +205,21 @@ export function TestSession({
   const submitted = useRef(false);
 
   const current = questions[position];
-  const answeredCount = questions.filter((question) =>
-    isWritten(question) ? Boolean((texts[question.id] ?? '').trim()) : answers[question.id] != null,
-  ).length;
+
+  // One answered flag per question. The palette only needs this string, so it
+  // is not re-rendered while text is being typed into an answer.
+  const answeredKey = questions
+    .map((question) =>
+      isWritten(question)
+        ? (texts[question.id] ?? '').trim()
+          ? '1'
+          : '0'
+        : answers[question.id] != null
+          ? '1'
+          : '0',
+    )
+    .join('');
+  const answeredCount = answeredKey.replaceAll('0', '').length;
 
   const answersPayload = useMemo<SubmitAttemptDTO['answers']>(
     () =>
@@ -255,16 +349,13 @@ export function TestSession({
           </Card>
         ) : null}
 
-        <Card className="p-4">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <AppText variant="caption" className="flex-1">
-              Question {position + 1} of {questions.length}
-            </AppText>
-            <Badge label={current.difficulty} tone="neutral" />
-            <Badge label={current.questionKind === 'mcq' ? 'MCQ' : 'Written'} tone="primary" />
-          </View>
-          <AppText className="mt-3 text-base font-medium leading-6">{current.prompt}</AppText>
-        </Card>
+        <QuestionCard
+          prompt={current.prompt}
+          position={position + 1}
+          total={questions.length}
+          difficulty={current.difficulty}
+          kind={current.questionKind === 'mcq' ? 'mcq' : 'written'}
+        />
 
         {written ? (
           <TextInput
@@ -324,43 +415,12 @@ export function TestSession({
 
         {savedAt ? <AppText variant="caption">Draft saved</AppText> : null}
 
-        <Card className="p-3">
-          <AppText variant="label">Questions</AppText>
-          <View className="mt-2 flex-row flex-wrap gap-1.5">
-            {questions.map((question, index) => {
-              const done = isWritten(question)
-                ? Boolean((texts[question.id] ?? '').trim())
-                : answers[question.id] != null;
-              return (
-                <Pressable
-                  key={question.id}
-                  onPress={() => move(index)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Go to question ${index + 1}`}
-                  className={`h-9 w-9 items-center justify-center rounded-lg ${
-                    index === position
-                      ? 'bg-primary'
-                      : done
-                        ? 'bg-primary-soft'
-                        : 'bg-surface-muted'
-                  }`}
-                >
-                  <AppText
-                    className={`text-xs font-semibold ${
-                      index === position
-                        ? 'text-primary-foreground'
-                        : done
-                          ? 'text-primary'
-                          : 'text-muted-foreground'
-                    }`}
-                  >
-                    {index + 1}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-        </Card>
+        <QuestionPalette
+          total={questions.length}
+          position={position}
+          answeredKey={answeredKey}
+          onSelect={move}
+        />
 
         <Pressable
           onPress={() => {

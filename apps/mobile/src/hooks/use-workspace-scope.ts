@@ -1,5 +1,6 @@
 import { selectCurrentMidterm } from 'app-domain';
 import { useMidterms, useMyProgress, useSubjects } from 'app-frontend';
+import { useMemo } from 'react';
 import { useStudentAccess } from './use-student-access';
 
 /**
@@ -25,16 +26,32 @@ export function useWorkspaceScope() {
   const currentMidtermName =
     progress?.currentMidtermName ?? fallbackMidterm?.name ?? 'Current midterm';
 
-  return {
-    access,
-    classId,
-    subjects: subjectsQuery.data ?? [],
-    loadingSubjects: subjectsQuery.isLoading,
-    progress,
-    loadingProgress: progressQuery.isLoading,
-    refetchProgress: progressQuery.refetch,
-    isProgressRefetching: progressQuery.isRefetching,
-    currentMidtermId,
-    currentMidtermName,
-  };
+  // Memoized because every screen consumes this: a new object each render
+  // would re-render each consumer and break their child memoization.
+  return useMemo(
+    () => ({
+      access,
+      classId,
+      subjects: subjectsQuery.data ?? [],
+      loadingSubjects: subjectsQuery.isLoading,
+      progress,
+      loadingProgress: progressQuery.isLoading,
+      refetchProgress: progressQuery.refetch,
+      isProgressRefetching: progressQuery.isRefetching,
+      currentMidtermId,
+      currentMidtermName,
+    }),
+    [
+      access,
+      classId,
+      subjectsQuery.data,
+      subjectsQuery.isLoading,
+      progress,
+      progressQuery.isLoading,
+      progressQuery.refetch,
+      progressQuery.isRefetching,
+      currentMidtermId,
+      currentMidtermName,
+    ],
+  );
 }
