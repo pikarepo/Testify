@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMyAssignments, useMyAttempts, useMyReport } from 'app-frontend';
 import { useRouter } from 'expo-router';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/empty-state';
@@ -208,7 +208,13 @@ export function DashboardScreen() {
         <Card>
           <View className="flex-row items-center justify-between px-4 pt-4">
             <AppText variant="heading">Subjects</AppText>
-            <Badge label={String(subjectRows.length)} tone="neutral" />
+            <AppText
+              className="text-xs font-semibold text-primary"
+              onPress={() => router.push('/subjects')}
+              suppressHighlighting
+            >
+              See all
+            </AppText>
           </View>
 
           {loading ? (
@@ -224,7 +230,13 @@ export function DashboardScreen() {
           ) : (
             <View className="p-2">
               {subjectRows.slice(0, 5).map((row) => (
-                <View key={row.subjectId} className="rounded-xl p-2">
+                <Pressable
+                  key={row.subjectId}
+                  className="rounded-xl p-2 active:opacity-70"
+                  onPress={() =>
+                    router.push(`/practice?subjectId=${encodeURIComponent(row.subjectId)}`)
+                  }
+                >
                   <View className="flex-row items-center justify-between gap-2">
                     <AppText className="flex-1 text-sm font-medium" numberOfLines={1}>
                       {row.subjectName}
@@ -243,7 +255,7 @@ export function DashboardScreen() {
                     {row.attempts} attempt{row.attempts === 1 ? '' : 's'}
                     {row.weakestConcept ? ` · weakest: ${row.weakestConcept}` : ''}
                   </AppText>
-                </View>
+                </Pressable>
               ))}
             </View>
           )}
@@ -309,7 +321,13 @@ export function DashboardScreen() {
         <Card>
           <View className="flex-row items-center justify-between px-4 pt-4">
             <AppText variant="heading">Assignments</AppText>
-            <Badge label={String(activeAssignments.length)} tone="warning" />
+            <AppText
+              className="text-xs font-semibold text-primary"
+              onPress={() => router.push('/assignments')}
+              suppressHighlighting
+            >
+              See all
+            </AppText>
           </View>
 
           {assignments.isLoading ? (

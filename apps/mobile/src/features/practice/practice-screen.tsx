@@ -105,11 +105,17 @@ function OptionRow({
   );
 }
 
-function SetupPanel({ onStarted }: { onStarted: (result: PracticeResult) => void }) {
+function SetupPanel({
+  onStarted,
+  initialSubjectId,
+}: {
+  onStarted: (result: PracticeResult) => void;
+  initialSubjectId?: string;
+}) {
   const colors = useThemeColors();
   const { currentMidtermId, currentMidtermName } = useWorkspaceScope();
 
-  const [subjectId, setSubjectId] = useState('');
+  const [subjectId, setSubjectId] = useState(initialSubjectId ?? '');
   const [chapterId, setChapterId] = useState('');
   const [topicIds, setTopicIds] = useState<string[]>([]);
   const [count, setCount] = useState(10);
@@ -574,7 +580,7 @@ function SummaryPanel({
   );
 }
 
-export function PracticeScreen() {
+export function PracticeScreen({ initialSubjectId }: { initialSubjectId?: string }) {
   const [step, setStep] = useState<Step>('setup');
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [score, setScore] = useState({ correct: 0, total: 0 });
@@ -604,6 +610,7 @@ export function PracticeScreen() {
   return (
     <Screen>
       <SetupPanel
+        initialSubjectId={initialSubjectId}
         onStarted={(next) => {
           setResult(next);
           setStep('session');

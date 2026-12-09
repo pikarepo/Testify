@@ -1,7 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { ScrollView, type ScrollViewProps, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useThemeColors } from '@/hooks/use-theme-colors';
 import { cn } from '@/lib/cn';
+import { IconButton } from './button';
 import { AppText } from './text';
 
 /** Root container: background colour plus the top safe-area inset. */
@@ -19,15 +22,27 @@ export function ScreenHeader({
   title,
   subtitle,
   actions,
+  onBack,
   className,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  onBack?: () => void;
   className?: string;
 }) {
+  const colors = useThemeColors();
+
   return (
     <View className={cn('flex-row items-start justify-between gap-3 px-4 pb-3 pt-2', className)}>
+      {onBack ? (
+        <IconButton
+          accessibilityLabel="Go back"
+          onPress={onBack}
+          className="-ml-2 mt-1"
+          icon={<Ionicons name="chevron-back" size={22} color={colors.foreground} />}
+        />
+      ) : null}
       <View className="flex-1">
         <AppText variant="display" numberOfLines={1}>
           {title}

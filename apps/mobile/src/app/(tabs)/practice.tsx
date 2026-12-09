@@ -1,5 +1,7 @@
+import { useLocalSearchParams } from 'expo-router';
 import { PracticeScreen } from '@/features/practice/practice-screen';
 
 export default function PracticeRoute() {
-  return <PracticeScreen />;
+  const { subjectId } = useLocalSearchParams<{ subjectId?: string }>();
+  return <PracticeScreen initialSubjectId={subjectId} />;
 }

@@ -46,9 +46,13 @@ type Step = 'setup' | 'session' | 'result';
 function Setup({
   onStarted,
   onResume,
+  assignmentId,
+  initialCount,
 }: {
   onStarted: (attempt: StartedAttempt) => void;
   onResume: (attempt: StartedAttempt) => void;
+  assignmentId?: string;
+  initialCount?: number;
 }) {
   const colors = useThemeColors();
   const access = useStudentAccess();
@@ -56,7 +60,7 @@ function Setup({
 
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
-  const [count, setCount] = useState(10);
+  const [count, setCount] = useState(initialCount ?? 10);
   const [kinds, setKinds] = useState<QuestionKindValue[]>([]);
   const [difficulty, setDifficulty] = useState<DifficultyModeValue>('mixed');
 
@@ -86,22 +90,58 @@ function Setup({
 
   const subjects = blueprint.data?.subjects ?? [];
   const chapters = blueprint.data?.chapters ?? [];
-  const canStart = Boolean(subjectId) && count > 0 && !start.isPending;
+  const locked = Boolean(assignmentId);
+  const canStart = (locked || Boolean(subjectId)) && count > 0 && !start.isPending;
   const error = start.error instanceof Error ? start.error.message : '';
 
   const begin = () => {
     start.mutate(
       {
         questionCount: count,
-        subjectId: subjectId || undefined,
-        chapterId: chapterId || undefined,
+        subjectId: locked ? undefined : subjectId || undefined,
+        chapterId: locked ? undefined : chapterId || undefined,
+        assignmentId: assignmentId || undefined,
         midtermId: currentMidtermId || undefined,
-        questionKinds: kinds.length ? kinds : undefined,
+        questionKinds: locked || !kinds.length ? undefined : kinds,
         difficultyMode: difficulty,
       },
       { onSuccess: onStarted },
     );
   };
+
+  if (locked) {
+    return (
+      <Screen>
+        <ScreenHeader title="Assignment" subtitle={currentMidtermName} />
+        <ScrollView contentContainerClassName="gap-3 px-4 pb-16 pt-1">
+          <Card className="p-4">
+            <AppText variant="heading">Starting from an assignment</AppText>
+            <AppText variant="caption" className="mt-1 leading-5">
+              Length, subjects and question mix are set by your instructor. The timer starts as soon
+              as you begin.
+            </AppText>
+            <View className="mt-3 flex-row gap-2">
+              <Badge label={`${count} questions`} tone="neutral" />
+            </View>
+            {error ? (
+              <AppText className="mt-3 rounded-xl bg-destructive-soft px-3 py-2 text-xs text-destructive">
+                {error}
+              </AppText>
+            ) : null}
+            <Button
+              label={start.isPending ? 'Starting…' : 'Start assignment test'}
+              size="lg"
+              fullWidth
+              className="mt-4"
+              loading={start.isPending}
+              disabled={start.isPending}
+              onPress={begin}
+            />
+          </Card>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -266,7 +306,13 @@ function Setup({
   );
 }
 
-export function TestScreen() {
+export function TestScreen({
+  initialAssignmentId,
+  initialCount,
+}: {
+  initialAssignmentId?: string;
+  initialCount?: number;
+}) {
   const [step, setStep] = useState<Step>('setup');
   const [attempt, setAttempt] = useState<StartedAttempt | null>(null);
   const [grade, setGrade] = useState<SubmittedAttempt | null>(null);
@@ -297,6 +343,8 @@ export function TestScreen() {
 
   return (
     <Setup
+      assignmentId={initialAssignmentId}
+      initialCount={initialCount}
       onStarted={(started) => {
         setAttempt(started);
         setStep('session');
