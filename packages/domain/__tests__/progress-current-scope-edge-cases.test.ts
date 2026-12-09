@@ -60,7 +60,13 @@ describe('progress current-scope and grading edge cases', () => {
     const report = buildStudentProgress(
       inputs({
         midterms: [
-          { id: 'closed-low', name: 'Midterm 1', position: 1, isActive: false, subjectIds: ['physics'] },
+          {
+            id: 'closed-low',
+            name: 'Midterm 1',
+            position: 1,
+            isActive: false,
+            subjectIds: ['physics'],
+          },
           {
             id: 'closed-high',
             name: 'Midterm 2',
@@ -103,9 +109,9 @@ describe('progress current-scope and grading edge cases', () => {
 
     expect(report.currentMidtermId).toBe('mid-high');
     expect(report.currentMidtermName).toBe('High');
-    expect(report.midterms.filter((midterm) => midterm.current).map((midterm) => midterm.midtermId)).toEqual([
-      'mid-high',
-    ]);
+    expect(
+      report.midterms.filter((midterm) => midterm.current).map((midterm) => midterm.midtermId),
+    ).toEqual(['mid-high']);
   });
 
   test('an active midterm with subjects is preferred over unscoped active midterms', () => {
@@ -308,8 +314,8 @@ describe('progress current-scope and grading edge cases', () => {
           row.weakestConcept === null,
       ),
     ).toBe(true);
-    expect(withCatalog.midterms.every((midterm) => midterm.attempts === 0 && midterm.accuracy === 0)).toBe(
-      true,
-    );
+    expect(
+      withCatalog.midterms.every((midterm) => midterm.attempts === 0 && midterm.accuracy === 0),
+    ).toBe(true);
   });
 });

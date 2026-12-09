@@ -1,30 +1,26 @@
-"use client";
+'use client';
 
-import {
-  useAdminUsers,
-  useClasses,
-  useUpdateUser,
-} from "app-frontend";
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { inputClass, Row, useAdminAction } from "./admin-shared";
+import { useAdminUsers, useClasses, useUpdateUser } from 'app-frontend';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { inputClass, Row, useAdminAction } from './admin-shared';
 
 export function EnrollmentPanel() {
   const { data: users = [] } = useAdminUsers();
   const { data: classes = [] } = useClasses();
-  const [classId, setClassId] = useState("");
-  const [studentId, setStudentId] = useState("");
+  const [classId, setClassId] = useState('');
+  const [studentId, setStudentId] = useState('');
   const action = useAdminAction();
   const updateUser = useUpdateUser();
 
   const selectedClass = classes.find((item) => item.id === classId);
-  const students = users.filter((user) => user.role === "student");
+  const students = users.filter((user) => user.role === 'student');
   const enrolled = students.filter((user) => user.classId === classId);
   const available = students.filter((user) => user.classId !== classId);
   const className = (id?: string | null) =>
-    id ? (classes.find((item) => item.id === id)?.name ?? "another class") : "no class";
+    id ? (classes.find((item) => item.id === id)?.name ?? 'another class') : 'no class';
 
   const patchClassroom = (user: (typeof students)[number], nextClassId: string) => {
     updateUser.mutate(
@@ -38,7 +34,11 @@ export function EnrollmentPanel() {
       {
         onError: action.fail,
         onSuccess: () =>
-          action.done(nextClassId ? `${user.fullName || user.email} enrolled.` : "Student removed from class."),
+          action.done(
+            nextClassId
+              ? `${user.fullName || user.email} enrolled.`
+              : 'Student removed from class.',
+          ),
       },
     );
   };
@@ -54,7 +54,7 @@ export function EnrollmentPanel() {
           value={classId}
           onChange={(event) => {
             setClassId(event.target.value);
-            setStudentId("");
+            setStudentId('');
           }}
         >
           <option value="">Select class / section</option>
@@ -73,11 +73,11 @@ export function EnrollmentPanel() {
                 event.preventDefault();
                 const student = students.find((item) => item.id === studentId);
                 if (!student) {
-                  action.fail(new Error("Choose a student first."));
+                  action.fail(new Error('Choose a student first.'));
                   return;
                 }
                 patchClassroom(student, classId);
-                setStudentId("");
+                setStudentId('');
               }}
             >
               <select
@@ -108,11 +108,7 @@ export function EnrollmentPanel() {
                     <p className="text-sm font-medium">{student.fullName || student.email}</p>
                     <p className="text-sm text-muted-foreground">{student.email}</p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => patchClassroom(student, "")}
-                  >
+                  <Button size="sm" variant="ghost" onClick={() => patchClassroom(student, '')}>
                     Remove from class
                   </Button>
                 </Row>
@@ -126,8 +122,8 @@ export function EnrollmentPanel() {
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Select a class to enroll or remove students. Students must belong to a class before
-            they can start assigned quizzes.
+            Select a class to enroll or remove students. Students must belong to a class before they
+            can start assigned quizzes.
           </p>
         )}
       </CardContent>

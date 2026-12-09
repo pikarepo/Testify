@@ -1,6 +1,6 @@
 import {
-  SecuritySettingsSchema,
   type SecuritySettings,
+  SecuritySettingsSchema,
   type UpdateSecuritySettingsDTO,
 } from 'app-shared';
 import {
@@ -45,10 +45,7 @@ export class SettingsAppService {
     }
   }
 
-  async update(
-    input: UpdateSecuritySettingsDTO,
-    updatedBy: string,
-  ): Promise<SecuritySettings> {
+  async update(input: UpdateSecuritySettingsDTO, updatedBy: string): Promise<SecuritySettings> {
     // A PATCH only changes the fields it supplies. Merge over the current
     // stored document first so omitted fields (e.g. the allowlist or rate
     // limits) keep their saved values instead of being replaced by defaults.

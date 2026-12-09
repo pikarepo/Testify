@@ -4,7 +4,9 @@ import { crawlerGuard, isAiCrawlerUserAgent, ROBOTS_NO_AI_HEADER } from '../craw
 
 describe('crawlerGuard', () => {
   it('detects known AI crawler user agents', () => {
-    expect(isAiCrawlerUserAgent('Mozilla/5.0 (compatible; GPTBot/1.0; +https://openai.com/gptbot)')).toBe(true);
+    expect(
+      isAiCrawlerUserAgent('Mozilla/5.0 (compatible; GPTBot/1.0; +https://openai.com/gptbot)'),
+    ).toBe(true);
     expect(isAiCrawlerUserAgent('ClaudeBot/1.0')).toBe(true);
     expect(isAiCrawlerUserAgent('PerplexityBot/1.0')).toBe(true);
     expect(isAiCrawlerUserAgent('CCBot/2.0')).toBe(true);

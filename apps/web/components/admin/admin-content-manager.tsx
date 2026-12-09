@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   beginGoogleSignIn,
@@ -8,8 +8,8 @@ import {
   useChapters,
   useMe,
   useSubjects,
-} from "app-frontend";
-import type { ChapterContent, ChapterContentKind } from "app-shared";
+} from 'app-frontend';
+import type { ChapterContent, ChapterContentKind } from 'app-shared';
 import {
   AlertCircle,
   Download,
@@ -25,72 +25,72 @@ import {
   StickyNote,
   Trash2,
   Upload,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { useToast } from "@/components/toast-provider";
-import { graphemeTruncate } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useAuthView } from "@/lib/use-auth-view";
-import { cn } from "@/lib/utils";
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { graphemeTruncate } from '@/lib/format';
+import { useAuthView } from '@/lib/use-auth-view';
+import { cn } from '@/lib/utils';
 
 const controlClass =
-  "w-full min-h-11 rounded-xl border border-input bg-surface px-3 py-2.5 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50";
+  'w-full min-h-11 rounded-xl border border-input bg-surface px-3 py-2.5 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50';
 
-type ContentTone = "destructive" | "primary" | "warning" | "secondary" | "muted";
+type ContentTone = 'destructive' | 'primary' | 'warning' | 'secondary' | 'muted';
 
 const CONTENT_META: Record<
   ChapterContentKind,
   { label: string; icon: typeof FileText; variant: ContentTone; iconClass: string }
 > = {
   pdf: {
-    label: "PDF",
+    label: 'PDF',
     icon: FileText,
-    variant: "destructive",
-    iconClass: "bg-destructive-soft text-destructive",
+    variant: 'destructive',
+    iconClass: 'bg-destructive-soft text-destructive',
   },
   image: {
-    label: "Image",
+    label: 'Image',
     icon: ImageIcon,
-    variant: "primary",
-    iconClass: "bg-primary-soft text-primary",
+    variant: 'primary',
+    iconClass: 'bg-primary-soft text-primary',
   },
   zip: {
-    label: "ZIP",
+    label: 'ZIP',
     icon: FileArchive,
-    variant: "warning",
-    iconClass: "bg-warning-soft text-warning",
+    variant: 'warning',
+    iconClass: 'bg-warning-soft text-warning',
   },
   link: {
-    label: "Link",
+    label: 'Link',
     icon: Link2,
-    variant: "secondary",
-    iconClass: "bg-secondary text-secondary-foreground",
+    variant: 'secondary',
+    iconClass: 'bg-secondary text-secondary-foreground',
   },
   note: {
-    label: "Note",
+    label: 'Note',
     icon: StickyNote,
-    variant: "muted",
-    iconClass: "bg-muted text-muted-foreground",
+    variant: 'muted',
+    iconClass: 'bg-muted text-muted-foreground',
   },
 };
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "That action failed. Please try again.";
+  return error instanceof Error ? error.message : 'That action failed. Please try again.';
 }
 
 function useAdminAction() {
   const { show } = useToast();
   return {
-    fail: (error: unknown) => show(errorMessage(error), "error"),
-    done: (message: string) => show(message, "success"),
+    fail: (error: unknown) => show(errorMessage(error), 'error'),
+    done: (message: string) => show(message, 'success'),
   };
 }
 
 function formatSize(bytes: number | null): string {
-  if (bytes == null) return "Size unknown";
+  if (bytes == null) return 'Size unknown';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -98,31 +98,31 @@ function formatSize(bytes: number | null): string {
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unknown" : date.toISOString().slice(0, 10);
+  return Number.isNaN(date.getTime()) ? 'Date unknown' : date.toISOString().slice(0, 10);
 }
 
 function safeFileName(content: ChapterContent): string {
   const extension =
-    content.kind === "zip"
-      ? "zip"
-      : content.kind === "pdf"
-        ? "pdf"
-        : content.kind === "image"
-          ? (content.mimeType?.split("/")[1] ?? "img").replace(/[^a-z0-9]/gi, "")
-          : "txt";
-  const ext = extension || "bin";
+    content.kind === 'zip'
+      ? 'zip'
+      : content.kind === 'pdf'
+        ? 'pdf'
+        : content.kind === 'image'
+          ? (content.mimeType?.split('/')[1] ?? 'img').replace(/[^a-z0-9]/gi, '')
+          : 'txt';
+  const ext = extension || 'bin';
   const base = graphemeTruncate(
     content.title
       // Legacy rows may already carry one or more file extensions in the title;
       // strip them before appending the canonical one.
-      .replace(/\.(?:pdf|zip)(?:\.(?:pdf|zip))*$/i, "")
-      .replace(new RegExp(`(?:\\.${ext})+$`, "i"), "")
-      .replace(/[/\\?%*:|"<>]/g, "-")
-      .replace(/\s+/g, " ")
+      .replace(/\.(?:pdf|zip)(?:\.(?:pdf|zip))*$/i, '')
+      .replace(new RegExp(`(?:\\.${ext})+$`, 'i'), '')
+      .replace(/[/\\?%*:|"<>]/g, '-')
+      .replace(/\s+/g, ' ')
       .trim(),
     100,
   );
-  return `${base || "chapter-content"}.${ext}`;
+  return `${base || 'chapter-content'}.${ext}`;
 }
 
 function LoadingShell({ message }: { message: string }) {
@@ -147,12 +147,12 @@ function AccessCard({ signedIn }: { signedIn: boolean }) {
           <h1 className="text-2xl font-semibold tracking-tight">Instructor access only</h1>
           <p className="text-sm text-muted-foreground">
             {signedIn
-              ? "Your account does not have instructor privileges. Sign in with an admin account to manage chapter content."
-              : "Sign in with an instructor account to manage chapter content."}
+              ? 'Your account does not have instructor privileges. Sign in with an admin account to manage chapter content.'
+              : 'Sign in with an instructor account to manage chapter content.'}
           </p>
         </div>
         {!signedIn && (
-          <Button size="lg" onClick={() => beginGoogleSignIn("/admin")}>
+          <Button size="lg" onClick={() => beginGoogleSignIn('/admin')}>
             Sign in as instructor
           </Button>
         )}
@@ -213,7 +213,7 @@ function UploadTile({
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) onFile(file);
-          event.target.value = "";
+          event.target.value = '';
         }}
       />
     </label>
@@ -221,8 +221,8 @@ function UploadTile({
 }
 
 export function AdminContentManager({
-  initialSubjectId = "",
-  initialChapterId = "",
+  initialSubjectId = '',
+  initialChapterId = '',
 }: {
   initialSubjectId?: string;
   initialChapterId?: string;
@@ -233,12 +233,22 @@ export function AdminContentManager({
 
   const { signedIn, profile } = useAuthView();
   const { isLoading: authLoading } = useMe();
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === 'admin';
 
   const [subjectId, setSubjectId] = useState(subjectParam);
   const [chapterId, setChapterId] = useState(chapterParam);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [downloadError, setDownloadError] = useState("");
+  const [downloadError, setDownloadError] = useState('');
+  const [prevParams, setPrevParams] = useState({ subjectParam, chapterParam });
+
+  // Sync URL/search params into local selection during render (React-supported
+  // "adjust state when props change" pattern; avoids setState-in-effect lint).
+  if (prevParams.subjectParam !== subjectParam || prevParams.chapterParam !== chapterParam) {
+    setPrevParams({ subjectParam, chapterParam });
+    setSubjectId(subjectParam);
+    setChapterId(chapterParam);
+    setDownloadError('');
+  }
 
   const {
     data: subjects = [],
@@ -254,34 +264,25 @@ export function AdminContentManager({
     error: chaptersErrorValue,
     refetch: refetchChapters,
   } = useChapters(isAdmin ? subjectId || undefined : undefined);
+  // Clear a stale chapter selection when the subject is cleared or chapters change.
+  if (!subjectId && chapterId) {
+    setChapterId('');
+  } else if (
+    subjectId &&
+    chapterId &&
+    !chaptersLoading &&
+    !chaptersError &&
+    !chapters.some((chapter) => chapter.id === chapterId)
+  ) {
+    setChapterId('');
+  }
   const selectedChapter = chapters.find((chapter) => chapter.id === chapterId);
   const contentQuery = useChapterContent(isAdmin && chapterId ? chapterId : undefined);
   const contents = contentQuery.data ?? [];
   const action = useAdminAction();
 
-  useEffect(() => {
-    setSubjectId(subjectParam);
-    setChapterId(chapterParam);
-    setDownloadError("");
-  }, [subjectParam, chapterParam]);
-
-  useEffect(() => {
-    if (!subjectId) {
-      if (chapterId) setChapterId("");
-      return;
-    }
-    if (
-      chapterId &&
-      !chaptersLoading &&
-      !chaptersError &&
-      !chapters.some((chapter) => chapter.id === chapterId)
-    ) {
-      setChapterId("");
-    }
-  }, [chapterId, chapters, chaptersLoading, chaptersError, subjectId]);
-
   const refreshContent = () => {
-    setDownloadError("");
+    setDownloadError('');
     void contentQuery.refetch();
   };
   const uploadFeedback = (message: string) => ({
@@ -295,34 +296,34 @@ export function AdminContentManager({
   const uploadPdf = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
     catalogService.uploadPdf(input.chapterId, input.title, input.file),
   );
-  const uploadImage = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
-    catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation(
+    (input: { chapterId: string; title: string; file: File }) =>
+      catalogService.uploadImage(input.chapterId, input.title, input.file),
   );
-  const uploadZip = useCatalogMutation(
-    (input: { chapterId: string; file: File; title?: string }) =>
-      catalogService.uploadZip(input.chapterId, input.file, input.title),
+  const uploadZip = useCatalogMutation((input: { chapterId: string; file: File; title?: string }) =>
+    catalogService.uploadZip(input.chapterId, input.file, input.title),
   );
   const addLink = useCatalogMutation(
-    (input: { chapterId: string; title: string; kind: "link" | "note"; url?: string }) =>
+    (input: { chapterId: string; title: string; kind: 'link' | 'note'; url?: string }) =>
       catalogService.createLinkContent(input.chapterId, input),
   );
   const removeContent = useCatalogMutation(catalogService.deleteContent);
 
   async function download(content: ChapterContent) {
-    if (content.kind === "link" || content.kind === "note") return;
+    if (content.kind === 'link' || content.kind === 'note') return;
     setBusyId(content.id);
-    setDownloadError("");
+    setDownloadError('');
     try {
       const blob = await catalogService.downloadContent(content.id);
       const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
+      const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = safeFileName(content);
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      action.done("Download started.");
+      action.done('Download started.');
     } catch (error) {
       const detail = errorMessage(error);
       setDownloadError(`Couldn't download “${content.title}”: ${detail}`);
@@ -354,7 +355,9 @@ export function AdminContentManager({
       <Card>
         <CardHeader>
           <CardTitle>Choose a chapter</CardTitle>
-          <CardDescription>Select a subject first, then pick the chapter to manage.</CardDescription>
+          <CardDescription>
+            Select a subject first, then pick the chapter to manage.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="block max-w-sm space-y-1.5">
@@ -365,10 +368,10 @@ export function AdminContentManager({
               disabled={subjectsLoading}
               onChange={(event) => {
                 setSubjectId(event.target.value);
-                setChapterId("");
+                setChapterId('');
               }}
             >
-              <option value="">{subjectsLoading ? "Loading subjects…" : "Select subject"}</option>
+              <option value="">{subjectsLoading ? 'Loading subjects…' : 'Select subject'}</option>
               {subjects.map((subject) => (
                 <option key={subject.id} value={subject.id}>
                   {subject.name}
@@ -434,10 +437,10 @@ export function AdminContentManager({
                       type="button"
                       onClick={() => setChapterId(chapter.id)}
                       className={cn(
-                        "flex min-h-14 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm transition-colors",
+                        'flex min-h-14 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm transition-colors',
                         chapter.id === chapterId
-                          ? "border-primary/40 bg-primary-soft text-primary"
-                          : "border-border hover:border-primary/40 hover:bg-muted",
+                          ? 'border-primary/40 bg-primary-soft text-primary'
+                          : 'border-border hover:border-primary/40 hover:bg-muted',
                       )}
                     >
                       <span className="font-medium">{chapter.title}</span>
@@ -478,7 +481,7 @@ export function AdminContentManager({
                 <div>
                   <CardTitle>Upload chapter content</CardTitle>
                   <CardDescription>
-                    Adding files to {selectedChapter?.title ?? "this chapter"}.
+                    Adding files to {selectedChapter?.title ?? 'this chapter'}.
                   </CardDescription>
                 </div>
               </div>
@@ -494,7 +497,7 @@ export function AdminContentManager({
                   onFile={(file) =>
                     uploadPdf.mutate(
                       { chapterId, title: file.name, file },
-                      uploadFeedback("PDF uploaded."),
+                      uploadFeedback('PDF uploaded.'),
                     )
                   }
                 />
@@ -507,7 +510,7 @@ export function AdminContentManager({
                   onFile={(file) =>
                     uploadImage.mutate(
                       { chapterId, title: file.name, file },
-                      uploadFeedback("Image uploaded."),
+                      uploadFeedback('Image uploaded.'),
                     )
                   }
                 />
@@ -520,7 +523,7 @@ export function AdminContentManager({
                   onFile={(file) =>
                     uploadZip.mutate(
                       { chapterId, file, title: file.name },
-                      uploadFeedback("ZIP uploaded."),
+                      uploadFeedback('ZIP uploaded.'),
                     )
                   }
                 />
@@ -534,11 +537,11 @@ export function AdminContentManager({
                   addLink.mutate(
                     {
                       chapterId,
-                      title: String(form.get("title") ?? ""),
-                      kind: String(form.get("kind") ?? "link") as "link" | "note",
-                      url: String(form.get("url") ?? "") || undefined,
+                      title: String(form.get('title') ?? ''),
+                      kind: String(form.get('kind') ?? 'link') as 'link' | 'note',
+                      url: String(form.get('url') ?? '') || undefined,
                     },
-                    uploadFeedback("Content added."),
+                    uploadFeedback('Content added.'),
                   );
                   event.currentTarget.reset();
                 }}
@@ -570,10 +573,10 @@ export function AdminContentManager({
                   <CardTitle>Chapter content</CardTitle>
                   <CardDescription>
                     {contentQuery.isLoading
-                      ? "Loading content…"
+                      ? 'Loading content…'
                       : contentQuery.isError
                         ? "Couldn't load content."
-                        : `${contents.length} item${contents.length === 1 ? "" : "s"} in this chapter.`}
+                        : `${contents.length} item${contents.length === 1 ? '' : 's'} in this chapter.`}
                   </CardDescription>
                 </div>
               </div>
@@ -595,9 +598,7 @@ export function AdminContentManager({
                 >
                   <p className="flex items-start gap-2">
                     <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      Couldn&apos;t load content: {errorMessage(contentQuery.error)}
-                    </span>
+                    <span>Couldn&apos;t load content: {errorMessage(contentQuery.error)}</span>
                   </p>
                   <Button
                     size="sm"
@@ -622,7 +623,7 @@ export function AdminContentManager({
                 contents.map((content) => {
                   const meta = CONTENT_META[content.kind];
                   const Icon = meta.icon;
-                  const isFile = content.kind !== "link" && content.kind !== "note";
+                  const isFile = content.kind !== 'link' && content.kind !== 'note';
                   return (
                     <div
                       key={content.id}
@@ -631,7 +632,7 @@ export function AdminContentManager({
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           className={cn(
-                            "grid size-10 shrink-0 place-items-center rounded-xl",
+                            'grid size-10 shrink-0 place-items-center rounded-xl',
                             meta.iconClass,
                           )}
                         >
@@ -678,7 +679,9 @@ export function AdminContentManager({
                           variant="outline"
                           disabled={!isFile || busyId === content.id}
                           title={
-                            isFile ? `Download ${content.title}` : "Only uploaded files can be downloaded"
+                            isFile
+                              ? `Download ${content.title}`
+                              : 'Only uploaded files can be downloaded'
                           }
                           onClick={() => void download(content)}
                         >
@@ -694,7 +697,7 @@ export function AdminContentManager({
                               onError: action.fail,
                               onSuccess: () => {
                                 refreshContent();
-                                action.done("Content deleted.");
+                                action.done('Content deleted.');
                               },
                             })
                           }

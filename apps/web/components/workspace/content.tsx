@@ -25,11 +25,7 @@ import { SearchInput } from '@/components/ui/input';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
 import { useStudentAccess } from '@/lib/student/access';
 import { useOfflineDownloads } from '@/lib/student/hooks';
-import {
-  downloadContent,
-  openOfflineDownload,
-  removeOfflineDownload,
-} from '@/lib/student/offline';
+import { downloadContent, openOfflineDownload, removeOfflineDownload } from '@/lib/student/offline';
 import { cn } from '@/lib/utils';
 import { useWorkspaceScope } from './scope';
 import { AccessGate, Empty, Panel, WorkspacePage } from './ui';
@@ -147,7 +143,11 @@ export function ContentPage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={FolderDown} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={FolderDown}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />

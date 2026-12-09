@@ -12,12 +12,24 @@ import { CatalogController } from '../modules/catalog/presentation/catalog.contr
 function listService(role: string) {
   const captured: { scope?: Record<string, unknown>; options?: Record<string, unknown> } = {};
   const repository = {
-    listQuestions: async () => [{
-      id: 'q1', subjectId: 'subject-1', chapterId: 'chapter-1', topicId: 'topic-1',
-      prompt: 'Prompt?', concept: '', difficulty: 'easy', type: 'direct',
-      questionKind: 'mcq', options: [], correctOption: 2, expectedAnswer: 'secret',
-      answerHint: 'hint', position: 1,
-    }],
+    listQuestions: async () => [
+      {
+        id: 'q1',
+        subjectId: 'subject-1',
+        chapterId: 'chapter-1',
+        topicId: 'topic-1',
+        prompt: 'Prompt?',
+        concept: '',
+        difficulty: 'easy',
+        type: 'direct',
+        questionKind: 'mcq',
+        options: [],
+        correctOption: 2,
+        expectedAnswer: 'secret',
+        answerHint: 'hint',
+        position: 1,
+      },
+    ],
   };
   const real = new CatalogAppService(
     repository as never,
@@ -53,7 +65,7 @@ describe('catalog question type filters (offline)', () => {
     expect(captured.scope?.types).toEqual(['direct', 'application']);
     expect(captured.scope?.difficultyMode).toBe('easy');
     expect(captured.options?.includeAnswers).toBe(false);
-    const body = await response.json() as { data: Array<Record<string, unknown>> };
+    const body = (await response.json()) as { data: Array<Record<string, unknown>> };
     expect(body.data[0]!.type).toBe('direct');
     expect(body.data[0]!.prompt).toBe('Prompt?');
     for (const key of ['correctOption', 'expectedAnswer', 'answerHint']) {
@@ -66,7 +78,7 @@ describe('catalog question type filters (offline)', () => {
     const response = await app.request('http://localhost/questions?types=direct');
     expect(captured.scope?.types).toEqual(['direct']);
     expect(captured.options?.includeAnswers).toBe(true);
-    const body = await response.json() as { data: Array<Record<string, unknown>> };
+    const body = (await response.json()) as { data: Array<Record<string, unknown>> };
     expect(body.data[0]!.type).toBe('direct');
     expect(body.data[0]!.correctOption).toBe(2);
     expect(body.data[0]!.expectedAnswer).toBe('secret');
@@ -74,7 +86,11 @@ describe('catalog question type filters (offline)', () => {
 
   test('the normalizers include five styles and map diect to direct', () => {
     expect(ALL_QUESTION_TYPES).toEqual([
-      'conceptual', 'scenario', 'application', 'analytical', 'direct',
+      'conceptual',
+      'scenario',
+      'application',
+      'analytical',
+      'direct',
     ]);
     expect(normalizeQuestionTypes('diect,direct')).toEqual(['direct']);
     expect(questionTypeFilterValues('diect')).toEqual(expect.arrayContaining(['direct', 'diect']));
@@ -102,12 +118,19 @@ describe('catalog question type filters (offline)', () => {
     };
     const midterms = { list: async () => [], findById: async () => null };
     const service = new CatalogAppService(
-      catalog as never, {} as never, assignments as never, {} as never, midterms as never,
+      catalog as never,
+      {} as never,
+      assignments as never,
+      {} as never,
+      midterms as never,
     );
-    const created = await service.createAssignment('actor-1', {
-      title: 'Style quiz', classId: 'class-1', subjectId: 'subject-1',
-      questionCount: 5, types: ['diect', 'scenario'],
-    } as never) as unknown as { id: string; types?: string[] };
+    const created = (await service.createAssignment('actor-1', {
+      title: 'Style quiz',
+      classId: 'class-1',
+      subjectId: 'subject-1',
+      questionCount: 5,
+      types: ['diect', 'scenario'],
+    } as never)) as unknown as { id: string; types?: string[] };
     expect(created.types).toEqual(['direct', 'scenario']);
     expect(stored[0]!.types).toEqual(['direct', 'scenario']);
 
@@ -119,7 +142,10 @@ describe('catalog question type filters (offline)', () => {
     const nulled = await service.updateAssignment(created.id, { types: null } as never);
     expect((nulled as { types?: string[] }).types).toEqual(allStyles);
     const createdWithoutTypes = await service.createAssignment('actor-1', {
-      title: 'All styles quiz', classId: 'class-1', subjectId: 'subject-1', questionCount: 5,
+      title: 'All styles quiz',
+      classId: 'class-1',
+      subjectId: 'subject-1',
+      questionCount: 5,
     } as never);
     expect((createdWithoutTypes as { types?: string[] }).types).toEqual(allStyles);
     expect(stored[1]!.types).toEqual(allStyles);

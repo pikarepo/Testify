@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useSecuritySettings, useUpdateSecuritySettings } from "app-frontend";
-import type { SecuritySettings } from "app-shared";
-import { Check, Save, ShieldCheck } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useSecuritySettings, useUpdateSecuritySettings } from 'app-frontend';
+import type { SecuritySettings } from 'app-shared';
+import { Check, Save, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input, Label, Textarea } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface FormState {
   domains: string;
@@ -26,7 +26,7 @@ interface FormState {
 }
 
 const defaults: FormState = {
-  domains: "",
+  domains: '',
   examDurationMinutes: 45,
   examMaxAttempts: 3,
   examPassPercentage: 50,
@@ -42,7 +42,7 @@ const defaults: FormState = {
 
 function toForm(data: SecuritySettings): FormState {
   return {
-    domains: data.allowedEmailDomains.join("\n"),
+    domains: data.allowedEmailDomains.join('\n'),
     examDurationMinutes: data.examDurationMinutes,
     examMaxAttempts: data.examMaxAttempts,
     examPassPercentage: data.examPassPercentage,
@@ -80,7 +80,7 @@ export function AdminSettings() {
     const settings: SecuritySettings = {
       allowedEmailDomains: values.domains
         .split(/[\n,]/)
-        .map((value) => value.trim().replace(/^@/, "").toLowerCase())
+        .map((value) => value.trim().replace(/^@/, '').toLowerCase())
         .filter(Boolean),
       examDurationMinutes: Number(values.examDurationMinutes),
       examMaxAttempts: Number(values.examMaxAttempts),
@@ -125,15 +125,15 @@ export function AdminSettings() {
                 <ShieldCheck className="size-5 text-primary" /> Allowed email domains
               </CardTitle>
               <CardDescription>
-                One domain per line. Leave empty to allow every Google account.
-                Administrators always bypass this list.
+                One domain per line. Leave empty to allow every Google account. Administrators
+                always bypass this list.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Textarea
                 value={values.domains}
                 onChange={(event) => patch({ domains: event.target.value })}
-                placeholder={"school.edu.pk\ncollege.edu"}
+                placeholder={'school.edu.pk\ncollege.edu'}
                 aria-label="Allowed email domains"
                 className="min-h-32 font-mono"
               />
@@ -144,8 +144,8 @@ export function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-lg">Exam policy</CardTitle>
               <CardDescription>
-                Attempt cap, pass mark and network grace period. Changes affect
-                attempts started afterwards.
+                Attempt cap, pass mark and network grace period. Changes affect attempts started
+                afterwards.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -194,7 +194,9 @@ export function AdminSettings() {
                     min={0}
                     max={300}
                     value={values.examLateGraceSeconds}
-                    onChange={(event) => patch({ examLateGraceSeconds: Number(event.target.value) })}
+                    onChange={(event) =>
+                      patch({ examLateGraceSeconds: Number(event.target.value) })
+                    }
                   />
                   <p className="text-sm text-muted-foreground">0 – 300</p>
                 </div>
@@ -206,9 +208,9 @@ export function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-lg">Rate limiting</CardTitle>
               <CardDescription>
-                Every request counts against three rolling budgets: the route identity
-                (user or anonymous IP), that IP across all routes, and the whole app.
-                Changes take effect on the next request.
+                Every request counts against three rolling budgets: the route identity (user or
+                anonymous IP), that IP across all routes, and the whole app. Changes take effect on
+                the next request.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -255,7 +257,9 @@ export function AdminSettings() {
                     value={values.ipMax}
                     onChange={(event) => patch({ ipMax: Number(event.target.value) })}
                   />
-                  <p className="text-sm text-muted-foreground">Shared by every route from one IP.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Shared by every route from one IP.
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="overallMax">Overall max</Label>
@@ -277,7 +281,9 @@ export function AdminSettings() {
                     value={values.authMax}
                     onChange={(event) => patch({ authMax: Number(event.target.value) })}
                   />
-                  <p className="text-sm text-muted-foreground">Overrides the route max on sign-in.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Overrides the route max on sign-in.
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="submitMax">Submit max</Label>
@@ -288,7 +294,9 @@ export function AdminSettings() {
                     value={values.submitMax}
                     onChange={(event) => patch({ submitMax: Number(event.target.value) })}
                   />
-                  <p className="text-sm text-muted-foreground">Overrides the route max on submit.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Overrides the route max on submit.
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -297,7 +305,9 @@ export function AdminSettings() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               {saved && (
-                <Badge variant="success"><Check className="size-3" /> Saved</Badge>
+                <Badge variant="success">
+                  <Check className="size-3" /> Saved
+                </Badge>
               )}
               {update.isError && (
                 <p className="text-sm text-destructive" role="alert">
@@ -307,8 +317,13 @@ export function AdminSettings() {
                 </p>
               )}
             </div>
-            <Button size="lg" className="w-full sm:w-auto" onClick={save} disabled={update.isPending || !form}>
-              <Save /> {update.isPending ? "Saving…" : "Save settings"}
+            <Button
+              size="lg"
+              className="w-full sm:w-auto"
+              onClick={save}
+              disabled={update.isPending || !form}
+            >
+              <Save /> {update.isPending ? 'Saving…' : 'Save settings'}
             </Button>
           </div>
         </>

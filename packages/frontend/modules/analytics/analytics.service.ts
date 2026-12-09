@@ -12,9 +12,9 @@ import type {
   AttemptListQueryDTO,
   ExportAttemptsQueryDTO,
   ExtendAttemptDTO,
+  ReviewResponseDTO,
   StudentListQueryDTO,
   VoidAttemptDTO,
-  ReviewResponseDTO,
 } from 'app-shared';
 import { http, type PaginatedResponse } from '../../lib';
 
@@ -68,14 +68,10 @@ export class AnalyticsService {
       limit: String(query.limit),
     });
     if (query.search?.trim()) params.set('search', query.search.trim());
-    return http.get<PaginatedResponse<StudentListItem>>(
-      `/analytics/students?${params.toString()}`,
-    );
+    return http.get<PaginatedResponse<StudentListItem>>(`/analytics/students?${params.toString()}`);
   }
 
-  listAllAttempts(
-    query: AttemptListQueryDTO,
-  ): Promise<PaginatedResponse<AdminAttemptListItem>> {
+  listAllAttempts(query: AttemptListQueryDTO): Promise<PaginatedResponse<AdminAttemptListItem>> {
     const params = new URLSearchParams({
       page: String(query.page),
       limit: String(query.limit),
@@ -101,9 +97,7 @@ export class AnalyticsService {
   }
 
   getStudentReport(studentId: string): Promise<StudentReport> {
-    return http.get<StudentReport>(
-      `/analytics/students/${encodeURIComponent(studentId)}/report`,
-    );
+    return http.get<StudentReport>(`/analytics/students/${encodeURIComponent(studentId)}/report`);
   }
 
   /** Signed-in report, optionally narrowed to one exam period. */
@@ -131,9 +125,7 @@ export class AnalyticsService {
   }
 
   getAttemptDetail(attemptId: string): Promise<AdminAttemptDetail> {
-    return http.get<AdminAttemptDetail>(
-      `/analytics/attempts/${encodeURIComponent(attemptId)}`,
-    );
+    return http.get<AdminAttemptDetail>(`/analytics/attempts/${encodeURIComponent(attemptId)}`);
   }
 
   extendAttempt(attemptId: string, dto: ExtendAttemptDTO): Promise<AttemptSummary> {
@@ -150,10 +142,7 @@ export class AnalyticsService {
     );
   }
 
-  reviewAttemptResponse(
-    attemptId: string,
-    body: ReviewAttemptBody,
-  ): Promise<ReviewAttemptResult> {
+  reviewAttemptResponse(attemptId: string, body: ReviewAttemptBody): Promise<ReviewAttemptResult> {
     return http.post<ReviewAttemptResult>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}/review`,
       body,

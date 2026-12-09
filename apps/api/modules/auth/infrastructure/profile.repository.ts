@@ -1,4 +1,9 @@
-import { NotFoundError, type IProfileRepository, type ProfileSnapshot, type Role } from 'app-domain';
+import {
+  type IProfileRepository,
+  NotFoundError,
+  type ProfileSnapshot,
+  type Role,
+} from 'app-domain';
 import { query, queryOne, transaction } from '../../../lib/db';
 
 interface ProfileRow {

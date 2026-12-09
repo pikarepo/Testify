@@ -139,20 +139,26 @@ describe('catalog content download (offline)', () => {
   test('the service proxies PDF/ZIP bytes and rejects non-downloadable content', async () => {
     const bytes = pdfBytes();
     const downloadSpy = spyOn(contentStorage, 'download').mockResolvedValue(bytes);
-    const service = new CatalogAppService({
-      findContent: async () => ({
-        id: contentId,
-        chapterId: 'chapter-id',
-        title: 'Lecture archive',
-        kind: 'zip',
-        storagePath: 'chapter-id/archives/archive.zip',
-        url: null,
-        mimeType: null,
-        sizeBytes: null,
-        uploadedBy: null,
-        createdAt: '',
-      }),
-    } as never, {} as never, {} as never, {} as never, {} as never);
+    const service = new CatalogAppService(
+      {
+        findContent: async () => ({
+          id: contentId,
+          chapterId: 'chapter-id',
+          title: 'Lecture archive',
+          kind: 'zip',
+          storagePath: 'chapter-id/archives/archive.zip',
+          url: null,
+          mimeType: null,
+          sizeBytes: null,
+          uploadedBy: null,
+          createdAt: '',
+        }),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
 
     try {
       const result = await service.downloadContent(contentId);
@@ -161,20 +167,26 @@ describe('catalog content download (offline)', () => {
       expect(downloadSpy).toHaveBeenCalledWith('chapter-id/archives/archive.zip');
 
       downloadSpy.mockClear();
-      const linkService = new CatalogAppService({
-        findContent: async () => ({
-          id: contentId,
-          chapterId: 'chapter-id',
-          title: 'Reading link',
-          kind: 'link',
-          storagePath: 'chapter-id/links/reading.txt',
-          url: 'https://example.com',
-          mimeType: null,
-          sizeBytes: null,
-          uploadedBy: null,
-          createdAt: '',
-              }),
-    } as never, {} as never, {} as never, {} as never, {} as never);
+      const linkService = new CatalogAppService(
+        {
+          findContent: async () => ({
+            id: contentId,
+            chapterId: 'chapter-id',
+            title: 'Reading link',
+            kind: 'link',
+            storagePath: 'chapter-id/links/reading.txt',
+            url: 'https://example.com',
+            mimeType: null,
+            sizeBytes: null,
+            uploadedBy: null,
+            createdAt: '',
+          }),
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
       await expect(linkService.downloadContent(contentId)).rejects.toThrow(
         'Only PDF and ZIP content can be downloaded.',
       );

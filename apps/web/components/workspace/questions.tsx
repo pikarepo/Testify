@@ -66,7 +66,11 @@ export function QuestionsPage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={BookOpen} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={BookOpen}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
@@ -388,7 +392,7 @@ export function QuestionsPage() {
                             const isCorrect = index === question.correctOption;
                             return (
                               <li
-                                key={`${question.id}-${index}`}
+                                key={`${question.id}-${option}`}
                                 className={cn(
                                   'flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2 text-fluid-2xs transition-colors',
                                   isCorrect

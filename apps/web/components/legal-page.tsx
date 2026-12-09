@@ -1,6 +1,6 @@
-import { ArrowLeft, CalendarClock } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, CalendarClock } from 'lucide-react';
+import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
 
 export interface LegalSection {
   heading: string;
@@ -21,14 +21,14 @@ interface LegalPageProps {
 function slugify(value: string) {
   return value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 }
 
 export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
-  const defaultParagraphClass = "text-pretty text-[15px] leading-7 text-foreground/85 sm:text-base";
-  const defaultHeadingClass = "text-lg font-semibold tracking-tight text-foreground sm:text-xl";
-  const defaultBulletClass = "";
+  const defaultParagraphClass = 'text-pretty text-[15px] leading-7 text-foreground/85 sm:text-base';
+  const defaultHeadingClass = 'text-lg font-semibold tracking-tight text-foreground sm:text-xl';
+  const defaultBulletClass = '';
 
   return (
     <main className="flex-1">
@@ -62,7 +62,9 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
                   id={slugify(section.heading)}
                   className="scroll-mt-24"
                 >
-                  <h2 className={`${section.headingClass || defaultHeadingClass} text-lg sm:text-xl`}>
+                  <h2
+                    className={`${section.headingClass || defaultHeadingClass} text-lg sm:text-xl`}
+                  >
                     {section.heading}
                   </h2>
                   <div className="mt-3 space-y-3">
@@ -77,7 +79,10 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
                     {section.bullets && (
                       <ul className="list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-foreground/85 marker:text-primary/60 sm:text-base">
                         {section.bullets.map((bullet) => (
-                          <li key={bullet} className={`pl-1 ${section.bulletClass || defaultBulletClass}`.trim()}>
+                          <li
+                            key={bullet}
+                            className={`pl-1 ${section.bulletClass || defaultBulletClass}`.trim()}
+                          >
                             {bullet}
                           </li>
                         ))}
@@ -89,7 +94,8 @@ export function LegalPage({ title, intro, updated, sections }: LegalPageProps) {
             </div>
 
             <p className="mt-14 rounded-xl border border-border/60 bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-              This document describes how the application is operated today and may be updated as features change.
+              This document describes how the application is operated today and may be updated as
+              features change.
             </p>
           </article>
 

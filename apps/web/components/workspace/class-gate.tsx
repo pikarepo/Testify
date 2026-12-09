@@ -25,16 +25,19 @@ export function ClassGate() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
 
   const visible = !access.loading && access.needsClass;
   const guest = access.isGuest;
   const pending = guest ? verify.isPending : join.isPending;
 
-  useEffect(() => {
-    if (!visible || guest) return;
-    const saved = access.guestClass?.enrollmentCode;
-    if (saved) setCode((current) => current || saved);
-  }, [visible, guest, access.guestClass?.enrollmentCode]);
+  // Prefill saved code once for signed-in users who need to bind a class.
+  // Render-time state adjustment (React-supported pattern) avoids setState-in-effect.
+  const saved = visible && !guest ? access.guestClass?.enrollmentCode : undefined;
+  if (saved && prefilledFor !== saved) {
+    setPrefilledFor(saved);
+    if (!code) setCode(saved);
+  }
 
   useEffect(() => {
     if (!visible) return;

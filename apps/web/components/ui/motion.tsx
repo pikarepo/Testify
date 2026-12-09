@@ -57,13 +57,7 @@ export const staggerItem: Variants = {
   },
 };
 
-export function StaggerList({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function StaggerList({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <ReducedMotion>
       <motion.div
@@ -78,13 +72,7 @@ export function StaggerList({
   );
 }
 
-export function StaggerItem({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <motion.div className={cn(className)} variants={staggerItem}>
       {children}

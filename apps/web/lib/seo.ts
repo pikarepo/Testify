@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
 /**
  * Public origin used for canonical URLs, social cards and the sitemap.
@@ -10,23 +10,22 @@ import type { Metadata } from "next";
 function siteOrigin(): URL {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const vercel = process.env.VERCEL_URL?.trim();
-  const candidate =
-    configured ?? (vercel ? `https://${vercel}` : "http://localhost:3000");
+  const candidate = configured ?? (vercel ? `https://${vercel}` : 'http://localhost:3000');
 
   try {
     return new URL(candidate);
   } catch {
-    return new URL("http://localhost:3000");
+    return new URL('http://localhost:3000');
   }
 }
 
 export const siteUrl = siteOrigin();
-export const siteName = "go-quiz";
+export const siteName = 'go-quiz';
 export const siteDescription =
-  "Practice MCQs, take timed graded tests, and review topic-wise feedback in one calm study workspace.";
+  'Practice MCQs, take timed graded tests, and review topic-wise feedback in one calm study workspace.';
 
 /** Resolve a site-relative path to an absolute URL for sitemaps and structured data. */
-export function absoluteUrl(path = "/"): string {
+export function absoluteUrl(path = '/'): string {
   return new URL(path, siteUrl).toString();
 }
 
@@ -46,15 +45,15 @@ export function publicPageMetadata({
     description,
     alternates: { canonical: path },
     openGraph: {
-      type: "website",
+      type: 'website',
       siteName,
       title: socialTitle,
       description,
       url: path,
-      locale: "en_US",
+      locale: 'en_US',
     },
     twitter: {
-      card: "summary_large_image",
+      card: 'summary_large_image',
       title: socialTitle,
       description,
     },
@@ -63,4 +62,4 @@ export function publicPageMetadata({
 }
 
 /** Signed-in pages should not appear in search results. */
-export const noIndex: Metadata["robots"] = { index: false, follow: true };
+export const noIndex: Metadata['robots'] = { index: false, follow: true };

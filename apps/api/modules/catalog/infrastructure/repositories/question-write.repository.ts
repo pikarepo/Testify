@@ -32,9 +32,9 @@ function insertValues(input: QuestionWriteInput): unknown[] {
 
 function insertGroup(index: number): string {
   const base = index * 13;
-  const placeholders = Array(13).fill(0).map((_, field) =>
-    field === 7 ? `$${base + field + 1}::jsonb` : `$${base + field + 1}`,
-  );
+  const placeholders = Array(13)
+    .fill(0)
+    .map((_, field) => (field === 7 ? `$${base + field + 1}::jsonb` : `$${base + field + 1}`));
   return `(${placeholders.join(', ')})`;
 }
 
@@ -118,5 +118,9 @@ export async function findQuestion(id: string): Promise<CatalogQuestion | null> 
 }
 
 export async function deleteQuestion(id: string): Promise<void> {
-  await execute('delete from public.questions where id = $1', [id], 'Could not delete the question.');
+  await execute(
+    'delete from public.questions where id = $1',
+    [id],
+    'Could not delete the question.',
+  );
 }

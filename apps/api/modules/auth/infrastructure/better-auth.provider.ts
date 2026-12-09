@@ -8,9 +8,7 @@ let instance: ReturnType<typeof buildAuth> | null = null;
 
 function buildAuth() {
   const baseURL = env.betterAuthUrl || 'http://localhost:8000';
-  const trustedOrigins = [
-    ...new Set([baseURL, env.appUrl, ...env.corsOrigins].filter(Boolean)),
-  ];
+  const trustedOrigins = [...new Set([baseURL, env.appUrl, ...env.corsOrigins].filter(Boolean))];
 
   return betterAuth({
     database: getPool(),

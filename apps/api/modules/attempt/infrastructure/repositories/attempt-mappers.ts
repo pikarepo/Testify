@@ -1,16 +1,11 @@
 import {
-  BadRequestError,
-  normalizeQuestionKind,
   type AttemptSummary,
+  BadRequestError,
   type GradedResponse,
+  normalizeQuestionKind,
   type SubmittedAnswer,
 } from 'app-domain';
-import type {
-  AttemptRow,
-  ResponseContext,
-  ResponseRow,
-  StoredAttemptState,
-} from './attempt-types';
+import type { AttemptRow, ResponseContext, ResponseRow, StoredAttemptState } from './attempt-types';
 
 function iso(value: Date | string | null): string | null {
   return value === null ? null : new Date(value).toISOString();
@@ -33,10 +28,7 @@ export function serializeDraftAnswers(answers: SubmittedAnswer[]): string {
   }
 }
 
-export function toAttemptResponseRows(
-  responses: GradedResponse[],
-  context: ResponseContext = {},
-) {
+export function toAttemptResponseRows(responses: GradedResponse[], context: ResponseContext = {}) {
   return responses.map((response) => ({
     question_id: response.questionId,
     category_id: response.categoryId,

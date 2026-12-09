@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ensureAdminSession, seedCatalog } from './helpers/seed';
 import {
   apiCall,
   apiHealthy,
@@ -10,6 +9,7 @@ import {
   percentile,
   unwrap,
 } from './helpers/integration';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 
 /**
  * Performance regression tests against the live database/API. Thresholds are

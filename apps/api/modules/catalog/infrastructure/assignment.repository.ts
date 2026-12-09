@@ -1,12 +1,12 @@
 import type { QuizAssignment } from 'app-shared';
 import { query, queryOne, transaction } from '../../../lib/db';
 import {
+  type AssignmentRow,
   pruneTopics,
   SELECT_ASSIGNMENT,
   toAssignment,
   toRow,
   UPSERT_ASSIGNMENTS,
-  type AssignmentRow,
 } from './assignment-shared';
 
 /** Admin-created quizzes are first-class rows with relational topic scope. */
@@ -72,10 +72,9 @@ export class AssignmentRepository {
       await pruneTopics(client, rows);
 
       const keep = assignments.map((assignment) => assignment.id);
-      await client.query(
-        'delete from public.quiz_assignments where not (id = any($1::uuid[]))',
-        [keep],
-      );
+      await client.query('delete from public.quiz_assignments where not (id = any($1::uuid[]))', [
+        keep,
+      ]);
     }, 'Could not save quiz assignments.');
   }
 }

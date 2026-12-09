@@ -102,6 +102,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   }
 
+  // Close the mobile drawer on navigation.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is an intentional trigger to close the drawer on route changes.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);

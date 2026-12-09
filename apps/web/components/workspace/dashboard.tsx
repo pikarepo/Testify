@@ -46,9 +46,7 @@ export function DashboardPage() {
     currentMidtermName,
     needsClass,
   } = useWorkspaceScope();
-  const { data: report, isLoading: loadingReport } = useMyReport(
-    currentMidtermId || undefined,
-  );
+  const { data: report, isLoading: loadingReport } = useMyReport(currentMidtermId || undefined);
   const { data: assignments = [], isLoading: loadingAssignments } = useStudentAssignments(
     currentMidtermId || undefined,
   );
@@ -60,7 +58,11 @@ export function DashboardPage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={LayoutDashboard} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={LayoutDashboard}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />

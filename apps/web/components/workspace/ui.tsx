@@ -278,13 +278,7 @@ export function Kpi({
   );
 }
 
-export function KpiRow({
-  children,
-  cols = 4,
-}: {
-  children: ReactNode;
-  cols?: 2 | 3 | 4;
-}) {
+export function KpiRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
   return (
     <div
       className={cn(

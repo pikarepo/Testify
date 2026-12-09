@@ -1,14 +1,19 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
-  filterQuestionPool,
-  normalizeQuestionKind,
   type CategorySnapshot,
+  filterQuestionPool,
   type IQuestionRepository,
+  normalizeQuestionKind,
   type QuestionFilter,
   type QuestionSnapshot,
 } from 'app-domain';
-import { QuestionBankSchema, type BankCategory, type BankQuestion, type QuestionBank } from 'app-shared';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  type BankCategory,
+  type BankQuestion,
+  type QuestionBank,
+  QuestionBankSchema,
+} from 'app-shared';
 
 const BANK_DIR = join(import.meta.dir, '../../../data/question-bank');
 const SUBJECT = 'Applied Physics – Electricity & Semiconductors';
@@ -105,8 +110,8 @@ export class FileQuestionRepository implements IQuestionRepository {
 
   async findByIds(ids: string[]): Promise<QuestionSnapshot[]> {
     const wanted = new Set(ids);
-    return loadQuestionBank().questions
-      .filter((question) => wanted.has(question.id))
+    return loadQuestionBank()
+      .questions.filter((question) => wanted.has(question.id))
       .map(toSnapshot);
   }
 }

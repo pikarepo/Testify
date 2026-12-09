@@ -1,5 +1,5 @@
-import type { SecuritySettings } from 'app-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { SecuritySettings } from 'app-shared';
 import { settingsService } from './settings.service';
 
 export const SETTINGS_QUERY_KEY = ['admin', 'settings'] as const;

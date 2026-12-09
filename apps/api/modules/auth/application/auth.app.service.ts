@@ -1,7 +1,7 @@
 import {
   BadRequestError,
-  NotFoundError,
   type IProfileRepository,
+  NotFoundError,
   type ProfileSnapshot,
   type Role,
 } from 'app-domain';
@@ -74,7 +74,8 @@ export class AuthAppService {
     if (actorId === targetId) throw new BadRequestError('You cannot delete your own account.');
     const target = await this.profiles.findById(targetId);
     if (!target) throw new NotFoundError('User profile not found.');
-    if (isBootstrapAdmin(target.email)) throw new BadRequestError('A bootstrap administrator cannot be deleted.');
+    if (isBootstrapAdmin(target.email))
+      throw new BadRequestError('A bootstrap administrator cannot be deleted.');
     await this.profiles.deleteById(targetId);
   }
 }

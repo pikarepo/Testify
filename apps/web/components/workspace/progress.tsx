@@ -27,7 +27,11 @@ export function ProgressPage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={ChartNoAxesCombined} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={ChartNoAxesCombined}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
@@ -85,12 +89,7 @@ export function ProgressPage() {
       }
     >
       <KpiRow>
-        <Kpi
-          label="Attempts"
-          value={selectedAttempts}
-          icon={BarChart3}
-          loading={loadingProgress}
-        />
+        <Kpi label="Attempts" value={selectedAttempts} icon={BarChart3} loading={loadingProgress} />
         <Kpi
           label="Questions"
           value={selectedQuestions}

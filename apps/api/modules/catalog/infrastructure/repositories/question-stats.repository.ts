@@ -11,7 +11,9 @@ interface StatsRow {
 }
 
 /** Grouped bank statistics in one SQL call; null when the RPC is not deployed. */
-export async function getQuestionStats(subjectId: string): Promise<CatalogQuestionStatRow[] | null> {
+export async function getQuestionStats(
+  subjectId: string,
+): Promise<CatalogQuestionStatRow[] | null> {
   try {
     const rows = await query<StatsRow>(
       'select * from public.catalog_question_stats($1::uuid)',

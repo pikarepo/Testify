@@ -1,6 +1,4 @@
 export * from './attempt.hook';
-export * from './attempt.service';
-
 // Explicit contract exports keep attempt hooks/types discoverable from the module root.
 export {
   ATTEMPT_QUERY_KEY,
@@ -12,7 +10,6 @@ export {
   useStartAttempt,
   useSubmitAttempt,
 } from './attempt.hook';
-export { parseStartAttemptInput } from './attempt.service';
 export type {
   AttemptDetail,
   SavedProgress,
@@ -21,3 +18,5 @@ export type {
   StartedQuestion,
   SubmittedAttempt,
 } from './attempt.service';
+export * from './attempt.service';
+export { parseStartAttemptInput } from './attempt.service';

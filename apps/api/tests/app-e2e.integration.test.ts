@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { apiCall, apiHealthy, createUser, dbExec, dbQuery, integrationConfigured, unwrap } from './helpers/integration';
+import {
+  apiCall,
+  apiHealthy,
+  createUser,
+  dbExec,
+  dbQuery,
+  integrationConfigured,
+  unwrap,
+} from './helpers/integration';
 import { ensureAdminSession, seedCatalog } from './helpers/seed';
 
 /** End-to-end flows against the running API, real Postgres, and local storage. */
@@ -58,11 +66,14 @@ describe.skipIf(!integrationConfigured)('app end to end', () => {
     form.set('title', `E2E notes ${crypto.randomUUID().slice(0, 8)}`);
     form.set('file', new File([bytes], 'notes.pdf', { type: 'application/pdf' }));
 
-    const upload = await fetch(`${process.env.API_BASE_URL ?? 'http://localhost:8000'}/api/catalog/chapters/${chapterId}/content`, {
-      method: 'POST',
-      headers: { Cookie: adminToken },
-      body: form,
-    });
+    const upload = await fetch(
+      `${process.env.API_BASE_URL ?? 'http://localhost:8000'}/api/catalog/chapters/${chapterId}/content`,
+      {
+        method: 'POST',
+        headers: { Cookie: adminToken },
+        body: form,
+      },
+    );
     expect(upload.status).toBe(201);
     const created = unwrap<any>({ status: upload.status, data: await upload.json() });
     contentIds.push(created.id);
@@ -124,7 +135,9 @@ describe.skipIf(!integrationConfigured)('app end to end', () => {
     });
     try {
       expect((await apiCall('/api/auth/me', { token: throwaway.token })).status).toBe(200);
-      expect((await apiCall('/api/auth/logout', { token: throwaway.token, method: 'POST' })).status).toBe(204);
+      expect(
+        (await apiCall('/api/auth/logout', { token: throwaway.token, method: 'POST' })).status,
+      ).toBe(204);
       expect((await apiCall('/api/auth/me', { token: throwaway.token })).status).toBe(401);
     } finally {
       await dbExec('delete from public.profiles where id = $1::uuid', [throwaway.id]).catch(

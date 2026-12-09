@@ -5,11 +5,11 @@ import {
   type AttemptSummary,
   buildStudentProgress,
   buildStudentReport,
-  selectCurrentMidterm,
   type ProfileSnapshot,
   type ResponseFact,
   type StudentProgress,
   type StudentReport,
+  selectCurrentMidterm,
 } from 'app-domain';
 import {
   type AttemptDetail,
@@ -322,10 +322,7 @@ function categoryNames(records: GuestAttemptRecord[]): Map<string, string> {
 }
 
 /** Report built entirely from this browser's submitted guest attempts. */
-export async function getGuestReport(
-  classId: string,
-  midtermId?: string,
-): Promise<StudentReport> {
+export async function getGuestReport(classId: string, midtermId?: string): Promise<StudentReport> {
   const records = (await classRecords(classId)).filter(
     (record) => record.submittedAt && (!midtermId || record.midtermId === midtermId),
   );

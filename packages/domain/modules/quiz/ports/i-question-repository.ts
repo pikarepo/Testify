@@ -1,8 +1,4 @@
-import type {
-  CategorySnapshot,
-  QuestionFilter,
-  QuestionSnapshot,
-} from '../quiz.types';
+import type { CategorySnapshot, QuestionFilter, QuestionSnapshot } from '../quiz.types';
 
 /** Read-only access to the versioned question bank. */
 export interface IQuestionRepository {

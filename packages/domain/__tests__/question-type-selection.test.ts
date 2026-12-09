@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { filterQuestionPool, selectQuestions } from '../modules/quiz/question-selection';
 import {
+  type CategorySnapshot,
   DIFFICULTY_LEVELS,
+  type Difficulty,
+  normalizeQuestionType,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
-  normalizeQuestionType,
-  type CategorySnapshot,
-  type Difficulty,
   type QuestionSnapshot,
   type QuestionType,
 } from '../modules/quiz/quiz.types';
@@ -100,10 +100,17 @@ describe('filterQuestionPool with question styles', () => {
 
   test('normalizes legacy values and deduplicates them', () => {
     const filtered = filterQuestionPool(typedBank(), {
-      types: ['case_study' as QuestionType, 'scenario', 'applied' as QuestionType, 'applied' as QuestionType],
+      types: [
+        'case_study' as QuestionType,
+        'scenario',
+        'applied' as QuestionType,
+        'applied' as QuestionType,
+      ],
     });
     expect(filtered.length).toBeGreaterThan(0);
-    expect(filtered.every((question) => ['scenario', 'application'].includes(question.type))).toBe(true);
+    expect(filtered.every((question) => ['scenario', 'application'].includes(question.type))).toBe(
+      true,
+    );
   });
 
   test('supports the direct style like any other style', () => {
@@ -184,7 +191,9 @@ describe('selectQuestions with question styles', () => {
   });
 
   test('rejects a style with too few questions instead of mixing in others', () => {
-    const questions = typedBank().filter((question) => question.type !== 'scenario').slice(0, 6);
+    const questions = typedBank()
+      .filter((question) => question.type !== 'scenario')
+      .slice(0, 6);
     expect(() =>
       selectQuestions({
         count: 8,

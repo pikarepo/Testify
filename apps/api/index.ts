@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
+import { serveStatic } from 'hono/bun';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
-import { serveStatic } from 'hono/bun';
 import { createApplication } from './composition-root';
 import { registerErrorHandler } from './errors/error-handler';
 import {
@@ -14,10 +14,10 @@ import {
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { crawlerGuard } from './middleware/crawler-guard';
-import { rateLimit } from './modules/rate-limit/presentation/rate-limit.middleware';
-import { strictLoginRateLimit } from './modules/rate-limit/presentation/strict-login-rate-limit';
 import { jsonBodyLimit, requestGuards } from './middleware/request-limits';
 import { auth } from './modules/auth/infrastructure/better-auth.provider';
+import { rateLimit } from './modules/rate-limit/presentation/rate-limit.middleware';
+import { strictLoginRateLimit } from './modules/rate-limit/presentation/strict-login-rate-limit';
 import { createRoutes } from './routes';
 
 const application = await createApplication();
@@ -41,9 +41,10 @@ await waitForRedisReady().catch(() => {});
 // Keep serving even when Redis is unavailable; rate limiting falls back to
 // memory counters per the middleware's fail-open behavior.
 if (!application.modules.settings.appService) {
-  console.warn('[settings] security settings module unavailable; defaulting to env-based settings.');
+  console.warn(
+    '[settings] security settings module unavailable; defaulting to env-based settings.',
+  );
 }
-
 
 const app = new Hono();
 const webRoot = new URL('../../web/', import.meta.url).pathname;
@@ -134,8 +135,6 @@ app.route('/api', createRoutes(application));
 // callback, sign-in/social). Custom auth routes above win because Hono matches
 // in registration order.
 app.all('/api/auth/*', (c) => auth.handler(c.req.raw));
-
-
 
 registerErrorHandler(app);
 

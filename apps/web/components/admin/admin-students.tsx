@@ -1,43 +1,39 @@
-"use client";
+'use client';
 
-import {
-  useStudentAttempts,
-  useStudentReport,
-  useStudents,
-} from "app-frontend";
-import { ChevronLeft, ChevronRight, Search, Users, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatPercent, initials } from "@/lib/format";
+import { useStudentAttempts, useStudentReport, useStudents } from 'app-frontend';
+import { ChevronLeft, ChevronRight, Search, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDate, formatPercent, initials } from '@/lib/format';
 
 const QUESTION_KIND_LABELS: Record<string, string> = {
-  mcq: "MCQs",
-  multiple_choice: "MCQs",
-  short_answer: "Short Q/A",
-  long_answer: "Long Q/A",
+  mcq: 'MCQs',
+  multiple_choice: 'MCQs',
+  short_answer: 'Short Q/A',
+  long_answer: 'Long Q/A',
 };
 
 export function AdminStudents() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [studentId, setStudentId] = useState<string | null>(null);
 
   const { data, isLoading } = useStudents({ search, page, limit: 15 });
-  const { data: report, isLoading: loadingReport } = useStudentReport(studentId ?? "");
-  const { data: studentAttempts } = useStudentAttempts(studentId ?? "");
+  const { data: report, isLoading: loadingReport } = useStudentReport(studentId ?? '');
+  const { data: studentAttempts } = useStudentAttempts(studentId ?? '');
 
   useEffect(() => {
     if (!studentId) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setStudentId(null);
+      if (event.key === 'Escape') setStudentId(null);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [studentId]);
 
   return (
@@ -53,9 +49,7 @@ export function AdminStudents() {
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-lg">Roster</CardTitle>
-            <CardDescription>
-              {data?.meta.total ?? 0} students registered
-            </CardDescription>
+            <CardDescription>{data?.meta.total ?? 0} students registered</CardDescription>
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -74,7 +68,9 @@ export function AdminStudents() {
         <CardContent>
           {isLoading ? (
             <div className="space-y-2">
-              {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 w-full" />)}
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
             </div>
           ) : data?.data.length ? (
             <div className="overflow-x-auto">
@@ -139,7 +135,9 @@ export function AdminStudents() {
 
           {data && data.meta.totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-sm text-muted-foreground">
-              <span>Page {data.meta.page} of {data.meta.totalPages}</span>
+              <span>
+                Page {data.meta.page} of {data.meta.totalPages}
+              </span>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -179,8 +177,7 @@ export function AdminStudents() {
                   Student report
                 </CardTitle>
                 <CardDescription>
-                  {report?.student.fullName ?? "Loading…"} ·{" "}
-                  {report?.student.email ?? ""}
+                  {report?.student.fullName ?? 'Loading…'} · {report?.student.email ?? ''}
                 </CardDescription>
               </div>
               <Button
@@ -200,14 +197,14 @@ export function AdminStudents() {
                 <>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                      { label: "Attempts", value: report.totals.attempts },
-                      { label: "Accuracy", value: `${Math.round(report.totals.accuracy)}%` },
-                      { label: "Average", value: `${Math.round(report.totals.averageScore)}%` },
-                      { label: "Best", value: `${Math.round(report.totals.bestScore)}%` },
-                      ...(typeof report.totals.pendingReviewCount === "number"
+                      { label: 'Attempts', value: report.totals.attempts },
+                      { label: 'Accuracy', value: `${Math.round(report.totals.accuracy)}%` },
+                      { label: 'Average', value: `${Math.round(report.totals.averageScore)}%` },
+                      { label: 'Best', value: `${Math.round(report.totals.bestScore)}%` },
+                      ...(typeof report.totals.pendingReviewCount === 'number'
                         ? [
                             {
-                              label: "Pending review",
+                              label: 'Pending review',
                               value: report.totals.pendingReviewCount,
                             },
                           ]
@@ -281,7 +278,7 @@ export function AdminStudents() {
                                 {attempt.pendingReviewCount} to review
                               </Badge>
                             )}
-                            <Badge variant={attempt.percentage >= 50 ? "success" : "destructive"}>
+                            <Badge variant={attempt.percentage >= 50 ? 'success' : 'destructive'}>
                               {formatPercent(attempt.percentage)}
                             </Badge>
                           </div>

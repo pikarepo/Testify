@@ -10,38 +10,90 @@ const calls: DbCall[] = [];
 
 const questionRows = [
   {
-    id: 'q1', subject_id: 'subject-1', chapter_id: 'chapter-1', topic_id: 'topic-1',
-    prompt: 'Concept question?', concept: '', difficulty: 'easy', type: 'conceptual',
-    options: ['a', 'b', 'c', 'd'], correct_option: 0, position: 1,
-    question_kind: 'mcq', expected_answer: null, answer_hint: null,
+    id: 'q1',
+    subject_id: 'subject-1',
+    chapter_id: 'chapter-1',
+    topic_id: 'topic-1',
+    prompt: 'Concept question?',
+    concept: '',
+    difficulty: 'easy',
+    type: 'conceptual',
+    options: ['a', 'b', 'c', 'd'],
+    correct_option: 0,
+    position: 1,
+    question_kind: 'mcq',
+    expected_answer: null,
+    answer_hint: null,
   },
   {
-    id: 'q2', subject_id: 'subject-1', chapter_id: 'chapter-1', topic_id: 'topic-1',
-    prompt: 'Scenario question?', concept: '', difficulty: 'easy', type: 'scenario',
-    options: ['a', 'b', 'c', 'd'], correct_option: 0, position: 2,
-    question_kind: 'mcq', expected_answer: null, answer_hint: null,
+    id: 'q2',
+    subject_id: 'subject-1',
+    chapter_id: 'chapter-1',
+    topic_id: 'topic-1',
+    prompt: 'Scenario question?',
+    concept: '',
+    difficulty: 'easy',
+    type: 'scenario',
+    options: ['a', 'b', 'c', 'd'],
+    correct_option: 0,
+    position: 2,
+    question_kind: 'mcq',
+    expected_answer: null,
+    answer_hint: null,
   },
   {
-    id: 'q3', subject_id: 'subject-1', chapter_id: 'chapter-1', topic_id: 'topic-1',
-    prompt: 'Applied question?', concept: '', difficulty: 'moderate', type: 'application',
-    options: ['a', 'b', 'c', 'd'], correct_option: 0, position: 3,
-    question_kind: 'mcq', expected_answer: null, answer_hint: null,
+    id: 'q3',
+    subject_id: 'subject-1',
+    chapter_id: 'chapter-1',
+    topic_id: 'topic-1',
+    prompt: 'Applied question?',
+    concept: '',
+    difficulty: 'moderate',
+    type: 'application',
+    options: ['a', 'b', 'c', 'd'],
+    correct_option: 0,
+    position: 3,
+    question_kind: 'mcq',
+    expected_answer: null,
+    answer_hint: null,
   },
   {
-    id: 'q4', subject_id: 'subject-1', chapter_id: 'chapter-1', topic_id: 'topic-1',
-    prompt: 'Direct question?', concept: '', difficulty: 'easy', type: 'direct',
-    options: ['a', 'b', 'c', 'd'], correct_option: 0, position: 4,
-    question_kind: 'mcq', expected_answer: null, answer_hint: null,
+    id: 'q4',
+    subject_id: 'subject-1',
+    chapter_id: 'chapter-1',
+    topic_id: 'topic-1',
+    prompt: 'Direct question?',
+    concept: '',
+    difficulty: 'easy',
+    type: 'direct',
+    options: ['a', 'b', 'c', 'd'],
+    correct_option: 0,
+    position: 4,
+    question_kind: 'mcq',
+    expected_answer: null,
+    answer_hint: null,
   },
 ];
 
 const assignmentRow = {
-  id: 'assignment-1', title: 'Styles quiz', description: '', class_id: 'class-1',
-  midterm_id: null, student_id: null, subject_id: 'subject-1', chapter_id: null,
-  question_count: 10, due_at: null, is_active: true,
-  created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
-  created_by: 'actor-1', topic_ids: [], question_kinds: ['mcq'],
-  difficulty_mode: 'mixed', question_types: ['scenario', 'direct'],
+  id: 'assignment-1',
+  title: 'Styles quiz',
+  description: '',
+  class_id: 'class-1',
+  midterm_id: null,
+  student_id: null,
+  subject_id: 'subject-1',
+  chapter_id: null,
+  question_count: 10,
+  due_at: null,
+  is_active: true,
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+  created_by: 'actor-1',
+  topic_ids: [],
+  question_kinds: ['mcq'],
+  difficulty_mode: 'mixed',
+  question_types: ['scenario', 'direct'],
 };
 
 function filterQuestions(text: string, params: unknown[]) {
@@ -101,9 +153,11 @@ function typeFilterParam(call: DbCall): string[] {
 
 describe('catalog repositories (pg boundary)', () => {
   test('listQuestions filters styles in SQL and reports the filtered total', async () => {
-    const result = await new CatalogRepository().listQuestions({
-      types: ['scenario'], includeTotal: true, limit: 10,
-    }) as { items: Array<{ type: string }>; total: number };
+    const result = (await new CatalogRepository().listQuestions({
+      types: ['scenario'],
+      includeTotal: true,
+      limit: 10,
+    })) as { items: Array<{ type: string }>; total: number };
 
     expect(result.items.map((item) => item.type)).toEqual(['scenario']);
     expect(result.total).toBe(1);
@@ -117,9 +171,11 @@ describe('catalog repositories (pg boundary)', () => {
 
   test('direct filtering works by canonical name and legacy alias', async () => {
     for (const input of ['direct', 'diect']) {
-      const result = await new CatalogRepository().listQuestions({
-        types: input, includeTotal: true, limit: 10,
-      }) as { items: Array<{ type: string }>; total: number };
+      const result = (await new CatalogRepository().listQuestions({
+        types: input,
+        includeTotal: true,
+        limit: 10,
+      })) as { items: Array<{ type: string }>; total: number };
 
       expect(result.items.map((item) => item.type)).toEqual(['direct']);
       expect(result.total).toBe(1);
@@ -156,9 +212,7 @@ describe('catalog repositories (pg boundary)', () => {
     const upsert = calls
       .filter((entry) => entry.text.includes('insert into public.quiz_assignments'))
       .at(-1)!;
-    const payload = (JSON.parse(upsert.params[0] as string) as Array<
-      Record<string, unknown>
-    >)[0]!;
+    const payload = (JSON.parse(upsert.params[0] as string) as Array<Record<string, unknown>>)[0]!;
     expect(payload.question_types).toEqual(['direct']);
     expect(payload.question_kinds).toEqual(['mcq']);
   });

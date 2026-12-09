@@ -6,14 +6,14 @@ import {
   selectQuestions,
 } from '../modules/quiz/question-selection';
 import {
+  type CategorySnapshot,
   DIFFICULTIES,
   DIFFICULTY_LEVELS,
   DIFFICULTY_MODES,
+  type Difficulty,
+  normalizeQuestionKind,
   QUESTION_KIND_LABELS,
   QUESTION_KINDS,
-  normalizeQuestionKind,
-  type CategorySnapshot,
-  type Difficulty,
   type QuestionKind,
   type QuestionSnapshot,
 } from '../modules/quiz/quiz.types';
@@ -141,9 +141,7 @@ describe('question selection filters', () => {
     });
     expect(selected).toHaveLength(8);
     expect(
-      selected.every((question) =>
-        ['mcq', 'short_answer'].includes(question.questionKind),
-      ),
+      selected.every((question) => ['mcq', 'short_answer'].includes(question.questionKind)),
     ).toBe(true);
   });
 
@@ -170,7 +168,8 @@ describe('question selection filters', () => {
     expect(selected).toHaveLength(5);
     expect(
       selected.every(
-        (question) => question.questionKind === 'short_answer' && question.difficulty === 'difficult',
+        (question) =>
+          question.questionKind === 'short_answer' && question.difficulty === 'difficult',
       ),
     ).toBe(true);
   });
@@ -249,8 +248,16 @@ describe('allocateQuestionsByWeight', () => {
 
   test('largest remainder allocates realistic topic weights exactly', () => {
     const topics: CategorySnapshot[] = [
-      ['t1', 6.57], ['t2', 5.13], ['t3', 6.27], ['t4', 10], ['t5', 12],
-      ['t6', 8], ['t7', 9], ['t8', 11], ['t9', 14], ['t10', 18.03],
+      ['t1', 6.57],
+      ['t2', 5.13],
+      ['t3', 6.27],
+      ['t4', 10],
+      ['t5', 12],
+      ['t6', 8],
+      ['t7', 9],
+      ['t8', 11],
+      ['t9', 14],
+      ['t10', 18.03],
     ].map(([id, weightPercent], position) => ({
       id: id as string,
       name: id as string,
@@ -260,8 +267,16 @@ describe('allocateQuestionsByWeight', () => {
     }));
     const allocation = allocateQuestionsByWeight(30, topics);
     expect(Object.fromEntries(allocation)).toEqual({
-      t1: 2, t2: 2, t3: 2, t4: 3, t5: 4,
-      t6: 2, t7: 3, t8: 3, t9: 4, t10: 5,
+      t1: 2,
+      t2: 2,
+      t3: 2,
+      t4: 3,
+      t5: 4,
+      t6: 2,
+      t7: 3,
+      t8: 3,
+      t9: 4,
+      t10: 5,
     });
     expect([...allocation.values()].reduce((sum, value) => sum + value, 0)).toBe(30);
   });
@@ -330,7 +345,12 @@ describe('selectQuestions', () => {
       selectQuestions({ count: 5, categories: weighted, questions, random: () => 0.4 }),
     ).toThrow(BadRequestError);
 
-    const selected = selectQuestions({ count: 3, categories: weighted, questions, random: () => 0.4 });
+    const selected = selectQuestions({
+      count: 3,
+      categories: weighted,
+      questions,
+      random: () => 0.4,
+    });
     expect(selected.every((question) => question.categoryId === 'a')).toBe(true);
   });
 
@@ -356,6 +376,8 @@ describe('selectQuestions', () => {
     }));
     const selected = selectQuestions({ count: 6, categories, questions, random: () => 0.4 });
     expect(selected.every((question) => question.correctOption === 2)).toBe(true);
-    expect(selected.every((question) => question.options.join('|') === 'First|Second|Third|Fourth')).toBe(true);
+    expect(
+      selected.every((question) => question.options.join('|') === 'First|Second|Third|Fourth'),
+    ).toBe(true);
   });
 });

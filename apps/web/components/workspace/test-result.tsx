@@ -1,33 +1,20 @@
 'use client';
 
+import { Check, Clock3, Inbox, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import type { ComponentType } from 'react';
-import {
-  Check,
-  Clock3,
-  RotateCcw,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
 import { Empty, Kpi, KpiRow, Panel, WorkspacePage } from '@/components/workspace/ui';
 import { formatDate, formatDuration, formatPercent } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import type { useSubmitAttempt } from '@/lib/student/hooks';
 import { QUESTION_KIND_LABELS } from '@/lib/topics';
-import { Inbox } from 'lucide-react';
-import { useSubmitAttempt } from '@/lib/student/hooks';
+import { cn } from '@/lib/utils';
 
 type ResultGrade = NonNullable<ReturnType<typeof useSubmitAttempt>['data']>;
 
-export function TestResult({
-  grade,
-  onReset,
-}: {
-  grade: ResultGrade | null;
-  onReset: () => void;
-}) {
+export function TestResult({ grade, onReset }: { grade: ResultGrade | null; onReset: () => void }) {
   if (!grade) {
     return (
       <WorkspacePage icon={ShieldCheck} title="Test submitted">
@@ -71,12 +58,7 @@ export function TestResult({
         <Kpi label="Score" value={formatPercent(grade.percentage)} icon={ShieldCheck} />
         <Kpi label="Correct" value={grade.correctCount} icon={Check} tone="success" />
         <Kpi label="Wrong" value={grade.wrongCount} icon={X} tone="danger" />
-        <Kpi
-          label="Pending review"
-          value={grade.pendingReviewCount}
-          icon={Clock3}
-          tone="warning"
-        />
+        <Kpi label="Pending review" value={grade.pendingReviewCount} icon={Clock3} tone="warning" />
       </KpiRow>
 
       <Panel title="Accuracy" description={`${grade.gradedCount} auto-graded responses`}>
@@ -178,9 +160,7 @@ export function TestResult({
               <li key={response.questionId} className="list-row">
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <p className="t-body min-w-0 flex-1 font-medium">
-                    <span className="mr-1.5 tabular-nums text-muted-foreground">
-                      {index + 1}.
-                    </span>
+                    <span className="mr-1.5 tabular-nums text-muted-foreground">{index + 1}.</span>
                     {response.prompt}
                   </p>
                   <span

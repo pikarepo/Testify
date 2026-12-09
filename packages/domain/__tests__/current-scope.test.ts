@@ -86,7 +86,9 @@ describe('current scope in the progress report', () => {
     expect(report.currentMidtermId).toBe('mid-high');
     expect(report.currentMidtermName).toBe('Midterm 2');
     expect(report.midterms.map((midterm) => midterm.current)).toEqual([false, true, false]);
-    expect(report.midterms.find((midterm) => midterm.midtermId === 'mid-high')?.subjects).toHaveLength(2);
+    expect(
+      report.midterms.find((midterm) => midterm.midtermId === 'mid-high')?.subjects,
+    ).toHaveLength(2);
   });
 
   test('never emits answer values from response facts', () => {

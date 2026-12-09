@@ -1,8 +1,8 @@
 import type { IProfileRepository } from 'app-domain';
 import { AuthAppService } from './application/auth.app.service';
 import { BlocklistAppService } from './application/blocklist.app.service';
-import { AuthController } from './presentation/auth.controller';
 import { BlocklistRepository } from './infrastructure/blocklist.repository';
+import { AuthController } from './presentation/auth.controller';
 
 export function createAuthModule(input: { profiles: IProfileRepository }) {
   const appService = new AuthAppService(input.profiles);

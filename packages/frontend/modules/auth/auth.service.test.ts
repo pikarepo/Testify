@@ -1,7 +1,7 @@
-import type { ProfileSnapshot } from 'app-domain';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { authAdapter } from '../../adapters/auth';
+import type { ProfileSnapshot } from 'app-domain';
 import type { AuthSessionPayload } from '../../adapters/auth';
+import { authAdapter } from '../../adapters/auth';
 import { http } from '../../lib';
 import { completeGoogleSignIn } from './auth.service';
 
@@ -74,7 +74,9 @@ describe('completeGoogleSignIn cookie callback handling', () => {
   });
 
   test('surfaces callback errors and scrubs them without persisting a session', async () => {
-    const replaced = installWindow('?auth=error&error=access_denied&error_description=Denied&keep=1');
+    const replaced = installWindow(
+      '?auth=error&error=access_denied&error_description=Denied&keep=1',
+    );
     let setSessionCalls = 0;
     authAdapter.setSession = (async () => {
       setSessionCalls += 1;

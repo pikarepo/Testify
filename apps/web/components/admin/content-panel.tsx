@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -7,26 +7,21 @@ import {
   useChapters,
   useSubjects,
   useSubjectTree,
-} from "app-frontend";
-import type { CatalogChapter } from "app-shared";
-import { FileText, FolderOpen, Image as ImageIcon, Link2, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  fieldInput,
-  inputClass,
-  Row,
-  useAdminAction,
-} from "./admin-shared";
+} from 'app-frontend';
+import type { CatalogChapter } from 'app-shared';
+import { FileText, FolderOpen, Image as ImageIcon, Link2, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldInput, inputClass, Row, useAdminAction } from './admin-shared';
 
 export function ContentPanel() {
   const { data: subjects = [] } = useSubjects();
-  const [subjectId, setSubjectId] = useState("");
+  const [subjectId, setSubjectId] = useState('');
   const { data: chapters = [] } = useChapters(subjectId || undefined);
-  const [chapterId, setChapterId] = useState("");
+  const [chapterId, setChapterId] = useState('');
   const { data: tree } = useSubjectTree(subjectId || undefined);
   const { data: contents = [] } = useChapterContent(chapterId || undefined);
   const action = useAdminAction();
@@ -34,11 +29,12 @@ export function ContentPanel() {
   const uploadPdf = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
     catalogService.uploadPdf(input.chapterId, input.title, input.file),
   );
-  const uploadImage = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
-    catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation(
+    (input: { chapterId: string; title: string; file: File }) =>
+      catalogService.uploadImage(input.chapterId, input.title, input.file),
   );
   const addLink = useCatalogMutation(
-    (input: { chapterId: string; title: string; kind: "link" | "note"; url?: string }) =>
+    (input: { chapterId: string; title: string; kind: 'link' | 'note'; url?: string }) =>
       catalogService.createLinkContent(input.chapterId, input),
   );
   const removeContent = useCatalogMutation(catalogService.deleteContent);
@@ -52,7 +48,7 @@ export function ContentPanel() {
             value={subjectId}
             onChange={(event) => {
               setSubjectId(event.target.value);
-              setChapterId("");
+              setChapterId('');
             }}
           >
             <option value="">Select subject</option>
@@ -102,9 +98,9 @@ export function ContentPanel() {
                     if (!file) return;
                     uploadPdf.mutate(
                       { chapterId, title: file.name, file },
-                      { onError: action.fail, onSuccess: () => action.done("PDF uploaded.") },
+                      { onError: action.fail, onSuccess: () => action.done('PDF uploaded.') },
                     );
-                    event.target.value = "";
+                    event.target.value = '';
                   }}
                 />
               </div>
@@ -119,9 +115,9 @@ export function ContentPanel() {
                     if (!file) return;
                     uploadImage.mutate(
                       { chapterId, title: file.name, file },
-                      { onError: action.fail, onSuccess: () => action.done("Image uploaded.") },
+                      { onError: action.fail, onSuccess: () => action.done('Image uploaded.') },
                     );
-                    event.target.value = "";
+                    event.target.value = '';
                   }}
                 />
               </div>
@@ -135,11 +131,11 @@ export function ContentPanel() {
                 addLink.mutate(
                   {
                     chapterId,
-                    title: String(form.get("title") ?? ""),
-                    kind: String(form.get("kind") ?? "link") as "link" | "note",
-                    url: String(form.get("url") ?? "") || undefined,
+                    title: String(form.get('title') ?? ''),
+                    kind: String(form.get('kind') ?? 'link') as 'link' | 'note',
+                    url: String(form.get('url') ?? '') || undefined,
                   },
-                  { onError: action.fail, onSuccess: () => action.done("Content added.") },
+                  { onError: action.fail, onSuccess: () => action.done('Content added.') },
                 );
                 event.currentTarget.reset();
               }}
@@ -159,7 +155,7 @@ export function ContentPanel() {
               {contents.map((content) => (
                 <Row key={content.id}>
                   <div className="flex min-w-0 items-center gap-3 text-sm">
-                    {content.kind === "image" ? (
+                    {content.kind === 'image' ? (
                       content.url ? (
                         // Signed Supabase URLs can point to any project host.
                         // eslint-disable-next-line @next/next/no-img-element
@@ -171,7 +167,7 @@ export function ContentPanel() {
                       ) : (
                         <ImageIcon className="size-4" />
                       )
-                    ) : content.kind === "pdf" ? (
+                    ) : content.kind === 'pdf' ? (
                       <FileText className="size-4" />
                     ) : (
                       <Link2 className="size-4" />

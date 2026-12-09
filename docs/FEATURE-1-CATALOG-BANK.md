@@ -15,12 +15,12 @@ The bank shipped to date is **Applied Physics**; the same layout is the template
 
 ## Source-of-truth files
 
-| File | Role |
-|---|---|
-| `scripts/catalog-source/applied-physics/targets.json` | Canonical structure: exact chapter/topic titles, weights, positions, and question targets. Titles/weights/order are locked; only counts may change. |
-| `scripts/catalog-source/applied-physics/CONTRIBUTING.md` | Authoring rules: TSV format, ownership, instance conventions, and how to add/edit rows safely. |
-| `scripts/catalog-source/applied-physics/WORK-SPLIT.md` | Ownership table for multi-agent work: exactly one owner per shard/file. |
-| `scripts/build-catalog-bank.ts` | Deterministic builder: validates source TSVs, merges by chapter/topic title, shuffles options with a seeded PRNG, and writes the import JSON. |
+| File                                                     | Role                                                                                                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/catalog-source/applied-physics/targets.json`    | Canonical structure: exact chapter/topic titles, weights, positions, and question targets. Titles/weights/order are locked; only counts may change. |
+| `scripts/catalog-source/applied-physics/CONTRIBUTING.md` | Authoring rules: TSV format, ownership, instance conventions, and how to add/edit rows safely.                                                      |
+| `scripts/catalog-source/applied-physics/WORK-SPLIT.md`   | Ownership table for multi-agent work: exactly one owner per shard/file.                                                                             |
+| `scripts/build-catalog-bank.ts`                          | Deterministic builder: validates source TSVs, merges by chapter/topic title, shuffles options with a seeded PRNG, and writes the import JSON.       |
 
 Supporting script: `scripts/bank-status.ts` (status/target report). Source TSVs in `scripts/catalog-source/applied-physics/` are the human-authored ground truth; generated JSON is always derived from them.
 

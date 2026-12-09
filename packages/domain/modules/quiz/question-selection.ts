@@ -1,11 +1,11 @@
 import { BadRequestError } from '../../errors/app-error';
 import {
-  DIFFICULTY_MODES,
-  normalizeQuestionKind,
-  normalizeQuestionType,
   type CategorySnapshot,
+  DIFFICULTY_MODES,
   type Difficulty,
   type DifficultyMode,
+  normalizeQuestionKind,
+  normalizeQuestionType,
   type QuestionFilter,
   type QuestionKind,
   type QuestionSnapshot,
@@ -43,20 +43,14 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return copy;
 }
 
-function filterByKinds(
-  questions: QuestionSnapshot[],
-  kinds?: QuestionKind[],
-): QuestionSnapshot[] {
+function filterByKinds(questions: QuestionSnapshot[], kinds?: QuestionKind[]): QuestionSnapshot[] {
   if (!kinds || kinds.length === 0) return questions;
   // Legacy spellings ('multiple_choice', 'short', 'long', ...) are accepted.
   const allowed = new Set(kinds.map(normalizeQuestionKind));
   return questions.filter((question) => allowed.has(normalizeQuestionKind(question.questionKind)));
 }
 
-function filterByTypes(
-  questions: QuestionSnapshot[],
-  types?: QuestionType[],
-): QuestionSnapshot[] {
+function filterByTypes(questions: QuestionSnapshot[], types?: QuestionType[]): QuestionSnapshot[] {
   if (!types || types.length === 0) return questions;
   // Legacy spellings ('case_study', 'applied', ...) are accepted, like kinds.
   const allowed = new Set(types.map(normalizeQuestionType));
@@ -77,7 +71,9 @@ function filterByDifficulties(
 function normalizeDifficultyMode(value: DifficultyMode | undefined): DifficultyMode {
   if (typeof value !== 'string') return 'mixed';
   const mode = value.trim().toLowerCase();
-  return (DIFFICULTY_MODES as readonly string[]).includes(mode) ? (mode as DifficultyMode) : 'mixed';
+  return (DIFFICULTY_MODES as readonly string[]).includes(mode)
+    ? (mode as DifficultyMode)
+    : 'mixed';
 }
 
 function filterByDifficultyMode(

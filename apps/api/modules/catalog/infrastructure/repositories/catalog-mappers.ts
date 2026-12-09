@@ -166,7 +166,10 @@ export async function softRead<T>(load: () => Promise<T[]>, label: string): Prom
   try {
     return await load();
   } catch (error) {
-    console.warn(`[catalog] could not read ${label}:`, error instanceof Error ? error.message : error);
+    console.warn(
+      `[catalog] could not read ${label}:`,
+      error instanceof Error ? error.message : error,
+    );
     return [];
   }
 }

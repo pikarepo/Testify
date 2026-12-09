@@ -1,7 +1,17 @@
 'use client';
 
 import { type PracticeQuestion, type QuestionTypeFilter, usePractice } from 'app-frontend';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Eye, Inbox, RotateCcw, Target, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleHelp,
+  Eye,
+  Inbox,
+  RotateCcw,
+  Target,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -106,7 +116,11 @@ export function PracticePage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={Target} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={Target}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
@@ -564,10 +578,7 @@ export function PracticePage() {
     >
       <div className="grid min-w-0 items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
         <div ref={stageRef} className="min-w-0 scroll-mt-20">
-          <Panel
-            className="overflow-hidden border-border/60 shadow-card"
-            flush
-          >
+          <Panel className="overflow-hidden border-border/60 shadow-card" flush>
             <div className="relative">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/8 via-primary/3 to-transparent" />
               <div className="relative border-b border-border/50 px-4 py-3 sm:px-5 sm:py-4">
@@ -576,7 +587,9 @@ export function PracticePage() {
                     <span className="size-2 rounded-full bg-destructive/70" />
                     <span className="size-2 rounded-full bg-warning" />
                     <span className="size-2 rounded-full bg-success" />
-                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">Practice session</span>
+                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">
+                      Practice session
+                    </span>
                   </div>
                   <Badge variant="success">Instant feedback</Badge>
                 </div>
@@ -592,9 +605,13 @@ export function PracticePage() {
                     transition={{ duration: 0.22, ease: 'easeOut' }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="min-w-0 truncate pr-2">{current.concept || 'Practice question'}</span>
+                      <span className="min-w-0 truncate pr-2">
+                        {current.concept || 'Practice question'}
+                      </span>
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="muted" className="capitalize">{current.difficulty}</Badge>
+                        <Badge variant="muted" className="capitalize">
+                          {current.difficulty}
+                        </Badge>
                         <Badge variant="primary">{QUESTION_KIND_LABELS[kindOf(current)]}</Badge>
                       </div>
                     </div>
@@ -604,7 +621,9 @@ export function PracticePage() {
                         <CircleHelp className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="t-meta text-muted-foreground">Question {position + 1} of {questions.length}</p>
+                        <p className="t-meta text-muted-foreground">
+                          Question {position + 1} of {questions.length}
+                        </p>
                         <p
                           dir="auto"
                           className="mt-1 whitespace-pre-wrap break-words text-pretty text-sm font-medium leading-relaxed sm:text-[0.95rem]"
@@ -642,9 +661,11 @@ export function PracticePage() {
                           const showWrong = isRevealed && selected && !correctOption;
                           return (
                             <button
-                              key={index}
+                              key={`${current.id}-${option}`}
                               type="button"
-                              onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: index }))}
+                              onClick={() =>
+                                setAnswers((prev) => ({ ...prev, [current.id]: index }))
+                              }
                               aria-pressed={selected}
                               className={cn(
                                 'group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.995] motion-reduce:transform-none',
@@ -671,12 +692,19 @@ export function PracticePage() {
                               >
                                 {String.fromCharCode(65 + index)}
                               </span>
-                              <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                              <span
+                                dir="auto"
+                                className="min-w-0 flex-1 break-words leading-relaxed"
+                              >
                                 {option}
                               </span>
                               {(showCorrect || showWrong) && (
                                 <span className="ml-auto shrink-0">
-                                  {showCorrect ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+                                  {showCorrect ? (
+                                    <Check className="size-4" aria-hidden />
+                                  ) : (
+                                    <X className="size-4" aria-hidden />
+                                  )}
                                 </span>
                               )}
                             </button>
@@ -735,7 +763,10 @@ export function PracticePage() {
                       </Button>
                       <div className="ml-auto flex items-center gap-2">
                         {last ? (
-                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setStep('result')}>
+                          <Button
+                            className="h-9 min-h-9 text-fluid-2xs"
+                            onClick={() => setStep('result')}
+                          >
                             Finish <Check aria-hidden />
                           </Button>
                         ) : (

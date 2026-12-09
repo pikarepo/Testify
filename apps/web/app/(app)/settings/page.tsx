@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
-import { SettingsPage } from "@/components/workspace/settings";
+import type { Metadata } from 'next';
+import { SettingsPage } from '@/components/workspace/settings';
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: 'Settings' };
 
 export default function Page() {
   return <SettingsPage />;

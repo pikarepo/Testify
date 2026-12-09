@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 
-type Tone = "error" | "success" | "info";
+type Tone = 'error' | 'success' | 'info';
 
 interface ToastItem {
   id: number;
@@ -19,9 +19,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const toneStyle: Record<Tone, string> = {
-  error: "border-destructive/40 text-destructive",
-  success: "border-success/40 text-success",
-  info: "border-border text-foreground",
+  error: 'border-destructive/40 text-destructive',
+  success: 'border-success/40 text-success',
+  info: 'border-border text-foreground',
 };
 
 const toneIcon: Record<Tone, typeof Info> = {
@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const show = useCallback(
-    (message: string, tone: Tone = "info") => {
+    (message: string, tone: Tone = 'info') => {
       const id = Date.now() + Math.random();
       setItems((current) => [...current, { id, message, tone }]);
       setTimeout(() => dismiss(id), 6000);
@@ -51,9 +51,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div
+      <section
         className="pointer-events-none fixed bottom-0 end-0 z-[100] flex w-[min(24rem,100vw)] flex-col gap-2 p-safe"
-        role="region"
         aria-label="Notifications"
       >
         {items.map((item) => {
@@ -61,9 +60,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={item.id}
-              role={item.tone === "error" ? "alert" : "status"}
+              role={item.tone === 'error' ? 'alert' : 'status'}
               className={cn(
-                "pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-border/60 bg-background p-4 text-sm shadow-card motion-reduce:animate-none",
+                'pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-border/60 bg-background p-4 text-sm shadow-card motion-reduce:animate-none',
                 toneStyle[item.tone],
               )}
             >
@@ -80,13 +79,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             </div>
           );
         })}
-      </div>
+      </section>
     </ToastContext.Provider>
   );
 }
 
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
-  if (!context) throw new Error("useToast must be used inside ToastProvider");
+  if (!context) throw new Error('useToast must be used inside ToastProvider');
   return context;
 }

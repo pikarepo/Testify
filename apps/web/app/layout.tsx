@@ -1,85 +1,85 @@
-import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
+import type { Metadata, Viewport } from 'next';
 import {
+  Cormorant_Garamond,
   Geist,
   Geist_Mono,
   Noto_Color_Emoji,
   Noto_Nastaliq_Urdu,
-} from "next/font/google";
-import { Cormorant_Garamond } from "next/font/google";
-import { InlineScript } from "@/components/inline-script";
-import { LocaleProvider } from "@/components/locale-provider";
-import { Providers } from "@/components/providers";
-import { getDictionary, getLocale, localeDirection, localeHtmlLang } from "@/lib/i18n";
-import { siteDescription, siteName, siteUrl } from "@/lib/seo";
-import "./globals.css";
+} from 'next/font/google';
+import { Suspense } from 'react';
+import { InlineScript } from '@/components/inline-script';
+import { LocaleProvider } from '@/components/locale-provider';
+import { Providers } from '@/components/providers';
+import { getDictionary, getLocale, localeDirection, localeHtmlLang } from '@/lib/i18n';
+import { siteDescription, siteName, siteUrl } from '@/lib/seo';
+import './globals.css';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
+  display: 'swap',
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
+  display: 'swap',
   // Code faces are rarely above the fold; do not compete with the hero font.
   preload: false,
 });
 
 // Thin school serif - lightweight, elegant serif for headings and special text
 const thinSchool = Cormorant_Garamond({
-  variable: "--font-thin-school",
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  display: "swap",
+  variable: '--font-thin-school',
+  subsets: ['latin'],
+  weight: ['300', '400'],
+  display: 'swap',
   preload: false,
 });
 
 // Urdu/Arabic shaping and colour emoji are not covered by the Latin-only
 // Geist faces. next/font self-hosts these and supplies unicode-range rules.
 const urdu = Noto_Nastaliq_Urdu({
-  variable: "--font-urdu",
-  subsets: ["arabic", "latin"],
-  display: "swap",
+  variable: '--font-urdu',
+  subsets: ['arabic', 'latin'],
+  display: 'swap',
   preload: false,
 });
 
 const emoji = Noto_Color_Emoji({
-  variable: "--font-emoji",
-  weight: "400",
-  subsets: ["emoji"],
-  display: "swap",
+  variable: '--font-emoji',
+  weight: '400',
+  subsets: ['emoji'],
+  display: 'swap',
   preload: false,
 });
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: {
-    default: "Practice, test, understand",
+    default: 'Practice, test, understand',
     template: `%s · ${siteName}`,
   },
   description: siteDescription,
   applicationName: siteName,
-  category: "Education",
+  category: 'Education',
   keywords: [
-    "practice tests",
-    "MCQ practice",
-    "graded tests",
-    "online quiz",
-    "topic-wise progress",
-    "student revision",
+    'practice tests',
+    'MCQ practice',
+    'graded tests',
+    'online quiz',
+    'topic-wise progress',
+    'student revision',
   ],
   openGraph: {
-    type: "website",
+    type: 'website',
     siteName,
     title: `${siteName} — Practice, test, understand`,
     description: siteDescription,
-    locale: "en_US",
+    locale: 'en_US',
   },
   twitter: {
-    card: "summary_large_image",
+    card: 'summary_large_image',
     title: `${siteName} — Practice, test, understand`,
     description: siteDescription,
   },
@@ -87,13 +87,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: "device-width",
+  width: 'device-width',
   initialScale: 1,
   // Required for env(safe-area-inset-*) utilities to resolve on notched devices.
-  viewportFit: "cover",
+  viewportFit: 'cover',
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1c26" },
+    { media: '(prefers-color-scheme: light)', color: '#fafafa' },
+    { media: '(prefers-color-scheme: dark)', color: '#1a1c26' },
   ],
 };
 
@@ -111,11 +111,11 @@ async function LocaleShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
-      lang={localeHtmlLang("en")}
-      dir={localeDirection("en")}
+      lang={localeHtmlLang('en')}
+      dir={localeDirection('en')}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${thinSchool.variable} ${urdu.variable} ${emoji.variable} h-full antialiased`}

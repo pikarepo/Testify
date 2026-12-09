@@ -6,8 +6,8 @@ import {
   UpdateUserDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
-import type { AppEnv } from '../../../core/http/app-env';
 import { BaseController } from '../../../core/controller/base.controller';
+import type { AppEnv } from '../../../core/http/app-env';
 import { env, isGoogleConfigured } from '../../../lib/env';
 import type { AuthAppService } from '../application/auth.app.service';
 import type { BlocklistAppService } from '../application/blocklist.app.service';
@@ -99,9 +99,6 @@ export class AuthController extends BaseController<AuthAppService> {
     const target = await this.service.getProfile(targetId);
     if (!target) throw new NotFoundError('User profile not found.');
     this.blocklist.assertBlockable(target.email);
-    return this.ok(
-      c,
-      await this.blocklist.set(c.get('profile').id, targetId, blocked, reason),
-    );
+    return this.ok(c, await this.blocklist.set(c.get('profile').id, targetId, blocked, reason));
   };
 }

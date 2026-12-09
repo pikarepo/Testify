@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  type AttemptSummary,
   BadRequestError,
   ForbiddenError,
-  NotFoundError,
-  type AttemptSummary,
   type IAttemptRepository,
   type IProfileRepository,
   type IQuestionRepository,
   type IResponseRepository,
+  NotFoundError,
   type ProfileSnapshot,
   type ResponseFact,
 } from 'app-domain';
@@ -238,17 +238,12 @@ describe('server-authoritative current scope for progress', () => {
       findSummary: async (id: string) => rows.find((row) => row.id === id) ?? null,
       findResponses: async () => [],
     } as unknown as IAttemptRepository;
-    const service = new AttemptAppService(
-      {} as IQuestionRepository,
-      repository,
-      undefined,
-      { resolveCurrentMidtermId: async () => CURRENT_MIDTERM_ID } as unknown as QuizAppService,
-    );
+    const service = new AttemptAppService({} as IQuestionRepository, repository, undefined, {
+      resolveCurrentMidtermId: async () => CURRENT_MIDTERM_ID,
+    } as unknown as QuizAppService);
     const { student, admin } = harness();
 
-    expect((await service.listMine(student.id, student)).map((row) => row.id)).toEqual([
-      'a-high',
-    ]);
+    expect((await service.listMine(student.id, student)).map((row) => row.id)).toEqual(['a-high']);
     expect((await service.listMine(student.id, admin)).map((row) => row.id)).toEqual([
       'a-low',
       'a-high',
@@ -328,7 +323,11 @@ describe('server-authoritative current scope for progress', () => {
   test('admin per-student progress keeps midtermId but refuses non-admins', async () => {
     const { service, student, admin } = harness();
 
-    const filtered = await service.getStudentProgress(student.id, { midtermId: FORGED_MIDTERM_ID }, admin);
+    const filtered = await service.getStudentProgress(
+      student.id,
+      { midtermId: FORGED_MIDTERM_ID },
+      admin,
+    );
     expect(filtered.midterms.map((midterm) => midterm.midtermId)).toEqual([FORGED_MIDTERM_ID]);
 
     await expect(

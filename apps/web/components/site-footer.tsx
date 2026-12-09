@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { Brand } from "@/components/brand";
+import Link from 'next/link';
+import { Brand } from '@/components/brand';
 
 export function SiteFooter() {
   return (

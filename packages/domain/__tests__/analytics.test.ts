@@ -1,13 +1,25 @@
 import { describe, expect, test } from 'bun:test';
 import { buildOverview, buildStudentReport } from '../modules/analytics/analytics.report';
-import type { AttemptSummary } from '../modules/attempt/attempt.types';
-import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../modules/quiz/quiz.types';
-import type { CategorySnapshot } from '../modules/quiz/quiz.types';
 import type { ResponseFact } from '../modules/analytics/analytics.types';
+import type { AttemptSummary } from '../modules/attempt/attempt.types';
+import type { CategorySnapshot } from '../modules/quiz/quiz.types';
+import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../modules/quiz/quiz.types';
 
 const categories: CategorySnapshot[] = [
-  { id: 'voltage', name: 'Voltage', description: 'Voltage concepts', weightPercent: 50, sortOrder: 1 },
-  { id: 'current', name: 'Current', description: 'Current concepts', weightPercent: 50, sortOrder: 2 },
+  {
+    id: 'voltage',
+    name: 'Voltage',
+    description: 'Voltage concepts',
+    weightPercent: 50,
+    sortOrder: 1,
+  },
+  {
+    id: 'current',
+    name: 'Current',
+    description: 'Current concepts',
+    weightPercent: 50,
+    sortOrder: 2,
+  },
 ];
 
 const attempt: AttemptSummary = {
@@ -72,9 +84,9 @@ describe('buildStudentReport', () => {
     // isCorrect=false. Totals must come from the attempt, not the response rows.
     expect(report.totals.wrong).toBe(1);
     expect(report.totals.unanswered).toBe(1);
-    expect(
-      report.totals.correct + report.totals.wrong + report.totals.unanswered,
-    ).toBe(report.totals.questions);
+    expect(report.totals.correct + report.totals.wrong + report.totals.unanswered).toBe(
+      report.totals.questions,
+    );
     expect(report.totals.accuracy).toBe(50);
     expect(report.weakestConcepts.map((concept) => concept.concept)).toEqual([
       'drift direction',

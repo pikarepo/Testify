@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -7,20 +7,15 @@ import {
   useMidterms,
   useSemesters,
   useSubjects,
-} from "app-frontend";
-import type { CatalogChapter, Midterm } from "app-shared";
-import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
-import { useState } from "react";
-import { useToast } from "@/components/toast-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from 'app-frontend';
+import type { CatalogChapter, Midterm } from 'app-shared';
+import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { useToast } from '@/components/toast-provider';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import {
-  fieldInput,
-  inputClass,
-  Row,
-  useAdminAction,
-} from "./admin-shared";
+import { fieldInput, inputClass, Row, useAdminAction } from './admin-shared';
 
 interface MidtermValues {
   semesterId: string;
@@ -34,9 +29,9 @@ interface MidtermValues {
 
 function midtermValues(midterm?: Midterm): MidtermValues {
   return {
-    semesterId: midterm?.semesterId ?? "",
-    code: midterm?.code ?? "",
-    name: midterm?.name ?? "",
+    semesterId: midterm?.semesterId ?? '',
+    code: midterm?.code ?? '',
+    name: midterm?.name ?? '',
     position: String(midterm?.position ?? 0),
     isActive: String(midterm?.isActive ?? false),
     subjectIds: [...(midterm?.subjectIds ?? [])],
@@ -180,16 +175,16 @@ function MidtermForm({
         <input
           type="checkbox"
           className="size-4"
-          checked={values.isActive === "true"}
+          checked={values.isActive === 'true'}
           onChange={(event) =>
-            setValues({ ...values, isActive: event.target.checked ? "true" : "false" })
+            setValues({ ...values, isActive: event.target.checked ? 'true' : 'false' })
           }
         />
         Current midterm
       </label>
       <p className="text-sm text-muted-foreground">
-        Only one midterm per semester can be current. Saving this as current deactivates the
-        others, and every student page follows it.
+        Only one midterm per semester can be current. Saving this as current deactivates the others,
+        and every student page follows it.
       </p>
 
       <div className="space-y-2">
@@ -264,8 +259,9 @@ export function MidtermsPanel() {
   const action = useAdminAction();
 
   const createMidterm = useCatalogMutation(catalogService.createMidterm);
-  const updateMidterm = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
-    catalogService.updateMidterm(input.id, input.patch),
+  const updateMidterm = useCatalogMutation(
+    (input: { id: string; patch: Record<string, unknown> }) =>
+      catalogService.updateMidterm(input.id, input.patch),
   );
   const deleteMidterm = useCatalogMutation(catalogService.deleteMidterm);
 
@@ -276,9 +272,9 @@ export function MidtermsPanel() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Each midterm owns its own subjects, chapters and quizzes. Only one midterm per semester
-          is current, and every student page follows it. Assign quizzes to a midterm in the
-          Assignments tab.
+          Each midterm owns its own subjects, chapters and quizzes. Only one midterm per semester is
+          current, and every student page follows it. Assign quizzes to a midterm in the Assignments
+          tab.
         </p>
         {creating ? (
           <MidtermForm
@@ -295,7 +291,7 @@ export function MidtermsPanel() {
                   code: values.code,
                   name: values.name,
                   position: Number(values.position),
-                  isActive: values.isActive === "true",
+                  isActive: values.isActive === 'true',
                   subjectIds: values.subjectIds,
                   chapterIds: values.chapterIds,
                 },
@@ -303,7 +299,7 @@ export function MidtermsPanel() {
                   onError: action.fail,
                   onSuccess: () => {
                     setCreating(false);
-                    action.done("Midterm created.");
+                    action.done('Midterm created.');
                   },
                 },
               )
@@ -335,7 +331,7 @@ export function MidtermsPanel() {
                         code: values.code,
                         name: values.name,
                         position: Number(values.position),
-                        isActive: values.isActive === "true",
+                        isActive: values.isActive === 'true',
                         subjectIds: values.subjectIds,
                         chapterIds: values.chapterIds,
                       },
@@ -344,7 +340,7 @@ export function MidtermsPanel() {
                       onError: action.fail,
                       onSuccess: () => {
                         setEditing(null);
-                        action.done("Midterm updated.");
+                        action.done('Midterm updated.');
                       },
                     },
                   )
@@ -355,9 +351,9 @@ export function MidtermsPanel() {
                 <div>
                   <p className="text-sm font-medium">{midterm.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {midterm.code} · {midterm.subjectIds.length} subjects ·{" "}
-                    {midterm.chapterIds.length} chapters ·{" "}
-                    {midterm.isActive ? "current" : "inactive"}
+                    {midterm.code} · {midterm.subjectIds.length} subjects ·{' '}
+                    {midterm.chapterIds.length} chapters ·{' '}
+                    {midterm.isActive ? 'current' : 'inactive'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -370,7 +366,7 @@ export function MidtermsPanel() {
                     onClick={() =>
                       deleteMidterm.mutate(midterm.id, {
                         onError: action.fail,
-                        onSuccess: () => action.done("Midterm deleted."),
+                        onSuccess: () => action.done('Midterm deleted.'),
                       })
                     }
                   >

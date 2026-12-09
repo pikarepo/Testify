@@ -3,10 +3,6 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": [
-    "./**/*.ts",
-    "../../packages/domain/**/*.ts",
-    "../../packages/shared/**/*.ts"
-  ],
+  "include": ["./**/*.ts", "../../packages/domain/**/*.ts", "../../packages/shared/**/*.ts"],
   "exclude": ["node_modules", "../../packages/frontend"]
 }

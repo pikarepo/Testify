@@ -1,21 +1,17 @@
-"use client";
+'use client';
 
-import {
-  QUESTION_TYPE_FILTERS,
-  QUESTION_TYPE_LABELS,
-  type QuestionTypeFilter,
-} from "app-frontend";
-import { Check } from "lucide-react";
+import { QUESTION_TYPE_FILTERS, QUESTION_TYPE_LABELS, type QuestionTypeFilter } from 'app-frontend';
+import { Check } from 'lucide-react';
 
 import {
   DIFFICULTY_MODES,
+  type DifficultyModeFilter,
   QUESTION_KIND_FILTERS,
   QUESTION_KIND_LABELS,
-  type DifficultyModeFilter,
   type QuestionKindFilter,
-} from "@/lib/topics";
-import { cn } from "@/lib/utils";
-import { focusRing } from "./primitives";
+} from '@/lib/topics';
+import { cn } from '@/lib/utils';
+import { focusRing } from './primitives';
 
 /** Counts reported by the class blueprint for the current scope. */
 export interface QuestionFilterCounts {
@@ -25,10 +21,10 @@ export interface QuestionFilterCounts {
 }
 
 const DIFFICULTY_LABELS: Record<DifficultyModeFilter, string> = {
-  mixed: "Mixed",
-  easy: "Easy",
-  moderate: "Moderate",
-  difficult: "Difficult",
+  mixed: 'Mixed',
+  easy: 'Easy',
+  moderate: 'Moderate',
+  difficult: 'Difficult',
 };
 
 function FilterSection({
@@ -63,7 +59,7 @@ function FilterTile({
   onClick: () => void;
   label: string;
   count?: number;
-  role: "checkbox" | "radio";
+  role: 'checkbox' | 'radio';
   disabled?: boolean;
 }) {
   return (
@@ -74,11 +70,11 @@ function FilterTile({
       onClick={onClick}
       className={cn(
         focusRing,
-        "flex min-h-10 cursor-pointer items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-[color,background-color,border-color,box-shadow] duration-200 ease-out",
+        'flex min-h-10 cursor-pointer items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-[color,background-color,border-color,box-shadow] duration-200 ease-out',
         active
-          ? "border-primary bg-primary-soft text-primary"
-          : "border-border/60 bg-card hover:bg-muted/60",
-        disabled && "cursor-not-allowed opacity-45 hover:bg-card",
+          ? 'border-primary bg-primary-soft text-primary'
+          : 'border-border/60 bg-card hover:bg-muted/60',
+        disabled && 'cursor-not-allowed opacity-45 hover:bg-card',
       )}
     >
       <span className="min-w-0 flex-1 break-words text-fluid-2xs font-medium leading-snug">
@@ -87,8 +83,8 @@ function FilterTile({
       {count != null && (
         <span
           className={cn(
-            "t-meta shrink-0 tabular-nums",
-            active ? "text-primary" : "text-muted-foreground",
+            't-meta shrink-0 tabular-nums',
+            active ? 'text-primary' : 'text-muted-foreground',
           )}
         >
           {count}
@@ -97,9 +93,9 @@ function FilterTile({
       <span
         aria-hidden="true"
         className={cn(
-          "mt-0.5 grid size-3.5 shrink-0 place-items-center border",
-          role === "radio" ? "rounded-full" : "rounded",
-          active ? "border-primary bg-primary text-primary-foreground" : "border-input/80",
+          'mt-0.5 grid size-3.5 shrink-0 place-items-center border',
+          role === 'radio' ? 'rounded-full' : 'rounded',
+          active ? 'border-primary bg-primary text-primary-foreground' : 'border-input/80',
         )}
       >
         {active && <Check className="size-3" />}
@@ -156,22 +152,18 @@ export function QuestionFilters({
     : undefined;
 
   function toggleKind(kind: QuestionKindFilter) {
-    onKindsChange(
-      kinds.includes(kind) ? kinds.filter((item) => item !== kind) : [...kinds, kind],
-    );
+    onKindsChange(kinds.includes(kind) ? kinds.filter((item) => item !== kind) : [...kinds, kind]);
   }
 
   function toggleType(type: QuestionTypeFilter) {
-    onTypesChange(
-      types.includes(type) ? types.filter((item) => item !== type) : [...types, type],
-    );
+    onTypesChange(types.includes(type) ? types.filter((item) => item !== type) : [...types, type]);
   }
 
   return (
     <div className="space-y-2.5">
       <FilterSection
         label="Answer format"
-        hint={kinds.length ? `${kinds.length} of ${QUESTION_KIND_FILTERS.length}` : "Any format"}
+        hint={kinds.length ? `${kinds.length} of ${QUESTION_KIND_FILTERS.length}` : 'Any format'}
       >
         <FilterTile
           role="checkbox"
@@ -198,7 +190,7 @@ export function QuestionFilters({
 
       <FilterSection
         label="Question style"
-        hint={types.length ? `${types.length} of ${QUESTION_TYPE_FILTERS.length}` : "Any style"}
+        hint={types.length ? `${types.length} of ${QUESTION_TYPE_FILTERS.length}` : 'Any style'}
       >
         <FilterTile
           role="checkbox"
@@ -231,8 +223,8 @@ export function QuestionFilters({
             active={difficulty === mode}
             onClick={() => onDifficultyChange(mode)}
             label={DIFFICULTY_LABELS[mode]}
-            count={mode === "mixed" ? totalDifficulties : difficultyCount(mode)}
-            disabled={mode !== "mixed" && difficultyCount(mode) === 0}
+            count={mode === 'mixed' ? totalDifficulties : difficultyCount(mode)}
+            disabled={mode !== 'mixed' && difficultyCount(mode) === 0}
           />
         ))}
       </FilterSection>

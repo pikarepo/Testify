@@ -2,22 +2,22 @@ import type { ClassRoom, Semester } from 'app-shared';
 import { query, queryOne } from '../../../lib/db';
 import {
   CLASS_COLUMNS,
+  type ClassRow,
   CODE_COLUMNS,
+  type EnrollmentCodeRow,
   normalizeEnrollmentCode,
+  type ResolvedEnrollmentCode,
   requireRow,
   SEMESTER_COLUMNS,
+  type SemesterRow,
   toClass,
   toCodeRow,
   toSemester,
-  type ClassRow,
-  type EnrollmentCodeRow,
-  type ResolvedEnrollmentCode,
-  type SemesterRow,
 } from './enrollment-shared';
 
 export {
-  normalizeEnrollmentCode,
   type EnrollmentCodeRow,
+  normalizeEnrollmentCode,
   type ResolvedEnrollmentCode,
 } from './enrollment-shared';
 
@@ -83,11 +83,7 @@ export class EnrollmentRepository {
     semesters: Map<string, string>;
   }> {
     const [classes, semesters] = await Promise.all([
-      query<ClassRow>(
-        `select ${CLASS_COLUMNS} from public.classes`,
-        [],
-        'Could not load classes.',
-      ),
+      query<ClassRow>(`select ${CLASS_COLUMNS} from public.classes`, [], 'Could not load classes.'),
       query<SemesterRow>(
         `select ${SEMESTER_COLUMNS} from public.semesters`,
         [],

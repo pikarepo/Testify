@@ -26,10 +26,11 @@
  * A Postgres advisory lock serialises concurrent deploys (several servers or
  * an API restart racing the deploy job against the same database).
  */
-import { SQL } from 'bun';
+
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SQL } from 'bun';
 
 const MIGRATIONS_DIR = join(import.meta.dir, '..', 'supabase', 'migrations');
 const LEDGER = 'public.schema_migrations';
@@ -200,7 +201,9 @@ try {
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`Migration failed: ${message}`);
-  if (/failed to connect|ECONNREFUSED|ENOTFOUND|tenant\/user|ERR_POSTGRES_CONNECTION/i.test(message)) {
+  if (
+    /failed to connect|ECONNREFUSED|ENOTFOUND|tenant\/user|ERR_POSTGRES_CONNECTION/i.test(message)
+  ) {
     console.error(
       [
         '',

@@ -46,9 +46,11 @@ describe('current midterm resolution', () => {
 
   test('falls back to progress then catalog active flags', () => {
     expect(
-      resolveCurrentMidtermId(null, [{ midtermId: 'progress-midterm', isActive: true }], [
-        { id: 'catalog-midterm', isActive: true },
-      ]),
+      resolveCurrentMidtermId(
+        null,
+        [{ midtermId: 'progress-midterm', isActive: true }],
+        [{ id: 'catalog-midterm', isActive: true }],
+      ),
     ).toBe('progress-midterm');
     expect(resolveCurrentMidtermId(null, [], [{ id: 'catalog-midterm', isActive: true }])).toBe(
       'catalog-midterm',

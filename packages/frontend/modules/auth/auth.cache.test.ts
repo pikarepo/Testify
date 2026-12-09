@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
-import {
-  clearUserScopedQueries,
-  viewerQueryKey,
-} from './auth.hook';
+import { clearUserScopedQueries, viewerQueryKey } from './auth.hook';
 
 function seededClient() {
   const client = new QueryClient();
@@ -36,8 +33,17 @@ describe('clearUserScopedQueries', () => {
     clearUserScopedQueries(client);
 
     for (const name of [
-      'me', 'users', 'quiz', 'analytics', 'progress', 'attemptActive',
-      'attemptMy', 'myAssignments', 'assignments', 'blocked', 'settings',
+      'me',
+      'users',
+      'quiz',
+      'analytics',
+      'progress',
+      'attemptActive',
+      'attemptMy',
+      'myAssignments',
+      'assignments',
+      'blocked',
+      'settings',
     ] as const) {
       expect(client.getQueryData([...keys[name]])).toBeUndefined();
     }

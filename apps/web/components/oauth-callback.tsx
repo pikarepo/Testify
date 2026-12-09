@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCompleteGoogleSignIn } from "app-frontend/auth";
-import { useEffect, useRef } from "react";
-import { useToast } from "@/components/toast-provider";
+import { useCompleteGoogleSignIn } from 'app-frontend/auth';
+import { useEffect, useRef } from 'react';
+import { useToast } from '@/components/toast-provider';
 
 /** Verifies the Better Auth cookie after the Google callback. */
 export function OAuthCallback() {
@@ -18,8 +18,8 @@ export function OAuthCallback() {
         const message =
           error instanceof Error && error.message
             ? error.message
-            : "Google sign-in failed. Please try again.";
-        show(message, "error");
+            : 'Google sign-in failed. Please try again.';
+        show(message, 'error');
       },
     });
   }, [mutate, show]);

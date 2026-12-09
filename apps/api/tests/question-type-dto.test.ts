@@ -33,13 +33,7 @@ describe('StartAttemptDTOSchema question styles', () => {
       questionCount: 10,
       types: ['conceptual', 'scenario', 'application', 'analytical', 'direct'],
     });
-    expect(parsed.types).toEqual([
-      'conceptual',
-      'scenario',
-      'application',
-      'analytical',
-      'direct',
-    ]);
+    expect(parsed.types).toEqual(['conceptual', 'scenario', 'application', 'analytical', 'direct']);
   });
 
   test('accepts the direct style and rejects a sixth style', () => {
@@ -80,7 +74,9 @@ describe('quiz assignment DTO question styles', () => {
   });
 
   test('create rejects invalid style values', () => {
-    expect(() => QuizAssignmentCreateDTOSchema.parse(assignmentInput({ types: ['essay'] }))).toThrow();
+    expect(() =>
+      QuizAssignmentCreateDTOSchema.parse(assignmentInput({ types: ['essay'] })),
+    ).toThrow();
     expect(() =>
       QuizAssignmentCreateDTOSchema.parse(assignmentInput({ types: ['mcq', 'mcq'] })),
     ).toThrow();

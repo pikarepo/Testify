@@ -1,5 +1,6 @@
-"use client";
+'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import {
   authService,
   catalogService,
@@ -9,20 +10,13 @@ import {
   useClasses,
   useSemesters,
   useUpdateUser,
-} from "app-frontend";
-import { useQueryClient } from "@tanstack/react-query";
-import type { ClassRoom } from "app-shared";
-import { Pencil, Save, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  fieldInput,
-  InlineEditor,
-  inputClass,
-  Row,
-  useAdminAction,
-} from "./admin-shared";
+} from 'app-frontend';
+import type { ClassRoom } from 'app-shared';
+import { Pencil, Save, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
 
 export function UsersPanel() {
   const queryClient = useQueryClient();
@@ -49,32 +43,35 @@ export function UsersPanel() {
           const isBlocked = blocked.includes(user.id);
           if (editing === user.id) {
             return (
-              <div key={user.id} className="space-y-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3">
+              <div
+                key={user.id}
+                className="space-y-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3"
+              >
                 <p className="text-sm text-muted-foreground">{user.email}</p>
                 <InlineEditor
                   fields={[
-                    { name: "fullName", label: "Full name" },
+                    { name: 'fullName', label: 'Full name' },
                     {
-                      name: "role",
-                      label: "Role",
+                      name: 'role',
+                      label: 'Role',
                       options: [
-                        { value: "student", label: "Student" },
-                        { value: "admin", label: "Admin" },
+                        { value: 'student', label: 'Student' },
+                        { value: 'admin', label: 'Admin' },
                       ],
                     },
                     {
-                      name: "semesterId",
-                      label: "Semester",
+                      name: 'semesterId',
+                      label: 'Semester',
                       options: [
-                        { value: "", label: "No semester" },
+                        { value: '', label: 'No semester' },
                         ...semesters.map((item) => ({ value: item.id, label: item.name })),
                       ],
                     },
                     {
-                      name: "classId",
-                      label: "Class",
+                      name: 'classId',
+                      label: 'Class',
                       options: [
-                        { value: "", label: "No class" },
+                        { value: '', label: 'No class' },
                         ...classes.map((item) => ({ value: item.id, label: item.name })),
                       ],
                     },
@@ -82,8 +79,8 @@ export function UsersPanel() {
                   initial={{
                     fullName: user.fullName,
                     role: user.role,
-                    semesterId: user.semesterId ?? "",
-                    classId: user.classId ?? "",
+                    semesterId: user.semesterId ?? '',
+                    classId: user.classId ?? '',
                   }}
                   onSave={(values) =>
                     updateUser.mutate(
@@ -91,7 +88,7 @@ export function UsersPanel() {
                         id: user.id,
                         patch: {
                           fullName: values.fullName,
-                          role: values.role as "student" | "admin",
+                          role: values.role as 'student' | 'admin',
                           semesterId: values.semesterId || null,
                           classId: values.classId || null,
                         },
@@ -100,7 +97,7 @@ export function UsersPanel() {
                         onError: (error) => action.fail(error),
                         onSuccess: () => {
                           setEditing(null);
-                          action.done("User updated.");
+                          action.done('User updated.');
                         },
                       },
                     )
@@ -116,35 +113,40 @@ export function UsersPanel() {
                 <p className="text-sm font-medium">{user.fullName}</p>
                 <p className="text-sm text-muted-foreground">
                   {user.email} · {user.role}
-                  {user.classId ? ` · ${classNames.get(user.classId) ?? "class"}` : ""}
+                  {user.classId ? ` · ${classNames.get(user.classId) ?? 'class'}` : ''}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
-                  variant={isBlocked ? "outline" : "destructive"}
+                  variant={isBlocked ? 'outline' : 'destructive'}
                   onClick={() =>
                     setBlocked.mutate(
                       { userId: user.id, blocked: !isBlocked },
                       {
                         onError: action.fail,
                         onSuccess: () =>
-                          action.done(isBlocked ? "User unblocked." : "User blocked."),
+                          action.done(isBlocked ? 'User unblocked.' : 'User blocked.'),
                       },
                     )
                   }
                 >
-                  {isBlocked ? "Unblock" : "Block"}
+                  {isBlocked ? 'Unblock' : 'Block'}
                 </Button>
                 <Button
                   size="sm"
                   variant="destructive"
                   onClick={async () => {
-                    if (!window.confirm(`Delete user ${user.fullName || user.email}? This removes their account and cannot be undone.`)) return;
+                    if (
+                      !window.confirm(
+                        `Delete user ${user.fullName || user.email}? This removes their account and cannot be undone.`,
+                      )
+                    )
+                      return;
                     try {
                       await authService.deleteUser(user.id);
-                      action.done("User deleted.");
-                      await queryClient.invalidateQueries({ queryKey: ["auth", "users"] });
+                      action.done('User deleted.');
+                      await queryClient.invalidateQueries({ queryKey: ['auth', 'users'] });
                     } catch (error) {
                       action.fail(error);
                     }
@@ -164,4 +166,3 @@ export function UsersPanel() {
     </Card>
   );
 }
-

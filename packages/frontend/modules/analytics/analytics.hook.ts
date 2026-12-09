@@ -1,20 +1,16 @@
-import {
-  AttemptListQuerySchema,
-  ExtendAttemptDTOSchema,
-  ReviewResponseDTOSchema,
-  StudentListQuerySchema,
-  VoidAttemptDTOSchema,
-  type AttemptListQueryDTO,
-  type ExtendAttemptDTO,
-  type StudentListQueryDTO,
-  type VoidAttemptDTO,
-} from 'app-shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  useAuthStatus,
-  useViewerId,
-  viewerQueryKey,
-} from '../auth/auth.hook';
+  type AttemptListQueryDTO,
+  AttemptListQuerySchema,
+  type ExtendAttemptDTO,
+  ExtendAttemptDTOSchema,
+  ReviewResponseDTOSchema,
+  type StudentListQueryDTO,
+  StudentListQuerySchema,
+  type VoidAttemptDTO,
+  VoidAttemptDTOSchema,
+} from 'app-shared';
+import { useAuthStatus, useViewerId, viewerQueryKey } from '../auth/auth.hook';
 import type { ProgressQuery, ReviewAttemptBody } from './analytics.service';
 import { analyticsService, subjectIdsCsv } from './analytics.service';
 
@@ -161,10 +157,7 @@ export function useExtendAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { attemptId: string; dto: ExtendAttemptDTO }) =>
-      analyticsService.extendAttempt(
-        input.attemptId,
-        ExtendAttemptDTOSchema.parse(input.dto),
-      ),
+      analyticsService.extendAttempt(input.attemptId, ExtendAttemptDTOSchema.parse(input.dto)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });

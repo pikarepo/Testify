@@ -1,15 +1,12 @@
 import type { QuizAssignment } from 'app-shared';
 import type { PoolClient } from 'pg';
 import {
-  ALL_QUESTION_TYPES,
-  normalizeQuestionTypes,
-} from './repositories/question-types';
-import {
   type DifficultyModeValue,
   normalizeDifficultyMode,
   normalizeQuestionKinds,
   type QuestionKindValue,
 } from './question-kind';
+import { ALL_QUESTION_TYPES, normalizeQuestionTypes } from './repositories/question-types';
 
 export interface AssignmentRow {
   id: string;

@@ -1,5 +1,7 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../errors/app-error';
 import { Score } from '../../value-objects/score.vo';
+import type { Difficulty, QuestionKind } from '../quiz/quiz.types';
+import { DIFFICULTY_LEVELS, normalizeQuestionKind, QUESTION_KINDS } from '../quiz/quiz.types';
 import type {
   AttemptGrade,
   AttemptQuestionSnapshot,
@@ -11,12 +13,6 @@ import type {
   QuestionKindResult,
   SubmittedAnswer,
 } from './attempt.types';
-import {
-  DIFFICULTY_LEVELS,
-  normalizeQuestionKind,
-  QUESTION_KINDS,
-} from '../quiz/quiz.types';
-import type { Difficulty, QuestionKind } from '../quiz/quiz.types';
 
 export interface StartAttemptInput {
   id: string;
@@ -87,7 +83,13 @@ function buildQuestionKindResults(responses: GradedResponse[]): QuestionKindResu
     const questionKind = normalizeQuestionKind(response.questionKind);
     const entry =
       groups.get(questionKind) ??
-      ({ questionKind, total: 0, correct: 0, pending: 0, percentage: 0 } satisfies QuestionKindResult);
+      ({
+        questionKind,
+        total: 0,
+        correct: 0,
+        pending: 0,
+        percentage: 0,
+      } satisfies QuestionKindResult);
     if (response.gradingStatus === 'pending_review') {
       entry.pending += 1;
     } else {
@@ -143,7 +145,12 @@ function buildDifficultyResults(responses: GradedResponse[]): DifficultyResult[]
   for (const response of responses) {
     const entry =
       groups.get(response.difficulty) ??
-      ({ difficulty: response.difficulty, total: 0, correct: 0, percentage: 0 } satisfies DifficultyResult);
+      ({
+        difficulty: response.difficulty,
+        total: 0,
+        correct: 0,
+        percentage: 0,
+      } satisfies DifficultyResult);
     entry.total += 1;
     if (response.isCorrect) entry.correct += 1;
     groups.set(response.difficulty, entry);
@@ -173,7 +180,9 @@ function buildGrade(responses: GradedResponse[], durationSeconds: number): Attem
     }
   }
 
-  const gradedResponses = responses.filter((response) => response.gradingStatus !== 'pending_review');
+  const gradedResponses = responses.filter(
+    (response) => response.gradingStatus !== 'pending_review',
+  );
   const gradedCount = responses.length - pendingReviewCount;
 
   return {
@@ -325,7 +334,9 @@ export class Attempt {
           throw new BadRequestError('Answer text must be a string or null.');
         }
         if (answer.answerText.length > MAX_ANSWER_TEXT_LENGTH) {
-          throw new BadRequestError(`Answer text must be at most ${MAX_ANSWER_TEXT_LENGTH} characters.`);
+          throw new BadRequestError(
+            `Answer text must be at most ${MAX_ANSWER_TEXT_LENGTH} characters.`,
+          );
         }
       }
       seen.add(answer.questionId);

@@ -104,7 +104,12 @@ export async function seedCatalog(): Promise<void> {
         chapterId,
         topicId,
         `Dev question ${index + 1}: what is displacement?`,
-        JSON.stringify(['Distance travelled', 'Change in position', 'Speed x time', 'Acceleration']),
+        JSON.stringify([
+          'Distance travelled',
+          'Change in position',
+          'Speed x time',
+          'Acceleration',
+        ]),
         index,
       ],
     );

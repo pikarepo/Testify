@@ -10,8 +10,7 @@
 
 export const apiBase = process.env.API_BASE_URL ?? 'http://localhost:8000';
 export const adminEmail =
-  (process.env.ADMIN_BOOTSTRAP_EMAILS ?? '').split(',')[0]?.trim() ||
-  'admin@testify.local';
+  (process.env.ADMIN_BOOTSTRAP_EMAILS ?? '').split(',')[0]?.trim() || 'admin@testify.local';
 
 export const integrationConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -101,9 +100,10 @@ export async function dbExec(text: string, params: unknown[] = []): Promise<numb
 }
 
 async function findUserId(email: string): Promise<string | null> {
-  const rows = await dbQuery<{ id: string }>('select id::text from public."user" where email = $1', [
-    email,
-  ]);
+  const rows = await dbQuery<{ id: string }>(
+    'select id::text from public."user" where email = $1',
+    [email],
+  );
   return rows[0]?.id ?? null;
 }
 

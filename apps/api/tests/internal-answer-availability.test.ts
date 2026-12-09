@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { AttemptState, ProfileSnapshot, QuestionSnapshot } from 'app-domain';
-import { PracticeQuerySchema, StartAttemptDTOSchema, type CatalogQuestion, type Midterm, type Subject } from 'app-shared';
+import {
+  type CatalogQuestion,
+  type Midterm,
+  PracticeQuerySchema,
+  StartAttemptDTOSchema,
+  type Subject,
+} from 'app-shared';
 import { examPolicy } from '../lib/exam-policy';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
 import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
@@ -75,8 +81,8 @@ function harness(options: { classSubjects?: Subject[]; midterms?: Midterm[] } = 
     },
     resolveSubject: async (_profile?: ProfileSnapshot, requestedId?: string) =>
       requestedId
-        ? allSubjects.find((item) => item.id === requestedId && item.isActive) ?? null
-        : classSubjects.find((item) => item.isActive) ?? null,
+        ? (allSubjects.find((item) => item.id === requestedId && item.isActive) ?? null)
+        : (classSubjects.find((item) => item.isActive) ?? null),
     getSubjectTree: async (id: string) => ({
       subject: subject(id, id),
       chapters: [
@@ -105,8 +111,9 @@ function harness(options: { classSubjects?: Subject[]; midterms?: Midterm[] } = 
       calls.listQuestions.push({ scope, options: opts });
       return opts.includeAnswers
         ? rows
-        : rows.map(({ correctOption: _option, expectedAnswer: _answer, answerHint: _hint, ...safe }) =>
-            safe as CatalogQuestion,
+        : rows.map(
+            ({ correctOption: _option, expectedAnswer: _answer, answerHint: _hint, ...safe }) =>
+              safe as CatalogQuestion,
           );
     },
   } as unknown as CatalogAppService;
@@ -170,7 +177,10 @@ describe('internal answer availability', () => {
     expect(stored!.questions.find((q) => q.questionId === rows[1]!.id)?.expectedAnswer).toBe(
       'REFERENCE_ANSWER',
     );
-    for (const live of [...started.questions, ...(await service.getActive(student.id))!.questions]) {
+    for (const live of [
+      ...started.questions,
+      ...(await service.getActive(student.id))!.questions,
+    ]) {
       expect(Object.keys(live)).not.toContain('correctOption');
       expect(Object.keys(live)).not.toContain('expectedAnswer');
       expect(Object.keys(live)).not.toContain('answerHint');

@@ -2,10 +2,10 @@ import {
   BadRequestError,
   ConflictError,
   ForbiddenError,
-  NotFoundError,
-  selectCurrentMidterm,
   type IProfileRepository,
+  NotFoundError,
   type ProfileSnapshot,
+  selectCurrentMidterm,
 } from 'app-domain';
 import type {
   CatalogChapter,
@@ -16,35 +16,35 @@ import type {
   Midterm,
   MidtermCreateDTO,
   MidtermUpdateDTO,
+  QuestionTypeValue,
   QuizAssignment,
   QuizAssignmentCreateDTO,
   QuizAssignmentUpdateDTO,
-  QuestionTypeValue,
   Semester,
   Subject,
   SubjectTree,
 } from 'app-shared';
-import { AssignmentRepository } from '../infrastructure/assignment.repository';
-import {
-  ALL_QUESTION_TYPES,
-  normalizeQuestionTypes,
-} from '../infrastructure/repositories/question-types';
-import {
-  assertFound,
-  CatalogRepository,
-  type QuestionListScope,
-  type QuestionUpdateInput,
-  type QuestionWriteInput,
-} from '../infrastructure/repositories/catalog.repository';
-import { contentStorage } from '../infrastructure/storage/local-content-storage';
-import { MidtermRepository } from '../infrastructure/midterm.repository';
-import { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
+import type { AssignmentRepository } from '../infrastructure/assignment.repository';
+import type { MidtermRepository } from '../infrastructure/midterm.repository';
+import type { QuestionAssetRepository } from '../infrastructure/question-asset.repository';
 import {
   type DifficultyModeValue,
   normalizeDifficultyMode,
   normalizeQuestionKinds,
   type QuestionKindValue,
 } from '../infrastructure/question-kind';
+import {
+  assertFound,
+  type CatalogRepository,
+  type QuestionListScope,
+  type QuestionUpdateInput,
+  type QuestionWriteInput,
+} from '../infrastructure/repositories/catalog.repository';
+import {
+  ALL_QUESTION_TYPES,
+  normalizeQuestionTypes,
+} from '../infrastructure/repositories/question-types';
+import { contentStorage } from '../infrastructure/storage/local-content-storage';
 
 /** Legacy assignments are MCQ-only and never force a difficulty mix. */
 function assignmentKinds(value: unknown): QuestionKindValue[] {
@@ -259,7 +259,9 @@ export class CatalogAppService {
     scope: QuestionListScope = {},
     options: { includeAnswers?: boolean } = {},
     profile?: ProfileSnapshot,
-  ): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+  ): Promise<
+    CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }
+  > {
     let effectiveScope = scope;
     if (profile && profile.role !== 'admin') {
       const student = await this.studentCatalogScope(profile);
@@ -329,9 +331,7 @@ export class CatalogAppService {
     const chapterId = input.chapterId ?? existing.chapterId;
     const topicId = input.topicId ?? existing.topicId;
     if (input.chapterId !== undefined || input.topicId !== undefined) {
-      await this.assertQuestionScopes([
-        { subjectId: existing.subjectId, chapterId, topicId },
-      ]);
+      await this.assertQuestionScopes([{ subjectId: existing.subjectId, chapterId, topicId }]);
     }
     return this.repository.updateQuestion(id, input);
   }
@@ -485,7 +485,11 @@ export class CatalogAppService {
     }
     const mimeType =
       content.mimeType ?? (content.kind === 'zip' ? 'application/zip' : 'application/pdf');
-    return { title: content.title, mimeType, bytes: await contentStorage.download(content.storagePath) };
+    return {
+      title: content.title,
+      mimeType,
+      bytes: await contentStorage.download(content.storagePath),
+    };
   }
 
   /** Resolve a one-hour capability link for private content listings. */
@@ -560,7 +564,8 @@ export class CatalogAppService {
   async listTopicSummaries(
     subjectIds?: string[],
   ): Promise<Array<{ id: string; subjectId: string }>> {
-    const subjects = subjectIds ?? (await this.repository.listSubjects()).map((subject) => subject.id);
+    const subjects =
+      subjectIds ?? (await this.repository.listSubjects()).map((subject) => subject.id);
     const summaries: Array<{ id: string; subjectId: string }> = [];
     for (const subjectId of new Set(subjects)) {
       const tree = await this.getSubjectTree(subjectId);
@@ -596,16 +601,10 @@ export class CatalogAppService {
     return subjects[0] ?? null;
   }
 
-  async setClassroom(
-    userId: string,
-    semesterId: string,
-    classId: string,
-  ): Promise<void> {
+  async setClassroom(userId: string, semesterId: string, classId: string): Promise<void> {
     const current = await this.repository.findUserClass(userId);
     if (current.classId && current.classId !== classId) {
-      throw new ForbiddenError(
-        'Your class is already set. Contact an administrator to change it.',
-      );
+      throw new ForbiddenError('Your class is already set. Contact an administrator to change it.');
     }
 
     const classroom = await this.repository.findClass(classId);
@@ -636,9 +635,7 @@ export class CatalogAppService {
     if (profile && profile.role !== 'admin') {
       // Students must only see midterms for their own class. Ignore caller
       // supplied semester/class filters instead of trusting them for scoping.
-      const classroom = profile.classId
-        ? await this.repository.findClass(profile.classId)
-        : null;
+      const classroom = profile.classId ? await this.repository.findClass(profile.classId) : null;
       if (!classroom) return [];
       effectiveSemesterId = classroom.semesterId;
     } else if (classId) {
@@ -680,10 +677,8 @@ export class CatalogAppService {
     if (!existing) throw new NotFoundError('Midterm not found.');
     const scopeChanged =
       (patch.semesterId !== undefined && patch.semesterId !== existing.semesterId) ||
-      (patch.subjectIds !== undefined &&
-        !sameIdSet(patch.subjectIds, existing.subjectIds)) ||
-      (patch.chapterIds !== undefined &&
-        !sameIdSet(patch.chapterIds, existing.chapterIds));
+      (patch.subjectIds !== undefined && !sameIdSet(patch.subjectIds, existing.subjectIds)) ||
+      (patch.chapterIds !== undefined && !sameIdSet(patch.chapterIds, existing.chapterIds));
     if (scopeChanged && (await this.assignments.hasMidtermReference(id, true))) {
       throw new BadRequestError(
         'Move or delete the quizzes assigned to this midterm before changing its semester or scope.',
@@ -765,14 +760,9 @@ export class CatalogAppService {
     return this.decorateAssignments(await this.assignments.list());
   }
 
-  async listMyAssignments(
-    profile: ProfileSnapshot,
-    midtermId?: string,
-  ): Promise<QuizAssignment[]> {
+  async listMyAssignments(profile: ProfileSnapshot, midtermId?: string): Promise<QuizAssignment[]> {
     if (!profile.classId) return [];
-    const current = await this.currentMidtermFor(
-      await this.repository.findClass(profile.classId),
-    );
+    const current = await this.currentMidtermFor(await this.repository.findClass(profile.classId));
     // Students only see assignments from the current period (plus legacy
     // assignments with no period attached). Past periods stay admin-only.
     const visibleMidterms = current
@@ -831,10 +821,7 @@ export class CatalogAppService {
     return assignment;
   }
 
-  async createAssignment(
-    actorId: string,
-    input: QuizAssignmentCreateDTO,
-  ): Promise<QuizAssignment> {
+  async createAssignment(actorId: string, input: QuizAssignmentCreateDTO): Promise<QuizAssignment> {
     const now = new Date().toISOString();
     const source = input as unknown as Record<string, unknown>;
     const assignment = {
@@ -1107,9 +1094,7 @@ export class CatalogAppService {
     for (const chapterId of new Set(chapterIds)) {
       const contents = await this.repository.listContents(chapterId);
       paths.push(
-        ...contents.flatMap((content) =>
-          content.storagePath ? [content.storagePath] : [],
-        ),
+        ...contents.flatMap((content) => (content.storagePath ? [content.storagePath] : [])),
       );
     }
     return paths;

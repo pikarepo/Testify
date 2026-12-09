@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { BadRequestError, ConflictError, NotFoundError } from '../errors/app-error';
 import { Attempt, reviewResponse } from '../modules/attempt/attempt.aggregate';
 import type { AttemptQuestionSnapshot } from '../modules/attempt/attempt.types';
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/app-error';
 
 const questions: AttemptQuestionSnapshot[] = [
   {
@@ -174,9 +174,7 @@ describe('Attempt', () => {
       ...started().snapshot,
       voidedAt: new Date('2026-01-01T10:01:00.000Z'),
     });
-    expect(() => attempt.submit([], new Date('2026-01-01T10:02:00.000Z'))).toThrow(
-      ConflictError,
-    );
+    expect(() => attempt.submit([], new Date('2026-01-01T10:02:00.000Z'))).toThrow(ConflictError);
   });
 
   test('defaults legacy snapshots without a question kind to MCQ', () => {
@@ -201,14 +199,24 @@ describe('Attempt', () => {
   test('saves and validates written answer drafts', () => {
     const attempt = started();
     const saved = attempt.saveDraft([
-      { questionId: 'q001', selectedOption: null, timeSpentSeconds: 4, answerText: 'A short reply' },
+      {
+        questionId: 'q001',
+        selectedOption: null,
+        timeSpentSeconds: 4,
+        answerText: 'A short reply',
+      },
     ]);
     expect(saved[0]?.answerText).toBe('A short reply');
     expect(attempt.draftAnswers[0]?.answerText).toBe('A short reply');
 
     expect(() =>
       attempt.saveDraft([
-        { questionId: 'q001', selectedOption: null, timeSpentSeconds: 1, answerText: 'x'.repeat(4001) },
+        {
+          questionId: 'q001',
+          selectedOption: null,
+          timeSpentSeconds: 1,
+          answerText: 'x'.repeat(4001),
+        },
       ]),
     ).toThrow(BadRequestError);
     expect(() =>
@@ -286,9 +294,24 @@ describe('Attempt', () => {
       'short_answer',
       'long_answer',
     ]);
-    expect(grade.byQuestionKind[0]).toMatchObject({ total: 1, correct: 1, pending: 0, percentage: 100 });
-    expect(grade.byQuestionKind[1]).toMatchObject({ total: 1, correct: 1, pending: 0, percentage: 100 });
-    expect(grade.byQuestionKind[2]).toMatchObject({ total: 0, correct: 0, pending: 1, percentage: 0 });
+    expect(grade.byQuestionKind[0]).toMatchObject({
+      total: 1,
+      correct: 1,
+      pending: 0,
+      percentage: 100,
+    });
+    expect(grade.byQuestionKind[1]).toMatchObject({
+      total: 1,
+      correct: 1,
+      pending: 0,
+      percentage: 100,
+    });
+    expect(grade.byQuestionKind[2]).toMatchObject({
+      total: 0,
+      correct: 0,
+      pending: 1,
+      percentage: 0,
+    });
   });
 
   test('reviews a pending answer without mutating the original state', () => {
@@ -297,7 +320,12 @@ describe('Attempt', () => {
       [
         { questionId: 'q001', selectedOption: 0, timeSpentSeconds: 5 },
         { questionId: 'q004', selectedOption: null, timeSpentSeconds: 6, answerText: 'energy' },
-        { questionId: 'q005', selectedOption: null, timeSpentSeconds: 9, answerText: 'A long reply' },
+        {
+          questionId: 'q005',
+          selectedOption: null,
+          timeSpentSeconds: 9,
+          answerText: 'A long reply',
+        },
       ],
       new Date('2026-01-01T10:05:00.000Z'),
     );
@@ -330,7 +358,12 @@ describe('Attempt', () => {
       [
         { questionId: 'q001', selectedOption: 0, timeSpentSeconds: 5 },
         { questionId: 'q004', selectedOption: null, timeSpentSeconds: 6, answerText: 'energy' },
-        { questionId: 'q005', selectedOption: null, timeSpentSeconds: 9, answerText: 'A long reply' },
+        {
+          questionId: 'q005',
+          selectedOption: null,
+          timeSpentSeconds: 9,
+          answerText: 'A long reply',
+        },
       ],
       new Date('2026-01-01T10:05:00.000Z'),
     );
@@ -350,7 +383,12 @@ describe('Attempt', () => {
     attempt.submit(
       [
         { questionId: 'q001', selectedOption: 0, timeSpentSeconds: 5 },
-        { questionId: 'q005', selectedOption: null, timeSpentSeconds: 9, answerText: 'A long reply' },
+        {
+          questionId: 'q005',
+          selectedOption: null,
+          timeSpentSeconds: 9,
+          answerText: 'A long reply',
+        },
       ],
       new Date('2026-01-01T10:05:00.000Z'),
     );

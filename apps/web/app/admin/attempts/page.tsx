@@ -1,5 +1,5 @@
-import { AdminPage } from '@/components/admin/admin-page';
 import { AdminAttempts } from '@/components/admin/admin-attempts';
+import { AdminPage } from '@/components/admin/admin-page';
 import { noIndex } from '@/lib/seo';
 
 export const metadata = { title: 'Attempts & grading', robots: noIndex };

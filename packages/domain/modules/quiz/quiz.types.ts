@@ -68,10 +68,7 @@ export function normalizeQuestionKind(value: unknown): QuestionKind {
 
 /** Whether a filter token is a recognised format (including legacy spellings). */
 export function isKnownQuestionKind(value: unknown): boolean {
-  return (
-    typeof value === 'string' &&
-    Object.prototype.hasOwnProperty.call(QUESTION_KIND_ALIASES, normalizeToken(value))
-  );
+  return typeof value === 'string' && Object.hasOwn(QUESTION_KIND_ALIASES, normalizeToken(value));
 }
 
 /** Conceptual style of a question; independent of `QuestionKind`. */
@@ -129,10 +126,7 @@ export function normalizeQuestionType(value: unknown): QuestionType {
 
 /** Whether a filter token is a recognised style (including legacy spellings). */
 export function isKnownQuestionType(value: unknown): boolean {
-  return (
-    typeof value === 'string' &&
-    Object.prototype.hasOwnProperty.call(QUESTION_TYPE_ALIASES, normalizeToken(value))
-  );
+  return typeof value === 'string' && Object.hasOwn(QUESTION_TYPE_ALIASES, normalizeToken(value));
 }
 
 export interface CategorySnapshot {

@@ -105,42 +105,42 @@ sign-up or sign-in routes.
 
 All responses use `{ success, data }` or `{ success, error: { code, message, issues? } }`.
 
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| GET | `/health` | public | Liveness + whether Supabase/Google are configured |
-| GET | `/api/auth/google?next=/` | public | Redirect to Supabase Google OAuth; `next` is `/` or `/admin` |
-| POST | `/api/auth/refresh` | public | Refresh an expired access token |
-| POST | `/api/auth/logout` | student/admin | Revoke the current token |
-| GET | `/api/auth/me` | student/admin | Current profile |
-| PATCH | `/api/auth/users/:id/role` | admin | Promote/demote a user |
-| POST | `/api/enrollment/verify` | public (rate-limited) | Verify a class enrollment code; returns class info, never the code |
-| POST | `/api/enrollment/join` | authenticated student (rate-limited) | Bind a code's class to a signed-in student who has no class yet |
-| GET | `/api/quiz/blueprint` | public + class access | Categories, weights, question counts |
-| GET | `/api/quiz/practice?count=&categories=` | public + class access | Practice set **with** answers (guests grade locally) |
-| GET | `/api/quiz/admin/stats` | admin | Bank distribution |
-| POST | `/api/attempts` | student/admin | Start a graded attempt (answers withheld, deadline + attempt cap enforced) |
-| GET | `/api/attempts/active` | student/admin | Live attempt with saved draft answers, for resume |
-| PUT | `/api/attempts/:id/progress` | owner | Autosave selected options while the test is live |
-| POST | `/api/attempts/:id/abandon` | owner | Quit a live attempt; soft-voided for audit, does not consume an attempt |
-| POST | `/api/attempts/:id/submit` | owner | Grade + persist responses (expired attempts are refused) |
-| GET | `/api/attempts/my` | student/admin | Every own attempt: submitted, in progress, and voided |
-| GET | `/api/attempts/:id` | owner | Own attempt + full question-by-question review after submission |
-| GET | `/api/analytics/overview` | admin | Class KPIs, topic/difficulty accuracy, weakest concepts |
-| GET | `/api/analytics/students` | admin | Student list with averages |
-| GET | `/api/analytics/me/report` | signed-in | Own concept/category/difficulty report |
-| GET | `/api/analytics/attempts` | admin | All attempts, paginated; filters `studentId`, `status`, `includeVoided` |
-| GET | `/api/analytics/export.csv` | admin | CSV export of attempts with the same filters |
-| GET | `/api/analytics/students/:id/attempts` | admin | Every attempt for one student, including live and voided |
-| GET | `/api/analytics/students/:id/report` | admin | Full concept/category/difficulty report |
-| GET | `/api/analytics/attempts/:id` | admin | One attempt with every response |
-| POST | `/api/analytics/attempts/:id/extend` | admin | Add minutes to a live attempt |
-| POST | `/api/analytics/attempts/:id/void` | admin | Void an attempt; excluded from analytics, kept in the audit trail |
-| GET | `/api/admin/settings` | admin | Allowed student email domains + live rate-limit settings |
-| PATCH | `/api/admin/settings` | admin | Save settings; applied on the next request |
-| GET | `/api/admin/enrollment-codes` | admin | List generated class codes with usage and status |
-| POST | `/api/admin/enrollment-codes` | admin | Generate a unique code for a class (optional expiry/usage cap) |
-| PATCH | `/api/admin/enrollment-codes/:id` | admin | Rename, activate/deactivate, change expiry or usage cap |
-| DELETE | `/api/admin/enrollment-codes/:id` | admin | Delete a code; guest access is re-checked on every request |
+| Method | Path                                    | Access                               | Purpose                                                                    |
+| ------ | --------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| GET    | `/health`                               | public                               | Liveness + whether Supabase/Google are configured                          |
+| GET    | `/api/auth/google?next=/`               | public                               | Redirect to Supabase Google OAuth; `next` is `/` or `/admin`               |
+| POST   | `/api/auth/refresh`                     | public                               | Refresh an expired access token                                            |
+| POST   | `/api/auth/logout`                      | student/admin                        | Revoke the current token                                                   |
+| GET    | `/api/auth/me`                          | student/admin                        | Current profile                                                            |
+| PATCH  | `/api/auth/users/:id/role`              | admin                                | Promote/demote a user                                                      |
+| POST   | `/api/enrollment/verify`                | public (rate-limited)                | Verify a class enrollment code; returns class info, never the code         |
+| POST   | `/api/enrollment/join`                  | authenticated student (rate-limited) | Bind a code's class to a signed-in student who has no class yet            |
+| GET    | `/api/quiz/blueprint`                   | public + class access                | Categories, weights, question counts                                       |
+| GET    | `/api/quiz/practice?count=&categories=` | public + class access                | Practice set **with** answers (guests grade locally)                       |
+| GET    | `/api/quiz/admin/stats`                 | admin                                | Bank distribution                                                          |
+| POST   | `/api/attempts`                         | student/admin                        | Start a graded attempt (answers withheld, deadline + attempt cap enforced) |
+| GET    | `/api/attempts/active`                  | student/admin                        | Live attempt with saved draft answers, for resume                          |
+| PUT    | `/api/attempts/:id/progress`            | owner                                | Autosave selected options while the test is live                           |
+| POST   | `/api/attempts/:id/abandon`             | owner                                | Quit a live attempt; soft-voided for audit, does not consume an attempt    |
+| POST   | `/api/attempts/:id/submit`              | owner                                | Grade + persist responses (expired attempts are refused)                   |
+| GET    | `/api/attempts/my`                      | student/admin                        | Every own attempt: submitted, in progress, and voided                      |
+| GET    | `/api/attempts/:id`                     | owner                                | Own attempt + full question-by-question review after submission            |
+| GET    | `/api/analytics/overview`               | admin                                | Class KPIs, topic/difficulty accuracy, weakest concepts                    |
+| GET    | `/api/analytics/students`               | admin                                | Student list with averages                                                 |
+| GET    | `/api/analytics/me/report`              | signed-in                            | Own concept/category/difficulty report                                     |
+| GET    | `/api/analytics/attempts`               | admin                                | All attempts, paginated; filters `studentId`, `status`, `includeVoided`    |
+| GET    | `/api/analytics/export.csv`             | admin                                | CSV export of attempts with the same filters                               |
+| GET    | `/api/analytics/students/:id/attempts`  | admin                                | Every attempt for one student, including live and voided                   |
+| GET    | `/api/analytics/students/:id/report`    | admin                                | Full concept/category/difficulty report                                    |
+| GET    | `/api/analytics/attempts/:id`           | admin                                | One attempt with every response                                            |
+| POST   | `/api/analytics/attempts/:id/extend`    | admin                                | Add minutes to a live attempt                                              |
+| POST   | `/api/analytics/attempts/:id/void`      | admin                                | Void an attempt; excluded from analytics, kept in the audit trail          |
+| GET    | `/api/admin/settings`                   | admin                                | Allowed student email domains + live rate-limit settings                   |
+| PATCH  | `/api/admin/settings`                   | admin                                | Save settings; applied on the next request                                 |
+| GET    | `/api/admin/enrollment-codes`           | admin                                | List generated class codes with usage and status                           |
+| POST   | `/api/admin/enrollment-codes`           | admin                                | Generate a unique code for a class (optional expiry/usage cap)             |
+| PATCH  | `/api/admin/enrollment-codes/:id`       | admin                                | Rename, activate/deactivate, change expiry or usage cap                    |
+| DELETE | `/api/admin/enrollment-codes/:id`       | admin                                | Delete a code; guest access is re-checked on every request                 |
 
 Attempt start uses weighted selection: the requested length is allocated across the chosen
 categories by weight (largest remainder), then spread across difficulty buckets. Grading happens
@@ -151,15 +151,15 @@ server-side from the question bank snapshot stored on the attempt.
 Student pages and student content APIs are public. Signing in is optional; class
 access is still required for class-specific material.
 
-| Feature | Guest student | Authenticated student |
-|---|---|---|
-| Student routes | Public | Public |
-| Class enrollment | Admin-issued enrollment code | Existing account classroom |
-| Class verification | Backend re-validates the code on every class request | Backend uses the profile's class |
-| Content (questions, papers, notes) | Backend API, scoped to the verified class | Backend API, scoped to the enrolled class |
-| Reports, progress, attempts | IndexedDB in this browser only | Server storage and sync |
-| Offline | Downloaded content + app shell cached locally | Existing server-backed behavior |
-| Student activity sent to the server | None | Yes |
+| Feature                             | Guest student                                        | Authenticated student                     |
+| ----------------------------------- | ---------------------------------------------------- | ----------------------------------------- |
+| Student routes                      | Public                                               | Public                                    |
+| Class enrollment                    | Admin-issued enrollment code                         | Existing account classroom                |
+| Class verification                  | Backend re-validates the code on every class request | Backend uses the profile's class          |
+| Content (questions, papers, notes)  | Backend API, scoped to the verified class            | Backend API, scoped to the enrolled class |
+| Reports, progress, attempts         | IndexedDB in this browser only                       | Server storage and sync                   |
+| Offline                             | Downloaded content + app shell cached locally        | Existing server-backed behavior           |
+| Student activity sent to the server | None                                                 | Yes                                       |
 
 - **Class verification** — `POST /api/enrollment/verify` checks the code, atomically
   consumes one use, and returns the class and semester. The browser stores only that
@@ -174,7 +174,7 @@ access is still required for class-specific material.
   class, no code use is consumed and the existing no-switching rule applies.
 - **Codes** — generated in the admin panel (**Enrollment codes**) or with the admin API.
   Codes are uppercase, unique, readable (`GQ-XXXX-XXXX`), revocable, and may have an
-  expiry and a usage cap. Verification is rate-limited per IP. Usage caps limit *new*
+  expiry and a usage cap. Verification is rate-limited per IP. Usage caps limit _new_
   enrollments; a guest who already verified keeps content access until the code is
   deactivated or expires, at which point the next request clears the local class and
   asks for a current code. Codes are never included in public class listings and are
@@ -273,11 +273,11 @@ migrations, and still deploys the new build unchanged.
 
 Commands (run on a server, or against a staging database):
 
-| Command | What it does |
-|---|---|
-| `bun run migrations:apply` | Applies files not yet recorded in `public.schema_migrations` |
-| `bun run migrations:apply -- --dry-run` | Lists what would be applied; writes nothing |
-| `bun run migrations:verify` | Builds a throwaway Postgres, applies the whole set twice, checks the result |
+| Command                                 | What it does                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `bun run migrations:apply`              | Applies files not yet recorded in `public.schema_migrations`                |
+| `bun run migrations:apply -- --dry-run` | Lists what would be applied; writes nothing                                 |
+| `bun run migrations:verify`             | Builds a throwaway Postgres, applies the whole set twice, checks the result |
 
 - Each file runs in its own transaction; a failure leaves the database on the previous file, never
   half-applied. A Postgres advisory lock serialises concurrent deploys against one database.
@@ -325,14 +325,14 @@ same rules the server enforces.
 Same shape as the reference project: `adapters → lib → modules`, with one service and one
 React Query hook set per API module. Every route is covered:
 
-| Module | Hooks |
-|---|---|
-| auth | `beginGoogleSignIn` `completeGoogleSignIn` `useCompleteGoogleSignIn` `useLogout` `useMe` `useSetRole` |
-| quiz | `useQuizBlueprint` `usePracticeQuestions` `useBankStats` |
-| attempts | `useStartAttempt` `useActiveAttempt` `useSaveProgress` `useAbandonAttempt` `useSubmitAttempt` `useMyAttempts` `useAttemptDetail` |
-| analytics | `useAnalyticsOverview` `useStudents` `useInfiniteStudents` `useAllAttempts` `useStudentReport` `useMyReport` `useStudentAttempts` `useAdminAttemptDetail` `useExtendAttempt` `useVoidAttempt` |
-| enrollment | `useVerifyEnrollmentCode` `useEnrollmentCodes` `useCreateEnrollmentCode` `useUpdateEnrollmentCode` `useDeleteEnrollmentCode` |
-| settings | `useSecuritySettings` `useUpdateSecuritySettings` |
+| Module     | Hooks                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| auth       | `beginGoogleSignIn` `completeGoogleSignIn` `useCompleteGoogleSignIn` `useLogout` `useMe` `useSetRole`                                                                                         |
+| quiz       | `useQuizBlueprint` `usePracticeQuestions` `useBankStats`                                                                                                                                      |
+| attempts   | `useStartAttempt` `useActiveAttempt` `useSaveProgress` `useAbandonAttempt` `useSubmitAttempt` `useMyAttempts` `useAttemptDetail`                                                              |
+| analytics  | `useAnalyticsOverview` `useStudents` `useInfiniteStudents` `useAllAttempts` `useStudentReport` `useMyReport` `useStudentAttempts` `useAdminAttemptDetail` `useExtendAttempt` `useVoidAttempt` |
+| enrollment | `useVerifyEnrollmentCode` `useEnrollmentCodes` `useCreateEnrollmentCode` `useUpdateEnrollmentCode` `useDeleteEnrollmentCode`                                                                  |
+| settings   | `useSecuritySettings` `useUpdateSecuritySettings`                                                                                                                                             |
 
 ```tsx
 import { QueryClientProvider } from '@tanstack/react-query';

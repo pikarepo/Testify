@@ -1,8 +1,8 @@
 import { Score } from '../../value-objects/score.vo';
 import type { AttemptSummary } from '../attempt/attempt.types';
 import type { ProfileSnapshot } from '../profile/profile.types';
-import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../quiz/quiz.types';
 import type { CategorySnapshot, Difficulty } from '../quiz/quiz.types';
+import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../quiz/quiz.types';
 import type {
   ClassOverview,
   ConceptStat,

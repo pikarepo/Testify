@@ -16,22 +16,13 @@ function integer(value: number | undefined, fallback: number): number {
 export const examPolicy: ExamPolicy = {
   durationMinutes: 0,
   get maxAttempts() {
-    return Math.max(
-      1,
-      Math.min(99, integer(getSecuritySettings().examMaxAttempts, 3)),
-    );
+    return Math.max(1, Math.min(99, integer(getSecuritySettings().examMaxAttempts, 3)));
   },
   get passPercentage() {
-    return Math.max(
-      0,
-      Math.min(100, integer(getSecuritySettings().examPassPercentage, 50)),
-    );
+    return Math.max(0, Math.min(100, integer(getSecuritySettings().examPassPercentage, 50)));
   },
   get lateGraceSeconds() {
-    return Math.max(
-      0,
-      Math.min(300, integer(getSecuritySettings().examLateGraceSeconds, 60)),
-    );
+    return Math.max(0, Math.min(300, integer(getSecuritySettings().examLateGraceSeconds, 60)));
   },
 };
 

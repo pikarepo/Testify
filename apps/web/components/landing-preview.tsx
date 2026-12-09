@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import { Check, CircleHelp } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Check, CircleHelp } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 /** A static illustration: live questions are only available to enrolled students. */
 const preview = {
-  categoryName: "Electricity & Semiconductors",
-  prompt: "Which material is commonly used to make semiconductor devices?",
-  options: ["Copper", "Silicon", "Glass", "Silver"],
+  categoryName: 'Electricity & Semiconductors',
+  prompt: 'Which material is commonly used to make semiconductor devices?',
+  options: ['Copper', 'Silicon', 'Glass', 'Silver'],
   correctOption: 1,
-  difficulty: "medium",
+  difficulty: 'medium',
 };
 
 export function LandingPreview() {
@@ -39,10 +39,10 @@ export function LandingPreview() {
               <div
                 key={option}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
+                  'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm',
                   index === preview.correctOption
-                    ? "border-success/40 bg-success-soft text-success"
-                    : "border-border bg-surface",
+                    ? 'border-success/40 bg-success-soft text-success'
+                    : 'border-border bg-surface',
                 )}
               >
                 <span className="grid size-5 place-items-center rounded-full border border-current text-[10px] font-semibold">

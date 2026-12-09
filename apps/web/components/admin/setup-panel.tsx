@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -6,20 +6,14 @@ import {
   useClasses,
   useSemesters,
   useSubjects,
-} from "app-frontend";
-import type { ClassRoom, Subject } from "app-shared";
-import { Check, Pencil, Plus, Save, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  fieldInput,
-  InlineEditor,
-  inputClass,
-  Row,
-  useAdminAction,
-} from "./admin-shared";
+} from 'app-frontend';
+import type { ClassRoom, Subject } from 'app-shared';
+import { Check, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
 
 function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subjects: Subject[] }) {
   const { data: assigned = [] } = useSubjects(classRoom.id);
@@ -50,14 +44,13 @@ function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subje
               key={subject.id}
               className="min-h-11"
               size="sm"
-              variant={active ? "default" : "outline"}
+              variant={active ? 'default' : 'outline'}
               disabled={assign.isPending || unassign.isPending}
               onClick={() => {
                 if (active) {
                   unassign.mutate(input, {
                     onError: action.fail,
-                    onSuccess: () =>
-                      action.done(`Removed ${subject.name} from ${classRoom.name}.`),
+                    onSuccess: () => action.done(`Removed ${subject.name} from ${classRoom.name}.`),
                   });
                 } else {
                   assign.mutate(input, {
@@ -88,8 +81,9 @@ export function SetupPanel() {
   const action = useAdminAction();
 
   const createSemester = useCatalogMutation(catalogService.createSemester);
-  const updateSemester = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
-    catalogService.updateSemester(input.id, input.patch),
+  const updateSemester = useCatalogMutation(
+    (input: { id: string; patch: Record<string, unknown> }) =>
+      catalogService.updateSemester(input.id, input.patch),
   );
   const deleteSemester = useCatalogMutation(catalogService.deleteSemester);
   const createClass = useCatalogMutation(catalogService.createClass);
@@ -98,12 +92,12 @@ export function SetupPanel() {
   );
   const deleteClass = useCatalogMutation(catalogService.deleteClass);
   const semesterOptions = [
-    { value: "", label: "No semester" },
+    { value: '', label: 'No semester' },
     ...semesters.map((semester) => ({ value: semester.id, label: semester.name })),
   ];
   const activeOptions = [
-    { value: "true", label: "Active" },
-    { value: "false", label: "Inactive" },
+    { value: 'true', label: 'Active' },
+    { value: 'false', label: 'Inactive' },
   ];
 
   return (
@@ -120,14 +114,14 @@ export function SetupPanel() {
               const form = new FormData(event.currentTarget);
               createSemester.mutate(
                 {
-                  code: String(form.get("code") ?? ""),
-                  name: String(form.get("name") ?? ""),
-                  startsOn: String(form.get("startsOn") ?? "") || undefined,
-                  endsOn: String(form.get("endsOn") ?? "") || undefined,
+                  code: String(form.get('code') ?? ''),
+                  name: String(form.get('name') ?? ''),
+                  startsOn: String(form.get('startsOn') ?? '') || undefined,
+                  endsOn: String(form.get('endsOn') ?? '') || undefined,
                 },
                 {
                   onError: action.fail,
-                  onSuccess: () => action.done("Semester created."),
+                  onSuccess: () => action.done('Semester created.'),
                 },
               );
               event.currentTarget.reset();
@@ -152,17 +146,17 @@ export function SetupPanel() {
                 <InlineEditor
                   key={semester.id}
                   fields={[
-                    { name: "code", label: "Code" },
-                    { name: "name", label: "Name" },
-                    { name: "startsOn", label: "Starts", type: "date" },
-                    { name: "endsOn", label: "Ends", type: "date" },
-                    { name: "isActive", label: "Status", options: activeOptions },
+                    { name: 'code', label: 'Code' },
+                    { name: 'name', label: 'Name' },
+                    { name: 'startsOn', label: 'Starts', type: 'date' },
+                    { name: 'endsOn', label: 'Ends', type: 'date' },
+                    { name: 'isActive', label: 'Status', options: activeOptions },
                   ]}
                   initial={{
                     code: semester.code,
                     name: semester.name,
-                    startsOn: semester.startsOn ?? "",
-                    endsOn: semester.endsOn ?? "",
+                    startsOn: semester.startsOn ?? '',
+                    endsOn: semester.endsOn ?? '',
                     isActive: String(semester.isActive),
                   }}
                   onSave={(values) => {
@@ -174,14 +168,14 @@ export function SetupPanel() {
                           name: values.name,
                           startsOn: values.startsOn || null,
                           endsOn: values.endsOn || null,
-                          isActive: values.isActive === "true",
+                          isActive: values.isActive === 'true',
                         },
                       },
                       {
                         onError: action.fail,
                         onSuccess: () => {
                           setEditing(null);
-                          action.done("Semester updated.");
+                          action.done('Semester updated.');
                         },
                       },
                     );
@@ -207,7 +201,9 @@ export function SetupPanel() {
                 </Row>
               ),
             )}
-            {semesters.length === 0 && <p className="text-sm text-muted-foreground">No semesters yet.</p>}
+            {semesters.length === 0 && (
+              <p className="text-sm text-muted-foreground">No semesters yet.</p>
+            )}
           </div>
 
           <form
@@ -215,20 +211,20 @@ export function SetupPanel() {
             onSubmit={(event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
-              const semesterId = String(form.get("semesterId") ?? "");
+              const semesterId = String(form.get('semesterId') ?? '');
               if (!semesterId) {
-                action.fail(new Error("Choose a semester first."));
+                action.fail(new Error('Choose a semester first.'));
                 return;
               }
               createClass.mutate(
                 {
-                  code: String(form.get("code") ?? ""),
-                  name: String(form.get("name") ?? ""),
+                  code: String(form.get('code') ?? ''),
+                  name: String(form.get('name') ?? ''),
                   semesterId,
                 },
                 {
                   onError: action.fail,
-                  onSuccess: () => action.done("Class created."),
+                  onSuccess: () => action.done('Class created.'),
                 },
               );
               event.currentTarget.reset();
@@ -257,10 +253,10 @@ export function SetupPanel() {
                 <InlineEditor
                   key={item.id}
                   fields={[
-                    { name: "code", label: "Code" },
-                    { name: "name", label: "Name" },
-                    { name: "semesterId", label: "Semester", options: semesterOptions.slice(1) },
-                    { name: "isActive", label: "Status", options: activeOptions },
+                    { name: 'code', label: 'Code' },
+                    { name: 'name', label: 'Name' },
+                    { name: 'semesterId', label: 'Semester', options: semesterOptions.slice(1) },
+                    { name: 'isActive', label: 'Status', options: activeOptions },
                   ]}
                   initial={{
                     code: item.code,
@@ -276,14 +272,14 @@ export function SetupPanel() {
                           code: values.code,
                           name: values.name,
                           semesterId: values.semesterId,
-                          isActive: values.isActive === "true",
+                          isActive: values.isActive === 'true',
                         },
                       },
                       {
                         onError: action.fail,
                         onSuccess: () => {
                           setEditing(null);
-                          action.done("Class updated.");
+                          action.done('Class updated.');
                         },
                       },
                     );

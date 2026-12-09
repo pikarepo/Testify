@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quiz app icon">
+  <title>Quiz app icon</title>
   <rect width="64" height="64" rx="14" fill="#1a1c26" />
   <circle cx="29" cy="29" r="15" fill="none" stroke="#4285F4" stroke-width="7" />
   <path d="M39 39 L50 50" stroke="#EA4335" stroke-width="7" stroke-linecap="round" />

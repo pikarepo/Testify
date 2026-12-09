@@ -1,8 +1,8 @@
 import type { CatalogTopic } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { MAX_LIST_ROWS } from '../../../../lib/pagination';
+import { softRead, type TopicRow, toTopic } from './catalog-shared';
 import { listChapters } from './chapter.repository';
-import { type TopicRow, softRead, toTopic } from './catalog-shared';
 
 const TOPIC_SELECT = 'id, chapter_id, title, description, position, weight_percent';
 

@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   analyticsService,
@@ -7,46 +7,46 @@ import {
   useExtendAttempt,
   useReviewAttemptResponse,
   useVoidAttempt,
-} from "app-frontend";
-import { ChevronLeft, ChevronRight, Download, ShieldAlert, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatDuration, formatPercent, initials } from "@/lib/format";
+} from 'app-frontend';
+import { ChevronLeft, ChevronRight, Download, ShieldAlert, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDate, formatDuration, formatPercent, initials } from '@/lib/format';
 
-type AttemptDetail = NonNullable<ReturnType<typeof useAdminAttemptDetail>["data"]>;
-type GradedResponse = AttemptDetail["responses"][number];
+type AttemptDetail = NonNullable<ReturnType<typeof useAdminAttemptDetail>['data']>;
+type GradedResponse = AttemptDetail['responses'][number];
 type ReviewMutation = ReturnType<typeof useReviewAttemptResponse>;
 
 const RESPONSE_PAGE_SIZE = 25;
 
 const QUESTION_KIND_LABELS: Record<string, string> = {
-  mcq: "MCQs",
-  short_answer: "Short Q/A",
-  long_answer: "Long Q/A",
+  mcq: 'MCQs',
+  short_answer: 'Short Q/A',
+  long_answer: 'Long Q/A',
 };
 
 function questionKindLabel(response: GradedResponse) {
-  const kind = response.questionKind ?? "mcq";
-  return QUESTION_KIND_LABELS[kind] ?? kind.replaceAll("_", " ");
+  const kind = response.questionKind ?? 'mcq';
+  return QUESTION_KIND_LABELS[kind] ?? kind.replaceAll('_', ' ');
 }
 
 function isWrittenResponse(response: GradedResponse) {
-  const kind = String(response.questionKind ?? "mcq");
-  return kind !== "mcq" && kind !== "multiple_choice";
+  const kind = String(response.questionKind ?? 'mcq');
+  return kind !== 'mcq' && kind !== 'multiple_choice';
 }
 
 function safeExportFilename(status: string, includeVoided: boolean): string {
   const parts = [
-    "physics-attempts",
+    'physics-attempts',
     new Date().toISOString().slice(0, 10),
-    status.replace(/[^a-z0-9_-]/gi, ""),
-    includeVoided ? "voided" : "",
+    status.replace(/[^a-z0-9_-]/gi, ''),
+    includeVoided ? 'voided' : '',
   ].filter(Boolean);
-  return `${parts.join("-")}.csv`;
+  return `${parts.join('-')}.csv`;
 }
 
 function WrittenResponseCard({
@@ -61,14 +61,11 @@ function WrittenResponseCard({
   number: number;
 }) {
   const [marks, setMarks] = useState(String(response.awardedMarks ?? 0));
-  const [feedback, setFeedback] = useState(response.feedback ?? "");
-  const pending = response.gradingStatus === "pending_review";
+  const [feedback, setFeedback] = useState(response.feedback ?? '');
+  const pending = response.gradingStatus === 'pending_review';
   const parsedMarks = Number(marks);
   const marksValid =
-    marks.trim() !== "" &&
-    Number.isFinite(parsedMarks) &&
-    parsedMarks >= 0 &&
-    parsedMarks <= 100;
+    marks.trim() !== '' && Number.isFinite(parsedMarks) && parsedMarks >= 0 && parsedMarks <= 100;
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3">
@@ -82,8 +79,8 @@ function WrittenResponseCard({
           {pending ? (
             <Badge variant="warning">Pending review</Badge>
           ) : (
-            <Badge variant={response.isCorrect ? "success" : "destructive"}>
-              {response.isCorrect ? "Correct" : "Wrong"}
+            <Badge variant={response.isCorrect ? 'success' : 'destructive'}>
+              {response.isCorrect ? 'Correct' : 'Wrong'}
             </Badge>
           )}
         </div>
@@ -93,13 +90,13 @@ function WrittenResponseCard({
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Student answer</p>
           <p className="min-h-10 whitespace-pre-wrap rounded-lg bg-muted p-2 text-sm">
-            {response.answerText?.trim() || "—"}
+            {response.answerText?.trim() || '—'}
           </p>
         </div>
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Expected answer</p>
           <p className="min-h-10 whitespace-pre-wrap rounded-lg bg-muted p-2 text-sm">
-            {response.expectedAnswer?.trim() || "—"}
+            {response.expectedAnswer?.trim() || '—'}
           </p>
         </div>
       </div>
@@ -126,9 +123,13 @@ function WrittenResponseCard({
             });
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label
+            htmlFor={`review-marks-${response.questionId}`}
+            className="flex flex-col gap-1 text-xs text-muted-foreground"
+          >
             Marks (0–100)
             <Input
+              id={`review-marks-${response.questionId}`}
               type="number"
               min={0}
               max={100}
@@ -139,9 +140,13 @@ function WrittenResponseCard({
               className="h-11 w-full sm:w-28"
             />
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+          <label
+            htmlFor={`review-feedback-${response.questionId}`}
+            className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground"
+          >
             Feedback (optional)
             <Input
+              id={`review-feedback-${response.questionId}`}
               value={feedback}
               maxLength={500}
               onChange={(event) => setFeedback(event.target.value)}
@@ -156,7 +161,7 @@ function WrittenResponseCard({
             className="min-h-11 sm:self-end"
             disabled={!marksValid || review.isPending}
           >
-            {review.isPending ? "Saving…" : "Save review"}
+            {review.isPending ? 'Saving…' : 'Save review'}
           </Button>
           {review.isError && (
             <p className="text-xs text-destructive" role="alert">
@@ -166,7 +171,7 @@ function WrittenResponseCard({
         </form>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Awarded marks:{" "}
+          Awarded marks:{' '}
           <span className="font-semibold text-foreground">{response.awardedMarks}/100</span>
         </p>
       )}
@@ -176,14 +181,14 @@ function WrittenResponseCard({
 
 export function AdminAttempts() {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<"" | "in_progress" | "submitted">("");
+  const [status, setStatus] = useState<'' | 'in_progress' | 'submitted'>('');
   const [includeVoided, setIncludeVoided] = useState(false);
   const [needsReview, setNeedsReview] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [voidReason, setVoidReason] = useState("");
+  const [voidReason, setVoidReason] = useState('');
   const [responsePage, setResponsePage] = useState(1);
   const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState("");
+  const [exportError, setExportError] = useState('');
 
   const { data, isLoading } = useAllAttempts({
     page,
@@ -191,7 +196,7 @@ export function AdminAttempts() {
     ...(status ? { status } : {}),
     includeVoided,
   });
-  const { data: detail, isLoading: loadingDetail } = useAdminAttemptDetail(detailId ?? "");
+  const { data: detail, isLoading: loadingDetail } = useAdminAttemptDetail(detailId ?? '');
   const extend = useExtendAttempt();
   const voidAttempt = useVoidAttempt();
   const review = useReviewAttemptResponse();
@@ -199,10 +204,10 @@ export function AdminAttempts() {
   useEffect(() => {
     if (!detailId) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDetailId(null);
+      if (event.key === 'Escape') setDetailId(null);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [detailId]);
 
   const attempts = needsReview
@@ -217,7 +222,7 @@ export function AdminAttempts() {
 
   async function exportCsv() {
     setExporting(true);
-    setExportError("");
+    setExportError('');
     let objectUrl: string | undefined;
     try {
       const blob = await analyticsService.exportAttemptsCsv({
@@ -225,14 +230,14 @@ export function AdminAttempts() {
         includeVoided,
       });
       objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
+      const anchor = document.createElement('a');
       anchor.href = objectUrl;
       anchor.download = safeExportFilename(status, includeVoided);
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
     } catch {
-      setExportError("Could not export CSV. Please try again.");
+      setExportError('Could not export CSV. Please try again.');
     } finally {
       if (objectUrl) {
         const urlToRevoke = objectUrl;
@@ -259,7 +264,7 @@ export function AdminAttempts() {
             disabled={exporting}
             onClick={exportCsv}
           >
-            <Download /> {exporting ? "Exporting…" : "Export CSV"}
+            <Download /> {exporting ? 'Exporting…' : 'Export CSV'}
           </Button>
           {exportError && (
             <p className="text-xs text-destructive" role="alert">
@@ -283,7 +288,7 @@ export function AdminAttempts() {
             <select
               value={status}
               onChange={(event) => {
-                setStatus(event.target.value as "" | "in_progress" | "submitted");
+                setStatus(event.target.value as '' | 'in_progress' | 'submitted');
                 setPage(1);
               }}
               aria-label="Filter by status"
@@ -294,7 +299,7 @@ export function AdminAttempts() {
               <option value="submitted">Submitted</option>
             </select>
             <Button
-              variant={needsReview ? "default" : "outline"}
+              variant={needsReview ? 'default' : 'outline'}
               size="sm"
               className="min-h-11"
               aria-pressed={needsReview}
@@ -322,7 +327,9 @@ export function AdminAttempts() {
         <CardContent>
           {isLoading ? (
             <div className="space-y-2">
-              {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 w-full" />)}
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
             </div>
           ) : attempts.length ? (
             <div className="overflow-x-auto">
@@ -347,10 +354,10 @@ export function AdminAttempts() {
                           </span>
                           <div className="min-w-0">
                             <p className="truncate font-medium">
-                              {attempt.student?.fullName ?? "Unknown"}
+                              {attempt.student?.fullName ?? 'Unknown'}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {attempt.student?.email ?? ""}
+                              {attempt.student?.email ?? ''}
                             </p>
                           </div>
                         </div>
@@ -368,8 +375,8 @@ export function AdminAttempts() {
                               {attempt.pendingReviewCount} needs review
                             </Badge>
                           )}
-                          <Badge variant={attempt.status === "submitted" ? "success" : "warning"}>
-                            {attempt.status.replace("_", " ")}
+                          <Badge variant={attempt.status === 'submitted' ? 'success' : 'warning'}>
+                            {attempt.status.replace('_', ' ')}
                           </Badge>
                         </div>
                       </td>
@@ -399,7 +406,9 @@ export function AdminAttempts() {
 
           {data && data.meta.totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-4 text-sm text-muted-foreground">
-              <span>Page {data.meta.page} of {data.meta.totalPages}</span>
+              <span>
+                Page {data.meta.page} of {data.meta.totalPages}
+              </span>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -439,13 +448,13 @@ export function AdminAttempts() {
                   Attempt detail
                 </CardTitle>
                 <CardDescription>
-                  {detail?.student?.fullName ?? "Student"} ·{" "}
+                  {detail?.student?.fullName ?? 'Student'} ·{' '}
                   {detail?.attempt
                     ? `${formatDuration(detail.attempt.durationSeconds)} · ${formatPercent(detail.attempt.percentage)}`
-                    : "Loading…"}
+                    : 'Loading…'}
                   {Boolean(detail?.attempt?.pendingReviewCount) && (
                     <>
-                      {" · "}
+                      {' · '}
                       <span className="text-warning">
                         {detail?.attempt?.pendingReviewCount} needs review
                       </span>
@@ -468,7 +477,7 @@ export function AdminAttempts() {
                 [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 w-full" />)
               ) : detail ? (
                 <>
-                  {detail.attempt.status === "in_progress" && !detail.attempt.voidedAt && (
+                  {detail.attempt.status === 'in_progress' && !detail.attempt.voidedAt && (
                     <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary-soft p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-sm font-medium">Extend this live attempt</p>
@@ -480,9 +489,7 @@ export function AdminAttempts() {
                         size="sm"
                         className="min-h-11"
                         disabled={extend.isPending}
-                        onClick={() =>
-                          extend.mutate({ attemptId: detailId, dto: { minutes: 10 } })
-                        }
+                        onClick={() => extend.mutate({ attemptId: detailId, dto: { minutes: 10 } })}
                       >
                         Extend 10 minutes
                       </Button>
@@ -512,7 +519,7 @@ export function AdminAttempts() {
                               attemptId: detailId,
                               dto: voidReason.trim() ? { reason: voidReason.trim() } : {},
                             },
-                            { onSuccess: () => setVoidReason("") },
+                            { onSuccess: () => setVoidReason('') },
                           );
                         }}
                       >
@@ -523,7 +530,7 @@ export function AdminAttempts() {
 
                   {detail.attempt.voidedAt && (
                     <p className="rounded-lg bg-muted p-3 text-sm">
-                      Voided: {detail.attempt.voidReason ?? "No reason provided"}
+                      Voided: {detail.attempt.voidReason ?? 'No reason provided'}
                     </p>
                   )}
 
@@ -545,14 +552,14 @@ export function AdminAttempts() {
                         >
                           <div className="mb-1 flex items-start justify-between gap-3">
                             <p className="text-sm font-medium">{response.prompt}</p>
-                            <Badge variant={response.isCorrect ? "success" : "destructive"}>
-                              {response.isCorrect ? "Correct" : "Wrong"}
+                            <Badge variant={response.isCorrect ? 'success' : 'destructive'}>
+                              {response.isCorrect ? 'Correct' : 'Wrong'}
                             </Badge>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Correct: {String.fromCharCode(65 + response.correctOption)} · Selected:{" "}
+                            Correct: {String.fromCharCode(65 + response.correctOption)} · Selected:{' '}
                             {response.selectedOption === null
-                              ? "—"
+                              ? '—'
                               : String.fromCharCode(65 + response.selectedOption)}
                           </p>
                         </div>
@@ -564,9 +571,11 @@ export function AdminAttempts() {
                     {totalResponsePages > 1 && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm text-muted-foreground">
                         <span>
-                          Responses {Math.min((responsePage - 1) * RESPONSE_PAGE_SIZE + 1, responses.length)}–
-                          {Math.min(responsePage * RESPONSE_PAGE_SIZE, responses.length)} of {responses.length}
-                          {" · "}Page {responsePage} of {totalResponsePages}
+                          Responses{' '}
+                          {Math.min((responsePage - 1) * RESPONSE_PAGE_SIZE + 1, responses.length)}–
+                          {Math.min(responsePage * RESPONSE_PAGE_SIZE, responses.length)} of{' '}
+                          {responses.length}
+                          {' · '}Page {responsePage} of {totalResponsePages}
                         </span>
                         <div className="flex gap-2">
                           <Button

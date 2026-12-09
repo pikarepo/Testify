@@ -1,8 +1,8 @@
 const items = [
-  { label: "Answer choices", value: "4" },
-  { label: "Answer feedback", value: "Instant" },
-  { label: "Practice modes", value: "2" },
-  { label: "Progress reports", value: "By topic" },
+  { label: 'Answer choices', value: '4' },
+  { label: 'Answer feedback', value: 'Instant' },
+  { label: 'Practice modes', value: '2' },
+  { label: 'Progress reports', value: 'By topic' },
 ];
 
 /** The blueprint counts are auth-only, so the public band shows fixed product facts. */

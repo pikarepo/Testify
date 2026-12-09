@@ -1,12 +1,8 @@
-import type {
-  AttemptState,
-  AttemptSummary,
-  GradedResponse,
-} from 'app-domain';
+import type { AttemptState, AttemptSummary, GradedResponse } from 'app-domain';
 import { query, queryOne } from '../../../../lib/db';
+import { toGradedResponse, toState, toSummary } from './attempt-mappers';
 import type { AttemptRow, ResponseRow } from './attempt-types';
 import { ATTEMPT_COLUMNS, RESPONSE_COLUMNS } from './attempt-types';
-import { toGradedResponse, toState, toSummary } from './attempt-mappers';
 
 /** Read-side queries for attempts and their graded responses. */
 export class AttemptQueryRepository {

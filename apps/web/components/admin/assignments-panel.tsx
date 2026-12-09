@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -10,28 +10,28 @@ import {
   useMidterms,
   useSubjects,
   useTopics,
-} from "app-frontend";
+} from 'app-frontend';
 import type {
   CatalogChapter,
   CatalogTopic,
   DifficultyModeValue,
-  QuestionKindValue,
   Midterm,
+  QuestionKindValue,
   QuestionTypeValue,
   QuizAssignment,
   Subject,
-} from "app-shared";
-import { QUESTION_TYPES } from "app-shared";
-import { Check, Pencil, Plus, Save, Trash2, X } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from 'app-shared';
+import { QUESTION_TYPES } from 'app-shared';
+import { Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DIFFICULTY_MODES,
   fieldInput,
-  inputClass,
   InlineEditor,
+  inputClass,
   normalizeQuestionType,
   QUESTION_KINDS,
   questionKindLabel,
@@ -39,7 +39,7 @@ import {
   Row,
   STYLE_OPTIONS,
   useAdminAction,
-} from "./admin-shared";
+} from './admin-shared';
 
 interface AssignmentValues {
   title: string;
@@ -60,20 +60,20 @@ interface AssignmentValues {
 
 function emptyAssignment(): AssignmentValues {
   return {
-    title: "",
-    description: "",
-    classId: "",
-    midtermId: "",
-    studentId: "",
-    subjectId: "",
-    chapterId: "",
-    questionCount: "30",
-    dueAt: "",
-    isActive: "true",
+    title: '',
+    description: '',
+    classId: '',
+    midtermId: '',
+    studentId: '',
+    subjectId: '',
+    chapterId: '',
+    questionCount: '30',
+    dueAt: '',
+    isActive: 'true',
     topicIds: [],
     questionKinds: [],
     types: [],
-    difficultyMode: "mixed",
+    difficultyMode: 'mixed',
   };
 }
 
@@ -82,21 +82,24 @@ function assignmentValues(assignment: QuizAssignment): AssignmentValues {
     title: assignment.title,
     description: assignment.description,
     classId: assignment.classId,
-    midtermId: assignment.midtermId ?? "",
-    studentId: assignment.studentId ?? "",
+    midtermId: assignment.midtermId ?? '',
+    studentId: assignment.studentId ?? '',
     subjectId: assignment.subjectId,
-    chapterId: assignment.chapterId ?? "",
+    chapterId: assignment.chapterId ?? '',
     questionCount: String(assignment.questionCount),
     dueAt: assignment.dueAt
-      ? new Date(new Date(assignment.dueAt).getTime() - new Date(assignment.dueAt).getTimezoneOffset() * 60_000)
+      ? new Date(
+          new Date(assignment.dueAt).getTime() -
+            new Date(assignment.dueAt).getTimezoneOffset() * 60_000,
+        )
           .toISOString()
           .slice(0, 16)
-      : "",
+      : '',
     isActive: String(assignment.isActive),
     topicIds: [...assignment.topicIds],
     questionKinds: [...(assignment.questionKinds ?? [])],
     types: [...(assignment.types ?? [])].map(normalizeQuestionType),
-    difficultyMode: assignment.difficultyMode ?? "mixed",
+    difficultyMode: assignment.difficultyMode ?? 'mixed',
   };
 }
 
@@ -115,7 +118,7 @@ function assignmentPayload(values: AssignmentValues): Record<string, unknown> {
     difficultyMode: values.difficultyMode,
     questionCount: Number(values.questionCount),
     dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : null,
-    isActive: values.isActive === "true",
+    isActive: values.isActive === 'true',
   };
 }
 
@@ -129,28 +132,32 @@ function assignmentScopeError(
   const midterm = midterms.find((item) => item.id === values.midtermId);
   if (midterm) {
     if (midterm.subjectIds.length && !midterm.subjectIds.includes(values.subjectId)) {
-      return "Choose a subject that belongs to the selected midterm.";
+      return 'Choose a subject that belongs to the selected midterm.';
     }
-    if (values.chapterId && midterm.chapterIds.length && !midterm.chapterIds.includes(values.chapterId)) {
-      return "Choose a chapter that belongs to the selected midterm.";
+    if (
+      values.chapterId &&
+      midterm.chapterIds.length &&
+      !midterm.chapterIds.includes(values.chapterId)
+    ) {
+      return 'Choose a chapter that belongs to the selected midterm.';
     }
   }
   if (values.chapterId) {
     const chapter = chapters.find((item) => item.id === values.chapterId);
     if (chapter && chapter.subjectId !== values.subjectId) {
-      return "Choose a chapter that belongs to the selected subject.";
+      return 'Choose a chapter that belongs to the selected subject.';
     }
   }
   for (const topicId of values.topicIds) {
     const topic = topics.find((item) => item.id === topicId);
-    if (!topic) return "A selected topic is no longer available.";
+    if (!topic) return 'A selected topic is no longer available.';
     if (values.chapterId && topic.chapterId !== values.chapterId) {
-      return "Every selected topic must belong to the selected chapter.";
+      return 'Every selected topic must belong to the selected chapter.';
     }
     if (!values.chapterId) {
       const owner = chapters.find((item) => item.id === topic.chapterId);
       if (owner && owner.subjectId !== values.subjectId) {
-        return "Every selected topic must belong to the selected subject.";
+        return 'Every selected topic must belong to the selected subject.';
       }
     }
   }
@@ -187,7 +194,7 @@ function AssignmentFields({
     ? chapters.filter((chapter) => midtermChapterIds.has(chapter.id))
     : chapters;
   const students = users.filter(
-    (user) => user.role === "student" && user.classId === value.classId,
+    (user) => user.role === 'student' && user.classId === value.classId,
   );
 
   return (
@@ -207,7 +214,7 @@ function AssignmentFields({
         <select
           className={fieldInput}
           value={value.classId}
-          onChange={(event) => onChange({ ...value, classId: event.target.value, studentId: "" })}
+          onChange={(event) => onChange({ ...value, classId: event.target.value, studentId: '' })}
           required
         >
           <option value="">Choose class</option>
@@ -227,8 +234,8 @@ function AssignmentFields({
             onChange({
               ...value,
               midtermId: event.target.value,
-              subjectId: "",
-              chapterId: "",
+              subjectId: '',
+              chapterId: '',
               topicIds: [],
             })
           }
@@ -262,7 +269,7 @@ function AssignmentFields({
           className={fieldInput}
           value={value.subjectId}
           onChange={(event) =>
-            onChange({ ...value, subjectId: event.target.value, chapterId: "", topicIds: [] })
+            onChange({ ...value, subjectId: event.target.value, chapterId: '', topicIds: [] })
           }
           required
         >
@@ -364,7 +371,7 @@ function AssignmentFields({
                   })
                 }
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                  checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                  checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
                 }`}
               >
                 {checked && <Check className="size-4" />}
@@ -375,7 +382,9 @@ function AssignmentFields({
         </div>
       </div>
       <div className="space-y-2 sm:col-span-2">
-        <p className="text-sm text-muted-foreground">Question styles (none selected = all styles)</p>
+        <p className="text-sm text-muted-foreground">
+          Question styles (none selected = all styles)
+        </p>
         <div className="flex flex-wrap gap-2">
           {STYLE_OPTIONS.map((style) => {
             const checked = value.types.includes(style.value);
@@ -393,7 +402,7 @@ function AssignmentFields({
                   })
                 }
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                  checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                  checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
                 }`}
               >
                 {checked && <Check className="size-4" />}
@@ -408,7 +417,7 @@ function AssignmentFields({
         <div className="flex flex-wrap gap-2">
           {topics.length === 0 ? (
             <span className="text-sm text-muted-foreground">
-              {value.subjectId ? "No topics in this scope." : "Choose a subject to see topics."}
+              {value.subjectId ? 'No topics in this scope.' : 'Choose a subject to see topics.'}
             </span>
           ) : (
             topics.map((topic) => {
@@ -417,7 +426,7 @@ function AssignmentFields({
                 <label
                   key={topic.id}
                   className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                    checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                    checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
                   }`}
                 >
                   <input
@@ -479,7 +488,7 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
                   onError: action.fail,
                   onSuccess: () => {
                     setEditing(false);
-                    action.done("Assignment updated.");
+                    action.done('Assignment updated.');
                   },
                 },
               );
@@ -500,25 +509,23 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
       <div className="min-w-0">
         <p className="text-sm font-medium">{assignment.title}</p>
         <p className="text-sm text-muted-foreground">
-          {assignment.className ?? "Class"} · {assignment.midtermName ?? "No midterm"} ·{" "}
-          {assignment.subjectName ?? "Subject"} ·{" "}
-          {assignment.studentName ? `${assignment.studentName} only` : "whole class"} ·{" "}
+          {assignment.className ?? 'Class'} · {assignment.midtermName ?? 'No midterm'} ·{' '}
+          {assignment.subjectName ?? 'Subject'} ·{' '}
+          {assignment.studentName ? `${assignment.studentName} only` : 'whole class'} ·{' '}
           {assignment.questionCount} questions
-          {assignment.chapterId ? " · chapter scoped" : ""}
-          {assignment.topicIds.length ? ` · ${assignment.topicIds.length} topics` : ""}
+          {assignment.chapterId ? ' · chapter scoped' : ''}
+          {assignment.topicIds.length ? ` · ${assignment.topicIds.length} topics` : ''}
         </p>
         <p className="text-sm text-muted-foreground">
-          Kinds:{" "}
+          Kinds:{' '}
           {assignment.questionKinds?.length
-            ? assignment.questionKinds.map(questionKindLabel).join(", ")
-            : "all"}
-          {" · "}Difficulty mode: {assignment.difficultyMode ?? "mixed"}
+            ? assignment.questionKinds.map(questionKindLabel).join(', ')
+            : 'all'}
+          {' · '}Difficulty mode: {assignment.difficultyMode ?? 'mixed'}
         </p>
         <p className="text-sm text-muted-foreground">
-          Styles:{" "}
-          {assignment.types?.length
-            ? assignment.types.map(questionTypeLabel).join(", ")
-            : "all"}
+          Styles:{' '}
+          {assignment.types?.length ? assignment.types.map(questionTypeLabel).join(', ') : 'all'}
         </p>
         {assignment.dueAt && (
           <p className="text-sm text-muted-foreground">
@@ -527,8 +534,8 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
         )}
       </div>
       <div className="flex items-center gap-2">
-        <Badge variant={assignment.isActive ? "success" : "muted"}>
-          {assignment.isActive ? "Active" : "Inactive"}
+        <Badge variant={assignment.isActive ? 'success' : 'muted'}>
+          {assignment.isActive ? 'Active' : 'Inactive'}
         </Badge>
         <Button size="icon" variant="ghost" onClick={() => setEditing(true)}>
           <Pencil className="size-4" />
@@ -565,7 +572,7 @@ export function AssignmentsPanel() {
               create.mutate(assignmentPayload(values), {
                 onError: action.fail,
                 onSuccess: () => {
-                  action.done("Quiz assigned.");
+                  action.done('Quiz assigned.');
                   setValues(emptyAssignment());
                 },
               });

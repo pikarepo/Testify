@@ -1,20 +1,20 @@
 import {
-  BadRequestError,
-  ConflictError,
   type AttemptGrade,
   type AttemptState,
   type AttemptSummary,
+  BadRequestError,
+  ConflictError,
 } from 'app-domain';
 import { execute, queryOne } from '../../../../lib/db';
 import type { AttemptSubmission } from '../../application/ports/AttemptSubmission';
-import { ATTEMPT_COLUMNS } from './attempt-types';
+import { serializeDraftAnswers, toAttemptResponseRows, toSummary } from './attempt-mappers';
 import type {
   AttemptRow,
   MarkVoidedInput,
   SaveProgressInput,
   StoredAttemptState,
 } from './attempt-types';
-import { serializeDraftAnswers, toAttemptResponseRows, toSummary } from './attempt-mappers';
+import { ATTEMPT_COLUMNS } from './attempt-types';
 
 function databaseCode(error: unknown): string | undefined {
   const candidate = error as { databaseCode?: string; code?: string; cause?: { code?: string } };
@@ -168,5 +168,4 @@ export class AttemptWriteRepository implements AttemptSubmission {
       throw error;
     }
   }
-
 }

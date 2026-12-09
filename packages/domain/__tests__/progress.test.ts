@@ -108,9 +108,7 @@ describe('buildStudentProgress', () => {
     );
     expect(unscoped.currentMidtermId).toBe('mid-low');
 
-    const none = buildStudentProgress(
-      input({ midterms: [{ ...midterms[1]!, isActive: false }] }),
-    );
+    const none = buildStudentProgress(input({ midterms: [{ ...midterms[1]!, isActive: false }] }));
     expect(none.currentMidtermId).toBeNull();
     expect(none.currentMidtermName).toBeNull();
     expect(none.midterms[0]?.current).toBe(false);

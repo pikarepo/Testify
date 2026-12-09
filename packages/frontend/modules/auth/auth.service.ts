@@ -34,11 +34,7 @@ function scrubAuthParams(): void {
   }
   if (!changed) return;
   const clean = search.toString();
-  window.history.replaceState(
-    null,
-    '',
-    window.location.pathname + (clean ? `?${clean}` : ''),
-  );
+  window.history.replaceState(null, '', window.location.pathname + (clean ? `?${clean}` : ''));
 }
 
 /**
@@ -90,10 +86,7 @@ export class AuthService {
   }
 
   setRole(userId: string, role: Role): Promise<ProfileSnapshot> {
-    return http.patch<ProfileSnapshot>(
-      `/auth/users/${encodeURIComponent(userId)}/role`,
-      { role },
-    );
+    return http.patch<ProfileSnapshot>(`/auth/users/${encodeURIComponent(userId)}/role`, { role });
   }
 
   deleteUser(userId: string): Promise<{ deleted: boolean }> {

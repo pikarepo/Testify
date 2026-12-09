@@ -73,6 +73,7 @@ export default async function Home() {
     <div className="flex min-h-screen flex-col">
       <script
         type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is serialized from trusted server constants; '<' is escaped to prevent script breakout.
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
         }}

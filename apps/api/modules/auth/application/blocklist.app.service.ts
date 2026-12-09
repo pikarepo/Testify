@@ -1,6 +1,6 @@
 import { BadRequestError } from 'app-domain';
 import { isBootstrapAdmin } from '../../../lib/env';
-import { BlocklistRepository } from '../infrastructure/blocklist.repository';
+import type { BlocklistRepository } from '../infrastructure/blocklist.repository';
 
 export class BlocklistAppService {
   private blocked = new Set<string>();

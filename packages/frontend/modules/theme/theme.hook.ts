@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  themeAdapter,
-  type ThemeMode,
-  type ThemeSnapshot,
-} from '../../adapters/theme';
+import { type ThemeMode, type ThemeSnapshot, themeAdapter } from '../../adapters/theme';
 
 export function useTheme() {
-  const [snapshot, setSnapshot] = useState<ThemeSnapshot>(() =>
-    themeAdapter.getServerSnapshot(),
-  );
+  const [snapshot, setSnapshot] = useState<ThemeSnapshot>(() => themeAdapter.getServerSnapshot());
 
   useEffect(() => {
     setSnapshot(themeAdapter.getSnapshot());

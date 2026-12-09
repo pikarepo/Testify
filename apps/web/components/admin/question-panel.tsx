@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -7,7 +7,7 @@ import {
   useChapters,
   useSubjects,
   useTopics,
-} from "app-frontend";
+} from 'app-frontend';
 import type {
   CatalogChapter,
   CatalogQuestion,
@@ -16,13 +16,13 @@ import type {
   QuestionKindValue,
   QuestionTypeValue,
   Subject,
-} from "app-shared";
-import { QUESTION_TYPES } from "app-shared";
-import { Check, FileText, Image as ImageIcon, Pencil, Plus, Save, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from 'app-shared';
+import { QUESTION_TYPES } from 'app-shared';
+import { Check, FileText, Image as ImageIcon, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DIFFICULTIES,
   DIFFICULTY_MODES,
@@ -34,11 +34,11 @@ import {
   QUESTION_KINDS,
   questionKindLabel,
   questionTypeLabel,
-  resolveQuestionScope,
   Row,
+  resolveQuestionScope,
   STYLE_OPTIONS,
   useAdminAction,
-} from "./admin-shared";
+} from './admin-shared';
 
 interface QuestionEditorValues {
   prompt: string;
@@ -69,8 +69,8 @@ function QuestionEditor({
   onSave: (values: QuestionEditorValues) => void;
   onCancel: () => void;
 }) {
-  const [kind, setKind] = useState<QuestionKindValue>(question.questionKind ?? "mcq");
-  const isMcq = kind === "mcq";
+  const [kind, setKind] = useState<QuestionKindValue>(question.questionKind ?? 'mcq');
+  const isMcq = kind === 'mcq';
 
   return (
     <form
@@ -78,20 +78,20 @@ function QuestionEditor({
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        const read = (name: string) => String(form.get(name) ?? "");
+        const read = (name: string) => String(form.get(name) ?? '');
         onSave({
-          prompt: read("prompt"),
+          prompt: read('prompt'),
           questionKind: kind,
-          expectedAnswer: isMcq ? "" : read("expectedAnswer"),
-          answerHint: isMcq ? "" : read("answerHint"),
+          expectedAnswer: isMcq ? '' : read('expectedAnswer'),
+          answerHint: isMcq ? '' : read('answerHint'),
           options: isMcq ? [1, 2, 3, 4].map((index) => read(`option${index}`)) : [],
-          correctOption: isMcq ? Number(read("correctOption")) : 0,
-          concept: read("concept"),
-          difficulty: read("difficulty"),
-          type: normalizeQuestionType(read("type")),
-          chapterId: read("chapterId"),
-          topicId: read("topicId"),
-          position: Number(read("position")),
+          correctOption: isMcq ? Number(read('correctOption')) : 0,
+          concept: read('concept'),
+          difficulty: read('difficulty'),
+          type: normalizeQuestionType(read('type')),
+          chapterId: read('chapterId'),
+          topicId: read('topicId'),
+          position: Number(read('position')),
         });
       }}
     >
@@ -126,7 +126,11 @@ function QuestionEditor({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-sm text-muted-foreground">Style</span>
-        <select name="type" defaultValue={normalizeQuestionType(question.type)} className={inputClass}>
+        <select
+          name="type"
+          defaultValue={normalizeQuestionType(question.type)}
+          className={inputClass}
+        >
           {STYLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -176,7 +180,7 @@ function QuestionEditor({
               <span className="text-sm text-muted-foreground">Option {index}</span>
               <input
                 name={`option${index}`}
-                defaultValue={question.options[index - 1] ?? ""}
+                defaultValue={question.options[index - 1] ?? ''}
                 required
                 className={inputClass}
               />
@@ -203,7 +207,7 @@ function QuestionEditor({
             <span className="text-sm text-muted-foreground">Expected answer (required)</span>
             <textarea
               name="expectedAnswer"
-              defaultValue={question.expectedAnswer ?? ""}
+              defaultValue={question.expectedAnswer ?? ''}
               required
               className={`${inputClass} min-h-24`}
             />
@@ -212,7 +216,7 @@ function QuestionEditor({
             <span className="text-sm text-muted-foreground">Answer hint</span>
             <input
               name="answerHint"
-              defaultValue={question.answerHint ?? ""}
+              defaultValue={question.answerHint ?? ''}
               className={inputClass}
             />
           </label>
@@ -250,12 +254,12 @@ function QuestionRow({
   );
   const remove = useCatalogMutation(catalogService.deleteQuestion);
   const uploadImage = useCatalogMutation((file: File) =>
-    catalogService.uploadQuestionAsset(question.id, "image", file),
+    catalogService.uploadQuestionAsset(question.id, 'image', file),
   );
   const uploadPdf = useCatalogMutation((file: File) =>
-    catalogService.uploadQuestionAsset(question.id, "pdf", file),
+    catalogService.uploadQuestionAsset(question.id, 'pdf', file),
   );
-  const removeAsset = useCatalogMutation((kind: "image" | "pdf") =>
+  const removeAsset = useCatalogMutation((kind: 'image' | 'pdf') =>
     catalogService.removeQuestionAsset(question.id, kind),
   );
 
@@ -286,9 +290,9 @@ function QuestionRow({
             topicId: values.topicId,
             position: values.position,
           };
-          if (values.questionKind === "mcq") {
+          if (values.questionKind === 'mcq') {
             if (values.options.some((option) => !option.trim())) {
-              action.fail(new Error("Fill all four options for an MCQ."));
+              action.fail(new Error('Fill all four options for an MCQ.'));
               return;
             }
             patch.options = values.options;
@@ -297,7 +301,9 @@ function QuestionRow({
             patch.answerHint = null;
           } else {
             if (!values.expectedAnswer.trim()) {
-              action.fail(new Error("An expected answer is required for short/long answer questions."));
+              action.fail(
+                new Error('An expected answer is required for short/long answer questions.'),
+              );
               return;
             }
             patch.expectedAnswer = values.expectedAnswer;
@@ -309,7 +315,7 @@ function QuestionRow({
               onError: action.fail,
               onSuccess: () => {
                 setEditing(false);
-                action.done("Question updated.");
+                action.done('Question updated.');
               },
             },
           );
@@ -326,9 +332,9 @@ function QuestionRow({
           <p className="text-sm text-muted-foreground">
             Kind: {questionKindLabel(question.questionKind)} · Difficulty: {question.difficulty} ·
             Style: {questionTypeLabel(question.type)}
-            {question.questionKind === "mcq"
+            {question.questionKind === 'mcq'
               ? ` · correct option ${question.correctOption + 1}`
-              : ` · expected answer: ${question.expectedAnswer?.trim() || "none"}`}
+              : ` · expected answer: ${question.expectedAnswer?.trim() || 'none'}`}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -371,7 +377,7 @@ function QuestionRow({
               onError: action.fail,
               onSuccess: () => {
                 setImageFile(null);
-                action.done("Question image uploaded.");
+                action.done('Question image uploaded.');
               },
             })
           }
@@ -383,9 +389,9 @@ function QuestionRow({
             size="sm"
             variant="ghost"
             onClick={() =>
-              removeAsset.mutate("image", {
+              removeAsset.mutate('image', {
                 onError: action.fail,
-                onSuccess: () => action.done("Question image removed."),
+                onSuccess: () => action.done('Question image removed.'),
               })
             }
           >
@@ -408,7 +414,7 @@ function QuestionRow({
               onError: action.fail,
               onSuccess: () => {
                 setPdfFile(null);
-                action.done("Question PDF uploaded.");
+                action.done('Question PDF uploaded.');
               },
             })
           }
@@ -420,9 +426,9 @@ function QuestionRow({
             size="sm"
             variant="ghost"
             onClick={() =>
-              removeAsset.mutate("pdf", {
+              removeAsset.mutate('pdf', {
                 onError: action.fail,
-                onSuccess: () => action.done("Question PDF removed."),
+                onSuccess: () => action.done('Question PDF removed.'),
               })
             }
           >
@@ -436,23 +442,23 @@ function QuestionRow({
 
 export function QuestionPanel() {
   const { data: subjects = [] } = useSubjects();
-  const [subjectId, setSubjectId] = useState("");
+  const [subjectId, setSubjectId] = useState('');
   const { data: chapters = [] } = useChapters(subjectId || undefined);
-  const [chapterId, setChapterId] = useState("");
+  const [chapterId, setChapterId] = useState('');
   const { data: topics = [] } = useTopics({
     subjectId: subjectId || undefined,
     chapterId: chapterId || undefined,
   });
-  const [topicId, setTopicId] = useState("");
-  const [kindFilter, setKindFilter] = useState<QuestionKindValue | "">("");
+  const [topicId, setTopicId] = useState('');
+  const [kindFilter, setKindFilter] = useState<QuestionKindValue | ''>('');
   const [typeFilter, setTypeFilter] = useState<QuestionTypeValue[]>([]);
-  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevelValue | "mixed">("mixed");
-  const [newKind, setNewKind] = useState<QuestionKindValue>("mcq");
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevelValue | 'mixed'>('mixed');
+  const [newKind, setNewKind] = useState<QuestionKindValue>('mcq');
   // Direct MCQs are the common case; an explicit style choice sticks until reset.
   const [newStyle, setNewStyle] = useState<QuestionTypeValue>(DIRECT_STYLE);
-  const [bulkKind, setBulkKind] = useState<QuestionKindValue>("mcq");
-  const [bulkExpectedAnswer, setBulkExpectedAnswer] = useState("");
-  const [bulkAnswerHint, setBulkAnswerHint] = useState("");
+  const [bulkKind, setBulkKind] = useState<QuestionKindValue>('mcq');
+  const [bulkExpectedAnswer, setBulkExpectedAnswer] = useState('');
+  const [bulkAnswerHint, setBulkAnswerHint] = useState('');
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const offset = (page - 1) * pageSize;
@@ -462,7 +468,7 @@ export function QuestionPanel() {
     topicId: topicId || undefined,
   };
   const filtersActive =
-    Boolean(kindFilter) || typeFilter.length > 0 || difficultyFilter !== "mixed";
+    Boolean(kindFilter) || typeFilter.length > 0 || difficultyFilter !== 'mixed';
   // The list endpoint accepts questionKinds (CSV/array), types (CSV/array) and
   // difficultyMode. `types` is extended locally until the catalog hook/service
   // expose it in their scope types; the service already serialises extra scope
@@ -474,7 +480,7 @@ export function QuestionPanel() {
     ...scope,
     ...(kindFilter ? { questionKinds: [kindFilter] } : {}),
     ...(typeFilter.length ? { types: typeFilter } : {}),
-    ...(difficultyFilter !== "mixed" ? { difficultyMode: difficultyFilter } : {}),
+    ...(difficultyFilter !== 'mixed' ? { difficultyMode: difficultyFilter } : {}),
     limit: filtersActive ? 2000 : pageSize,
     offset: filtersActive ? 0 : offset,
     includeTotal: true,
@@ -482,14 +488,14 @@ export function QuestionPanel() {
   const { data: questionData, refetch: refetchQuestions } = useCatalogQuestions(questionScope);
   useEffect(() => {
     if (filtersActive) void refetchQuestions();
-  }, [kindFilter, typeFilter, difficultyFilter, filtersActive, refetchQuestions]);
+  }, [filtersActive, refetchQuestions]);
   const fetchedQuestions = Array.isArray(questionData) ? questionData : (questionData?.items ?? []);
   const matchingQuestions = filtersActive
     ? fetchedQuestions.filter(
         (question) =>
           (!kindFilter || question.questionKind === kindFilter) &&
           (typeFilter.length === 0 || typeFilter.includes(normalizeQuestionType(question.type))) &&
-          (difficultyFilter === "mixed" || question.difficulty === difficultyFilter),
+          (difficultyFilter === 'mixed' || question.difficulty === difficultyFilter),
       )
     : fetchedQuestions;
   const questions = filtersActive
@@ -505,7 +511,12 @@ export function QuestionPanel() {
 
   const createQuestion = useCatalogMutation(catalogService.createQuestion);
   const bulkUpload = useCatalogMutation(catalogService.uploadQuestions);
-  const bulkDelete = useCatalogMutation(() => catalogService.deleteQuestions({ ...scope, confirm: "DELETE" } as any));
+  const bulkDelete = useCatalogMutation(() =>
+    catalogService.deleteQuestions({
+      ...scope,
+      confirm: 'DELETE' as const,
+    }),
+  );
 
   return (
     <div className="space-y-4">
@@ -518,8 +529,8 @@ export function QuestionPanel() {
               value={subjectId}
               onChange={(event) => {
                 setSubjectId(event.target.value);
-                setChapterId("");
-                setTopicId("");
+                setChapterId('');
+                setTopicId('');
                 setPage(1);
               }}
             >
@@ -538,7 +549,7 @@ export function QuestionPanel() {
               value={chapterId}
               onChange={(event) => {
                 setChapterId(event.target.value);
-                setTopicId("");
+                setTopicId('');
                 setPage(1);
               }}
               disabled={!subjectId}
@@ -576,7 +587,7 @@ export function QuestionPanel() {
               className={inputClass}
               value={kindFilter}
               onChange={(event) => {
-                setKindFilter(event.target.value as QuestionKindValue | "");
+                setKindFilter(event.target.value as QuestionKindValue | '');
                 setPage(1);
               }}
             >
@@ -594,7 +605,7 @@ export function QuestionPanel() {
               className={inputClass}
               value={difficultyFilter}
               onChange={(event) => {
-                setDifficultyFilter(event.target.value as DifficultyLevelValue | "mixed");
+                setDifficultyFilter(event.target.value as DifficultyLevelValue | 'mixed');
                 setPage(1);
               }}
             >
@@ -626,7 +637,7 @@ export function QuestionPanel() {
                       setPage(1);
                     }}
                     className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                      checked ? "border-primary bg-primary-soft text-primary" : "border-border"
+                      checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
                     }`}
                   >
                     {checked && <Check className="size-4" />}
@@ -660,46 +671,50 @@ export function QuestionPanel() {
                   action,
                 );
                 if (!resolvedChapterId) return;
-                const raw = JSON.parse(String(form.get("quizJson") ?? ""));
+                const raw = JSON.parse(String(form.get('quizJson') ?? ''));
                 if (!Array.isArray(raw) || raw.length === 0) {
-                  throw new Error("Paste a JSON array with at least one question.");
+                  throw new Error('Paste a JSON array with at least one question.');
                 }
-                const questionsToCreate = raw.map((item: Record<string, unknown>, index: number) => {
-                  const kind = (item.questionKind as QuestionKindValue) ?? bulkKind;
-                  const expectedAnswer =
-                    item.expectedAnswer === undefined
-                      ? bulkExpectedAnswer
-                      : String(item.expectedAnswer ?? "");
-                  const answerHint =
-                    item.answerHint === undefined ? bulkAnswerHint : String(item.answerHint ?? "");
-                  const base = {
-                    subjectId,
-                    chapterId: resolvedChapterId,
-                    topicId,
-                    prompt: String(item.prompt ?? ""),
-                    concept: String(item.concept ?? ""),
-                    difficulty: item.difficulty ?? "moderate",
-                    type: normalizeQuestionType(String(item.type ?? "conceptual")),
-                    questionKind: kind,
-                    position: Number(item.position ?? index),
-                  };
-                  if (kind === "mcq") {
+                const questionsToCreate = raw.map(
+                  (item: Record<string, unknown>, index: number) => {
+                    const kind = (item.questionKind as QuestionKindValue) ?? bulkKind;
+                    const expectedAnswer =
+                      item.expectedAnswer === undefined
+                        ? bulkExpectedAnswer
+                        : String(item.expectedAnswer ?? '');
+                    const answerHint =
+                      item.answerHint === undefined
+                        ? bulkAnswerHint
+                        : String(item.answerHint ?? '');
+                    const base = {
+                      subjectId,
+                      chapterId: resolvedChapterId,
+                      topicId,
+                      prompt: String(item.prompt ?? ''),
+                      concept: String(item.concept ?? ''),
+                      difficulty: item.difficulty ?? 'moderate',
+                      type: normalizeQuestionType(String(item.type ?? 'conceptual')),
+                      questionKind: kind,
+                      position: Number(item.position ?? index),
+                    };
+                    if (kind === 'mcq') {
+                      return {
+                        ...base,
+                        options: item.options,
+                        correctOption: Number(item.correctOption ?? 0),
+                      };
+                    }
                     return {
                       ...base,
-                      options: item.options,
-                      correctOption: Number(item.correctOption ?? 0),
+                      expectedAnswer,
+                      answerHint: answerHint || null,
                     };
-                  }
-                  return {
-                    ...base,
-                    expectedAnswer,
-                    answerHint: answerHint || null,
-                  };
-                });
+                  },
+                );
                 const missingAnswer = questionsToCreate.findIndex(
                   (question) =>
-                    question.questionKind !== "mcq" &&
-                    !String((question as { expectedAnswer?: string }).expectedAnswer ?? "").trim(),
+                    question.questionKind !== 'mcq' &&
+                    !String((question as { expectedAnswer?: string }).expectedAnswer ?? '').trim(),
                 );
                 if (missingAnswer >= 0) {
                   throw new Error(
@@ -711,20 +726,22 @@ export function QuestionPanel() {
                   onSuccess: (result) => {
                     action.done(`${result.count} questions uploaded.`);
                     formElement.reset();
-                    setBulkKind("mcq");
-                    setBulkExpectedAnswer("");
-                    setBulkAnswerHint("");
+                    setBulkKind('mcq');
+                    setBulkExpectedAnswer('');
+                    setBulkAnswerHint('');
                   },
                 });
               } catch (error) {
                 action.fail(
-                  error instanceof Error ? error.message : "That JSON could not be parsed.",
+                  error instanceof Error ? error.message : 'That JSON could not be parsed.',
                 );
               }
             }}
           >
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-sm text-muted-foreground">Question kind (JSON items may override)</span>
+              <span className="text-sm text-muted-foreground">
+                Question kind (JSON items may override)
+              </span>
               <select
                 className={inputClass}
                 value={bulkKind}
@@ -737,7 +754,7 @@ export function QuestionPanel() {
                 ))}
               </select>
             </label>
-            {bulkKind === "mcq" ? (
+            {bulkKind === 'mcq' ? (
               <p className="self-end text-sm text-muted-foreground">
                 MCQs need four unique options and a correctOption index from 0 to 3.
               </p>
@@ -779,7 +796,11 @@ export function QuestionPanel() {
               expectedAnswer.
             </p>
             <div className="sm:col-span-2">
-              <Button className="min-h-11" type="submit" disabled={!subjectId || !topicId || bulkUpload.isPending}>
+              <Button
+                className="min-h-11"
+                type="submit"
+                disabled={!subjectId || !topicId || bulkUpload.isPending}
+              >
                 <Plus /> Upload questions
               </Button>
             </div>
@@ -800,30 +821,30 @@ export function QuestionPanel() {
               const form = new FormData(formElement);
               const base: Record<string, unknown> = {
                 subjectId,
-                prompt: String(form.get("prompt") ?? ""),
-                concept: String(form.get("concept") ?? ""),
-                difficulty: String(form.get("difficulty") ?? "moderate"),
+                prompt: String(form.get('prompt') ?? ''),
+                concept: String(form.get('concept') ?? ''),
+                difficulty: String(form.get('difficulty') ?? 'moderate'),
                 type: newStyle,
                 questionKind: newKind,
               };
-              if (newKind === "mcq") {
+              if (newKind === 'mcq') {
                 const options = [1, 2, 3, 4].map((index) =>
-                  String(form.get(`option${index}`) ?? ""),
+                  String(form.get(`option${index}`) ?? ''),
                 );
                 if (options.some((option) => !option.trim())) {
-                  action.fail(new Error("Fill all four options."));
+                  action.fail(new Error('Fill all four options.'));
                   return;
                 }
                 base.options = options;
-                base.correctOption = Number(form.get("correct") ?? 0);
+                base.correctOption = Number(form.get('correct') ?? 0);
               } else {
-                const expectedAnswer = String(form.get("expectedAnswer") ?? "");
+                const expectedAnswer = String(form.get('expectedAnswer') ?? '');
                 if (!expectedAnswer.trim()) {
-                  action.fail(new Error("An expected answer is required for short/long answers."));
+                  action.fail(new Error('An expected answer is required for short/long answers.'));
                   return;
                 }
                 base.expectedAnswer = expectedAnswer;
-                base.answerHint = String(form.get("answerHint") ?? "") || null;
+                base.answerHint = String(form.get('answerHint') ?? '') || null;
               }
               const resolvedChapterId = resolveQuestionScope(
                 subjectId,
@@ -839,9 +860,9 @@ export function QuestionPanel() {
                 {
                   onError: action.fail,
                   onSuccess: () => {
-                    action.done("Question added.");
+                    action.done('Question added.');
                     formElement.reset();
-                    setNewKind("mcq");
+                    setNewKind('mcq');
                     setNewStyle(DIRECT_STYLE);
                   },
                 },
@@ -895,7 +916,7 @@ export function QuestionPanel() {
                 ))}
               </select>
             </label>
-            {newKind === "mcq" ? (
+            {newKind === 'mcq' ? (
               <>
                 {[1, 2, 3, 4].map((index) => (
                   <label key={index} className="flex flex-col gap-1 text-sm">
@@ -923,11 +944,7 @@ export function QuestionPanel() {
               <>
                 <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                   <span className="text-sm text-muted-foreground">Expected answer (required)</span>
-                  <textarea
-                    name="expectedAnswer"
-                    required
-                    className={`${inputClass} min-h-24`}
-                  />
+                  <textarea name="expectedAnswer" required className={`${inputClass} min-h-24`} />
                 </label>
                 <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                   <span className="text-sm text-muted-foreground">Answer hint</span>
@@ -936,7 +953,11 @@ export function QuestionPanel() {
               </>
             )}
             <div className="sm:col-span-2">
-              <Button className="min-h-11" type="submit" disabled={!subjectId || !chapterId || !topicId}>
+              <Button
+                className="min-h-11"
+                type="submit"
+                disabled={!subjectId || !chapterId || !topicId}
+              >
                 <Plus /> Add question
               </Button>
             </div>
@@ -951,21 +972,52 @@ export function QuestionPanel() {
         <CardContent className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
             <p className="text-sm text-muted-foreground">
-              {total} question{total === 1 ? "" : "s"} in selected filter. Page {page} of {totalPages}.
+              {total} question{total === 1 ? '' : 's'} in selected filter. Page {page} of{' '}
+              {totalPages}.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</Button>
-              <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Next</Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </Button>
               <Button
                 size="sm"
                 variant="destructive"
-                disabled={bulkDelete.isPending || total === 0 || (!subjectId && !chapterId && !topicId)}
+                disabled={
+                  bulkDelete.isPending || total === 0 || (!subjectId && !chapterId && !topicId)
+                }
                 onClick={() => {
-                  const scopeLabel = topicId ? "selected topic" : chapterId ? "selected chapter" : subjectId ? "selected subject" : "selected filter";
-                  if (!window.confirm(`Delete ALL ${total} questions in ${scopeLabel}? This cannot be undone.`)) return;
-                  bulkDelete.mutate(undefined as any, {
+                  const scopeLabel = topicId
+                    ? 'selected topic'
+                    : chapterId
+                      ? 'selected chapter'
+                      : subjectId
+                        ? 'selected subject'
+                        : 'selected filter';
+                  if (
+                    !window.confirm(
+                      `Delete ALL ${total} questions in ${scopeLabel}? This cannot be undone.`,
+                    )
+                  )
+                    return;
+                  bulkDelete.mutate(undefined, {
                     onError: action.fail,
-                    onSuccess: (res: any) => { setPage(1); action.done(`${res.deleted ?? 0} questions deleted.`); },
+                    onSuccess: (res) => {
+                      setPage(1);
+                      action.done(`${res.deleted ?? 0} questions deleted.`);
+                    },
                   });
                 }}
               >

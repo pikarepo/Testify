@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { ProfileSnapshot, QuestionSnapshot } from 'app-domain';
 import { PracticeQuerySchema, StartAttemptDTOSchema } from 'app-shared';
 import { examPolicy } from '../lib/exam-policy';
-import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
+import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
 import { QuizAppService } from '../modules/quiz/application/quiz.app.service';
 
 const profile: ProfileSnapshot = {
@@ -121,14 +121,20 @@ describe('quiz practice type filtering', () => {
       profile,
     );
     expect(result.questions).toHaveLength(4);
-    expect(result.questions.every((item) => ['scenario', 'application'].includes(item.type))).toBe(true);
+    expect(result.questions.every((item) => ['scenario', 'application'].includes(item.type))).toBe(
+      true,
+    );
   });
 
   test('honors the singular style alias', async () => {
     const rows = [question(1, 'analytical'), question(2, 'analytical'), question(3, 'scenario')];
     const service = new QuizAppService({} as never, catalogStub(rows));
     const result = await service.getPractice(
-      PracticeQuerySchema.parse({ count: 2, subjectId: '00000000-0000-4000-8000-000000000001', type: 'analytical' }),
+      PracticeQuerySchema.parse({
+        count: 2,
+        subjectId: '00000000-0000-4000-8000-000000000001',
+        type: 'analytical',
+      }),
       profile,
     );
     expect(result.questions).toHaveLength(2);
@@ -203,7 +209,10 @@ describe('assignment-resolved graded attempts', () => {
       resolveCurrentMidtermId: async () => activeMidtermId,
       getPractice: async (query: Record<string, unknown>) => {
         lastQuery = query;
-        const type = typeof query.types === 'string' ? (query.types.split(',')[0] as QuestionSnapshot['type']) : 'conceptual';
+        const type =
+          typeof query.types === 'string'
+            ? (query.types.split(',')[0] as QuestionSnapshot['type'])
+            : 'conceptual';
         return { count: 2, questions: [question(1, type), question(2, type)] };
       },
     } as never;
@@ -235,7 +244,10 @@ describe('assignment-resolved graded attempts', () => {
 
   test('passes camelCase assignment styles to the practice selector', async () => {
     const h = harness({ ...assignmentBase, types: ['case_study'] });
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2, assignmentId: '00000000-0000-4000-8000-000000000003' });
+    const dto = StartAttemptDTOSchema.parse({
+      questionCount: 2,
+      assignmentId: '00000000-0000-4000-8000-000000000003',
+    });
     const started = await h.service.start('student-1', dto, profile);
     expect(h.lastPracticeQuery().types).toBe('scenario');
     expect(started.questions.every((item) => item.type === 'scenario')).toBe(true);
@@ -244,7 +256,10 @@ describe('assignment-resolved graded attempts', () => {
 
   test('accepts snake_case assignment styles', async () => {
     const h = harness({ ...assignmentBase, question_types: ['applied'] });
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2, assignmentId: '00000000-0000-4000-8000-000000000003' });
+    const dto = StartAttemptDTOSchema.parse({
+      questionCount: 2,
+      assignmentId: '00000000-0000-4000-8000-000000000003',
+    });
     await h.service.start('student-1', dto, profile);
     expect(h.lastPracticeQuery().types).toBe('application');
   });
@@ -262,14 +277,20 @@ describe('assignment-resolved graded attempts', () => {
 
   test('null or absent styles mean all styles', async () => {
     const h = harness({ ...assignmentBase, types: null });
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2, assignmentId: '00000000-0000-4000-8000-000000000003' });
+    const dto = StartAttemptDTOSchema.parse({
+      questionCount: 2,
+      assignmentId: '00000000-0000-4000-8000-000000000003',
+    });
     await h.service.start('student-1', dto, profile);
     expect(h.lastPracticeQuery().types).toBeUndefined();
   });
 
   test('live attempt payloads never include grading keys', async () => {
     const h = harness({ ...assignmentBase, types: ['scenario'] });
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2, assignmentId: '00000000-0000-4000-8000-000000000003' });
+    const dto = StartAttemptDTOSchema.parse({
+      questionCount: 2,
+      assignmentId: '00000000-0000-4000-8000-000000000003',
+    });
     const started = await h.service.start('student-1', dto, profile);
     for (const item of started.questions) {
       expect('correctOption' in item).toBe(false);

@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
-import { DashboardPage } from "@/components/workspace/dashboard";
+import type { Metadata } from 'next';
+import { DashboardPage } from '@/components/workspace/dashboard';
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: 'Dashboard' };
 
 export default function Page() {
   return <DashboardPage />;

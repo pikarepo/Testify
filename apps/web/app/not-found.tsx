@@ -1,33 +1,34 @@
-import { ArrowLeft, BookOpen, Home, Layers3, ShieldCheck } from "lucide-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { noIndex } from "@/lib/seo";
+import { ArrowLeft, BookOpen, Home, Layers3, ShieldCheck } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
+import { noIndex } from '@/lib/seo';
 
-export const metadata: Metadata = { title: "Page not found", robots: noIndex };
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+export const metadata: Metadata = { title: 'Page not found', robots: noIndex };
+
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 const destinations = [
   {
-    href: "/practice",
-    label: "Practice",
-    description: "Untimed sets with answers revealed as you go.",
+    href: '/practice',
+    label: 'Practice',
+    description: 'Untimed sets with answers revealed as you go.',
     icon: BookOpen,
   },
   {
-    href: "/test",
-    label: "Graded test",
-    description: "Timed, saved automatically and graded on submission.",
+    href: '/test',
+    label: 'Graded test',
+    description: 'Timed, saved automatically and graded on submission.',
     icon: ShieldCheck,
   },
   {
-    href: "/topics",
-    label: "Topics",
-    description: "Browse every topic area in the question bank.",
+    href: '/topics',
+    label: 'Topics',
+    description: 'Browse every topic area in the question bank.',
     icon: Layers3,
   },
 ];
@@ -57,17 +58,17 @@ export default function NotFound() {
             This page took a wrong turn.
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-            The page you are looking for does not exist, has moved, or the link
-            was mistyped. Head back home or pick up where you left off below.
+            The page you are looking for does not exist, has moved, or the link was mistyped. Head
+            back home or pick up where you left off below.
           </p>
 
           <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href="/" className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}>
+            <Link href="/" className={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto')}>
               <Home /> Back to home
             </Link>
             <Link
               href="/practice"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto')}
             >
               <ArrowLeft /> Start practising
             </Link>

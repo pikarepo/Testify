@@ -110,7 +110,7 @@ export function SettingsPage() {
         </Panel>
 
         <Panel title="Appearance" description="Choose how go-quiz looks on this device.">
-          <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-2">
+          <fieldset aria-label="Theme" className="m-0 grid grid-cols-3 gap-2 border-0 p-0">
             {themes.map((item) => {
               const active = theme === item.id;
               return (
@@ -131,7 +131,7 @@ export function SettingsPage() {
                 </button>
               );
             })}
-          </div>
+          </fieldset>
           <p className="t-meta mt-3 text-muted-foreground">
             The theme is stored on this device and applies immediately.
           </p>

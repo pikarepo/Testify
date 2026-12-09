@@ -155,10 +155,7 @@ export function buildStudentProgress(input: ProgressInputs): StudentProgress {
       // Legacy responses store a topic id in categoryId; newer rows can carry
       // the subject directly. The attempt's subject is the final fallback.
       subjectId:
-        topicToSubject.get(response.categoryId) ??
-        attempt.subjectId ??
-        response.subjectId ??
-        null,
+        topicToSubject.get(response.categoryId) ?? attempt.subjectId ?? response.subjectId ?? null,
       pendingReview: response.gradingStatus === 'pending_review',
     });
   }

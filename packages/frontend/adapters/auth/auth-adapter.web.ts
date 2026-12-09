@@ -1,5 +1,5 @@
 import type { ProfileSnapshot } from 'app-domain';
-import { storageAdapter, type StorageAdapter } from '../storage';
+import { type StorageAdapter, storageAdapter } from '../storage';
 import type { AuthAdapter, AuthSessionPayload } from './auth-adapter.interface';
 
 /** Non-sensitive profile cache. The session itself lives in an httpOnly cookie. */

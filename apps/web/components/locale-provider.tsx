@@ -1,16 +1,11 @@
-"use client";
+'use client';
 
-import { createContext, useContext, useEffect, useMemo } from "react";
-import {
-  localeDirection,
-  localeHtmlLang,
-  type Dictionary,
-  type Locale,
-} from "@/lib/i18n-config";
+import { createContext, useContext, useEffect, useMemo } from 'react';
+import { type Dictionary, type Locale, localeDirection, localeHtmlLang } from '@/lib/i18n-config';
 
 type LocaleContextValue = {
   locale: Locale;
-  dir: "ltr" | "rtl";
+  dir: 'ltr' | 'rtl';
   /** Translate a dotted dictionary key; falls back to English, then the key. */
   t: (key: string) => string;
 };
@@ -43,7 +38,7 @@ export function LocaleProvider({
 
 export function useLocale(): LocaleContextValue {
   const context = useContext(LocaleContext);
-  if (!context) throw new Error("useLocale must be used inside LocaleProvider");
+  if (!context) throw new Error('useLocale must be used inside LocaleProvider');
   return context;
 }
 

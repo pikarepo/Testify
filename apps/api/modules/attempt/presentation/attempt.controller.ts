@@ -11,10 +11,7 @@ import type { AttemptAppService } from '../application/attempt.app.service';
 export class AttemptController extends BaseController<AttemptAppService> {
   start = async (c: Context) => {
     const dto = await this.body(c, StartAttemptDTOSchema);
-    return this.created(
-      c,
-      await this.service.start(c.get('profile').id, dto, c.get('profile')),
-    );
+    return this.created(c, await this.service.start(c.get('profile').id, dto, c.get('profile')));
   };
 
   active = async (c: Context) => {
@@ -25,10 +22,7 @@ export class AttemptController extends BaseController<AttemptAppService> {
   saveProgress = async (c: Context) => {
     const attemptId = this.param(c, 'id', AttemptIdParamSchema);
     const dto = await this.body(c, SaveProgressDTOSchema);
-    return this.ok(
-      c,
-      await this.service.saveProgress(c.get('profile').id, attemptId, dto),
-    );
+    return this.ok(c, await this.service.saveProgress(c.get('profile').id, attemptId, dto));
   };
 
   abandon = async (c: Context) => {
@@ -48,9 +42,6 @@ export class AttemptController extends BaseController<AttemptAppService> {
 
   getMine = async (c: Context) => {
     const attemptId = this.param(c, 'id', AttemptIdParamSchema);
-    return this.ok(
-      c,
-      await this.service.getMine(c.get('profile').id, attemptId, c.get('profile')),
-    );
+    return this.ok(c, await this.service.getMine(c.get('profile').id, attemptId, c.get('profile')));
   };
 }

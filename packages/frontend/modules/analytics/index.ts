@@ -1,13 +1,11 @@
 export * from './analytics.hook';
-export * from './analytics.service';
-
 // Explicit re-exports keep the progress/review hooks discoverable from the module root.
 export {
   ANALYTICS_QUERY_KEY,
   PROGRESS_QUERY_KEY,
+  useAdminAttemptDetail,
   useAllAttempts,
   useAnalyticsOverview,
-  useAdminAttemptDetail,
   useExtendAttempt,
   useInfiniteStudents,
   useMyProgress,
@@ -25,3 +23,4 @@ export type {
   ReviewAttemptBody,
   ReviewAttemptResult,
 } from './analytics.service';
+export * from './analytics.service';

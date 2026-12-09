@@ -1,13 +1,13 @@
 import { execute, query, queryOne } from '../../../lib/db';
 import {
-  chunks,
+  type AssetRow,
   COLUMNS,
+  chunks,
   hasAssets,
+  type QuestionAssetSet,
   toAssetSet,
   toRow,
   UPSERT_ASSETS,
-  type AssetRow,
-  type QuestionAssetSet,
 } from './question-asset-shared';
 
 export type { QuestionAssetSet, StoredQuestionAsset } from './question-asset-shared';

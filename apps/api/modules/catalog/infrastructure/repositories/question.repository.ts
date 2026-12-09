@@ -4,20 +4,20 @@ import {
   normalizeDifficultyMode,
   normalizeQuestionKind,
   normalizeQuestionKinds,
-  questionKindFilterValues,
   type QuestionKindValue,
+  questionKindFilterValues,
 } from '../question-kind';
-import {
-  normalizeQuestionType,
-  normalizeQuestionTypes,
-  questionTypeFilterValues,
-} from './question-types';
 import {
   QUESTION_COLUMNS,
   type QuestionListScope,
   type QuestionRow,
   toQuestion,
 } from './catalog-shared';
+import {
+  normalizeQuestionType,
+  normalizeQuestionTypes,
+  questionTypeFilterValues,
+} from './question-types';
 
 interface QuestionFilter {
   where: string;
@@ -60,7 +60,11 @@ function questionFilter(scope: QuestionListScope): QuestionFilter {
   if (styles.length > 0) any('type', styles, 'text');
   const mode = normalizeDifficultyMode(scope.difficultyMode);
   if (mode && mode !== 'mixed') eq('difficulty', mode);
-  return { where: clauses.length > 0 ? `where ${clauses.join(' and ')}` : '', params, empty: false };
+  return {
+    where: clauses.length > 0 ? `where ${clauses.join(' and ')}` : '',
+    params,
+    empty: false,
+  };
 }
 
 async function fetchQuestionPage(
@@ -84,7 +88,9 @@ async function fetchQuestionPage(
 
 export async function listQuestions(
   scope: QuestionListScope = {},
-): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+): Promise<
+  CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }
+> {
   try {
     const offset = scope.offset ?? 0;
     const allowedKinds = normalizeQuestionKinds(scope.questionKinds);
@@ -96,9 +102,7 @@ export async function listQuestions(
       (allowedTypes.length > 0 && questionTypeFilterValues(scope.types).length === 0);
     const filter = questionFilter(scope);
     if (filter.empty) {
-      return scope.includeTotal
-        ? { items: [], total: 0, limit: scope.limit ?? 0, offset }
-        : [];
+      return scope.includeTotal ? { items: [], total: 0, limit: scope.limit ?? 0, offset } : [];
     }
 
     // Page in 500-row windows, including when an explicit limit is supplied.
@@ -137,7 +141,10 @@ export async function listQuestions(
     }
     return items;
   } catch (error) {
-    console.warn('[catalog] could not read questions:', error instanceof Error ? error.message : error);
+    console.warn(
+      '[catalog] could not read questions:',
+      error instanceof Error ? error.message : error,
+    );
     if (scope.includeTotal) {
       return { items: [], total: 0, limit: scope.limit ?? 0, offset: scope.offset ?? 0 };
     }
@@ -173,5 +180,11 @@ export async function countQuestionsFromRows(subjectId: string): Promise<Map<str
   return counts;
 }
 
-export { createQuestion, createQuestions, deleteQuestion, findQuestion, updateQuestion } from './question-write.repository';
 export { countQuestionsBySubject, getQuestionStats } from './question-stats.repository';
+export {
+  createQuestion,
+  createQuestions,
+  deleteQuestion,
+  findQuestion,
+  updateQuestion,
+} from './question-write.repository';

@@ -43,9 +43,7 @@ export function createWebStorageAdapter(storage?: Storage): StorageAdapter {
   };
 }
 
-export function createMemoryStorageAdapter(
-  initial: Record<string, string> = {},
-): StorageAdapter {
+export function createMemoryStorageAdapter(initial: Record<string, string> = {}): StorageAdapter {
   const values = new Map(Object.entries(initial));
 
   return {

@@ -151,7 +151,11 @@ export interface StudentAccess {
  * scope consume this instead of checking auth or storage individually.
  */
 export function useStudentAccess(): StudentAccess {
-  const hydrated = useSyncExternalStore(subscribeHydration, hydrationSnapshot, hydrationServerSnapshot);
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    hydrationSnapshot,
+    hydrationServerSnapshot,
+  );
   const signedIn = useAuthStatus();
   const { data: profile, isPending, isFetching, isError } = useMe();
   const guestClass = useGuestClass();

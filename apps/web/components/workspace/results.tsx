@@ -17,9 +17,7 @@ type Filter = 'all' | 'graded' | 'voided';
 
 export function ResultsPage() {
   const { currentMidtermId } = useWorkspaceScope();
-  const { data: report, isLoading: loadingReport } = useMyReport(
-    currentMidtermId || undefined,
-  );
+  const { data: report, isLoading: loadingReport } = useMyReport(currentMidtermId || undefined);
   const { data: attempts = [], isLoading: loadingAttempts } = useMyAttempts(
     currentMidtermId || undefined,
   );

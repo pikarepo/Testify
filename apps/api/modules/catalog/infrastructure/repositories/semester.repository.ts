@@ -1,16 +1,10 @@
 import type { ClassRoom, Semester } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
-import {
-  type ClassRow,
-  type SemesterRow,
-  softRead,
-  toClass,
-  toSemester,
-} from './catalog-shared';
+import { type ClassRow, type SemesterRow, softRead, toClass, toSemester } from './catalog-shared';
 
 /** Dates are returned as text so the DTO keeps the original `YYYY-MM-DD` form. */
 const SEMESTER_SELECT =
-  "id, code, name, starts_on::text as starts_on, ends_on::text as ends_on, is_active";
+  'id, code, name, starts_on::text as starts_on, ends_on::text as ends_on, is_active';
 const CLASS_SELECT = 'id, code, name, semester_id, is_active';
 
 export function listSemesters(): Promise<Semester[]> {
@@ -81,7 +75,11 @@ export async function updateSemester(
 }
 
 export async function deleteSemester(id: string): Promise<void> {
-  await execute('delete from public.semesters where id = $1', [id], 'Could not delete the semester.');
+  await execute(
+    'delete from public.semesters where id = $1',
+    [id],
+    'Could not delete the semester.',
+  );
 }
 
 export function listClasses(semesterId?: string): Promise<ClassRoom[]> {

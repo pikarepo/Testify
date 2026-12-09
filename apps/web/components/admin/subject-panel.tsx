@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   catalogService,
@@ -7,28 +7,22 @@ import {
   useChapters,
   useSubjects,
   useTopics,
-} from "app-frontend";
-import type { CatalogChapter, CatalogTopic, Subject } from "app-shared";
-import Link from "next/link";
-import { FolderOpen, Pencil, Plus, Save, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  fieldInput,
-  inputClass,
-  InlineEditor,
-  Row,
-  useAdminAction,
-} from "./admin-shared";
+} from 'app-frontend';
+import type { CatalogChapter, CatalogTopic, Subject } from 'app-shared';
+import { FolderOpen, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
 
 export function SubjectPanel() {
   const { data: subjects = [] } = useSubjects();
   const { data: allChapters = [], isLoading: chaptersLoading } = useAllChapters();
-  const [subjectId, setSubjectId] = useState("");
+  const [subjectId, setSubjectId] = useState('');
   const { data: chapters = [] } = useChapters(subjectId || undefined);
-  const [chapterId, setChapterId] = useState("");
+  const [chapterId, setChapterId] = useState('');
   const { data: topics = [] } = useTopics({
     chapterId: chapterId || undefined,
     subjectId: subjectId || undefined,
@@ -38,25 +32,26 @@ export function SubjectPanel() {
 
   // Open the first subject that actually has chapters (and its first chapter)
   // automatically, so the chapter and topic controls are visible immediately.
-  useEffect(() => {
-    if (subjectId || chaptersLoading || subjects.length === 0) return;
+  if (!subjectId && !chaptersLoading && subjects.length > 0) {
     const withChapters = subjects.find((subject) =>
       allChapters.some((chapter) => chapter.subjectId === subject.id),
     );
     setSubjectId((withChapters ?? subjects[0]!).id);
-  }, [subjects, allChapters, chaptersLoading, subjectId]);
-  useEffect(() => {
-    if (!chapterId && chapters.length > 0) setChapterId(chapters[0]!.id);
-  }, [chapters, chapterId]);
+  }
+  if (!chapterId && chapters.length > 0) {
+    setChapterId(chapters[0]!.id);
+  }
 
   const createSubject = useCatalogMutation(catalogService.createSubject);
-  const updateSubject = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
-    catalogService.updateSubject(input.id, input.patch),
+  const updateSubject = useCatalogMutation(
+    (input: { id: string; patch: Record<string, unknown> }) =>
+      catalogService.updateSubject(input.id, input.patch),
   );
   const deleteSubject = useCatalogMutation(catalogService.deleteSubject);
   const createChapter = useCatalogMutation(catalogService.createChapter);
-  const updateChapter = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
-    catalogService.updateChapter(input.id, input.patch),
+  const updateChapter = useCatalogMutation(
+    (input: { id: string; patch: Record<string, unknown> }) =>
+      catalogService.updateChapter(input.id, input.patch),
   );
   const deleteChapter = useCatalogMutation(catalogService.deleteChapter);
   const createTopic = useCatalogMutation(catalogService.createTopic);
@@ -65,8 +60,8 @@ export function SubjectPanel() {
   );
   const deleteTopic = useCatalogMutation(catalogService.deleteTopic);
   const activeOptions = [
-    { value: "true", label: "Active" },
-    { value: "false", label: "Inactive" },
+    { value: 'true', label: 'Active' },
+    { value: 'false', label: 'Inactive' },
   ];
 
   return (
@@ -83,11 +78,11 @@ export function SubjectPanel() {
               const form = new FormData(event.currentTarget);
               createSubject.mutate(
                 {
-                  slug: String(form.get("slug") ?? ""),
-                  name: String(form.get("name") ?? ""),
-                  description: String(form.get("description") ?? ""),
+                  slug: String(form.get('slug') ?? ''),
+                  name: String(form.get('name') ?? ''),
+                  description: String(form.get('description') ?? ''),
                 },
-                { onError: action.fail, onSuccess: () => action.done("Subject created.") },
+                { onError: action.fail, onSuccess: () => action.done('Subject created.') },
               );
               event.currentTarget.reset();
             }}
@@ -105,10 +100,10 @@ export function SubjectPanel() {
                 <InlineEditor
                   key={subject.id}
                   fields={[
-                    { name: "slug", label: "Slug" },
-                    { name: "name", label: "Name" },
-                    { name: "description", label: "Description" },
-                    { name: "isActive", label: "Status", options: activeOptions },
+                    { name: 'slug', label: 'Slug' },
+                    { name: 'name', label: 'Name' },
+                    { name: 'description', label: 'Description' },
+                    { name: 'isActive', label: 'Status', options: activeOptions },
                   ]}
                   initial={{
                     slug: subject.slug,
@@ -124,14 +119,14 @@ export function SubjectPanel() {
                           slug: values.slug,
                           name: values.name,
                           description: values.description,
-                          isActive: values.isActive === "true",
+                          isActive: values.isActive === 'true',
                         },
                       },
                       {
                         onError: action.fail,
                         onSuccess: () => {
                           setEditing(null);
-                          action.done("Subject updated.");
+                          action.done('Subject updated.');
                         },
                       },
                     )
@@ -142,10 +137,10 @@ export function SubjectPanel() {
                 <Row key={subject.id}>
                   <button
                     type="button"
-                    className={`min-h-11 text-sm font-medium ${subjectId === subject.id ? "text-primary" : ""}`}
+                    className={`min-h-11 text-sm font-medium ${subjectId === subject.id ? 'text-primary' : ''}`}
                     onClick={() => setSubjectId(subject.id)}
                   >
-                    {subject.name}{" "}
+                    {subject.name}{' '}
                     <span className="text-sm text-muted-foreground">({subject.slug})</span>
                   </button>
                   <div className="flex items-center gap-2">
@@ -185,12 +180,12 @@ export function SubjectPanel() {
                   createChapter.mutate(
                     {
                       subjectId,
-                      title: String(form.get("title") ?? ""),
-                      description: String(form.get("description") ?? ""),
-                      position: Number(form.get("position") ?? 0),
-                      weightPercent: Number(form.get("weight") ?? 0),
+                      title: String(form.get('title') ?? ''),
+                      description: String(form.get('description') ?? ''),
+                      position: Number(form.get('position') ?? 0),
+                      weightPercent: Number(form.get('weight') ?? 0),
                     },
-                    { onError: action.fail, onSuccess: () => action.done("Chapter created.") },
+                    { onError: action.fail, onSuccess: () => action.done('Chapter created.') },
                   );
                   event.currentTarget.reset();
                 }}
@@ -227,10 +222,10 @@ export function SubjectPanel() {
                     <InlineEditor
                       key={chapter.id}
                       fields={[
-                        { name: "title", label: "Title" },
-                        { name: "description", label: "Description" },
-                        { name: "position", label: "Order", type: "number" },
-                        { name: "weightPercent", label: "Weight %", type: "number" },
+                        { name: 'title', label: 'Title' },
+                        { name: 'description', label: 'Description' },
+                        { name: 'position', label: 'Order', type: 'number' },
+                        { name: 'weightPercent', label: 'Weight %', type: 'number' },
                       ]}
                       initial={{
                         title: chapter.title,
@@ -253,7 +248,7 @@ export function SubjectPanel() {
                             onError: action.fail,
                             onSuccess: () => {
                               setEditing(null);
-                              action.done("Chapter updated.");
+                              action.done('Chapter updated.');
                             },
                           },
                         )
@@ -264,7 +259,7 @@ export function SubjectPanel() {
                     <Row key={chapter.id}>
                       <button
                         type="button"
-                        className={`min-h-11 text-sm ${chapterId === chapter.id ? "text-primary" : ""}`}
+                        className={`min-h-11 text-sm ${chapterId === chapter.id ? 'text-primary' : ''}`}
                         onClick={() => setChapterId(chapter.id)}
                       >
                         {chapter.title}
@@ -309,12 +304,12 @@ export function SubjectPanel() {
                     createTopic.mutate(
                       {
                         chapterId,
-                        title: String(form.get("title") ?? ""),
-                        description: String(form.get("description") ?? ""),
-                        position: Number(form.get("position") ?? 0),
-                        weightPercent: Number(form.get("weight") ?? 0),
+                        title: String(form.get('title') ?? ''),
+                        description: String(form.get('description') ?? ''),
+                        position: Number(form.get('position') ?? 0),
+                        weightPercent: Number(form.get('weight') ?? 0),
                       },
-                      { onError: action.fail, onSuccess: () => action.done("Topic created.") },
+                      { onError: action.fail, onSuccess: () => action.done('Topic created.') },
                     );
                     event.currentTarget.reset();
                   }}
@@ -351,10 +346,10 @@ export function SubjectPanel() {
                       <InlineEditor
                         key={topic.id}
                         fields={[
-                          { name: "title", label: "Title" },
-                          { name: "description", label: "Description" },
-                          { name: "position", label: "Order", type: "number" },
-                          { name: "weightPercent", label: "Weight %", type: "number" },
+                          { name: 'title', label: 'Title' },
+                          { name: 'description', label: 'Description' },
+                          { name: 'position', label: 'Order', type: 'number' },
+                          { name: 'weightPercent', label: 'Weight %', type: 'number' },
                         ]}
                         initial={{
                           title: topic.title,
@@ -377,7 +372,7 @@ export function SubjectPanel() {
                               onError: action.fail,
                               onSuccess: () => {
                                 setEditing(null);
-                                action.done("Topic updated.");
+                                action.done('Topic updated.');
                               },
                             },
                           )

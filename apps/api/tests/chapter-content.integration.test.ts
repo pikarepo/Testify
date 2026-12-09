@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ensureAdminSession, seedCatalog } from './helpers/seed';
+import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
 import {
   apiBase,
   apiCall,
@@ -9,7 +9,7 @@ import {
   integrationConfigured,
   unwrap,
 } from './helpers/integration';
-import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 
 /**
  * Route wiring is covered offline. Live tests are opt-in via
@@ -87,77 +87,80 @@ describe('chapter content routes', () => {
   });
 });
 
-describe.skipIf(!liveContentTests || !integrationConfigured)('chapter content (opt-in live)', () => {
-  test('admin can create link/note content and list it', async () => {
-    if (!ready) return;
-    const stamp = crypto.randomUUID().slice(0, 8);
-    for (const kind of ['link', 'note'] as const) {
-      const response = await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
-        token: adminToken,
-        method: 'POST',
-        body: {
-          title: `Content test ${kind} ${stamp}`,
-          kind,
-          url: kind === 'link' ? 'https://example.com' : undefined,
-        },
-      });
-      expect(response.status).toBe(201);
-      const created = unwrap<any>(response);
-      expect(created.kind).toBe(kind);
-      createdContentIds.push(created.id);
-    }
-
-    const listed = await apiCall(`/api/catalog/chapters/${chapterId}/content`, {
-      token: adminToken,
-    });
-    expect(listed.status).toBe(200);
-    const items = unwrap<any[]>(listed);
-    expect(createdContentIds.every((id) => items.some((item) => item.id === id))).toBe(true);
-  });
-
-  test('students cannot create or delete content', async () => {
-    if (!ready || !student) return;
-    expect(
-      (
-        await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
-          token: student.token,
+describe.skipIf(!liveContentTests || !integrationConfigured)(
+  'chapter content (opt-in live)',
+  () => {
+    test('admin can create link/note content and list it', async () => {
+      if (!ready) return;
+      const stamp = crypto.randomUUID().slice(0, 8);
+      for (const kind of ['link', 'note'] as const) {
+        const response = await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
+          token: adminToken,
           method: 'POST',
-          body: { title: 'Forbidden content', kind: 'note' },
-        })
-      ).status,
-    ).toBe(403);
-    expect(
-      (
-        await apiCall(`/api/catalog/content/${crypto.randomUUID()}`, {
-          token: student.token,
-          method: 'DELETE',
-        })
-      ).status,
-    ).toBe(403);
-  });
+          body: {
+            title: `Content test ${kind} ${stamp}`,
+            kind,
+            url: kind === 'link' ? 'https://example.com' : undefined,
+          },
+        });
+        expect(response.status).toBe(201);
+        const created = unwrap<any>(response);
+        expect(created.kind).toBe(kind);
+        createdContentIds.push(created.id);
+      }
 
-  test('downloads require authentication', async () => {
-    if (!ready) return;
-    const anonymous = await apiCall(
-      `/api/catalog/content/${createdContentIds[0] ?? crypto.randomUUID()}/download`,
-    );
-    // Class content is gated by class access, not just sign-in: a guest with
-    // no verified enrollment code gets 403.
-    expect(anonymous.status).toBe(403);
-  });
-
-  test('zip uploads reject an invalid MIME type', async () => {
-    if (!ready) return;
-    const form = new FormData();
-    form.set('title', 'Invalid archive');
-    // Bun/Hono derives the part type from the filename, so a `.zip` name would
-    // arrive as application/zip. Use a genuinely non-archive upload.
-    form.set('file', new File(['not a zip'], 'notes.txt', { type: 'text/plain' }));
-    const response = await fetch(`${apiBase}/api/catalog/chapters/${chapterId}/content/zip`, {
-      method: 'POST',
-      headers: { Cookie: adminToken },
-      body: form,
+      const listed = await apiCall(`/api/catalog/chapters/${chapterId}/content`, {
+        token: adminToken,
+      });
+      expect(listed.status).toBe(200);
+      const items = unwrap<any[]>(listed);
+      expect(createdContentIds.every((id) => items.some((item) => item.id === id))).toBe(true);
     });
-    expect(response.status).toBe(400);
-  });
-});
+
+    test('students cannot create or delete content', async () => {
+      if (!ready || !student) return;
+      expect(
+        (
+          await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
+            token: student.token,
+            method: 'POST',
+            body: { title: 'Forbidden content', kind: 'note' },
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await apiCall(`/api/catalog/content/${crypto.randomUUID()}`, {
+            token: student.token,
+            method: 'DELETE',
+          })
+        ).status,
+      ).toBe(403);
+    });
+
+    test('downloads require authentication', async () => {
+      if (!ready) return;
+      const anonymous = await apiCall(
+        `/api/catalog/content/${createdContentIds[0] ?? crypto.randomUUID()}/download`,
+      );
+      // Class content is gated by class access, not just sign-in: a guest with
+      // no verified enrollment code gets 403.
+      expect(anonymous.status).toBe(403);
+    });
+
+    test('zip uploads reject an invalid MIME type', async () => {
+      if (!ready) return;
+      const form = new FormData();
+      form.set('title', 'Invalid archive');
+      // Bun/Hono derives the part type from the filename, so a `.zip` name would
+      // arrive as application/zip. Use a genuinely non-archive upload.
+      form.set('file', new File(['not a zip'], 'notes.txt', { type: 'text/plain' }));
+      const response = await fetch(`${apiBase}/api/catalog/chapters/${chapterId}/content/zip`, {
+        method: 'POST',
+        headers: { Cookie: adminToken },
+        body: form,
+      });
+      expect(response.status).toBe(400);
+    });
+  },
+);

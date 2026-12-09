@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ensureAdminSession, seedCatalog } from './helpers/seed';
 import {
   apiCall,
   apiHealthy,
   createUser,
-  deleteUser,
   dbExec,
+  deleteUser,
   integrationConfigured,
   unwrap,
 } from './helpers/integration';
+import { ensureAdminSession, seedCatalog } from './helpers/seed';
 
 /**
  * Regression tests for API security bugs found in the live app:
@@ -87,27 +87,31 @@ beforeAll(async () => {
   });
 
   if (subjectId) {
-    const assignment = unwrap<any>(await apiCall('/api/catalog/assignments', {
-      token: adminToken,
-      method: 'POST',
-      body: {
-        title: `Security test ${stamp}`,
-        description: 'Assignment isolation test',
-        classId,
-        studentId: studentA.id,
-        subjectId,
-        chapterId: null,
-        topicIds: [],
-        questionCount: 4,
-        isActive: true,
-      },
-    }));
+    const assignment = unwrap<any>(
+      await apiCall('/api/catalog/assignments', {
+        token: adminToken,
+        method: 'POST',
+        body: {
+          title: `Security test ${stamp}`,
+          description: 'Assignment isolation test',
+          classId,
+          studentId: studentA.id,
+          subjectId,
+          chapterId: null,
+          topicIds: [],
+          questionCount: 4,
+          isActive: true,
+        },
+      }),
+    );
     assignmentId = assignment.id;
-    const started = unwrap<any>(await apiCall('/api/attempts', {
-      token: studentA.token,
-      method: 'POST',
-      body: { questionCount: 4, assignmentId },
-    }));
+    const started = unwrap<any>(
+      await apiCall('/api/attempts', {
+        token: studentA.token,
+        method: 'POST',
+        body: { questionCount: 4, assignmentId },
+      }),
+    );
     attemptId = started.id;
   }
 
@@ -202,20 +206,32 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
       chapterIds: [],
     };
 
-    expect((await apiCall('/api/catalog/midterms', {
-      token: studentA.token,
-      method: 'POST',
-      body,
-    })).status).toBe(403);
-    expect((await apiCall(`/api/catalog/midterms/${fakeId}`, {
-      token: studentA.token,
-      method: 'PATCH',
-      body: { name: 'Hacked' },
-    })).status).toBe(403);
-    expect((await apiCall(`/api/catalog/midterms/${fakeId}`, {
-      token: studentA.token,
-      method: 'DELETE',
-    })).status).toBe(403);
+    expect(
+      (
+        await apiCall('/api/catalog/midterms', {
+          token: studentA.token,
+          method: 'POST',
+          body,
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await apiCall(`/api/catalog/midterms/${fakeId}`, {
+          token: studentA.token,
+          method: 'PATCH',
+          body: { name: 'Hacked' },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await apiCall(`/api/catalog/midterms/${fakeId}`, {
+          token: studentA.token,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(403);
 
     const mineResponse = await apiCall('/api/catalog/midterms', { token: studentA.token });
     expect(mineResponse.status).toBe(200);
@@ -279,10 +295,14 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
       expect(unwrap<any[]>(listedResponse).some((item) => item.id === createdId)).toBe(true);
     } finally {
       if (createdId) {
-        expect((await apiCall(`/api/catalog/midterms/${createdId}`, {
-          token: adminToken,
-          method: 'DELETE',
-        })).status).toBe(204);
+        expect(
+          (
+            await apiCall(`/api/catalog/midterms/${createdId}`, {
+              token: adminToken,
+              method: 'DELETE',
+            })
+          ).status,
+        ).toBe(204);
       }
     }
     // Live Supabase writes are latency-bound; the default 5s cap is too tight
@@ -316,11 +336,13 @@ describe.skipIf(!integrationConfigured)('API authentication and authorization', 
     expect(blocked.status).toBe(200);
 
     expect((await apiCall('/api/auth/me', { token: studentA.token })).status).toBe(403);
-    expect((await apiCall('/api/auth/logout', { token: studentA.token, method: 'POST' })).status).toBe(
+    expect(
+      (await apiCall('/api/auth/logout', { token: studentA.token, method: 'POST' })).status,
+    ).toBe(403);
+    expect((await apiCall('/api/attempts/active', { token: studentA.token })).status).toBe(403);
+    expect((await apiCall('/api/catalog/assignments/mine', { token: studentA.token })).status).toBe(
       403,
     );
-    expect((await apiCall('/api/attempts/active', { token: studentA.token })).status).toBe(403);
-    expect((await apiCall('/api/catalog/assignments/mine', { token: studentA.token })).status).toBe(403);
 
     const unblocked = await apiCall(`/api/auth/users/${studentA.id}/block`, {
       token: adminToken,
@@ -408,7 +430,9 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
 
   test('students cannot read, edit, or submit another student’s attempt', async () => {
     if (!ready || !attemptId) return;
-    expect((await apiCall(`/api/attempts/${attemptId}`, { token: studentB.token })).status).toBe(403);
+    expect((await apiCall(`/api/attempts/${attemptId}`, { token: studentB.token })).status).toBe(
+      403,
+    );
     expect(
       (
         await apiCall(`/api/attempts/${attemptId}/progress`, {
@@ -431,11 +455,13 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
 
   test('a partial assignment update preserves its scope and question count', async () => {
     if (!ready || !assignmentId) return;
-    const patched = unwrap<any>(await apiCall(`/api/catalog/assignments/${assignmentId}`, {
-      token: adminToken,
-      method: 'PATCH',
-      body: { title: 'Security test scoped title' },
-    }));
+    const patched = unwrap<any>(
+      await apiCall(`/api/catalog/assignments/${assignmentId}`, {
+        token: adminToken,
+        method: 'PATCH',
+        body: { title: 'Security test scoped title' },
+      }),
+    );
     expect(patched.title).toBe('Security test scoped title');
 
     const assignments = unwrap<any[]>(
@@ -452,7 +478,7 @@ describe.skipIf(!integrationConfigured)('Quiz data isolation', () => {
     if (!ready) return;
     expect(
       (
-        await apiCall("/api/catalog/chapters?subjectId=%27%20OR%201%3D1", {
+        await apiCall('/api/catalog/chapters?subjectId=%27%20OR%201%3D1', {
           token: adminToken,
         })
       ).status,

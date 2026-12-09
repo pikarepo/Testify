@@ -1,5 +1,5 @@
-import { storageAdapter } from '../storage';
 import type { StorageAdapter } from '../storage';
+import { storageAdapter } from '../storage';
 import type {
   ResolvedTheme,
   ThemeAdapter,
@@ -31,9 +31,7 @@ function browserMedia(): MediaQueryList | null {
  * The first paint is handled by a tiny inline script in the host document; this
  * adapter owns later changes and cross-tab synchronization.
  */
-export function createWebThemeAdapter(
-  storage: StorageAdapter = storageAdapter,
-): ThemeAdapter {
+export function createWebThemeAdapter(storage: StorageAdapter = storageAdapter): ThemeAdapter {
   let mode: ThemeMode | null = null;
   let media: MediaQueryList | null = null;
   let snapshot = SERVER_SNAPSHOT;

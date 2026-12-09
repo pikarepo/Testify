@@ -40,10 +40,7 @@ export function useWorkspaceScope() {
   const lastCurrentMidtermId = useRef<string | null>(null);
   useEffect(() => {
     if (!currentMidtermId) return;
-    if (
-      lastCurrentMidtermId.current &&
-      lastCurrentMidtermId.current !== currentMidtermId
-    ) {
+    if (lastCurrentMidtermId.current && lastCurrentMidtermId.current !== currentMidtermId) {
       void queryClient.invalidateQueries({ queryKey: ['catalog'] });
       void queryClient.invalidateQueries({ queryKey: ['quiz'] });
       void queryClient.invalidateQueries({ queryKey: ['attempts'] });

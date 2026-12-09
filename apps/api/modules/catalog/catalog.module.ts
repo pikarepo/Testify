@@ -1,9 +1,9 @@
 import type { IProfileRepository } from 'app-domain';
 import { CatalogAppService } from './application/catalog.app.service';
 import { AssignmentRepository } from './infrastructure/assignment.repository';
-import { CatalogRepository } from './infrastructure/repositories/catalog.repository';
 import { MidtermRepository } from './infrastructure/midterm.repository';
 import { QuestionAssetRepository } from './infrastructure/question-asset.repository';
+import { CatalogRepository } from './infrastructure/repositories/catalog.repository';
 import { CatalogController } from './presentation/catalog.controller';
 
 export function createCatalogModule(input: { profiles: IProfileRepository }) {

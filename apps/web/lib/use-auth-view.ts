@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useAuthStatus, useLogout, useMe } from "app-frontend/auth";
+import { useAuthStatus, useLogout, useMe } from 'app-frontend/auth';
 
 /**
  * Server-safe signed-in flag. Hydration uses the server snapshot (false), then

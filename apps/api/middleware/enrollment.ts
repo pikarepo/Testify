@@ -17,9 +17,7 @@ export const enrollmentMiddleware = createMiddleware<AppEnv>(async (c, next) => 
     return;
   }
   if (!profile.classId) {
-    throw new ForbiddenError(
-      'Select your class to unlock practice, graded tests and results.',
-    );
+    throw new ForbiddenError('Select your class to unlock practice, graded tests and results.');
   }
   await next();
 });

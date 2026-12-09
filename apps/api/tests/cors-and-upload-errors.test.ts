@@ -1,5 +1,5 @@
-import { BadRequestError } from 'app-domain';
 import { describe, expect, spyOn, test } from 'bun:test';
+import { BadRequestError } from 'app-domain';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { DEFAULT_CORS_ORIGINS, resolveCorsOrigin } from '../lib/env';
@@ -25,7 +25,9 @@ describe('CORS origin allowlist (offline)', () => {
     expect(trusted.headers.get('access-control-allow-credentials')).toBe('true');
 
     for (const origin of ['https://evil.example', 'null']) {
-      const response = await app.request('http://localhost/health', { headers: { Origin: origin } });
+      const response = await app.request('http://localhost/health', {
+        headers: { Origin: origin },
+      });
       expect(response.headers.get('access-control-allow-origin')).toBeNull();
     }
   });
@@ -67,7 +69,8 @@ async function expectSafeUploadError(
 describe('upload failure messages (offline)', () => {
   test('PDF uploads hide filesystem details but log them internally', async () => {
     await expectSafeUploadError(
-      () => storage.uploadPdf('chapter', new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })),
+      () =>
+        storage.uploadPdf('chapter', new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })),
       'Could not upload the PDF. Please try again.',
     );
   });

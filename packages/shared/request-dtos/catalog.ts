@@ -1,6 +1,4 @@
 import { z } from 'zod';
-
-import { canonicalTextKey } from '../lib/text';
 import {
   DIFFICULTY_LEVELS,
   DIFFICULTY_MODES,
@@ -8,6 +6,7 @@ import {
   QUESTION_KINDS,
   QUESTION_TYPES,
 } from '../catalog/literals';
+import { canonicalTextKey } from '../lib/text';
 
 /** Shared literal values for question formats, difficulty and review state. */
 export const QuestionKindSchema = z.enum(QUESTION_KINDS);
@@ -52,7 +51,10 @@ const normalizeOptionKey = (value: string) => {
 };
 
 /** Shared by create, update, bulk and import question DTOs. */
-function refineUniqueOptions(input: { options?: string[] | null }, ctx: z.core.$RefinementCtx): void {
+function refineUniqueOptions(
+  input: { options?: string[] | null },
+  ctx: z.core.$RefinementCtx,
+): void {
   if (!Array.isArray(input.options)) return;
   const seen = new Set<string>();
   for (const option of input.options) {
@@ -174,7 +176,12 @@ export type PaginationQueryDTO = z.infer<typeof PaginationQuerySchema>;
 const semesterDate = () => z.string().date();
 
 export const SemesterCreateDTOSchema = z.object({
-  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(30)
+    .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
   name: z.string().trim().min(2).max(120),
   startsOn: semesterDate().optional(),
   endsOn: semesterDate().optional(),
@@ -188,7 +195,12 @@ export const SemesterUpdateDTOSchema = SemesterCreateDTOSchema.partial().extend(
 });
 
 export const ClassCreateDTOSchema = z.object({
-  code: z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
   name: z.string().trim().min(2).max(120),
   semesterId: z.uuid(),
 });
@@ -198,7 +210,12 @@ export const ClassUpdateDTOSchema = ClassCreateDTOSchema.partial().extend({
 });
 
 export const SubjectCreateDTOSchema = z.object({
-  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug'),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug'),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(500).default(''),
 });
@@ -214,7 +231,12 @@ export const AssignSubjectDTOSchema = z.object({
 /** Midterm exam periods: each mid owns separate subjects, chapters and quizzes. */
 const MidtermBaseSchema = z.object({
   semesterId: z.uuid(),
-  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(30)
+    .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code'),
   name: z.string().trim().min(2).max(120),
   position: z.coerce.number().int().min(0).max(100),
   isActive: z.boolean(),
@@ -291,18 +313,20 @@ export const QuestionBulkDTOSchema = z.object({
   questions: z.array(QuestionCreateDTOSchema).min(1).max(1000),
 });
 
-export const ImportQuestionSchema = z.object({
-  prompt: z.string().trim().min(10).max(600),
-  concept: z.string().trim().max(120).default(''),
-  difficulty: DifficultyLevelSchema.default('moderate'),
-  type: QuestionTypeSchema.default('conceptual'),
-  questionKind: QuestionKindSchema.default('mcq'),
-  expectedAnswer: z.string().trim().max(2000).nullable().optional(),
-  answerHint: z.string().trim().max(500).nullable().optional(),
-  options: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
-  correctOption: z.coerce.number().int().nullable().optional(),
-  position: z.coerce.number().int().min(0).max(10_000).optional(),
-}).superRefine((input, ctx) => refineQuestion(input, ctx, true));
+export const ImportQuestionSchema = z
+  .object({
+    prompt: z.string().trim().min(10).max(600),
+    concept: z.string().trim().max(120).default(''),
+    difficulty: DifficultyLevelSchema.default('moderate'),
+    type: QuestionTypeSchema.default('conceptual'),
+    questionKind: QuestionKindSchema.default('mcq'),
+    expectedAnswer: z.string().trim().max(2000).nullable().optional(),
+    answerHint: z.string().trim().max(500).nullable().optional(),
+    options: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
+    correctOption: z.coerce.number().int().nullable().optional(),
+    position: z.coerce.number().int().min(0).max(10_000).optional(),
+  })
+  .superRefine((input, ctx) => refineQuestion(input, ctx, true));
 
 /** DTO-style alias so the import shape is exported like the other question schemas. */
 export const QuestionImportDTOSchema = ImportQuestionSchema;
@@ -325,57 +349,90 @@ const ImportChapterSchema = z.object({
   topics: z.array(ImportTopicSchema).max(200).default([]),
 });
 
-const ImportSemesterSchema = z.object({
-  id: z.uuid().optional(),
-  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
-  name: z.string().trim().min(2).max(120).optional(),
-  startsOn: z.string().date().optional(),
-  endsOn: z.string().date().optional(),
-  isActive: z.boolean().optional(),
-}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Semester needs id or code+name');
+const ImportSemesterSchema = z
+  .object({
+    id: z.uuid().optional(),
+    code: z
+      .string()
+      .trim()
+      .min(2)
+      .max(30)
+      .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code')
+      .optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    startsOn: z.string().date().optional(),
+    endsOn: z.string().date().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((v) => Boolean(v.id || (v.code && v.name)), 'Semester needs id or code+name');
 
-const ImportClassSchema = z.object({
-  id: z.uuid().optional(),
-  code: z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
-  name: z.string().trim().min(2).max(120).optional(),
-  semesterId: z.uuid().optional(),
-  isActive: z.boolean().optional(),
-}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Class needs id or code+name');
+const ImportClassSchema = z
+  .object({
+    id: z.uuid().optional(),
+    code: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code')
+      .optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    semesterId: z.uuid().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((v) => Boolean(v.id || (v.code && v.name)), 'Class needs id or code+name');
 
-const ImportSubjectSchema = z.object({
-  id: z.uuid().optional(),
-  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug').optional(),
-  name: z.string().trim().min(2).max(120).optional(),
-  description: z.string().trim().max(500).default(''),
-  isActive: z.boolean().optional(),
-}).refine((v) => Boolean(v.id || (v.slug && v.name)), 'Subject needs id or slug+name');
+const ImportSubjectSchema = z
+  .object({
+    id: z.uuid().optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(80)
+      .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug')
+      .optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().max(500).default(''),
+    isActive: z.boolean().optional(),
+  })
+  .refine((v) => Boolean(v.id || (v.slug && v.name)), 'Subject needs id or slug+name');
 
-const ImportMidtermSchema = z.object({
-  id: z.uuid().optional(),
-  code: z.string().trim().min(2).max(30).regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code').optional(),
-  name: z.string().trim().min(2).max(120).optional(),
-  position: z.coerce.number().int().min(0).max(100).optional(),
-  isActive: z.boolean().optional(),
-  subjectIds: z.array(z.uuid()).max(100).optional(),
-  chapterIds: z.array(z.uuid()).max(1000).optional(),
-}).refine((v) => Boolean(v.id || (v.code && v.name)), 'Midterm needs id or code+name');
+const ImportMidtermSchema = z
+  .object({
+    id: z.uuid().optional(),
+    code: z
+      .string()
+      .trim()
+      .min(2)
+      .max(30)
+      .regex(/^[a-z0-9-]+$/, 'Use a lowercase slug code')
+      .optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    position: z.coerce.number().int().min(0).max(100).optional(),
+    isActive: z.boolean().optional(),
+    subjectIds: z.array(z.uuid()).max(100).optional(),
+    chapterIds: z.array(z.uuid()).max(1000).optional(),
+  })
+  .refine((v) => Boolean(v.id || (v.code && v.name)), 'Midterm needs id or code+name');
 
 /**
  * One-shot catalog import. Creates or reuses semester/class/subject/midterm,
  * then creates/reuses chapters and topics by title within scope and inserts
  * questions. Intended for admin bulk/incremental uploads.
  */
-export const CatalogImportDTOSchema = z.object({
-  semesterId: z.uuid().optional(),
-  semester: ImportSemesterSchema.optional(),
-  classId: z.uuid().optional(),
-  class: ImportClassSchema.optional(),
-  subjectId: z.uuid().optional(),
-  subject: ImportSubjectSchema.optional(),
-  midtermId: z.uuid().optional(),
-  midterm: ImportMidtermSchema.optional(),
-  chapters: z.array(ImportChapterSchema).min(1).max(200),
-})
+export const CatalogImportDTOSchema = z
+  .object({
+    semesterId: z.uuid().optional(),
+    semester: ImportSemesterSchema.optional(),
+    classId: z.uuid().optional(),
+    class: ImportClassSchema.optional(),
+    subjectId: z.uuid().optional(),
+    subject: ImportSubjectSchema.optional(),
+    midtermId: z.uuid().optional(),
+    midterm: ImportMidtermSchema.optional(),
+    chapters: z.array(ImportChapterSchema).min(1).max(200),
+  })
   .refine((v) => Boolean(v.subjectId || v.subject), 'subjectId or subject is required')
   .superRefine((payload, ctx) => {
     const chapterTitles = new Set<string>();
@@ -498,15 +555,17 @@ export const QuestionListQuerySchema = PaginationQuerySchema.extend({
   includeTotal: booleanQuery,
 });
 
-export const QuestionBulkDeleteQuerySchema = z.object({
-  subjectId: z.uuid().optional(),
-  chapterId: z.uuid().optional(),
-  topicId: z.uuid().optional(),
-  confirm: z.literal('DELETE'),
-}).refine(
-  (v) => Boolean(v.subjectId || v.chapterId || v.topicId),
-  'Select at least one filter (subjectId, chapterId, or topicId) before deleting MCQs.',
-);
+export const QuestionBulkDeleteQuerySchema = z
+  .object({
+    subjectId: z.uuid().optional(),
+    chapterId: z.uuid().optional(),
+    topicId: z.uuid().optional(),
+    confirm: z.literal('DELETE'),
+  })
+  .refine(
+    (v) => Boolean(v.subjectId || v.chapterId || v.topicId),
+    'Select at least one filter (subjectId, chapterId, or topicId) before deleting MCQs.',
+  );
 
 export const ContentUploadSchema = z.object({
   title: z.string().trim().min(2).max(160),

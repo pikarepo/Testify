@@ -1,9 +1,4 @@
-import type {
-  Difficulty,
-  IResponseRepository,
-  QuestionKind,
-  ResponseFact,
-} from 'app-domain';
+import type { Difficulty, IResponseRepository, QuestionKind, ResponseFact } from 'app-domain';
 import { normalizeQuestionKind } from 'app-domain';
 import { query } from '../../../lib/db';
 

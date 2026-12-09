@@ -27,11 +27,7 @@ export async function queryOne<T extends QueryResultRow>(
 }
 
 /** Run a write and return the affected row count. */
-export async function execute(
-  text: string,
-  params: unknown[],
-  fallback: string,
-): Promise<number> {
+export async function execute(text: string, params: unknown[], fallback: string): Promise<number> {
   try {
     const result = await getPool().query(text, params);
     return result.rowCount ?? 0;

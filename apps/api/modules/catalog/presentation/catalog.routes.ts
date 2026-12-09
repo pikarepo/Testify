@@ -4,8 +4,8 @@ import { getSecuritySettings } from '../../../lib/security-settings';
 import { adminMiddleware } from '../../../middleware/admin';
 import { authMiddleware, optionalAuthMiddleware } from '../../../middleware/auth';
 import { classAccessMiddleware } from '../../../middleware/class-access';
-import { clientIp, rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import { uploadBodyLimit } from '../../../middleware/request-limits';
+import { clientIp, rateLimit } from '../../rate-limit/presentation/rate-limit.middleware';
 import type { CatalogController } from './catalog.controller';
 
 /** Signed-in identity, or the guest's IP (never a shared class code bucket). */

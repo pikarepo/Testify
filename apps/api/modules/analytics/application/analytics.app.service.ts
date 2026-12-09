@@ -1,30 +1,30 @@
 import {
+  type AdminAttemptListItem,
   Attempt,
+  type AttemptGrade,
+  type AttemptState,
+  type AttemptSummary,
   BadRequestError,
   buildOverview,
   buildStudentList,
   buildStudentProgress,
   buildStudentReport,
+  type ClassOverview,
   ConflictError,
   ForbiddenError,
-  NotFoundError,
-  reviewResponse,
-  selectCurrentMidterm,
-  type AdminAttemptListItem,
-  type AttemptGrade,
-  type AttemptState,
-  type AttemptSummary,
-  type ClassOverview,
   type GradedResponse,
   type IAttemptRepository,
   type IProfileRepository,
   type IQuestionRepository,
   type IResponseRepository,
+  NotFoundError,
   type ProfileSnapshot,
   type ResponseFact,
+  reviewResponse,
   type StudentListItem,
   type StudentProgress,
   type StudentReport,
+  selectCurrentMidterm,
 } from 'app-domain';
 import type {
   AttemptListQueryDTO,
@@ -80,9 +80,7 @@ function summarizeResponses(responses: ResponseFact[]): {
     ...new Set(
       responses
         .map((response) => response.gradingStatus)
-        .filter(
-          (status): status is NonNullable<ResponseFact['gradingStatus']> => Boolean(status),
-        ),
+        .filter((status): status is NonNullable<ResponseFact['gradingStatus']> => Boolean(status)),
     ),
   ].join('|');
   const awardedMarks = responses.some((response) => response.awardedMarks !== undefined)
@@ -255,9 +253,7 @@ export class AnalyticsAppService {
       ];
     });
 
-    return [header, ...rows]
-      .map((row) => row.map((cell) => csvCell(cell)).join(','))
-      .join('\r\n');
+    return [header, ...rows].map((row) => row.map((cell) => csvCell(cell)).join(',')).join('\r\n');
   }
 
   async getStudentReport(studentId: string, midtermId?: string): Promise<StudentReport> {
@@ -345,7 +341,9 @@ export class AnalyticsAppService {
       // Passing the profile lets the catalog enforce the student's class scope
       // instead of trusting caller-supplied semester/class filters.
       this.catalog.listMidterms(undefined, undefined, profile),
-      this.catalog.listSubjects(profile.role === 'admin' ? undefined : profile.classId ?? undefined),
+      this.catalog.listSubjects(
+        profile.role === 'admin' ? undefined : (profile.classId ?? undefined),
+      ),
       this.resolveCurrentSemester(profile),
     ]);
     // The student's own view is locked to the admin-selected current period.
@@ -453,10 +451,7 @@ export class AnalyticsAppService {
    * The target expiry is derived from the attempt's own state, so repeating the same
    * request returns the existing extension instead of granting it twice.
    */
-  async extendAttempt(
-    attemptId: string,
-    dto: ExtendAttemptDTO,
-  ): Promise<AttemptSummary> {
+  async extendAttempt(attemptId: string, dto: ExtendAttemptDTO): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.voidedAt) throw new ConflictError('A voided attempt cannot be extended.');
@@ -499,10 +494,7 @@ export class AnalyticsAppService {
   }
 
   /** Voided attempts stay visible in history but are excluded from all analytics. */
-  async voidAttempt(
-    attemptId: string,
-    dto: VoidAttemptDTO,
-  ): Promise<AttemptSummary> {
+  async voidAttempt(attemptId: string, dto: VoidAttemptDTO): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.voidedAt) throw new ConflictError('This attempt is already voided.');
@@ -598,15 +590,13 @@ export class AnalyticsAppService {
       correctCount: 0,
       wrongCount: 0,
       unansweredCount: 0,
-      pendingReviewCount: responses.filter((item) => item.gradingStatus === 'pending_review').length,
+      pendingReviewCount: responses.filter((item) => item.gradingStatus === 'pending_review')
+        .length,
       gradedCount: responses.filter((item) => item.gradingStatus !== 'pending_review').length,
       score: 0,
       percentage: 0,
       durationSeconds: state.submittedAt
-        ? Math.max(
-            0,
-            Math.round((state.submittedAt.getTime() - state.startedAt.getTime()) / 1_000),
-          )
+        ? Math.max(0, Math.round((state.submittedAt.getTime() - state.startedAt.getTime()) / 1_000))
         : 0,
       concepts: [],
       difficulties: [],
@@ -672,10 +662,7 @@ export class AnalyticsAppService {
     return items;
   }
 
-  private usableResponses(
-    attempts: AttemptSummary[],
-    responses: ResponseFact[],
-  ): ResponseFact[] {
+  private usableResponses(attempts: AttemptSummary[], responses: ResponseFact[]): ResponseFact[] {
     const ids = new Set(
       attempts
         .filter((attempt) => attempt.status === 'submitted' && !attempt.voidedAt)

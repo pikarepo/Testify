@@ -3,10 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), var(--font-urdu), var(--font-emoji),
-    ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), var(--font-urdu), var(--font-emoji),
-    ui-monospace, monospace;
+  --font-sans:
+    var(--font-geist-sans), var(--font-urdu), var(--font-emoji), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono: var(--font-geist-mono), var(--font-urdu), var(--font-emoji), ui-monospace, monospace;
 }
 
 @theme {
@@ -86,9 +86,8 @@
   --animate-pop: pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-toast-in: toast-in 0.2s ease-out both;
 
-    /* Thin school font family - a lightweight, readable serif for headings */
-  --font-thin-school: var(--font-thin-school),
-    ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  /* Thin school font family - a lightweight, readable serif for headings */
+  --font-thin-school: var(--font-thin-school), ui-serif, Georgia, Cambria, "Times New Roman", serif;
   --font-thin-school-thin: 300;
 
   /* Thin school font weights (Cormorant Garamond supports 300, 400, 500, 600, 700) */

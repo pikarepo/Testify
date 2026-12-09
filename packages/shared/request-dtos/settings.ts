@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-const DOMAIN_PATTERN =
-  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const DOMAIN_PATTERN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 export const EmailDomainSchema = z
   .string()
@@ -34,10 +33,16 @@ const examPolicyDefaults = {
 
 /** Full document exam policy with defaults. */
 export const ExamPolicySettingsSchema = z.object({
-  examDurationMinutes: examPolicyFields.examDurationMinutes.default(examPolicyDefaults.examDurationMinutes),
+  examDurationMinutes: examPolicyFields.examDurationMinutes.default(
+    examPolicyDefaults.examDurationMinutes,
+  ),
   examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
-  examPassPercentage: examPolicyFields.examPassPercentage.default(examPolicyDefaults.examPassPercentage),
-  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(examPolicyDefaults.examLateGraceSeconds),
+  examPassPercentage: examPolicyFields.examPassPercentage.default(
+    examPolicyDefaults.examPassPercentage,
+  ),
+  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(
+    examPolicyDefaults.examLateGraceSeconds,
+  ),
 });
 
 const rateLimitFields = {
@@ -81,10 +86,16 @@ export const SecuritySettingsSchema = z.object({
    */
   allowedEmailDomains: z.array(EmailDomainSchema).max(100).default([]),
   /** Exam attempt policy managed from the admin dashboard. */
-  examDurationMinutes: examPolicyFields.examDurationMinutes.default(examPolicyDefaults.examDurationMinutes),
+  examDurationMinutes: examPolicyFields.examDurationMinutes.default(
+    examPolicyDefaults.examDurationMinutes,
+  ),
   examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
-  examPassPercentage: examPolicyFields.examPassPercentage.default(examPolicyDefaults.examPassPercentage),
-  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(examPolicyDefaults.examLateGraceSeconds),
+  examPassPercentage: examPolicyFields.examPassPercentage.default(
+    examPolicyDefaults.examPassPercentage,
+  ),
+  examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.default(
+    examPolicyDefaults.examLateGraceSeconds,
+  ),
   rateLimit: RateLimitSettingsSchema,
 });
 

@@ -72,10 +72,7 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     const csv = await this.service.exportAttemptsCsv(query);
     const date = new Date().toISOString().slice(0, 10);
     c.header('Content-Type', 'text/csv; charset=utf-8');
-    c.header(
-      'Content-Disposition',
-      `attachment; filename="physics-attempts-${date}.csv"`,
-    );
+    c.header('Content-Disposition', `attachment; filename="physics-attempts-${date}.csv"`);
     c.header('Cache-Control', 'no-store');
     return c.body(csv, 200);
   };
@@ -90,10 +87,7 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     const studentId = this.param(c, 'studentId', StudentIdParamSchema);
     const query = this.query(c, StudentProgressQuerySchema);
     this.noCache(c);
-    return this.ok(
-      c,
-      await this.service.getStudentProgress(studentId, query, c.get('profile')),
-    );
+    return this.ok(c, await this.service.getStudentProgress(studentId, query, c.get('profile')));
   };
 
   attemptDetail = async (c: Context) => {

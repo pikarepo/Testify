@@ -1,28 +1,28 @@
 import {
   BadRequestError,
-  DIFFICULTY_LEVELS,
-  DIFFICULTY_MODES,
-  QUESTION_KIND_LABELS,
-  QUESTION_KINDS,
-  QUESTION_TYPE_LABELS,
-  QUESTION_TYPES,
-  isKnownQuestionKind,
-  isKnownQuestionType,
-  normalizeQuestionKind,
-  normalizeQuestionType,
-  selectCurrentMidterm,
-  selectQuestions,
   type CategoryBlueprint,
   type CategorySnapshot,
+  DIFFICULTY_LEVELS,
+  DIFFICULTY_MODES,
   type Difficulty,
   type DifficultyMode,
   type ExamPolicy,
   type IQuestionRepository,
+  isKnownQuestionKind,
+  isKnownQuestionType,
+  normalizeQuestionKind,
+  normalizeQuestionType,
   type ProfileSnapshot,
+  QUESTION_KIND_LABELS,
+  QUESTION_KINDS,
+  QUESTION_TYPE_LABELS,
+  QUESTION_TYPES,
   type QuestionFilter,
   type QuestionKind,
   type QuestionSnapshot,
   type QuestionType,
+  selectCurrentMidterm,
+  selectQuestions,
 } from 'app-domain';
 import type { CatalogQuestion, Midterm, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
 import { examPolicy } from '../../../lib/exam-policy';
@@ -353,7 +353,10 @@ export class QuizAppService {
     return this.catalog.resolveSubject(profile, undefined);
   }
 
-  async getBlueprint(profile?: ProfileSnapshot, scope: QuizScopeDTO = {}): Promise<QuizBlueprintResult> {
+  async getBlueprint(
+    profile?: ProfileSnapshot,
+    scope: QuizScopeDTO = {},
+  ): Promise<QuizBlueprintResult> {
     // Styles/formats/modes come from the signed-in blueprint UI, never from the
     // catalog query. Unknown tokens are dropped by the parsers, so only known
     // values can narrow the pool.
@@ -401,10 +404,7 @@ export class QuizAppService {
           id: chapter.id,
           title: chapter.title,
           weightPercent: chapter.weightPercent,
-          questionCount: chapter.topics.reduce(
-            (sum, topic) => sum + (topic.questionCount ?? 0),
-            0,
-          ),
+          questionCount: chapter.topics.reduce((sum, topic) => sum + (topic.questionCount ?? 0), 0),
         }));
         const topicIds = new Set(
           chapters.flatMap((chapter) => chapter.topics.map((topic) => topic.id)),
@@ -521,7 +521,7 @@ export class QuizAppService {
         const chapters = tree.chapters
           .filter((chapter) => !query.chapterId || chapter.id === query.chapterId)
           .filter((chapter) => !midterm?.chapterIds || midterm.chapterIds.has(chapter.id));
-        const requestedTopicIds = new Set(query.topicIds ? parseCsv(query.topicIds) ?? [] : []);
+        const requestedTopicIds = new Set(query.topicIds ? (parseCsv(query.topicIds) ?? []) : []);
         const legacyIds = new Set(parseCsv(query.categories) ?? []);
         const topics = chapters.flatMap((chapter) =>
           chapter.topics
@@ -720,8 +720,14 @@ export class QuizAppService {
     }
     return {
       total,
-      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
-      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
+      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({
+        categoryId,
+        count,
+      })),
+      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({
+        difficulty,
+        count,
+      })),
       byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
       byQuestionKind: this.tallyKinds(rows),
     };
@@ -741,8 +747,14 @@ export class QuizAppService {
     const typeCounts = tally('type');
     return {
       total: questions.length,
-      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({ categoryId, count })),
-      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({ difficulty, count })),
+      byCategory: [...categoryCounts.entries()].map(([categoryId, count]) => ({
+        categoryId,
+        count,
+      })),
+      byDifficulty: [...difficultyCounts.entries()].map(([difficulty, count]) => ({
+        difficulty,
+        count,
+      })),
       byType: [...typeCounts.entries()].map(([type, count]) => ({ type, count })),
       byQuestionKind: this.tallyKinds(questions),
     };

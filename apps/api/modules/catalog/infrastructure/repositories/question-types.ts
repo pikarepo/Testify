@@ -35,7 +35,7 @@ function typeKey(value: unknown): string | null {
 /** Single canonical style, or null for an absent/unknown value. */
 export function normalizeQuestionType(value: unknown): QuestionTypeValue | null {
   const key = typeKey(value);
-  return key ? QUESTION_TYPE_LOOKUP.get(key) ?? null : null;
+  return key ? (QUESTION_TYPE_LOOKUP.get(key) ?? null) : null;
 }
 
 function typeValues(value: unknown): unknown[] {

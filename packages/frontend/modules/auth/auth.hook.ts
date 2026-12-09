@@ -1,4 +1,3 @@
-import type { ProfileSnapshot, Role } from 'app-domain';
 import {
   type QueryClient,
   type QueryKey,
@@ -6,14 +5,11 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { ProfileSnapshot, Role } from 'app-domain';
 import { useSyncExternalStore } from 'react';
 import { AUTH_CHANGED_EVENT, authAdapter } from '../../adapters/auth';
 import { catalogService } from '../catalog/catalog.service';
-import {
-  type AuthResult,
-  authService,
-  completeGoogleSignIn,
-} from './auth.service';
+import { type AuthResult, authService, completeGoogleSignIn } from './auth.service';
 
 export const AUTH_QUERY_KEY = ['auth'] as const;
 
@@ -171,9 +167,8 @@ export function useSelectClassroom() {
       }
       // The classroom changes the scope of quizzes, analytics and attempts.
       clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
-      queryClient.setQueryData<ProfileSnapshot | undefined>(
-        [...AUTH_QUERY_KEY, 'me'],
-        (profile) => (profile ? { ...profile, ...input } : profile),
+      queryClient.setQueryData<ProfileSnapshot | undefined>([...AUTH_QUERY_KEY, 'me'], (profile) =>
+        profile ? { ...profile, ...input } : profile,
       );
     },
   });
@@ -185,9 +180,8 @@ export function useSetRole() {
     mutationFn: (input: { userId: string; role: Role }) =>
       authService.setRole(input.userId, input.role),
     onSuccess: (profile) => {
-      queryClient.setQueryData<ProfileSnapshot | undefined>(
-        [...AUTH_QUERY_KEY, 'me'],
-        (current) => (current && current.id === profile.id ? profile : current),
+      queryClient.setQueryData<ProfileSnapshot | undefined>([...AUTH_QUERY_KEY, 'me'], (current) =>
+        current && current.id === profile.id ? profile : current,
       );
       queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });

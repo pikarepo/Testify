@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import {
+  type AttemptGrade,
   BadRequestError,
   ConflictError,
-  type AttemptGrade,
   type SubmittedAnswer,
 } from 'app-domain';
 

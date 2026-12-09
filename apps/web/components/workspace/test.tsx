@@ -35,10 +35,10 @@ import { cn } from '@/lib/utils';
 import { QuestionFilters } from './question-filters';
 import { useWorkspaceScope } from './scope';
 import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
-import { useCountdown } from './use-countdown';
 import { TestResult } from './test-result';
 import { TestSetup } from './test-setup';
 import { AccessGate, CollapsiblePanel, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
+import { useCountdown } from './use-countdown';
 
 type Step = 'setup' | 'quiz' | 'result';
 type Answers = Record<string, number | null>;
@@ -179,7 +179,6 @@ export function TestPage() {
     return () => window.clearTimeout(id);
   }, [answers, texts, timeSpent, step, attempt, questions]);
 
-
   async function submit() {
     if (!attempt || submittedRef.current) return;
     submittedRef.current = true;
@@ -199,6 +198,7 @@ export function TestPage() {
   }
 
   // Auto-submit once the server expiry passes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: submit is intentionally omitted to avoid re-triggering auto-submit on render; guarded by submittedRef.
   useEffect(() => {
     if (step === 'quiz' && attempt && timerReady && remaining <= 0 && !submittedRef.current) {
       void submit();
@@ -253,7 +253,11 @@ export function TestPage() {
 
   if (access.loading) {
     return (
-      <WorkspacePage icon={ShieldCheck} title="Loading workspace" description="Checking your class access…">
+      <WorkspacePage
+        icon={ShieldCheck}
+        title="Loading workspace"
+        description="Checking your class access…"
+      >
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
@@ -301,7 +305,11 @@ export function TestPage() {
           setTopicIds([]);
         }}
         onTopicToggle={(topicId) => {
-          setTopicIds((current) => current.includes(topicId) ? current.filter((id) => id !== topicId) : [...current, topicId]);
+          setTopicIds((current) =>
+            current.includes(topicId)
+              ? current.filter((id) => id !== topicId)
+              : [...current, topicId],
+          );
         }}
         onSelectAllTopics={() => setTopicIds([])}
         onCountChange={setCount}
@@ -325,12 +333,17 @@ export function TestPage() {
             },
             {
               onSuccess: (started) => resume(started),
-              onError: (cause) => setError(cause instanceof Error ? cause.message : 'Could not start the test.'),
+              onError: (cause) =>
+                setError(cause instanceof Error ? cause.message : 'Could not start the test.'),
             },
           );
         }}
-        onResume={() => { if (activeAttempt) resume(activeAttempt); }}
-        onAbandon={() => { if (activeAttempt) abandonAttempt.mutate(activeAttempt.id, { onSuccess: () => reset() }); }}
+        onResume={() => {
+          if (activeAttempt) resume(activeAttempt);
+        }}
+        onAbandon={() => {
+          if (activeAttempt) abandonAttempt.mutate(activeAttempt.id, { onSuccess: () => reset() });
+        }}
       />
     );
   }
@@ -459,9 +472,13 @@ export function TestPage() {
                     transition={{ duration: 0.22, ease: 'easeOut' }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="min-w-0 truncate pr-2">{current.concept || 'Graded question'}</span>
+                      <span className="min-w-0 truncate pr-2">
+                        {current.concept || 'Graded question'}
+                      </span>
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="muted" className="capitalize">{current.difficulty}</Badge>
+                        <Badge variant="muted" className="capitalize">
+                          {current.difficulty}
+                        </Badge>
                         <Badge variant="primary">{QUESTION_KIND_LABELS[kindOf(current)]}</Badge>
                       </div>
                     </div>
@@ -471,7 +488,9 @@ export function TestPage() {
                         <CircleHelp className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="t-meta text-muted-foreground">Question {position + 1} of {questions.length}</p>
+                        <p className="t-meta text-muted-foreground">
+                          Question {position + 1} of {questions.length}
+                        </p>
                         <p
                           dir="auto"
                           className="mt-1 whitespace-pre-wrap break-words text-pretty text-sm font-medium leading-relaxed sm:text-[0.95rem]"
@@ -518,7 +537,7 @@ export function TestPage() {
                           const selected = answers[current.id] === index;
                           return (
                             <button
-                              key={index}
+                              key={`${current.id}-${option}`}
                               type="button"
                               aria-pressed={selected}
                               onClick={() => {
@@ -542,10 +561,15 @@ export function TestPage() {
                               >
                                 {String.fromCharCode(65 + index)}
                               </span>
-                              <span dir="auto" className="min-w-0 flex-1 break-words leading-relaxed">
+                              <span
+                                dir="auto"
+                                className="min-w-0 flex-1 break-words leading-relaxed"
+                              >
                                 {option}
                               </span>
-                              {selected && <Check className="ml-auto size-4 shrink-0" aria-hidden />}
+                              {selected && (
+                                <Check className="ml-auto size-4 shrink-0" aria-hidden />
+                              )}
                             </button>
                           );
                         })
@@ -563,11 +587,17 @@ export function TestPage() {
                       </Button>
                       <div className="ml-auto flex items-center gap-2">
                         {last ? (
-                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => setConfirmOpen(true)}>
+                          <Button
+                            className="h-9 min-h-9 text-fluid-2xs"
+                            onClick={() => setConfirmOpen(true)}
+                          >
                             Review & submit <ArrowRight aria-hidden />
                           </Button>
                         ) : (
-                          <Button className="h-9 min-h-9 text-fluid-2xs" onClick={() => goTo(position + 1)}>
+                          <Button
+                            className="h-9 min-h-9 text-fluid-2xs"
+                            onClick={() => goTo(position + 1)}
+                          >
                             Next <ArrowRight aria-hidden />
                           </Button>
                         )}

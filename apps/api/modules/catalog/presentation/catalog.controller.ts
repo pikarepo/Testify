@@ -31,7 +31,7 @@ import {
   TopicUpdateDTOSchema,
 } from 'app-shared';
 import type { Context } from 'hono';
-import { z, type ZodSchema } from 'zod';
+import { type ZodSchema, z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import { contentDisposition } from '../../../lib/content-disposition';
 import type { CatalogAppService } from '../application/catalog.app.service';
@@ -65,7 +65,10 @@ function csvQuery(value: unknown): string[] | undefined {
     return value.filter((item): item is string => typeof item === 'string');
   }
   if (typeof value === 'string') {
-    const items = value.split(',').map((item) => item.trim()).filter(Boolean);
+    const items = value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
     return items.length > 0 ? items : undefined;
   }
   return undefined;
@@ -232,7 +235,11 @@ export class CatalogController extends BaseController<CatalogAppService> {
   subjectTree = async (c: Context) =>
     this.ok(
       c,
-      await this.service.getSubjectTree(this.param(c, 'id', IdSchema), undefined, studentProfile(c)),
+      await this.service.getSubjectTree(
+        this.param(c, 'id', IdSchema),
+        undefined,
+        studentProfile(c),
+      ),
     );
 
   // ── Chapters & topics ──────────────────────────────────────────────────────
@@ -306,7 +313,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const rawTypes = c.req.query('types');
     const rawMode = c.req.query('difficultyMode');
     const difficultyMode =
-      typeof extra.difficultyMode === 'string' ? extra.difficultyMode : rawMode ?? undefined;
+      typeof extra.difficultyMode === 'string' ? extra.difficultyMode : (rawMode ?? undefined);
     const profile = c.get('profile') as { role?: string } | undefined;
     return this.ok(
       c,
@@ -376,10 +383,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) throw new BadRequestError('Choose an image to upload.');
-    return this.created(
-      c,
-      await this.service.uploadQuestionAsset(questionId, 'image', file),
-    );
+    return this.created(c, await this.service.uploadQuestionAsset(questionId, 'image', file));
   };
 
   uploadQuestionPdf = async (c: Context) => {
@@ -387,10 +391,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) throw new BadRequestError('Choose a PDF to upload.');
-    return this.created(
-      c,
-      await this.service.uploadQuestionAsset(questionId, 'pdf', file),
-    );
+    return this.created(c, await this.service.uploadQuestionAsset(questionId, 'pdf', file));
   };
 
   removeQuestionAsset = async (c: Context) => {
@@ -401,10 +402,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   // ── Chapter content ────────────────────────────────────────────────────────
   listContent = async (c: Context) =>
-    this.ok(
-      c,
-      await this.service.listContents(this.param(c, 'id', IdSchema), studentProfile(c)),
-    );
+    this.ok(c, await this.service.listContents(this.param(c, 'id', IdSchema), studentProfile(c)));
 
   uploadContent = async (c: Context) => {
     const chapterId = this.param(c, 'id', IdSchema);
@@ -414,9 +412,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       throw new BadRequestError('Choose a PDF file to upload.');
     }
     const chosenTitle =
-      typeof form['title'] === 'string' && form['title'].trim()
-        ? form['title'].trim()
-        : file.name;
+      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
     return this.created(
       c,
       await this.service.createPdfContent(
@@ -436,9 +432,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       throw new BadRequestError('Choose a ZIP file to upload.');
     }
     const chosenTitle =
-      typeof form['title'] === 'string' && form['title'].trim()
-        ? form['title'].trim()
-        : file.name;
+      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
     return this.created(
       c,
       await this.service.createZipContent(
@@ -467,7 +461,8 @@ export class CatalogController extends BaseController<CatalogAppService> {
     if (!token) throw new BadRequestError('A signed URL token is required.');
     const file = await this.service.resolveSignedContent(token);
     c.header('Content-Type', file.mimeType);
-    const safeTitle = (file.title || 'content').replace(/[\x00-\x1f\x7f"\\/;]+/g, ' ').trim() || 'content';
+    const unsafeTitleChars = new RegExp('[\\x00-\\x1f\\x7f"\\\\/;]+', 'g');
+    const safeTitle = (file.title || 'content').replace(unsafeTitleChars, ' ').trim() || 'content';
     c.header('Content-Disposition', `inline; filename="${encodeURIComponent(safeTitle)}"`);
     c.header('Cache-Control', 'private, max-age=3600');
     return c.body(file.bytes, 200);
@@ -523,9 +518,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       throw new BadRequestError('Choose an image to upload.');
     }
     const title =
-      typeof form['title'] === 'string' && form['title'].trim()
-        ? form['title'].trim()
-        : file.name;
+      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
     return this.created(
       c,
       await this.service.createImageContent(chapterId, title, file, c.get('userId')),

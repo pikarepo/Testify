@@ -17,10 +17,11 @@
  * replace applying the files to a real Supabase project once, because the
  * platform's own schema (auth/storage) is shimmed here.
  */
-import { PGlite } from '@electric-sql/pglite';
-import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
 const migrationsDir = join(import.meta.dir, '..', 'supabase', 'migrations');
 
@@ -107,10 +108,7 @@ async function one<T = Record<string, unknown>>(
   return result.rows[0];
 }
 
-async function all<T = Record<string, unknown>>(
-  sql: string,
-  params?: unknown[],
-): Promise<T[]> {
+async function all<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]> {
   const result = await db.query<T>(sql, params);
   return result.rows;
 }
@@ -241,7 +239,10 @@ if (firstPassOk) {
        join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'`,
   );
-  check(`RLS enabled on public tables (${rls?.protected}/${rls?.total})`, (rls?.protected ?? 0) > 0);
+  check(
+    `RLS enabled on public tables (${rls?.protected}/${rls?.total})`,
+    (rls?.protected ?? 0) > 0,
+  );
 
   const bucket = await one<{ id: string }>(
     "select id from storage.buckets where id = 'chapter-content'",
@@ -267,7 +268,11 @@ if (firstPassOk) {
 
   const first = await importCatalog();
   check('import creates both chapters', first?.chaptersCreated === 2, first);
-  check('import creates only the 2 real topics (mirror dropped)', first?.topicsCreated === 2, first);
+  check(
+    'import creates only the 2 real topics (mirror dropped)',
+    first?.topicsCreated === 2,
+    first,
+  );
   check('import creates 3 questions', first?.questionsCreated === 3, first);
   check('import returns a subjectId', typeof first?.subjectId === 'string', first);
 
@@ -275,7 +280,11 @@ if (firstPassOk) {
     `select count(*)::int as count from public.topics
       where regexp_replace(lower(btrim(title)), '\\s+', ' ', 'g') = 'conversions: binary'`,
   );
-  check('no topic mirrors its chapter title (case/whitespace variants too)', mirror?.count === 0, mirror);
+  check(
+    'no topic mirrors its chapter title (case/whitespace variants too)',
+    mirror?.count === 0,
+    mirror,
+  );
 
   const directCheck = await one<{ definition: string }>(
     `select pg_get_constraintdef(oid) as definition

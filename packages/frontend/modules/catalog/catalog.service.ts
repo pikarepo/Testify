@@ -4,14 +4,14 @@ import type {
   CatalogTopic,
   ChapterContent,
   ClassRoom,
+  DifficultyModeValue,
   Midterm,
+  QuestionKindValue,
+  QuestionTypeValue,
   QuizAssignment,
   Semester,
   Subject,
   SubjectTree,
-  DifficultyModeValue,
-  QuestionKindValue,
-  QuestionTypeValue,
 } from 'app-shared';
 import { http } from '../../lib';
 
@@ -68,7 +68,10 @@ export class CatalogService {
   deleteClass(id: string): Promise<null> {
     return http.delete<null>(`/catalog/classes/${id}`);
   }
-  selectClassroom(input: { semesterId: string; classId: string }): Promise<{ semesterId: string; classId: string }> {
+  selectClassroom(input: {
+    semesterId: string;
+    classId: string;
+  }): Promise<{ semesterId: string; classId: string }> {
     return http.patch('/catalog/me/classroom', input);
   }
 
@@ -136,7 +139,21 @@ export class CatalogService {
     return http.delete<null>(`/catalog/topics/${id}`);
   }
 
-  listQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; questionKinds?: QuestionKindValue[]; types?: QuestionTypeValue[]; difficultyMode?: DifficultyModeValue; limit?: number; offset?: number; includeTotal?: boolean } = {}): Promise<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }> {
+  listQuestions(
+    scope: {
+      subjectId?: string;
+      chapterId?: string;
+      topicId?: string;
+      questionKinds?: QuestionKindValue[];
+      types?: QuestionTypeValue[];
+      difficultyMode?: DifficultyModeValue;
+      limit?: number;
+      offset?: number;
+      includeTotal?: boolean;
+    } = {},
+  ): Promise<
+    CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }
+  > {
     // Arrays are serialised here so the wire format is explicitly CSV; other
     // filters keep their existing string/number handling.
     const params: Record<string, string | number | undefined> = {
@@ -150,7 +167,9 @@ export class CatalogService {
       offset: scope.offset,
       includeTotal: scope.includeTotal === undefined ? undefined : String(scope.includeTotal),
     };
-    return http.get<CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }>(`/catalog/questions${query(params)}`);
+    return http.get<
+      CatalogQuestion[] | { items: CatalogQuestion[]; total: number; limit: number; offset: number }
+    >(`/catalog/questions${query(params)}`);
   }
   createQuestion(input: QuestionPatch): Promise<CatalogQuestion> {
     return http.post<CatalogQuestion>('/catalog/questions', input);
@@ -167,15 +186,24 @@ export class CatalogService {
   deleteQuestion(id: string): Promise<null> {
     return http.delete<null>(`/catalog/questions/${id}`);
   }
-  deleteQuestions(scope: { subjectId?: string; chapterId?: string; topicId?: string; confirm: 'DELETE' }): Promise<{ deleted: number }> {
+  deleteQuestions(scope: {
+    subjectId?: string;
+    chapterId?: string;
+    topicId?: string;
+    confirm: 'DELETE';
+  }): Promise<{ deleted: number }> {
     return http.delete<{ deleted: number }>(`/catalog/questions${query(scope as any)}`);
   }
-  uploadQuestionAsset(questionId: string, kind: "image" | "pdf", file: File): Promise<CatalogQuestion> {
+  uploadQuestionAsset(
+    questionId: string,
+    kind: 'image' | 'pdf',
+    file: File,
+  ): Promise<CatalogQuestion> {
     const form = new FormData();
     form.set('file', file);
     return http.upload<CatalogQuestion>(`/catalog/questions/${questionId}/${kind}`, form);
   }
-  removeQuestionAsset(questionId: string, kind: "image" | "pdf"): Promise<null> {
+  removeQuestionAsset(questionId: string, kind: 'image' | 'pdf'): Promise<null> {
     return http.delete<null>(`/catalog/questions/${questionId}/assets/${kind}`);
   }
 

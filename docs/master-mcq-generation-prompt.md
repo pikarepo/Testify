@@ -43,7 +43,7 @@ Category weights:         [optional: user-supplied percentages summing to 100; i
 Additional instructions:  [optional]
 ```
 
-If a structure file (`targets.json`) is supplied, its **chapter/topic titles, weights, order, and targets are canonical and locked** — you may adjust question *counts*, never the titles or weights.
+If a structure file (`targets.json`) is supplied, its **chapter/topic titles, weights, order, and targets are canonical and locked** — you may adjust question _counts_, never the titles or weights.
 
 ---
 
@@ -128,9 +128,13 @@ Output **one JSON object only** (no markdown, no comments, no trailing commas) t
 ```json
 {
   "semester": { "code": "lowercase-slug", "name": "Semester Name" },
-  "class":    { "code": "lowercase-slug", "name": "Class Name" },
-  "subject":  { "slug": "lowercase-slug", "name": "Subject Name", "description": "Short description" },
-  "midterm":  { "code": "mid-1", "name": "Midterm 1", "position": 0, "isActive": true },
+  "class": { "code": "lowercase-slug", "name": "Class Name" },
+  "subject": {
+    "slug": "lowercase-slug",
+    "name": "Subject Name",
+    "description": "Short description"
+  },
+  "midterm": { "code": "mid-1", "name": "Midterm 1", "position": 0, "isActive": true },
   "chapters": [
     {
       "title": "Bare Chapter Title",
@@ -186,20 +190,20 @@ Output **one JSON object only** (no markdown, no comments, no trailing commas) t
 
 For large banks, fan out agents in **phases**, never all editing at once.
 
-| Phase | Agent role | Count | Writes | Marker / gate |
-|---|---|---:|---|---|
-| 0 | PDF extractor (one per PDF) | #PDFs | `/tmp/<project>/*.txt` | all text files present, read fully |
-| 1 | Coordinator / contract owner | 1 | structure file, `CONTRIBUTING.md`, work-split doc | ownership table filled before parallel work |
-| 2 | Builder — shard `s` (topic family) | S = ceil(N/150) | exactly one owned `.tsv` | `.builder<s>-done` |
-| 3 | Scope cleanup — shard `s` | S | same owned shard | `.scope-<s>.log` (deleted/reworded rows) |
-| 4 | Expansion — shard `s` | S | same owned shard | `.expand-<s>-done` (per-topic counts, no build) |
-| 5 | Per-file verifier — shard `s` | S | **nothing (read-only)** | `.verify-<s>-report.txt` with numbered `S/L/O` FAILs |
-| 6 | Fixer — shard `s` with FAILs | ≤ S | only its own shard | `.fix-<s>.log` (prefer reword over delete) |
-| 7 | Global scope-scan agents | S (or 6 chapter-halves) | nothing | flag list handed to adjudicators |
-| 8 | Specialist adjudicators (numeric, scope-in-prompt, meta-option) | 1–3 | nothing | per-flag `REAL / FALSE POSITIVE / BORDERLINE` |
-| 9 | Builder (single, serialized) | 1 | JSON outputs | run **only** after every earlier marker exists; build must exit 0 |
-| 10 | JSON auditors — 12 slices | 12 | nothing | `.reaudit-NN-<slice>.txt`, PASS/FAIL |
-| 11 | Final auditor | 1 | nothing | final PASS; then delete JSON and rebuild once more for delivery |
+| Phase | Agent role                                                      |                   Count | Writes                                            | Marker / gate                                                     |
+| ----- | --------------------------------------------------------------- | ----------------------: | ------------------------------------------------- | ----------------------------------------------------------------- |
+| 0     | PDF extractor (one per PDF)                                     |                   #PDFs | `/tmp/<project>/*.txt`                            | all text files present, read fully                                |
+| 1     | Coordinator / contract owner                                    |                       1 | structure file, `CONTRIBUTING.md`, work-split doc | ownership table filled before parallel work                       |
+| 2     | Builder — shard `s` (topic family)                              |         S = ceil(N/150) | exactly one owned `.tsv`                          | `.builder<s>-done`                                                |
+| 3     | Scope cleanup — shard `s`                                       |                       S | same owned shard                                  | `.scope-<s>.log` (deleted/reworded rows)                          |
+| 4     | Expansion — shard `s`                                           |                       S | same owned shard                                  | `.expand-<s>-done` (per-topic counts, no build)                   |
+| 5     | Per-file verifier — shard `s`                                   |                       S | **nothing (read-only)**                           | `.verify-<s>-report.txt` with numbered `S/L/O` FAILs              |
+| 6     | Fixer — shard `s` with FAILs                                    |                     ≤ S | only its own shard                                | `.fix-<s>.log` (prefer reword over delete)                        |
+| 7     | Global scope-scan agents                                        | S (or 6 chapter-halves) | nothing                                           | flag list handed to adjudicators                                  |
+| 8     | Specialist adjudicators (numeric, scope-in-prompt, meta-option) |                     1–3 | nothing                                           | per-flag `REAL / FALSE POSITIVE / BORDERLINE`                     |
+| 9     | Builder (single, serialized)                                    |                       1 | JSON outputs                                      | run **only** after every earlier marker exists; build must exit 0 |
+| 10    | JSON auditors — 12 slices                                       |                      12 | nothing                                           | `.reaudit-NN-<slice>.txt`, PASS/FAIL                              |
+| 11    | Final auditor                                                   |                       1 | nothing                                           | final PASS; then delete JSON and rebuild once more for delivery   |
 
 **Invariants:**
 
@@ -271,6 +275,7 @@ Return **two artifacts**:
 
 1. **Overview** — subject, total MCQs, chapters/topics with weights and quotas, difficulty/type targets, syllabus source and grounding limits.
 2. **Topic-wise MCQs** — numbered continuously `Q1…QN`, each as:
+
    ```
    Q1. [question statement]
    A. [Option A]
@@ -279,6 +284,7 @@ Return **two artifacts**:
    D. [Option D]
    Correct Answer: B. [Correct option text]
    ```
+
    Derive the letter from `correctOption` (`0→A, 1→B, 2→C, 3→D`) **after** the final option order exists — `B` is illustrative, never a fixed position. Never author this format separately from the JSON.
 3. **Consolidated answer key** — compact `Q1-B, Q2-D, Q3-A, …`, matching the per-question answers exactly.
 4. **QA report** — total generated, category-wise counts/percentages, difficulty distribution, type coverage, correctOption distribution, duplicate/near-duplicate check, banned-term and out-of-scope checks, answer-accuracy checks, and **any accepted deviations** (e.g. a shortfall or a 27/50/22 difficulty split within tolerance).

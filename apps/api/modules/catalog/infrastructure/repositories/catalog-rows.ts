@@ -92,4 +92,12 @@ export const CONTENT_COLUMNS =
   'id, chapter_id, title, kind, storage_path, url, mime_type, size_bytes, uploaded_by, created_at';
 
 /** Row-level DTO helpers also need the shared camelCase domain types. */
-export type { CatalogChapter, CatalogQuestion, CatalogTopic, ChapterContent, ClassRoom, Semester, Subject };
+export type {
+  CatalogChapter,
+  CatalogQuestion,
+  CatalogTopic,
+  ChapterContent,
+  ClassRoom,
+  Semester,
+  Subject,
+};

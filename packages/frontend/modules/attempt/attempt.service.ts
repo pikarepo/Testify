@@ -6,10 +6,10 @@ import type {
   SubmittedAnswer,
 } from 'app-domain';
 import {
-  StartAttemptDTOSchema,
   type QuestionTypeValue,
   type SaveProgressDTO,
   type StartAttemptDTO,
+  StartAttemptDTOSchema,
   type SubmitAttemptDTO,
 } from 'app-shared';
 import { http } from '../../lib';
@@ -66,25 +66,16 @@ export class AttemptService {
   }
 
   saveProgress(attemptId: string, dto: SaveProgressDTO): Promise<SavedProgress> {
-    return http.put<SavedProgress>(
-      `/attempts/${encodeURIComponent(attemptId)}/progress`,
-      dto,
-    );
+    return http.put<SavedProgress>(`/attempts/${encodeURIComponent(attemptId)}/progress`, dto);
   }
 
   /** Quit a live attempt without grading it; it is voided for audit purposes. */
   abandon(attemptId: string): Promise<AttemptSummary> {
-    return http.post<AttemptSummary>(
-      `/attempts/${encodeURIComponent(attemptId)}/abandon`,
-      {},
-    );
+    return http.post<AttemptSummary>(`/attempts/${encodeURIComponent(attemptId)}/abandon`, {});
   }
 
   submit(attemptId: string, dto: SubmitAttemptDTO): Promise<SubmittedAttempt> {
-    return http.post<SubmittedAttempt>(
-      `/attempts/${encodeURIComponent(attemptId)}/submit`,
-      dto,
-    );
+    return http.post<SubmittedAttempt>(`/attempts/${encodeURIComponent(attemptId)}/submit`, dto);
   }
 
   /** Optional midterm scope; older APIs ignore the query param. */

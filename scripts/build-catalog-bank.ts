@@ -18,7 +18,10 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CatalogImportDTOSchema } from '../packages/shared/request-dtos/catalog';
 
-const SOURCE_DIR = join(import.meta.dir, process.env.BANK_SOURCE_DIR ?? 'catalog-source/applied-physics');
+const SOURCE_DIR = join(
+  import.meta.dir,
+  process.env.BANK_SOURCE_DIR ?? 'catalog-source/applied-physics',
+);
 const OUT_DIR = join(import.meta.dir, process.env.BANK_OUT_DIR ?? '../data/catalog/bank_1');
 
 const targets = JSON.parse(readFileSync(join(SOURCE_DIR, 'targets.json'), 'utf8')) as {
@@ -53,7 +56,9 @@ const topicKey = (chapter: string, topic: string) => `${chapter}\u0000${topic}`;
 
 const CANONICAL_CHAPTERS = new Set(targets.chapters.map((chapter) => chapter.title));
 const CANONICAL_TOPICS = new Set(
-  targets.chapters.flatMap((chapter) => chapter.topics.map((topic) => topicKey(chapter.title, topic.title))),
+  targets.chapters.flatMap((chapter) =>
+    chapter.topics.map((topic) => topicKey(chapter.title, topic.title)),
+  ),
 );
 
 const errors: string[] = [];
@@ -106,10 +111,10 @@ function readSources(): QuestionBank {
     let chapterTitle: string | undefined;
     let topicTitle: string | undefined;
 
-    lines.forEach((raw, index) => {
+    for (const [index, raw] of lines.entries()) {
       const lineNo = index + 1;
       const line = raw.replace(/\r$/, '');
-      if (line.trim() === '' || line.startsWith('#')) return;
+      if (line.trim() === '' || line.startsWith('#')) continue;
 
       const cells = line.split('\t').map((cell) => cell.trim());
 
@@ -127,11 +132,14 @@ function readSources(): QuestionBank {
         }
         chapterTitle = title;
         topicTitle = undefined;
-        return;
+        continue;
       }
 
       if (cells[0] === '@topic') {
-        if (!chapterTitle) return fail(file, lineNo, 'topic before any chapter');
+        if (!chapterTitle) {
+          fail(file, lineNo, 'topic before any chapter');
+          continue;
+        }
         const title = cells[1] ?? '';
         const weight = Number(cells[2] ?? '');
         if (title.length < 2 || title.length > 160) {
@@ -141,21 +149,35 @@ function readSources(): QuestionBank {
           fail(file, lineNo, `topic weight must be 0-100, got "${cells[2]}"`);
         }
         if (!CANONICAL_TOPICS.has(topicKey(chapterTitle, title))) {
-          fail(file, lineNo, `unknown topic "${title}" in chapter "${chapterTitle}" (must match targets.json exactly)`);
+          fail(
+            file,
+            lineNo,
+            `unknown topic "${title}" in chapter "${chapterTitle}" (must match targets.json exactly)`,
+          );
         }
         topicTitle = title;
-        return;
+        continue;
       }
 
       if (!chapterTitle || !topicTitle) {
-        return fail(file, lineNo, 'question before chapter/topic header');
+        fail(file, lineNo, 'question before chapter/topic header');
+        continue;
       }
       if (cells.length !== 9) {
-        return fail(file, lineNo, `expected 9 tab-separated fields, got ${cells.length}`);
+        fail(file, lineNo, `expected 9 tab-separated fields, got ${cells.length}`);
+        continue;
       }
 
       const [prompt, optA, optB, optC, optD, correctIndex, concept, difficulty, type] = cells as [
-        string, string, string, string, string, string, string, string, string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
       ];
 
       if (prompt.length < 10 || prompt.length > 600) {
@@ -203,7 +225,7 @@ function readSources(): QuestionBank {
       });
       chapterTopics.set(topicTitle, questions);
       bank.set(chapterTitle, chapterTopics);
-    });
+    }
   }
 
   return bank;
@@ -219,7 +241,6 @@ function buildPayload(bank: QuestionBank, keep?: (questionIndex: number) => bool
     name: 'BS CS 1A',
   };
   return {
-
     subject: {
       slug: targets.subject.replace(/[^a-z0-9-]+/g, '-'),
       name: targets.subject,
@@ -232,7 +253,9 @@ function buildPayload(bank: QuestionBank, keep?: (questionIndex: number) => bool
       weightPercent: chapter.weight,
       topics: chapter.topics.map((topic, topicIndex) => {
         const questions = bank.get(chapter.title)?.get(topic.title) ?? [];
-        const selected = keep ? questions.filter((_, questionIndex) => keep(questionIndex)) : questions;
+        const selected = keep
+          ? questions.filter((_, questionIndex) => keep(questionIndex))
+          : questions;
         return {
           title: topic.title,
           description: '',
@@ -283,7 +306,8 @@ if (errors.length > 0) {
 
 function totalQuestions(payload: ReturnType<typeof buildPayload>): number {
   return payload.chapters.reduce(
-    (sum, chapter) => sum + chapter.topics.reduce((inner, topic) => inner + topic.questions.length, 0),
+    (sum, chapter) =>
+      sum + chapter.topics.reduce((inner, topic) => inner + topic.questions.length, 0),
     0,
   );
 }
@@ -292,7 +316,8 @@ const full = buildPayload(sources);
 const parsed = CatalogImportDTOSchema.safeParse(full);
 if (!parsed.success) {
   console.error('Built payload failed CatalogImportDTOSchema:');
-  for (const issue of parsed.error.issues) console.error(` - ${issue.path.join('.')}: ${issue.message}`);
+  for (const issue of parsed.error.issues)
+    console.error(` - ${issue.path.join('.')}: ${issue.message}`);
   process.exit(1);
 }
 
@@ -305,7 +330,9 @@ const write = (name: string, payload: unknown) => {
 write('bank_1.json', full);
 
 const questions = full.chapters.flatMap((chapter) =>
-  chapter.topics.flatMap((topic) => topic.questions.map((question) => ({ chapter: chapter.title, ...question }))),
+  chapter.topics.flatMap((topic) =>
+    topic.questions.map((question) => ({ chapter: chapter.title, ...question })),
+  ),
 );
 
 const tally = (key: 'difficulty' | 'type') => {
@@ -315,12 +342,19 @@ const tally = (key: 'difficulty' | 'type') => {
 };
 
 console.log(`Built bank_1.json in ${OUT_DIR} (${questions.length} questions)`);
-console.log(`Subject: ${full.subject.name} | chapters: ${full.chapters.length} | topics: ${full.chapters.reduce((s, c) => s + c.topics.length, 0)}`);
+console.log(
+  `Subject: ${full.subject.name} | chapters: ${full.chapters.length} | topics: ${full.chapters.reduce((s, c) => s + c.topics.length, 0)}`,
+);
 console.log('\nChapter distribution:');
 for (const chapter of full.chapters) {
   const count = chapter.topics.reduce((sum, topic) => sum + topic.questions.length, 0);
-  console.log(`  ${String(count).padStart(4)}  ${String(chapter.weightPercent).padStart(5)}%  ${chapter.title}`);
+  console.log(
+    `  ${String(count).padStart(4)}  ${String(chapter.weightPercent).padStart(5)}%  ${chapter.title}`,
+  );
 }
 console.log('\nDifficulty:');
-for (const [label, count] of tally('difficulty')) console.log(`  ${label.padEnd(10)} ${String(count).padStart(4)}  ${((count / questions.length) * 100).toFixed(1)}%`);
+for (const [label, count] of tally('difficulty'))
+  console.log(
+    `  ${label.padEnd(10)} ${String(count).padStart(4)}  ${((count / questions.length) * 100).toFixed(1)}%`,
+  );
 console.log('\nPayload is a valid CatalogImportDTO object.');

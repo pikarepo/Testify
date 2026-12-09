@@ -142,20 +142,20 @@ $EDITOR apps/api/.env
 
 Required for a working production stack:
 
-| Variable | Value / source |
-|---|---|
-| `DATABASE_URL` | `postgresql://testify:…@127.0.0.1:5432/testify` |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (one value, keep it) |
-| `BETTER_AUTH_URL` | `https://go-quiz.duckdns.org` |
-| `APP_URL` | `https://go-quiz.duckdns.org` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client |
-| `CORS_ORIGIN` | `https://go-quiz.duckdns.org` |
-| `TRUST_PROXY` | `true` (the reverse proxy sets `X-Forwarded-For`) |
-| `STORAGE_DRIVER` | `local` |
-| `STORAGE_ROOT` | `/var/lib/testify/storage` |
-| `REDIS_URL` | `redis://127.0.0.1:6379` |
-| `ADMIN_BOOTSTRAP_EMAILS` | your admin Google email |
-| `NODE_ENV` | `production` |
+| Variable                                    | Value / source                                    |
+| ------------------------------------------- | ------------------------------------------------- |
+| `DATABASE_URL`                              | `postgresql://testify:…@127.0.0.1:5432/testify`   |
+| `BETTER_AUTH_SECRET`                        | `openssl rand -base64 32` (one value, keep it)    |
+| `BETTER_AUTH_URL`                           | `https://go-quiz.duckdns.org`                     |
+| `APP_URL`                                   | `https://go-quiz.duckdns.org`                     |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client                         |
+| `CORS_ORIGIN`                               | `https://go-quiz.duckdns.org`                     |
+| `TRUST_PROXY`                               | `true` (the reverse proxy sets `X-Forwarded-For`) |
+| `STORAGE_DRIVER`                            | `local`                                           |
+| `STORAGE_ROOT`                              | `/var/lib/testify/storage`                        |
+| `REDIS_URL`                                 | `redis://127.0.0.1:6379`                          |
+| `ADMIN_BOOTSTRAP_EMAILS`                    | your admin Google email                           |
+| `NODE_ENV`                                  | `production`                                      |
 
 Do **not** set `RATE_LIMIT_ENABLED=false` in production.
 
@@ -251,12 +251,12 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://go-quiz.duckdns.org/api/auth/
 
 Secrets (Settings → Secrets and variables → Actions → Secrets):
 
-| Secret | Meaning |
-|---|---|
-| `VPS_HOST` | server address (unused when `DEPLOY_HOSTS` is set) |
-| `VPS_USER` | SSH user |
-| `VPS_SSH_KEY` | private key that can run `git`, `bun`, and restart the stack |
-| `VPS_REPO_PATH` | optional; defaults to `/home/abdul/Testify` |
+| Secret          | Meaning                                                      |
+| --------------- | ------------------------------------------------------------ |
+| `VPS_HOST`      | server address (unused when `DEPLOY_HOSTS` is set)           |
+| `VPS_USER`      | SSH user                                                     |
+| `VPS_SSH_KEY`   | private key that can run `git`, `bun`, and restart the stack |
+| `VPS_REPO_PATH` | optional; defaults to `/home/abdul/Testify`                  |
 
 Variable (optional): `DEPLOY_HOSTS` = JSON array for multiple servers.
 
@@ -283,12 +283,14 @@ Do this with the old stack still running and the old Supabase project intact.
 3. **Rehearse** the restore into a scratch database and run the app smoke test
    there. `restore.sh` drops `public` and replays the Supabase schema, so it is
    for rehearsal only.
-4. **Production import** is *data-only* on top of the migrated schema:
+4. **Production import** is _data-only_ on top of the migrated schema:
+
    ```bash
    pg_dump "$SOURCE_DATABASE_URL" --data-only --no-owner --no-privileges \
      --schema=public --column-inserts --file cutover-data.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f cutover-data.sql
    ```
+
    Run it in a maintenance window, immediately after a fresh snapshot.
 5. **Copy storage** (`chapter-content` objects) into `STORAGE_ROOT` manually
    (one-time cutover tooling removed after conversion).
@@ -345,7 +347,7 @@ dashboard.
 - **Code:** the workflow rolls back automatically when the new build is not
   healthy. Manually: `git checkout <previous-main-commit>` and rerun the deploy
   steps (`bun install`, `bun run build`, `bun run start:all`).
-- **Database:** migrations are forward-only. A rollback of the *code* is safe
+- **Database:** migrations are forward-only. A rollback of the _code_ is safe
   for additive migrations; a migration that changed data needs the Supabase
   snapshot. Keep the old Supabase project read-only until the window closes.
 - **Full revert:** point the reverse proxy/DNS back at the Supabase build and
@@ -354,14 +356,14 @@ dashboard.
 
 ## 14. Troubleshooting
 
-| Symptom | Check |
-|---|---|
-| Deploy stops at "DATABASE_URL is not set" | key missing from `apps/api/.env` on the server |
-| `preflight: could not connect` | `systemctl status postgresql`, role/password, `pg_hba.conf` |
-| `preflight: schema is incomplete` | `bun run migrations:apply` |
-| `preflight: the pgcrypto extension is missing` | `create extension` as superuser |
-| API healthy but `/practice` 502 | web process crashed; `tail "$HOME/go-quiz-production.log"` |
-| Google login 400 | callback URI mismatch (`/api/auth/callback/google`) |
-| All clients rate-limited | Redis state: `redis-cli -p 6379 --scan --pattern 'physics:rl*'` |
-| Upload 413 | reverse-proxy body limit, not the app |
-| Old users see an empty dashboard | identity conversion not done; profiles/attempts still use old UUIDs |
+| Symptom                                        | Check                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| Deploy stops at "DATABASE_URL is not set"      | key missing from `apps/api/.env` on the server                      |
+| `preflight: could not connect`                 | `systemctl status postgresql`, role/password, `pg_hba.conf`         |
+| `preflight: schema is incomplete`              | `bun run migrations:apply`                                          |
+| `preflight: the pgcrypto extension is missing` | `create extension` as superuser                                     |
+| API healthy but `/practice` 502                | web process crashed; `tail "$HOME/go-quiz-production.log"`          |
+| Google login 400                               | callback URI mismatch (`/api/auth/callback/google`)                 |
+| All clients rate-limited                       | Redis state: `redis-cli -p 6379 --scan --pattern 'physics:rl*'`     |
+| Upload 413                                     | reverse-proxy body limit, not the app                               |
+| Old users see an empty dashboard               | identity conversion not done; profiles/attempts still use old UUIDs |

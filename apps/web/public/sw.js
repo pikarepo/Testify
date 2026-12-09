@@ -7,17 +7,17 @@
  * - Guest attempts, reports and downloads never pass through here: they live in
  *   IndexedDB and no student activity is ever POSTed by the app while offline.
  */
-const CACHE = "go-quiz-offline-v1";
+const CACHE = 'go-quiz-offline-v1';
 
 const OFFLINE_API_PREFIXES = [
-  "/api/catalog/",
-  "/api/quiz/blueprint",
-  "/api/quiz/practice",
-  "/api/enrollment/verify",
+  '/api/catalog/',
+  '/api/quiz/blueprint',
+  '/api/quiz/practice',
+  '/api/enrollment/verify',
 ];
 
 function isCacheableApi(url) {
-  if (!url.pathname.startsWith("/api/")) return false;
+  if (!url.pathname.startsWith('/api/')) return false;
   return OFFLINE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 }
 
@@ -46,23 +46,25 @@ async function staleWhileRevalidate(request) {
   return cached || (await network) || Response.error();
 }
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE));
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener("fetch", (event) => {
+self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
@@ -73,14 +75,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === "navigate") {
+  if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
     return;
   }
 
-  if (["script", "style", "image", "font"].includes(request.destination)) {
+  if (['script', 'style', 'image', 'font'].includes(request.destination)) {
     event.respondWith(staleWhileRevalidate(request));
   }
 });

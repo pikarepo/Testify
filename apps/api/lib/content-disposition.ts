@@ -34,15 +34,13 @@ function encodeRfc5987(value: string): string {
  * `id` is only used as the ASCII fallback when the title has no usable Latin
  * characters, so the header is always valid and never embeds raw Unicode.
  */
-export function contentDisposition(
-  title: string,
-  id: string,
-  mimeType: string,
-): string {
+export function contentDisposition(title: string, id: string, mimeType: string): string {
   const extension = mimeType === 'application/zip' ? 'zip' : 'pdf';
+  // Intentionally strip C0 control chars + DEL + header/file unsafe chars.
+  const unsafeChars = new RegExp('[\\x00-\\x1f\\x7f"\\\\/;]+', 'g');
   const cleaned = title
     .replace(REPEATED_CONTENT_EXTENSION, '')
-    .replace(/[\x00-\x1f\x7f"\\/;]+/g, ' ')
+    .replace(unsafeChars, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const base = truncateGraphemes(cleaned, 100);
