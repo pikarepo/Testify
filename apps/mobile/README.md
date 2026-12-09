@@ -69,7 +69,7 @@ bundle at build time, so changing it needs a rebuild, not just a reload.
 
 ```bash
 cd apps/mobile
-npx expo prebuild --platform android --no-install
+bunx expo prebuild --platform android --no-install
 cd android
 ./gradlew assembleRelease
 # app/build/outputs/apk/release/app-release.apk
