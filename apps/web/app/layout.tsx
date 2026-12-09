@@ -55,6 +55,9 @@ const emoji = Noto_Color_Emoji({
 });
 
 export const metadata: Metadata = {
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+  },
   metadataBase: siteUrl,
   title: {
     default: 'Practice, test, understand',
@@ -84,6 +87,7 @@ export const metadata: Metadata = {
     description: siteDescription,
   },
   robots: { index: true, follow: true },
+
 };
 
 export const viewport: Viewport = {
