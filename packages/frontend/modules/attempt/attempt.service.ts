@@ -12,7 +12,7 @@ import {
   StartAttemptDTOSchema,
   type SubmitAttemptDTO,
 } from 'app-shared';
-import { http, type HttpRequestOptions } from '../../lib';
+import { type HttpRequestOptions, http } from '../../lib';
 
 /** The start/active endpoints deliberately omit `correctOption`. */
 export type StartedQuestion = Omit<QuestionSnapshot, 'correctOption'>;

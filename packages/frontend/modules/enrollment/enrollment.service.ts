@@ -1,5 +1,5 @@
 import type { ClassEnrollmentCode, VerifiedClassAccess } from 'app-shared';
-import { http, type HttpRequestOptions } from '../../lib';
+import { type HttpRequestOptions, http } from '../../lib';
 
 export interface EnrollmentCodeCreateInput {
   classId: string;

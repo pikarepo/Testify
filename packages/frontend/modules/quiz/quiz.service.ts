@@ -5,7 +5,7 @@ import type {
   QuestionKindValue,
   QuestionTypeValue,
 } from 'app-shared';
-import { http, type HttpRequestOptions } from '../../lib';
+import { type HttpRequestOptions, http } from '../../lib';
 
 export interface QuizSubjectOption {
   id: string;

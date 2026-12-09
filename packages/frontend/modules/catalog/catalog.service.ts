@@ -13,7 +13,7 @@ import type {
   Subject,
   SubjectTree,
 } from 'app-shared';
-import { http, type HttpRequestOptions } from '../../lib';
+import { type HttpRequestOptions, http } from '../../lib';
 
 type Patch = Record<string, unknown>;
 
@@ -250,10 +250,7 @@ export class CatalogService {
     return http.get<QuizAssignment[]>('/catalog/assignments', options);
   }
   listMyAssignments(midtermId?: string, options?: HttpRequestOptions): Promise<QuizAssignment[]> {
-    return http.get<QuizAssignment[]>(
-      `/catalog/assignments/mine${query({ midtermId })}`,
-      options,
-    );
+    return http.get<QuizAssignment[]>(`/catalog/assignments/mine${query({ midtermId })}`, options);
   }
   createAssignment(input: AssignmentPatch): Promise<QuizAssignment> {
     return http.post<QuizAssignment>('/catalog/assignments', input);

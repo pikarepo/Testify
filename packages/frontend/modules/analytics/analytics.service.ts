@@ -16,7 +16,7 @@ import type {
   StudentListQueryDTO,
   VoidAttemptDTO,
 } from 'app-shared';
-import { http, type HttpRequestOptions, type PaginatedResponse } from '../../lib';
+import { type HttpRequestOptions, http, type PaginatedResponse } from '../../lib';
 
 export interface AdminAttemptDetail {
   attempt: AttemptSummary;

@@ -1,6 +1,6 @@
 import type { ProfileSnapshot, Role } from 'app-domain';
 import { authAdapter } from '../../adapters/auth';
-import { getApiBaseUrl, http, type HttpRequestOptions } from '../../lib';
+import { getApiBaseUrl, type HttpRequestOptions, http } from '../../lib';
 
 export interface AuthResult {
   profile: ProfileSnapshot;

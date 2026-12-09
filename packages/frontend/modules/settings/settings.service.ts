@@ -1,5 +1,5 @@
 import type { SecuritySettings } from 'app-shared';
-import { http, type HttpRequestOptions } from '../../lib';
+import { type HttpRequestOptions, http } from '../../lib';
 
 export class SettingsService {
   get(options?: HttpRequestOptions): Promise<SecuritySettings> {
