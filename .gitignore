@@ -45,3 +45,4 @@ bun.lockb
 /data/
 scripts/catalog-source/**/.*
 scripts/catalog-source/
+nano.txt

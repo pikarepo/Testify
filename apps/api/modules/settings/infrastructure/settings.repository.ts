@@ -24,8 +24,7 @@ export interface SecuritySettingsSnapshot {
   updatedAt: string;
 }
 
-const CONFLICT_MESSAGE =
-  'Settings changed while they were being saved. Reload and try again.';
+const CONFLICT_MESSAGE = 'Settings changed while they were being saved. Reload and try again.';
 
 /**
  * Typed singleton row. Reads propagate errors so a failed periodic refresh
@@ -138,7 +137,9 @@ export class SettingsRepository {
            rate_limit_submit_max = $12,
            updated_at = $13,
            updated_by = $14
-       where id = true and updated_at = $15
+       where id = true
+         and date_trunc('milliseconds', updated_at)
+           = date_trunc('milliseconds', $15::timestamptz)
        returning id`,
       [...values, expectedUpdatedAt],
       'Could not save security settings.',
