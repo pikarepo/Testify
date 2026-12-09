@@ -51,16 +51,19 @@ to the shared HTTP client on every request.
 ```bash
 bun install
 cd apps/mobile
-
-# Point the app at your API (defaults to the emulator host address).
-export EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
-
-bun run android      # build + install on an emulator/device
+cp .env.example .env    # set EXPO_PUBLIC_API_URL for your API
+bun run android         # build + install on an emulator/device
 bun run typecheck
 ```
 
-For a physical device, set `EXPO_PUBLIC_API_URL` to your machine's LAN address,
-e.g. `http://192.168.1.20:3000/api`.
+`EXPO_PUBLIC_API_URL` must include the `/api` suffix. It is inlined into the
+bundle at build time, so changing it needs a rebuild, not just a reload.
+
+- Emulator: `http://10.0.2.2:3000/api` (the host machine as seen from the AVD)
+- Physical device: your machine's LAN address, e.g. `http://192.168.1.20:3000/api`
+- Production: `https://go-quiz.duckdns.org/api`
+
+`.env` is git-ignored; `.env.example` is the documented template.
 
 ## Building an APK locally
 
@@ -84,7 +87,11 @@ Bun 1.3.14, runs with `--frozen-lockfile`, generates the native project, builds
 with Gradle caching, and uploads `go-quiz-android-apk`. Build reports are uploaded
 when a build fails.
 
-The workflow needs no secrets: the generated project signs the release variant
+`EXPO_PUBLIC_API_URL` is read from a repository variable of the same name and
+falls back to `https://go-quiz.duckdns.org/api`. Set it under **Settings →
+Secrets and variables → Actions → Variables** to point CI builds at another API.
+
+No secrets are needed for the build itself: the generated project signs the release variant
 with the debug keystore, which is fine for sideloading but **not** for Google
 Play. Play distribution needs a real upload key, configured either through EAS or
 by replacing `signingConfigs.release` in the generated `android/app/build.gradle`
