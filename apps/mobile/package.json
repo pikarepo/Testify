@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
+    "dev": "expo start --lan --port 8081",
+    "dev:tunnel": "expo start --tunnel --port 8081",
+    "dev:clear": "expo start --lan --port 8081 --clear",
     "android": "expo run:android",
     "export:android": "expo export --platform android",
     "prebuild": "expo prebuild --platform android",

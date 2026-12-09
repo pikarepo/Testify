@@ -49,8 +49,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      # GitHub ubuntu runners ship the Android SDK at /usr/local/lib/android/sdk
+      # (ANDROID_HOME/ANDROID_SDK_ROOT are preset). The setup-android action is
+      # not used: it still tries to install the removed legacy `tools` package
+      # and fails on current runner images.
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls "$ANDROID_HOME" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
 
       - name: Install dependencies
         working-directory: .
