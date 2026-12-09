@@ -39,7 +39,7 @@ function subscribeTheme(onStoreChange: () => void) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Server snapshot is 'light' to match hydration; client snapshot reads storage.
-  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => 'light');
+  const theme = useSyncExternalStore<Theme>(subscribeTheme, readTheme, () => 'light');
 
   useEffect(() => {
     const root = document.documentElement;
