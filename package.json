@@ -9,8 +9,13 @@
   "overrides": {
     "cross-spawn": "7.1.2",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "@expo/metro-runtime": "56.0.21",
+    "@expo/log-box": "56.0.14",
+    "@expo/dom-webview": "56.0.6",
+    "react-native-screens": "~4.26.0"
   },
+  "trustedDependencies": ["sharp", "unrs-resolver"],
   "scripts": {
     "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",
     "dev": "bun run redis:start && bun run --parallel --filter go-quiz-api --filter go-quiz-web dev",
@@ -47,11 +52,9 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
     "@electric-sql/pglite": "^0.6.1",
-    "@types/bun": "latest",
+    "@types/bun": "^1.4.5",
     "@types/k6": "^2.4.1",
-    "typescript": "^5.9.0"
-  },
-  "dependencies": {
-    "@typescript-eslint/typescript-estree": "^8.74.0"
+    "@typescript-eslint/typescript-estree": "^8.74.0",
+    "typescript": "~6.0.3"
   }
 }

@@ -13,6 +13,9 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+    // TypeScript 6 no longer picks up ambient `@types` packages implicitly for
+    // the `bun:test` module used by this app's tests; name the globals it needs.
+    "types": ["node", "bun"],
     "plugins": [
       {
         "name": "next"
