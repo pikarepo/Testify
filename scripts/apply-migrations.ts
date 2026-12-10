@@ -23,8 +23,35 @@
  * `bun run migrations:verify`), but skipping applied files keeps deploys fast
  * and makes an accidental edit to an already-applied migration visible.
  *
- * A Postgres advisory lock serialises concurrent deploys (several servers or
- * an API restart racing the deploy job against the same database).
+ * Multi-server safety: several VMs may run this runner — against one shared
+ * database, or against each VM's own database from the same checkout. The
+ * guarantees below exist so a crashed or hung migration can never take a
+ * production server down or leave half-applied state behind:
+ *
+ *  - Refuse-fast pre-check: drifted files (edited after being applied) and
+ *    unknown ledger rows (applied by a newer checkout than this one) abort
+ *    the run before any DDL, while the old build is still serving.
+ *  - One runner at a time per database: the advisory lock is taken with
+ *    `pg_try_advisory_lock` in a bounded wait (MIGRATIONS_LOCK_WAIT_MS,
+ *    default 180s) instead of blocking forever. The Supabase stub bootstrap
+ *    and ledger creation happen INSIDE the lock, so concurrent runners
+ *    cannot race them.
+ *  - One transaction per file: a failing migration rolls back completely,
+ *    is not recorded in the ledger, and stops the batch — the database is
+ *    left at the previous migration, never half-applied. The error names
+ *    the file that failed.
+ *  - Bounded waits inside each migration: lock_timeout
+ *    (MIGRATIONS_LOCK_TIMEOUT_MS, default 30s) and statement_timeout
+ *    (MIGRATIONS_STATEMENT_TIMEOUT_MS, default 600s; 0 disables) are set
+ *    per transaction, so a migration blocked behind a long-running query
+ *    fails fast instead of hanging a deploy.
+ *
+ * The runner never stops the application. In deploy.yml the old build keeps
+ * serving while migrations run and is only stopped after they succeed, so
+ * every migration must remain backward compatible with the previous build:
+ * on failure the database stays ahead of the code, and a code rollback does
+ * not roll the schema back. Take a backup (e.g. pg_dump) before deploys on
+ * production hosts; this runner provides atomicity, not backups.
  */
 
 import { createHash } from 'node:crypto';
@@ -37,6 +64,22 @@ const LEDGER = 'public.schema_migrations';
 // Arbitrary but stable: every server must use the same key to serialise.
 const LOCK_KEY = 8_427_311;
 
+/** Non-negative integer env override, falling back to the default. */
+function intFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
+// How long to wait for another runner to finish before refusing to run.
+const LOCK_WAIT_MS = intFromEnv('MIGRATIONS_LOCK_WAIT_MS', 180_000);
+// Per-migration lock_timeout: fail fast instead of queueing behind a table lock.
+const LOCK_TIMEOUT_MS = intFromEnv('MIGRATIONS_LOCK_TIMEOUT_MS', 30_000);
+// Per-migration statement_timeout (0 = no timeout) so a runaway statement
+// cannot hang a deploy until the workflow's command_timeout kills it mid-file.
+const STATEMENT_TIMEOUT_MS = intFromEnv('MIGRATIONS_STATEMENT_TIMEOUT_MS', 600_000);
+
 const dryRun = process.argv.includes('--dry-run');
 const primaryUrl = process.env.DATABASE_URL;
 const fallbackUrl = process.env.SUPABASE_DB_URL;
@@ -45,8 +88,8 @@ const fallbackUrl = process.env.SUPABASE_DB_URL;
 // database a deploy is about to change.
 if (primaryUrl && fallbackUrl && primaryUrl !== fallbackUrl) {
   console.error(
-    'Refusing to run: DATABASE_URL and SUPABASE_DB_URL point at different databases. ',
-    'Set exactly one target.',
+    'Refusing to run: DATABASE_URL and SUPABASE_DB_URL point at different databases. ' +
+      'Set exactly one target.',
   );
   process.exit(1);
 }
@@ -106,12 +149,20 @@ async function readLedger(): Promise<Map<string, string>> {
   return new Map(rows.map((row) => [row.filename, row.checksum]));
 }
 
-/** Pending files plus any already-applied file whose content changed. */
+/**
+ * Pending files, already-applied files whose content changed (drift), and
+ * ledger rows with no file in this checkout (unknown — the database is ahead
+ * of the code). Drift and unknown must both refuse the run: applying on top
+ * of either can corrupt the schema history every VM shares.
+ */
 async function plan(): Promise<{
   pending: Array<{ file: string; text: string; checksum: string }>;
   drifted: string[];
+  unknown: string[];
 }> {
   const applied = await readLedger();
+  const known = new Set(files);
+  const unknown = [...applied.keys()].filter((file) => !known.has(file)).sort();
   const pending: Array<{ file: string; text: string; checksum: string }> = [];
   const drifted: string[] = [];
 
@@ -123,96 +174,177 @@ async function plan(): Promise<{
     else if (previous !== checksum) drifted.push(file);
   }
 
-  return { pending, drifted };
+  return { pending, drifted, unknown };
+}
+
+/** Human-readable refusal for drifted / unknown ledger state. */
+function refusalLines(drifted: string[], unknown: string[]): string[] {
+  const lines: string[] = [];
+  if (drifted.length > 0) {
+    lines.push(
+      'These migrations were applied here before but their file changed:',
+      ...drifted.map((file) => `  - ${file}`),
+      '',
+      'An applied migration must not be edited. Add a new migration instead.',
+      'If the edit is intentional and safe to skip, record it manually:',
+      `  update ${LEDGER} set checksum = '<sha256>' where filename = '<file>';`,
+      '',
+    );
+  }
+  if (unknown.length > 0) {
+    lines.push(
+      'The ledger records migrations that are not in this checkout:',
+      ...unknown.map((file) => `  - ${file}`),
+      '',
+      'This checkout is behind the database. Roll the code forward (deploy a',
+      'newer commit) instead of hand-editing the ledger.',
+      '',
+    );
+  }
+  return lines;
 }
 
 try {
   if (dryRun) {
-    const { pending, drifted } = await plan();
+    const { pending, drifted, unknown } = await plan();
     console.log(`Dry run: ${pending.length} of ${files.length} migration(s) pending.`);
     for (const item of pending) console.log(`  would apply ${item.file}`);
-    if (drifted.length > 0) {
-      console.error(`Already applied but edited since: ${drifted.join(', ')}`);
+    if (drifted.length > 0 || unknown.length > 0) {
+      console.error(refusalLines(drifted, unknown).join('\n'));
       process.exitCode = 1;
     }
   } else {
-    // A fresh self-hosted Postgres has none of Supabase's managed schemas or
-    // browser roles, but the early migrations reference them: 0001/0017 need
-    // auth.users, 0004 inserts into storage.buckets, and several migrations
-    // grant to service_role/anon/authenticated. Create inert stubs first;
-    // 0030 detaches profiles from auth.users and 0031 re-points identity to
-    // Better Auth's "user" table, so nothing here reaches production data.
-    // On Supabase itself every statement is a no-op (`if not exists` /
-    // duplicate_object), so the legacy fallback keeps working unchanged.
-    await sql.unsafe(`
-      create schema if not exists auth;
-      create table if not exists auth.users (
-        id uuid primary key,
-        email text,
-        raw_user_meta_data jsonb not null default '{}'::jsonb
+    // Refuse-fast pre-check (read-only): drift or a database ahead of this
+    // checkout aborts before any DDL, while the old build is still serving.
+    const precheck = await plan();
+    if (precheck.drifted.length > 0 || precheck.unknown.length > 0) {
+      console.error(
+        [
+          'Refusing to migrate; nothing was changed.',
+          '',
+          ...refusalLines(precheck.drifted, precheck.unknown),
+        ].join('\n'),
       );
-      create schema if not exists storage;
-      create table if not exists storage.buckets (
-        id text primary key,
-        name text not null,
-        public boolean not null default false
-      );
-      do $roles$
-      begin
-        begin
-          create role anon nologin;
-        exception when duplicate_object then null;
-        end;
-        begin
-          create role authenticated nologin;
-        exception when duplicate_object then null;
-        end;
-        begin
-          create role service_role nologin bypassrls;
-        exception when duplicate_object then null;
-        end;
-      end
-      $roles$;
-    `);
+      process.exit(1);
+    }
 
-    // The ledger lives in `public`, which PostgREST exposes. It is created at
-    // runtime (after migration 0023 has run), so it must lock itself down:
-    // RLS with no policies plus an explicit revoke from the browser roles.
-    await sql.unsafe(`
-      create table if not exists ${LEDGER} (
-        filename text primary key,
-        checksum text not null,
-        applied_at timestamptz not null default now()
+    // Bounded advisory-lock acquisition. A plain pg_advisory_lock would wait
+    // forever behind a crashed runner's still-open session; try-lock with a
+    // deadline fails the deploy loudly instead of hanging it. The pool is
+    // max:1, so every statement below rides the same locked session.
+    let locked = false;
+    const deadline = Date.now() + LOCK_WAIT_MS;
+    for (;;) {
+      const rows = await sql.unsafe<{ locked: boolean }[]>(
+        'select pg_try_advisory_lock($1) as locked',
+        [LOCK_KEY],
       );
-      alter table ${LEDGER} enable row level security;
-      do $ledger$
-      begin
-        if to_regrole('anon') is not null then
-          execute 'revoke all on table ${LEDGER} from anon';
-        end if;
-        if to_regrole('authenticated') is not null then
-          execute 'revoke all on table ${LEDGER} from authenticated';
-        end if;
-      end
-      $ledger$;
-    `);
+      if (rows[0]?.locked === true) {
+        locked = true;
+        break;
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `Timed out after ${LOCK_WAIT_MS}ms waiting for the migration lock. ` +
+            'Another deploy is probably running against this database; wait for it ' +
+            'to finish, or raise MIGRATIONS_LOCK_WAIT_MS. Nothing was changed.',
+        );
+      }
+      await Bun.sleep(500);
+    }
 
-    await sql.unsafe('select pg_advisory_lock($1)', [LOCK_KEY]);
     try {
-      // Re-read under the lock: another server or a parallel deploy may have
-      // applied files between the first read and the lock.
-      const { pending, drifted } = await plan();
+      // A fresh self-hosted Postgres has none of Supabase's managed schemas or
+      // browser roles, but the early migrations reference them: 0001/0017 need
+      // auth.users, 0004 inserts into storage.buckets, and several migrations
+      // grant to service_role/anon/authenticated. Create inert stubs first;
+      // 0030 detaches profiles from auth.users and 0031 re-points identity to
+      // Better Auth's "user" table, so nothing here reaches production data.
+      // On Supabase itself every statement is a no-op (`if not exists` /
+      // duplicate_object), so the legacy fallback keeps working unchanged.
+      // Privilege failures are caught per statement: a migrator role without
+      // CREATEROLE on a strict host skips the stub and the first migration
+      // that needs it fails cleanly (rolled back) instead of the bootstrap
+      // aborting the whole run before the lock-aware path even starts.
+      // Everything in this block runs INSIDE the advisory lock.
+      await sql.unsafe(`
+        do $bootstrap$
+        begin
+          begin
+            create schema if not exists auth;
+          exception when insufficient_privilege then
+            raise notice 'bootstrap: auth schema exists or cannot be created; continuing';
+          end;
+          begin
+            create schema if not exists storage;
+          exception when insufficient_privilege then
+            raise notice 'bootstrap: storage schema exists or cannot be created; continuing';
+          end;
+          begin
+            create table if not exists auth.users (
+              id uuid primary key,
+              email text,
+              raw_user_meta_data jsonb not null default '{}'::jsonb
+            );
+          exception when insufficient_privilege or duplicate_object or invalid_schema_name then
+            raise notice 'bootstrap: auth.users stub skipped; continuing';
+          end;
+          begin
+            create table if not exists storage.buckets (
+              id text primary key,
+              name text not null,
+              public boolean not null default false
+            );
+          exception when insufficient_privilege or duplicate_object or invalid_schema_name then
+            raise notice 'bootstrap: storage.buckets stub skipped; continuing';
+          end;
+          begin
+            create role anon nologin;
+          exception when duplicate_object or insufficient_privilege then null;
+          end;
+          begin
+            create role authenticated nologin;
+          exception when duplicate_object or insufficient_privilege then null;
+          end;
+          begin
+            create role service_role nologin bypassrls;
+          exception when duplicate_object or insufficient_privilege then null;
+          end;
+        end
+        $bootstrap$;
+      `);
 
-      if (drifted.length > 0) {
+      // The ledger lives in `public`, which PostgREST exposes. It is created at
+      // runtime (after migration 0023 has run), so it must lock itself down:
+      // RLS with no policies plus an explicit revoke from the browser roles.
+      await sql.unsafe(`
+        create table if not exists ${LEDGER} (
+          filename text primary key,
+          checksum text not null,
+          applied_at timestamptz not null default now()
+        );
+        alter table ${LEDGER} enable row level security;
+        do $ledger$
+        begin
+          if to_regrole('anon') is not null then
+            execute 'revoke all on table ${LEDGER} from anon';
+          end if;
+          if to_regrole('authenticated') is not null then
+            execute 'revoke all on table ${LEDGER} from authenticated';
+          end if;
+        end
+        $ledger$;
+      `);
+
+      // Re-read under the lock: another server or a parallel deploy may have
+      // applied files between the pre-check and the lock.
+      const { pending, drifted, unknown } = await plan();
+
+      if (drifted.length > 0 || unknown.length > 0) {
         console.error(
-          [
-            'These migrations were applied here before but their file changed:',
-            ...drifted.map((file) => `  - ${file}`),
-            '',
-            'An applied migration must not be edited. Add a new migration instead.',
-            'If the edit is intentional and safe to skip, record it manually:',
-            `  update ${LEDGER} set checksum = '<sha256>' where filename = '<file>';`,
-          ].join('\n'),
+          ['Refusing to migrate; nothing was applied.', '', ...refusalLines(drifted, unknown)].join(
+            '\n',
+          ),
         );
         process.exitCode = 1;
       } else if (pending.length === 0) {
@@ -221,20 +353,39 @@ try {
         console.log(`Applying ${pending.length} of ${files.length} migration(s)…`);
         for (const item of pending) {
           // One transaction per file: a failing migration leaves the database
-          // at the previous file, never half-applied.
-          await sql.begin(async (tx) => {
-            await tx.unsafe(item.text);
-            await tx.unsafe(`insert into ${LEDGER} (filename, checksum) values ($1, $2)`, [
-              item.file,
-              item.checksum,
-            ]);
-          });
+          // at the previous file, never half-applied, and is not recorded in
+          // the ledger. The batch stops and the error names the file, so the
+          // deploy fails while the old build is still serving.
+          try {
+            await sql.begin(async (tx) => {
+              await tx.unsafe(`set local lock_timeout = ${LOCK_TIMEOUT_MS}`);
+              await tx.unsafe(`set local statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
+              await tx.unsafe(item.text);
+              await tx.unsafe(`insert into ${LEDGER} (filename, checksum) values ($1, $2)`, [
+                item.file,
+                item.checksum,
+              ]);
+            });
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(
+              `Migration ${item.file} failed and was rolled back; it was not recorded ` +
+                `in the ledger and no later migration was attempted. Fix ${item.file} ` +
+                `(or add a corrective migration) and re-run. Original error: ${message}`,
+            );
+          }
           console.log(`  applied ${item.file}`);
         }
         console.log('All pending migrations applied.');
       }
     } finally {
-      await sql.unsafe('select pg_advisory_unlock($1)', [LOCK_KEY]);
+      if (locked) {
+        try {
+          await sql.unsafe('select pg_advisory_unlock($1)', [LOCK_KEY]);
+        } catch {
+          // The closing connection releases the session lock regardless.
+        }
+      }
     }
   }
 } catch (error) {
