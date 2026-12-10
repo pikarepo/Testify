@@ -41,7 +41,8 @@ import {
  * graded attempt has the same percentages, concept buckets and per-format
  * breakdown as a server attempt. Nothing is sent to the API.
  */
-const SECONDS_PER_QUESTION = 60;
+/** Fallback only; the API's per-question setting wins when present. */
+const DEFAULT_SECONDS_PER_QUESTION = 60;
 const LATE_GRACE_MS = 60_000;
 const MAX_GRADED_ATTEMPTS = 3;
 
@@ -188,8 +189,9 @@ export async function startGuestAttempt(input: GuestStartInput): Promise<Started
 
   const questions = practice.questions.map(toQuestionSnapshot);
   const startedAt = new Date();
+  const secondsPerQuestion = practice.secondsPerQuestion ?? DEFAULT_SECONDS_PER_QUESTION;
   const expiresAt = new Date(
-    startedAt.getTime() + practice.questions.length * SECONDS_PER_QUESTION * 1_000,
+    startedAt.getTime() + practice.questions.length * secondsPerQuestion * 1_000,
   );
   const attempt = Attempt.start({
     id: crypto.randomUUID(),

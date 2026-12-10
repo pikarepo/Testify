@@ -56,7 +56,7 @@ export class SettingsAppService {
     const merged = {
       ...current,
       allowedEmailDomains: patch.allowedEmailDomains ?? current.allowedEmailDomains,
-      examDurationMinutes: patch.examDurationMinutes ?? current.examDurationMinutes,
+      examSecondsPerQuestion: patch.examSecondsPerQuestion ?? current.examSecondsPerQuestion,
       examMaxAttempts: patch.examMaxAttempts ?? current.examMaxAttempts,
       examPassPercentage: patch.examPassPercentage ?? current.examPassPercentage,
       examLateGraceSeconds: patch.examLateGraceSeconds ?? current.examLateGraceSeconds,

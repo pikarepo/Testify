@@ -4,7 +4,7 @@ import { queryOne } from '../../../lib/db';
 
 interface SecuritySettingsRow {
   allowed_email_domains: string[] | null;
-  exam_duration_minutes: number;
+  exam_seconds_per_question: number;
   exam_max_attempts: number;
   exam_pass_percentage: number;
   exam_late_grace_seconds: number;
@@ -34,7 +34,7 @@ const CONFLICT_MESSAGE = 'Settings changed while they were being saved. Reload a
 export class SettingsRepository {
   async read(): Promise<SecuritySettingsSnapshot | null> {
     const row = await queryOne<SecuritySettingsRow>(
-      `select allowed_email_domains, exam_duration_minutes, exam_max_attempts,
+      `select allowed_email_domains, exam_seconds_per_question, exam_max_attempts,
               exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
               rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
               rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
@@ -49,7 +49,7 @@ export class SettingsRepository {
     return {
       settings: {
         allowedEmailDomains: row.allowed_email_domains ?? [],
-        examDurationMinutes: row.exam_duration_minutes,
+        examSecondsPerQuestion: row.exam_seconds_per_question,
         examMaxAttempts: row.exam_max_attempts,
         examPassPercentage: row.exam_pass_percentage,
         examLateGraceSeconds: row.exam_late_grace_seconds,
@@ -86,7 +86,7 @@ export class SettingsRepository {
     ).toISOString();
     const values = [
       settings.allowedEmailDomains,
-      settings.examDurationMinutes,
+      settings.examSecondsPerQuestion,
       settings.examMaxAttempts,
       settings.examPassPercentage,
       settings.examLateGraceSeconds,
@@ -106,7 +106,7 @@ export class SettingsRepository {
       // surface as the same 409 instead of a raw unique violation.
       const inserted = await queryOne<{ id: boolean }>(
         `insert into public.security_settings (
-           id, allowed_email_domains, exam_duration_minutes, exam_max_attempts,
+           id, allowed_email_domains, exam_seconds_per_question, exam_max_attempts,
            exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
            rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
            rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
@@ -124,7 +124,7 @@ export class SettingsRepository {
     const updated = await queryOne<{ id: boolean }>(
       `update public.security_settings
        set allowed_email_domains = $1,
-           exam_duration_minutes = $2,
+           exam_seconds_per_question = $2,
            exam_max_attempts = $3,
            exam_pass_percentage = $4,
            exam_late_grace_seconds = $5,

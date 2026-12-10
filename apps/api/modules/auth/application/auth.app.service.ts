@@ -22,6 +22,35 @@ export class AuthAppService {
     return this.profiles.findById(id);
   }
 
+  /**
+   * Profile for a verified session, creating it when missing. Mirrors the
+   * actor resolver in composition-root: the DB trigger normally creates the
+   * profile on Better Auth user insert, but when that migration has not run
+   * (or a race beats it) the mobile exchange must not 401 a valid Google
+   * sign-in — that was the "log in, crash back to login, log in again" loop.
+   */
+  async ensureProfile(userId: string, email: string): Promise<ProfileSnapshot | null> {
+    const existing = await this.profiles.findById(userId);
+    if (existing) {
+      if (existing.role !== 'admin' && isBootstrapAdmin(existing.email)) {
+        return (await this.profiles.updateRole(existing.id, 'admin')) ?? existing;
+      }
+      return existing;
+    }
+    if (!email) return null;
+    try {
+      return await this.profiles.create({
+        id: userId,
+        email,
+        fullName: email.split('@')[0] ?? 'Student',
+        role: isBootstrapAdmin(email) ? 'admin' : 'student',
+      });
+    } catch {
+      // Concurrent insert (trigger or another request) won the race.
+      return this.profiles.findById(userId);
+    }
+  }
+
   listUsers(): Promise<ProfileSnapshot[]> {
     return this.profiles.listAll();
   }

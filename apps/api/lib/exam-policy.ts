@@ -15,6 +15,9 @@ function integer(value: number | undefined, fallback: number): number {
  */
 export const examPolicy: ExamPolicy = {
   durationMinutes: 0,
+  get secondsPerQuestion() {
+    return Math.max(5, Math.min(600, integer(getSecuritySettings().examSecondsPerQuestion, 60)));
+  },
   get maxAttempts() {
     return Math.max(1, Math.min(99, integer(getSecuritySettings().examMaxAttempts, 3)));
   },
@@ -27,10 +30,17 @@ export const examPolicy: ExamPolicy = {
 };
 
 /**
- * Deadline for a graded test, in minutes: one minute per question, so 100
- * MCQs get 100 minutes. Computed from the attempt's own question count, never
- * from configuration, so every test keeps the same rule.
+ * Deadline for a graded test, in minutes: the admin-configured seconds per
+ * question × the attempt's own question count (default 60s, so 100 MCQs get
+ * 100 minutes). The total is never a flat whole-test value, because a test's
+ * question count changes every time.
  */
 export function gradedTestDurationMinutes(questionCount: number): number {
-  return Math.max(1, Math.trunc(questionCount) || 1);
+  const seconds = Math.max(1, Math.trunc(questionCount) || 1) * examSecondsPerQuestion();
+  return Math.max(1, Math.ceil(seconds / 60));
+}
+
+/** Seconds per question from the live admin setting (default 60). */
+export function examSecondsPerQuestion(): number {
+  return examPolicy.secondsPerQuestion ?? 60;
 }

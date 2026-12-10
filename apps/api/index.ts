@@ -177,7 +177,7 @@ app.all('/api/auth/*', async (c) => {
             if (m?.[1]) {
               const raw = decodeURIComponent(m[1]);
               // Cookie may be "<token>.<signature>"; DB stores the token.
-              sessionToken = raw.includes('.') ? raw.split('.')[0] : raw;
+              sessionToken = raw.includes('.') ? raw.slice(0, raw.lastIndexOf('.')) : raw;
               break;
             }
           }

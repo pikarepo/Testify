@@ -118,17 +118,11 @@ export function DashboardPage() {
       }
       actions={
         <>
-          <Link
-            href={scopeHref('/practice', {
-              subjectIds: allSubjectIds,
-              midtermId: currentMidtermId,
-            })}
-            className={cn(buttonVariants({ size: 'sm' }), 'min-h-9')}
-          >
+          <Link href="/practice" className={cn(buttonVariants({ size: 'sm' }), 'min-h-9')}>
             <Play aria-hidden /> Practice
           </Link>
           <Link
-            href={scopeHref('/test', { subjectIds: allSubjectIds, midtermId: currentMidtermId })}
+            href="/test"
             className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'min-h-9')}
           >
             <ShieldCheck aria-hidden /> Graded test

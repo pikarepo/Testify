@@ -1,6 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { useJoinEnrollmentCode, useVerifyEnrollmentCode } from 'app-frontend';
+import {
+  AUTH_QUERY_KEY,
+  clearUserScopedQueries,
+  useJoinEnrollmentCode,
+  useVerifyEnrollmentCode,
+} from 'app-frontend';
 import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
@@ -79,9 +84,10 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
     try {
       const result = await beginNativeGoogleSignIn();
       if (result.status === 'signed-in') {
-        // Seeded by the adapter's setSession; the gate re-evaluates and asks a
-        // signed-in student for their class code.
-        await queryClient.invalidateQueries({ queryKey: ['auth'] });
+        // Seed instead of invalidating ['auth'] (see sign-in-screen): an
+        // immediate /auth/me refetch 401 used to wipe the new session.
+        clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
+        queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
         return;
       }
       setSignInError(result.status === 'cancelled' ? 'Sign-in was cancelled.' : result.message);

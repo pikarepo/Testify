@@ -44,6 +44,7 @@ export interface QuizBlueprint {
   subjects: QuizSubjectOption[];
   policy?: {
     durationMinutes: number;
+    secondsPerQuestion?: number;
     maxAttempts: number;
     passPercentage: number;
     lateGraceSeconds: number;
@@ -58,6 +59,8 @@ export interface PracticeQuestion extends QuestionSnapshot {
 export interface PracticeResult {
   count: number;
   questions: PracticeQuestion[];
+  /** Admin seconds-per-question so guest attempts share the server's timer. */
+  secondsPerQuestion?: number;
 }
 
 export interface BankStats {

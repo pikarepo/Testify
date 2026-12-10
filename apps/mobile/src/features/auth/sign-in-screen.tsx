@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
+import { AUTH_QUERY_KEY, clearUserScopedQueries } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -32,8 +33,11 @@ export function SignInScreen() {
     try {
       const result = await beginNativeGoogleSignIn();
       if (result.status === 'signed-in') {
-        // Seeded by the adapter's setSession; refresh so the gate re-evaluates.
-        await queryClient.invalidateQueries({ queryKey: ['auth'] });
+        // Seed the profile instead of invalidating ['auth']: invalidating
+        // refetches /auth/me immediately, and any transient 401 there used
+        // to clear the just-saved session and bounce the user to login.
+        clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
+        queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
         // After Google sign-in, take the user to the enrollment/class step.
         router.replace('/');
       } else if (result.status === 'cancelled') {

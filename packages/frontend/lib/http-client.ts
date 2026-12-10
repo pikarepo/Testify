@@ -157,12 +157,29 @@ async function executeRequest(
   }
 }
 
-/** Cookie-authenticated request. A 401 clears the cached profile; no retry. */
+// Token captured when the request was sent. A 401 only clears the session
+// when the stored token is still that same token — a request that raced a
+// fresh Google sign-in (sent with the old/no token, resolving after
+// setSession stored the new one) must not wipe the session it just made.
+// Previously any 401 cleared everything, so right after sign-in the first
+// /auth/me refetch could bounce the user straight back to login.
+/** Cookie-authenticated request. A same-token 401 clears the cached profile; no retry. */
 async function authorizedFetch(
   endpoint: string,
   options: InternalRequestOptions,
 ): Promise<Response> {
   const useAuth = options.auth !== false;
+  let sessionTokenAtSend: string | null = null;
+  if (useAuth) {
+    try {
+      const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
+        .getAccessToken;
+      if (typeof getAccessToken === 'function')
+        sessionTokenAtSend = await getAccessToken.call(authAdapter);
+    } catch {
+      // The request itself will fall back to cookie auth.
+    }
+  }
   const response = await executeRequest(endpoint, options);
 
   // A guest's code can be revoked between requests. Surface that once so the
@@ -172,7 +189,20 @@ async function authorizedFetch(
   }
 
   if (response.status === 401 && useAuth) {
-    await authAdapter.clear();
+    let currentToken: string | null = null;
+    try {
+      const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
+        .getAccessToken;
+      if (typeof getAccessToken === 'function')
+        currentToken = await getAccessToken.call(authAdapter);
+    } catch {
+      currentToken = null;
+    }
+    // Only clear when the token has not changed since this request was sent
+    // (web cookie sessions have no bearer token: null === null still clears).
+    if (currentToken === sessionTokenAtSend) {
+      await authAdapter.clear();
+    }
   }
   return response;
 }

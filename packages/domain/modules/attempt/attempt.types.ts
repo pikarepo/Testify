@@ -7,6 +7,8 @@ export type AttemptStatus = 'in_progress' | 'submitted';
 /** Rules that make a graded test comparable across the class. */
 export interface ExamPolicy {
   durationMinutes: number;
+  /** Seconds allowed per question; total = this × count (never a flat total). */
+  secondsPerQuestion?: number;
   maxAttempts: number;
   passPercentage: number;
   lateGraceSeconds: number;
