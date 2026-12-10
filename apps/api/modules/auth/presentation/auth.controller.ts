@@ -5,8 +5,8 @@ import {
   StudentIdParamSchema,
   UpdateUserDTOSchema,
 } from 'app-shared';
-import { z } from 'zod';
 import type { Context } from 'hono';
+import { z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import type { AppEnv } from '../../../core/http/app-env';
 import { env, isGoogleConfigured } from '../../../lib/env';
@@ -39,9 +39,7 @@ export class AuthController extends BaseController<AuthAppService> {
     // It must match a trusted origin/scheme so we never redirect to an arbitrary URL.
     const requestedCallback = c.req.query('callbackURL')?.trim();
     const allowedNativeCallback =
-      requestedCallback && /^goquiz:\/\/[^\s]+$/.test(requestedCallback)
-        ? requestedCallback
-        : null;
+      requestedCallback && /^goquiz:\/\/[^\s]+$/.test(requestedCallback) ? requestedCallback : null;
     const origin = (env.betterAuthUrl || new URL(c.req.url).origin).replace(/\/$/, '');
     const callbackURL = allowedNativeCallback ?? `${origin}${next}?auth=google`;
     const errorCallbackURL = allowedNativeCallback

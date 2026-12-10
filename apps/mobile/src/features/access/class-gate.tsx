@@ -8,9 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
 import { AppText } from '@/components/ui/text';
+import { beginNativeGoogleSignIn } from '@/features/auth/native-sign-in';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
-import { beginNativeGoogleSignIn } from '@/features/auth/native-sign-in';
 import { guestClassFromAccess, saveGuestClass } from '@/lib/guest-class';
 
 /**
@@ -142,7 +142,11 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             loading={pending}
             disabled={code.trim().length < 4}
             onPress={submit}
-            icon={!pending && guest ? <Ionicons name="person-outline" size={18} color={colors.primaryForeground} /> : undefined}
+            icon={
+              !pending && guest ? (
+                <Ionicons name="person-outline" size={18} color={colors.primaryForeground} />
+              ) : undefined
+            }
           />
           <AppText variant="caption" className="text-center">
             Guest access uses your class enrollment code.

@@ -92,7 +92,8 @@ async function executeRequest(
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   // Native/mobile clients may store a bearer session token (no shared cookie jar).
-  const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> }).getAccessToken;
+  const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
+    .getAccessToken;
   if (options.auth !== false && typeof getAccessToken === 'function') {
     try {
       const token = await getAccessToken.call(authAdapter);

@@ -14,11 +14,7 @@ import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
-import {
-  useAbandonAttempt,
-  useSaveProgress,
-  useSubmitAttempt,
-} from '@/hooks/use-student-attempts';
+import { useAbandonAttempt, useSaveProgress, useSubmitAttempt } from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { formatClock } from '@/lib/format';
 

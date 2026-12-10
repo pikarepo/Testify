@@ -15,7 +15,10 @@
     "@expo/dom-webview": "56.0.6",
     "react-native-screens": "~4.26.0"
   },
-  "trustedDependencies": ["sharp", "unrs-resolver"],
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ],
   "scripts": {
     "redis:start": "command -v redis-server >/dev/null 2>&1 && { redis-cli -p 6380 ping >/dev/null 2>&1 || redis-server --port 6380 --daemonize yes --save '' --appendonly no; } || true",
     "dev": "bun run redis:start && bun run --parallel --filter go-quiz-api --filter go-quiz-web dev",

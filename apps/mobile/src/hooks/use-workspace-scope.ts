@@ -1,8 +1,8 @@
 import { selectCurrentMidterm } from 'app-domain';
 import { useMidterms } from 'app-frontend';
 import { useMemo } from 'react';
-import { useMyProgress, useStudentSubjects } from './use-student-attempts';
 import { useStudentAccess } from './use-student-access';
+import { useMyProgress, useStudentSubjects } from './use-student-attempts';
 
 /**
  * One access-aware scope shared by every screen.

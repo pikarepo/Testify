@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useSubjectTree } from 'app-frontend';
 import type { ChapterContent } from 'app-shared';
-import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -151,14 +151,19 @@ export function ContentScreen() {
               title="Could not load this content"
               description="Check your connection and try again."
               action={
-                <AppText className="text-sm font-semibold text-primary" onPress={() => void tree.refetch()}>
+                <AppText
+                  className="text-sm font-semibold text-primary"
+                  onPress={() => void tree.refetch()}
+                >
                   Try again
                 </AppText>
               }
             />
           ) : visibleChapters.length === 0 ? (
             <EmptyState
-              icon={<Ionicons name="folder-open-outline" size={22} color={colors.mutedForeground} />}
+              icon={
+                <Ionicons name="folder-open-outline" size={22} color={colors.mutedForeground} />
+              }
               title={needle ? 'No chapters match that search' : 'No chapters in this subject yet'}
               description={needle ? 'Try a different word.' : undefined}
               action={
@@ -212,15 +217,16 @@ export function ContentScreen() {
                             onPress={() => void open(content)}
                             className="min-h-11 flex-row items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-2 active:opacity-70"
                           >
-                            <Ionicons name={iconFor(content.kind)} size={15} color={colors.primary} />
+                            <Ionicons
+                              name={iconFor(content.kind)}
+                              size={15}
+                              color={colors.primary}
+                            />
                             <AppText className="flex-1 text-xs font-medium" numberOfLines={1}>
                               {content.title}
                             </AppText>
                             {size ? (
-                              <AppText
-                                variant="caption"
-                                style={{ fontVariant: ['tabular-nums'] }}
-                              >
+                              <AppText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
                                 {size}
                               </AppText>
                             ) : null}
@@ -267,7 +273,9 @@ export function ContentScreen() {
         <AppText variant="caption" className="px-1 leading-5">
           Files open in your browser through short-lived links, so downloads stay private to your
           class.
-          {access.isGuest ? ' Ask your instructor for an account to keep progress across devices.' : ''}
+          {access.isGuest
+            ? ' Ask your instructor for an account to keep progress across devices.'
+            : ''}
         </AppText>
       </ScrollView>
     </Screen>

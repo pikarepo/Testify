@@ -148,8 +148,12 @@ app.all('/api/auth/*', async (c) => {
     if (location && location.startsWith('goquiz://')) {
       try {
         // The callback response sets the session cookie; extract the token value.
-        const getSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie;
-        const setCookies = typeof getSetCookie === 'function' ? getSetCookie.call(response.headers) : [response.headers.get('set-cookie') ?? ''];
+        const getSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] })
+          .getSetCookie;
+        const setCookies =
+          typeof getSetCookie === 'function'
+            ? getSetCookie.call(response.headers)
+            : [response.headers.get('set-cookie') ?? ''];
         let sessionToken: string | null = null;
         // Prefer asking Better Auth using the Set-Cookie values (most reliable).
         const cookieHeader = setCookies
@@ -179,7 +183,9 @@ app.all('/api/auth/*', async (c) => {
           }
         }
         if (sessionToken) {
-          const { createMobileHandoffCode } = await import('./modules/auth/infrastructure/mobile-handoff');
+          const { createMobileHandoffCode } = await import(
+            './modules/auth/infrastructure/mobile-handoff'
+          );
           const code = createMobileHandoffCode(sessionToken);
           const next = new URL(location);
           next.searchParams.set('handoff', code);

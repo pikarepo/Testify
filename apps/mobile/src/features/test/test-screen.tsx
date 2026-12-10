@@ -305,7 +305,6 @@ export function TestScreen({
     setStep('setup');
   };
 
-
   if (step === 'session' && attempt) {
     return (
       <TestSession
