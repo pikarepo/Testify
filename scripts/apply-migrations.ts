@@ -136,6 +136,45 @@ try {
       process.exitCode = 1;
     }
   } else {
+    // A fresh self-hosted Postgres has none of Supabase's managed schemas or
+    // browser roles, but the early migrations reference them: 0001/0017 need
+    // auth.users, 0004 inserts into storage.buckets, and several migrations
+    // grant to service_role/anon/authenticated. Create inert stubs first;
+    // 0030 detaches profiles from auth.users and 0031 re-points identity to
+    // Better Auth's "user" table, so nothing here reaches production data.
+    // On Supabase itself every statement is a no-op (`if not exists` /
+    // duplicate_object), so the legacy fallback keeps working unchanged.
+    await sql.unsafe(`
+      create schema if not exists auth;
+      create table if not exists auth.users (
+        id uuid primary key,
+        email text,
+        raw_user_meta_data jsonb not null default '{}'::jsonb
+      );
+      create schema if not exists storage;
+      create table if not exists storage.buckets (
+        id text primary key,
+        name text not null,
+        public boolean not null default false
+      );
+      do $roles$
+      begin
+        begin
+          create role anon nologin;
+        exception when duplicate_object then null;
+        end;
+        begin
+          create role authenticated nologin;
+        exception when duplicate_object then null;
+        end;
+        begin
+          create role service_role nologin bypassrls;
+        exception when duplicate_object then null;
+        end;
+      end
+      $roles$;
+    `);
+
     // The ledger lives in `public`, which PostgREST exposes. It is created at
     // runtime (after migration 0023 has run), so it must lock itself down:
     // RLS with no policies plus an explicit revoke from the browser roles.
