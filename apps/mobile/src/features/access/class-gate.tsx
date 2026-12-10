@@ -12,11 +12,13 @@ import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
+import { LegalConsentCheckbox } from '@/components/ui/legal-consent';
 import { AppText } from '@/components/ui/text';
 import { beginNativeGoogleSignIn } from '@/features/auth/native-sign-in';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { guestClassFromAccess, saveGuestClass } from '@/lib/guest-class';
+import { hasAcceptedLegal } from '@/lib/legal';
 
 /**
  * First screen of the app: class access for both modes, side by side.
@@ -39,19 +41,34 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState('');
+  // Terms/Privacy must be ticked before guest continue or Google sign-in.
+  // Pre-ticked only when accepted on a previous launch (stored on device).
+  const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegal);
+  const [legalError, setLegalError] = useState('');
   const queryClient = useQueryClient();
 
   const visible = !access.loading && access.needsClass;
   const guest = access.isGuest;
   const pending = guest ? verify.isPending : join.isPending;
 
-  // Allow auth callback/sign-in routes to render even when class is missing.
-  const authRoute = pathname === '/sign-in' || pathname === '/auth/callback';
+  // Allow auth callback/sign-in routes (and legal pages) to render without a class.
+  const authRoute =
+    pathname === '/sign-in' ||
+    pathname === '/auth/callback' ||
+    pathname === '/terms' ||
+    pathname === '/privacy';
   if (!visible || authRoute) return children;
+
+  const requireLegal = (): boolean => {
+    if (legalAccepted) return true;
+    setLegalError('Please tick the box to agree to the Terms and Conditions and Privacy Policy.');
+    return false;
+  };
 
   const submit = () => {
     const entered = code.trim();
     if (!entered || pending) return;
+    if (!requireLegal()) return;
     setError('');
     const action = guest ? verify : join;
     action.mutate(entered, {
@@ -79,6 +96,7 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
   // button was pressed instead of on a screen the user was pushed to.
   const signInWithGoogle = async () => {
     if (signingIn) return;
+    if (!requireLegal()) return;
     setSigningIn(true);
     setSignInError('');
     try {
@@ -146,13 +164,21 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             size="lg"
             fullWidth
             loading={pending}
-            disabled={code.trim().length < 4}
+            disabled={code.trim().length < 4 || !legalAccepted}
             onPress={submit}
             icon={
               !pending && guest ? (
                 <Ionicons name="person-outline" size={18} color={colors.primaryForeground} />
               ) : undefined
             }
+          />
+          <LegalConsentCheckbox
+            checked={legalAccepted}
+            error={legalError}
+            onCheckedChange={(checked) => {
+              setLegalAccepted(checked);
+              if (checked) setLegalError('');
+            }}
           />
           <AppText variant="caption" className="text-center">
             Guest access uses your class enrollment code.
@@ -167,8 +193,9 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
               </View>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: signingIn || !legalAccepted }}
                 accessibilityLabel="Sign in with Google"
-                disabled={signingIn}
+                disabled={signingIn || !legalAccepted}
                 onPress={() => void signInWithGoogle()}
                 className="mt-4 h-12 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface active:opacity-80"
               >

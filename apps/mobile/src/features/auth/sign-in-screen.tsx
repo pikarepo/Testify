@@ -7,10 +7,12 @@ import { ScrollView, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LegalConsentCheckbox } from '@/components/ui/legal-consent';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
+import { hasAcceptedLegal } from '@/lib/legal';
 import { beginNativeGoogleSignIn } from './native-sign-in';
 
 /**
@@ -25,9 +27,15 @@ export function SignInScreen() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegal);
+  const [legalError, setLegalError] = useState('');
 
   const signIn = async () => {
     if (busy) return;
+    if (!legalAccepted) {
+      setLegalError('Please tick the box to agree to the Terms and Conditions and Privacy Policy.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -92,10 +100,20 @@ export function SignInScreen() {
                 fullWidth
                 className="mt-5"
                 loading={busy}
-                disabled={busy}
+                disabled={busy || !legalAccepted}
                 onPress={signIn}
                 icon={<Ionicons name="logo-google" size={18} color={colors.primaryForeground} />}
               />
+              <View className="mt-3">
+                <LegalConsentCheckbox
+                  checked={legalAccepted}
+                  error={legalError}
+                  onCheckedChange={(checked) => {
+                    setLegalAccepted(checked);
+                    if (checked) setLegalError('');
+                  }}
+                />
+              </View>
               {error ? (
                 <AppText className="mt-3 rounded-xl bg-destructive-soft px-3 py-2 text-xs text-destructive">
                   {error}
