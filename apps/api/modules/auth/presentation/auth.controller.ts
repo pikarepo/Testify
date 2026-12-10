@@ -1,17 +1,19 @@
-import { NotFoundError, ServiceUnavailableError } from 'app-domain';
+import { NotFoundError, ServiceUnavailableError, UnauthorizedError } from 'app-domain';
 import {
   BlockUserDTOSchema,
   SetRoleDTOSchema,
   StudentIdParamSchema,
   UpdateUserDTOSchema,
 } from 'app-shared';
+import { z } from 'zod';
 import type { Context } from 'hono';
 import { BaseController } from '../../../core/controller/base.controller';
 import type { AppEnv } from '../../../core/http/app-env';
 import { env, isGoogleConfigured } from '../../../lib/env';
 import type { AuthAppService } from '../application/auth.app.service';
 import type { BlocklistAppService } from '../application/blocklist.app.service';
-import { auth } from '../infrastructure/better-auth.provider';
+import { auth, authPort } from '../infrastructure/better-auth.provider';
+import { consumeMobileHandoffCode } from '../infrastructure/mobile-handoff';
 
 const GOOGLE_RETURN_PATHS = new Set(['/', '/admin']);
 
@@ -33,9 +35,18 @@ export class AuthController extends BaseController<AuthAppService> {
 
     const requested = c.req.query('next') ?? '/';
     const next = GOOGLE_RETURN_PATHS.has(requested) ? requested : '/';
+    // Native apps pass an explicit deep-link callback (e.g. goquiz://auth/callback).
+    // It must match a trusted origin/scheme so we never redirect to an arbitrary URL.
+    const requestedCallback = c.req.query('callbackURL')?.trim();
+    const allowedNativeCallback =
+      requestedCallback && /^goquiz:\/\/[^\s]+$/.test(requestedCallback)
+        ? requestedCallback
+        : null;
     const origin = (env.betterAuthUrl || new URL(c.req.url).origin).replace(/\/$/, '');
-    const callbackURL = `${origin}${next}?auth=google`;
-    const errorCallbackURL = `${origin}${next}?auth=error`;
+    const callbackURL = allowedNativeCallback ?? `${origin}${next}?auth=google`;
+    const errorCallbackURL = allowedNativeCallback
+      ? `${allowedNativeCallback}${allowedNativeCallback.includes('?') ? '&' : '?'}auth=error`
+      : `${origin}${next}?auth=error`;
 
     const signInUrl = new URL('/api/auth/sign-in/social', c.req.url);
     const headers = new Headers(c.req.raw.headers);
@@ -55,6 +66,24 @@ export class AuthController extends BaseController<AuthAppService> {
     const redirectHeaders = new Headers(response.headers);
     redirectHeaders.set('location', payload.url);
     return new Response(null, { status: 302, headers: redirectHeaders });
+  };
+
+  /** Exchanges a one-time native handoff code for a profile + session token. */
+  mobileExchange = async (c: Context) => {
+    const body = await this.body(c, z.object({ code: z.string().min(1) }));
+    const sessionToken = consumeMobileHandoffCode(body.code);
+    if (!sessionToken) {
+      throw new UnauthorizedError('Sign-in link is invalid or expired. Please try again.');
+    }
+    const session = await authPort.getSessionByToken?.(sessionToken);
+    if (!session) {
+      throw new UnauthorizedError('Sign-in session could not be verified. Please try again.');
+    }
+    const profile = await this.service.getProfileById(session.userId);
+    if (!profile) {
+      throw new UnauthorizedError('User profile not found.');
+    }
+    return this.ok(c, { profile, sessionToken });
   };
 
   logout = async (c: Context) => {

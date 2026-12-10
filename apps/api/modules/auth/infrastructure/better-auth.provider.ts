@@ -71,4 +71,20 @@ export const authPort: AuthPort = {
       token: result.session.token,
     };
   },
+
+  async getSessionByToken(token) {
+    if (!token) return null;
+    const pool = getPool();
+    const result = await pool.query(
+      `select s.token, s."userId" as user_id, u.email
+       from session s
+       join "user" u on u.id = s."userId"
+       where s.token = $1 and s."expiresAt" > now()
+       limit 1`,
+      [token],
+    );
+    const row = result.rows[0] as { token: string; user_id: string; email: string } | undefined;
+    if (!row) return null;
+    return { userId: row.user_id, email: row.email, token: row.token };
+  },
 };

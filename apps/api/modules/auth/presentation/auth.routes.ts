@@ -8,6 +8,7 @@ export function createAuthRoutes(controller: AuthController) {
   const routes = new Hono<AppEnv>();
 
   routes.get('/google', controller.google);
+  routes.post('/mobile/exchange', controller.mobileExchange);
   routes.post('/logout', authMiddleware, controller.logout);
   routes.get('/me', authMiddleware, controller.me);
   routes.get('/users', authMiddleware, adminMiddleware, controller.listUsers);

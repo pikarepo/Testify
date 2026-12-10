@@ -3,6 +3,8 @@ import { authAdapter, getApiBaseUrl, http } from 'app-frontend';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
+WebBrowser.maybeCompleteAuthSession();
+
 /**
  * Native Google sign-in.
  *
@@ -22,31 +24,33 @@ export function makeRedirectUri(): string {
 
 export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
   const redirectUrl = makeRedirectUri();
+  // Open our API endpoint directly in the system browser. The API starts the
+  // Better Auth Google flow and eventually redirects back to the goquiz:// deep
+  // link with a one-time handoff code (see API auth callback wrapper).
+  const startUrl = `${getApiBaseUrl()}/auth/google?callbackURL=${encodeURIComponent(redirectUrl)}`;
 
-  let authorizationUrl: string | undefined;
-  try {
-    const response = await fetch(`${getApiBaseUrl()}/auth/sign-in/social`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        provider: 'google',
-        callbackURL: redirectUrl,
-        errorCallbackURL: `${redirectUrl}?auth=error`,
-      }),
-    });
-    if (!response.ok) return 'error';
-    const payload = (await response.json()) as { url?: string };
-    authorizationUrl = payload.url;
-  } catch {
-    return 'error';
-  }
-  if (!authorizationUrl) return 'error';
-
-  const result = await WebBrowser.openAuthSessionAsync(authorizationUrl, redirectUrl);
+  const result = await WebBrowser.openAuthSessionAsync(startUrl, redirectUrl);
   if (result.type !== 'success') return result.type === 'cancel' ? 'cancelled' : 'error';
   if (result.url.includes('auth=error')) return 'error';
 
   try {
+    const returned = new URL(result.url);
+    const handoff = returned.searchParams.get('handoff');
+    if (handoff) {
+      // Exchange one-time handoff code for a profile + bearer session token.
+      const exchanged = await http.post<{ profile: ProfileSnapshot; sessionToken: string }>(
+        '/auth/mobile/exchange',
+        { code: handoff },
+        { auth: false },
+      );
+      await authAdapter.setSession({
+        profile: exchanged.profile,
+        accessToken: exchanged.sessionToken,
+      });
+      return 'signed-in';
+    }
+
+    // Fallback: if cookies are shared (some environments), confirm directly.
     const profile = await http.get<ProfileSnapshot>('/auth/me');
     await authAdapter.setSession({ profile });
     return 'signed-in';

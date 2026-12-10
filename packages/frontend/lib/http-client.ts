@@ -90,6 +90,18 @@ async function executeRequest(
   const headers: Record<string, string> = {};
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+
+  // Native/mobile clients may store a bearer session token (no shared cookie jar).
+  const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> }).getAccessToken;
+  if (options.auth !== false && typeof getAccessToken === 'function') {
+    try {
+      const token = await getAccessToken.call(authAdapter);
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      // Ignore token read failures and fall back to cookie/guest auth.
+    }
+  }
+
   if (!authAdapter.isSignedIn()) {
     const enrollmentCode = getEnrollmentCode();
     if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;

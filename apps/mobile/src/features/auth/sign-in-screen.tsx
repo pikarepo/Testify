@@ -33,8 +33,9 @@ export function SignInScreen() {
       const result = await beginNativeGoogleSignIn();
       if (result === 'signed-in') {
         // Seeded by the adapter's setSession; refresh so the gate re-evaluates.
-        queryClient.invalidateQueries({ queryKey: ['auth'] });
-        router.back();
+        await queryClient.invalidateQueries({ queryKey: ['auth'] });
+        // After Google sign-in, take the user to the enrollment/class step.
+        router.replace('/');
       } else if (result === 'cancelled') {
         setError('Sign-in was cancelled.');
       } else {

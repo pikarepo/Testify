@@ -35,7 +35,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.goquiz.app"
+      "bundleIdentifier": "com.goquiz.app",
+      "infoPlist": {
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": ["goquiz"]
+          }
+        ]
+      }
     },
     "web": {
       "bundler": "metro",

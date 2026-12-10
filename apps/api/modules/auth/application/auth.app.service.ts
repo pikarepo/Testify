@@ -18,6 +18,10 @@ export class AuthAppService {
     return this.profiles.findById(id);
   }
 
+  getProfileById(id: string): Promise<ProfileSnapshot | null> {
+    return this.profiles.findById(id);
+  }
+
   listUsers(): Promise<ProfileSnapshot[]> {
     return this.profiles.listAll();
   }

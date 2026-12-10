@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useJoinEnrollmentCode, useVerifyEnrollmentCode } from 'app-frontend';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,7 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const verify = useVerifyEnrollmentCode();
   const join = useJoinEnrollmentCode();
 
@@ -34,7 +35,9 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
   const guest = access.isGuest;
   const pending = guest ? verify.isPending : join.isPending;
 
-  if (!visible) return children;
+  // Allow auth callback/sign-in routes to render even when class is missing.
+  const authRoute = pathname === '/sign-in' || pathname === '/auth/callback' || pathname === '/after-enrollment';
+  if (!visible || authRoute) return children;
 
   const submit = () => {
     const entered = code.trim();
@@ -43,8 +46,15 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
     const action = guest ? verify : join;
     action.mutate(entered, {
       onSuccess: (verified) => {
-        if (guest) saveGuestClass(guestClassFromAccess(verified, entered));
+        if (guest) {
+          saveGuestClass(guestClassFromAccess(verified, entered));
+          setCode('');
+          // After guest enrollment, show Google sign-in option before entering app.
+          router.replace('/after-enrollment');
+          return;
+        }
         setCode('');
+        router.replace('/(tabs)');
       },
       onError: (cause) => {
         setError(
@@ -66,11 +76,11 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             <Ionicons name="school-outline" size={26} color={colors.primary} />
           </View>
           <AppText variant="display" className="mt-4 text-center">
-            {guest ? 'Choose your class' : 'Join your class'}
+            {guest ? 'Welcome to Go Quiz' : 'Join your class'}
           </AppText>
           <AppText variant="caption" className="mt-2 text-center leading-5">
             {guest
-              ? 'Enter the class code from your instructor, or sign in with Google to keep your progress across devices.'
+              ? 'Continue as a guest with your class code, or sign in with Google to save your progress to your account.'
               : 'Enter the class code from your instructor. We will link this class to your account.'}
           </AppText>
         </View>
@@ -100,13 +110,14 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             loading={pending}
             disabled={code.trim().length < 4}
             onPress={submit}
+            icon={!pending && guest ? <Ionicons name="person-outline" size={18} color={colors.primaryForeground} /> : undefined}
           />
           <AppText variant="caption" className="text-center">
-            Your instructor can give you this code.
+            Guest access uses your class enrollment code.
           </AppText>
 
           {guest ? (
-            <View className="mt-2">
+            <View className="mt-4">
               <View className="flex-row items-center gap-3">
                 <View className="h-px flex-1 bg-border" />
                 <AppText variant="caption">or</AppText>
@@ -124,7 +135,7 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
                 </AppText>
               </Pressable>
               <AppText variant="caption" className="mt-2 text-center">
-                An account keeps your progress if you change devices.
+                After Google sign-in, you will enter your class code.
               </AppText>
             </View>
           ) : null}
