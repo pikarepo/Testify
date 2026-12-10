@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLogout, useTheme } from 'app-frontend';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -166,6 +166,59 @@ export function SettingsScreen() {
           </View>
           <Row icon="information-circle-outline" title="Version" description={version} />
           <Row icon="phone-portrait-outline" title="Platform" description="Android" />
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Read the Terms and Conditions"
+            onPress={() => router.push('/terms')}
+            className="flex-row items-center gap-3 py-3"
+          >
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-muted">
+              <Ionicons name="document-text-outline" size={16} color={colors.mutedForeground} />
+            </View>
+            <View className="flex-1">
+              <AppText className="text-sm font-medium">Terms and Conditions</AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Read the Privacy Policy"
+            onPress={() => router.push('/privacy')}
+            className="flex-row items-center gap-3 py-3"
+          >
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-muted">
+              <Ionicons name="lock-closed-outline" size={16} color={colors.mutedForeground} />
+            </View>
+            <View className="flex-1">
+              <AppText className="text-sm font-medium">Privacy Policy</AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </Pressable>
+          <View className="px-1 pb-4 pt-1">
+            <Text className="text-xs leading-5 text-muted-foreground">
+              By continuing to use this service, you agree to our{' '}
+              <Text
+                accessibilityRole="link"
+                accessibilityLabel="Read the Terms and Conditions"
+                style={{ color: colors.primary }}
+                className="font-semibold underline"
+                onPress={() => router.push('/terms')}
+              >
+                Terms and Conditions
+              </Text>{' '}
+              and{' '}
+              <Text
+                accessibilityRole="link"
+                accessibilityLabel="Read the Privacy Policy"
+                style={{ color: colors.primary }}
+                className="font-semibold underline"
+                onPress={() => router.push('/privacy')}
+              >
+                Privacy Policy
+              </Text>
+              .
+            </Text>
+          </View>
         </Card>
       </ScrollView>
     </Screen>
