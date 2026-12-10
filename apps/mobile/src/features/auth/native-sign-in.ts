@@ -1,5 +1,5 @@
 import type { ProfileSnapshot } from 'app-domain';
-import { authAdapter, getApiBaseUrl, http } from 'app-frontend';
+import { authAdapter, getApiBaseUrl, HttpError, http } from 'app-frontend';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -8,18 +8,32 @@ WebBrowser.maybeCompleteAuthSession();
 /**
  * Native Google sign-in.
  *
- * The server's `/auth/google` endpoint always returns to the web origin, so
- * the native flow skips it: we ask Better Auth for the authorization URL with
- * our app scheme as the callback, run it in the system browser, and the
- * session cookie lands in the browser cookie jar. `/auth/me` (through the
- * shared client, which reuses that jar) then confirms the session and the
- * profile is cached exactly like on web. No token ever touches storage.
+ * The server's `/auth/google` endpoint starts the Better Auth Google flow with
+ * our app scheme as the final callback. Google returns to the API, which sets
+ * the session cookie and redirects to `goquiz://auth/callback`; the API also
+ * appends a one-time handoff code so the app can exchange it for a bearer
+ * token (the app cannot read the browser's cookie jar). `/auth/me` then works
+ * like it does on web. No long-lived token ever touches the browser.
  */
 
-export type NativeSignInResult = 'signed-in' | 'cancelled' | 'error';
+export type NativeSignInResult =
+  | { status: 'signed-in' }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string };
 
 export function makeRedirectUri(): string {
   return Linking.createURL('auth/callback');
+}
+
+function messageFor(error: unknown): string {
+  if (error instanceof HttpError) {
+    if (error.status === 404) {
+      return 'The server does not support mobile sign-in yet. The API deployment needs updating.';
+    }
+    return error.message || 'Google sign-in could not be completed. Please try again.';
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return 'Google sign-in could not be completed. Check your connection and try again.';
 }
 
 export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
@@ -29,9 +43,20 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
   // link with a one-time handoff code (see API auth callback wrapper).
   const startUrl = `${getApiBaseUrl()}/auth/google?callbackURL=${encodeURIComponent(redirectUrl)}`;
 
-  const result = await WebBrowser.openAuthSessionAsync(startUrl, redirectUrl);
-  if (result.type !== 'success') return result.type === 'cancel' ? 'cancelled' : 'error';
-  if (result.url.includes('auth=error')) return 'error';
+  let result: WebBrowser.WebBrowserAuthSessionResult;
+  try {
+    result = await WebBrowser.openAuthSessionAsync(startUrl, redirectUrl);
+  } catch (error) {
+    return { status: 'error', message: messageFor(error) };
+  }
+
+  if (result.type === 'cancel' || result.type === 'dismiss') return { status: 'cancelled' };
+  if (result.type !== 'success') {
+    return { status: 'error', message: messageFor(undefined) };
+  }
+  if (result.url.includes('auth=error')) {
+    return { status: 'error', message: 'Google sign-in was rejected. Please try again.' };
+  }
 
   try {
     const returned = new URL(result.url);
@@ -47,14 +72,14 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
         profile: exchanged.profile,
         accessToken: exchanged.sessionToken,
       });
-      return 'signed-in';
+      return { status: 'signed-in' };
     }
 
     // Fallback: if cookies are shared (some environments), confirm directly.
     const profile = await http.get<ProfileSnapshot>('/auth/me');
     await authAdapter.setSession({ profile });
-    return 'signed-in';
-  } catch {
-    return 'error';
+    return { status: 'signed-in' };
+  } catch (error) {
+    return { status: 'error', message: messageFor(error) };
   }
 }

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMyAttempts, useMyReport } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,7 @@ import { ProgressBar, toneForPercentage } from '@/components/ui/progress';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Skeleton, SkeletonList } from '@/components/ui/skeleton';
 import { AppText } from '@/components/ui/text';
+import { useMyAttempts, useMyReport } from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useWorkspaceScope } from '@/hooks/use-workspace-scope';
 import { formatDate, formatDuration, formatPercent } from '@/lib/format';

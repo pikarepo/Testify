@@ -1,6 +1,7 @@
 import { selectCurrentMidterm } from 'app-domain';
-import { useMidterms, useMyProgress, useSubjects } from 'app-frontend';
+import { useMidterms } from 'app-frontend';
 import { useMemo } from 'react';
+import { useMyProgress, useStudentSubjects } from './use-student-attempts';
 import { useStudentAccess } from './use-student-access';
 
 /**
@@ -15,7 +16,7 @@ export function useWorkspaceScope() {
   const access = useStudentAccess();
   const classId = access.classId ?? undefined;
 
-  const subjectsQuery = useSubjects(classId, access.hasClass);
+  const subjectsQuery = useStudentSubjects();
   const midtermsQuery = useMidterms(classId ? { classId } : {}, Boolean(classId));
   const progressQuery = useMyProgress();
 

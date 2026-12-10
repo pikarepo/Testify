@@ -90,12 +90,15 @@ export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
     },
 
     async setSession({ profile: next, accessToken }: AuthSessionPayload) {
-      if (accessToken) {
-        try {
-          storage.setItem(MOBILE_TOKEN_KEY, accessToken);
-        } catch {
-          // ignore; profile still enables UI, but requests may need re-auth
-        }
+      // Always replace the stored token. A sign-in that only sets cookies (no
+      // handoff code) must not leave a previous account's bearer token behind:
+      // it would be sent instead of the new session and could authenticate as
+      // the old user.
+      try {
+        if (accessToken) storage.setItem(MOBILE_TOKEN_KEY, accessToken);
+        else storage.removeItem(MOBILE_TOKEN_KEY);
+      } catch {
+        // ignore; profile still enables UI, but requests may need re-auth
       }
       write(next);
     },

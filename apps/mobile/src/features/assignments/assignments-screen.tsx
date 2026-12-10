@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMyAssignments } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { SkeletonList } from '@/components/ui/skeleton';
 import { AppText } from '@/components/ui/text';
+import { useStudentAssignments } from '@/hooks/use-student-attempts';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useWorkspaceScope } from '@/hooks/use-workspace-scope';
@@ -19,7 +19,7 @@ export function AssignmentsScreen() {
   const colors = useThemeColors();
   const access = useStudentAccess();
   const { currentMidtermId, currentMidtermName } = useWorkspaceScope();
-  const assignments = useMyAssignments(Boolean(access.hasClass), currentMidtermId || undefined);
+  const assignments = useStudentAssignments(currentMidtermId || undefined);
 
   const items = (assignments.data ?? []).filter((item) => item.isActive);
 
