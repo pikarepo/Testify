@@ -8,7 +8,6 @@ import {
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
-import type { AppEnv } from '../../../core/http/app-env';
 import { env, isGoogleConfigured } from '../../../lib/env';
 import type { AuthAppService } from '../application/auth.app.service';
 import type { BlocklistAppService } from '../application/blocklist.app.service';

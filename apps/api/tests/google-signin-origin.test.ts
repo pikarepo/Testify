@@ -71,9 +71,7 @@ describe('mobile Google sign-in origin handoff (offline)', () => {
     expect((seenRequest as unknown as Request).headers.get('cookie')).toBeNull();
     // ... and instead we present our own trusted origin, so the check
     // passes instead of failing with "Missing or null Origin".
-    expect((seenRequest as unknown as Request).headers.get('origin')).toBe(
-      'http://localhost:8000',
-    );
+    expect((seenRequest as unknown as Request).headers.get('origin')).toBe('http://localhost:8000');
     expect((seenRequest as unknown as Request).headers.get('content-type')).toContain(
       'application/json',
     );
@@ -87,9 +85,7 @@ describe('mobile Google sign-in origin handoff (offline)', () => {
     );
 
     expect(response.status).toBe(302);
-    expect((seenRequest as unknown as Request).headers.get('origin')).toBe(
-      'http://localhost:8000',
-    );
+    expect((seenRequest as unknown as Request).headers.get('origin')).toBe('http://localhost:8000');
     expect((seenRequest as unknown as Request).headers.get('cookie')).toBeNull();
   });
 
