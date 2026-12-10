@@ -1,0 +1,11 @@
+# Monorepo install policy.
+#
+# React Native / Expo autolinking expects one flat copy of each native module.
+# Bun's default isolated linker gives every peer set its own copy, which makes
+# expo-doctor report duplicate native modules (expo, expo-constants,
+# expo-linking, react-native-screens, …) and can put two versions of the same
+# native module into an Android build. Hoisting gives the standard monorepo
+# layout: one resolved version per package, with the root `overrides` map
+# deciding versions that would otherwise drift.
+[install]
+linker = "hoisted"

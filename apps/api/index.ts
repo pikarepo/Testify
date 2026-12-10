@@ -84,7 +84,7 @@ app.use(
     origin: (origin) => resolveCorsOrigin(origin),
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'X-Class-Enrollment-Code'],
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Class-Enrollment-Code'],
   }),
 );
 app.options('*', (c) => c.text(''));
@@ -134,7 +134,73 @@ app.route('/api', createRoutes(application));
 // Better Auth owns the remaining /api/auth/* endpoints (get-session, sign-out,
 // callback, sign-in/social). Custom auth routes above win because Hono matches
 // in registration order.
-app.all('/api/auth/*', (c) => auth.handler(c.req.raw));
+app.all('/api/auth/*', async (c) => {
+  const response = await auth.handler(c.req.raw);
+
+  // Native mobile sign-in: the session cookie is set in the system browser,
+  // but the Expo app cannot read that cookie jar. For deep-link callbacks
+  // (goquiz://...), attach a short-lived one-time handoff code so the app can
+  // exchange it for a profile and establish its own session state.
+  const url = new URL(c.req.url);
+  const isCallback = url.pathname.includes('/callback/');
+  if (isCallback && response.status >= 300 && response.status < 400) {
+    const location = response.headers.get('location');
+    if (location && location.startsWith('goquiz://')) {
+      try {
+        // The callback response sets the session cookie; extract the token value.
+        const getSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] })
+          .getSetCookie;
+        const setCookies =
+          typeof getSetCookie === 'function'
+            ? getSetCookie.call(response.headers)
+            : [response.headers.get('set-cookie') ?? ''];
+        let sessionToken: string | null = null;
+        // Prefer asking Better Auth using the Set-Cookie values (most reliable).
+        const cookieHeader = setCookies
+          .map((c) => c.split(';')[0])
+          .filter(Boolean)
+          .join('; ');
+        if (cookieHeader) {
+          try {
+            const sessionFromResponse = await auth.api.getSession({
+              headers: new Headers({ cookie: cookieHeader }),
+            });
+            sessionToken = sessionFromResponse?.session?.token ?? null;
+          } catch {
+            // ignore and try raw token extraction
+          }
+        }
+        // Fallback: extract raw token value from cookie.
+        if (!sessionToken) {
+          for (const cookie of setCookies) {
+            const m = cookie.match(/(?:__Secure-)?better-auth\.session_token=([^;]+)/);
+            if (m?.[1]) {
+              const raw = decodeURIComponent(m[1]);
+              // Cookie may be "<token>.<signature>"; DB stores the token.
+              sessionToken = raw.includes('.') ? raw.split('.')[0] : raw;
+              break;
+            }
+          }
+        }
+        if (sessionToken) {
+          const { createMobileHandoffCode } = await import(
+            './modules/auth/infrastructure/mobile-handoff'
+          );
+          const code = createMobileHandoffCode(sessionToken);
+          const next = new URL(location);
+          next.searchParams.set('handoff', code);
+          const headers = new Headers(response.headers);
+          headers.set('location', next.toString());
+          return new Response(response.body, { status: response.status, headers });
+        }
+      } catch {
+        // Fall through to the original redirect; the app will show a clear error.
+      }
+    }
+  }
+
+  return response;
+});
 
 registerErrorHandler(app);
 

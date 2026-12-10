@@ -6,7 +6,6 @@ import type {
   SubmitAttemptDTO,
   SubmittedAttempt,
 } from 'app-frontend';
-import { useAbandonAttempt, useSaveProgress, useSubmitAttempt } from 'app-frontend';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +14,7 @@ import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
+import { useAbandonAttempt, useSaveProgress, useSubmitAttempt } from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { formatClock } from '@/lib/format';
 

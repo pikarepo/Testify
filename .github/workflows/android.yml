@@ -31,9 +31,10 @@ jobs:
       run:
         working-directory: apps/mobile
     env:
-      # Inlined into the JS bundle at build time. Override with a repository
-      # variable (Settings > Variables > EXPO_PUBLIC_API_URL) for your server.
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://go-quiz.duckdns.org/api' }}
+      # Inlined into the JS bundle at build time. Read it from the repository
+      # variable (Settings > Variables > EXPO_PUBLIC_API_URL); there is no
+      # hard-coded fallback, so a build without it fails loudly.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -58,6 +59,13 @@ jobs:
           echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           ls "$ANDROID_HOME" >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
+
+      - name: Check API URL
+        run: |
+          if [ -z "$EXPO_PUBLIC_API_URL" ]; then
+            echo "::error::Set the EXPO_PUBLIC_API_URL repository variable (including the /api suffix)."
+            exit 1
+          fi
 
       - name: Install dependencies
         working-directory: .

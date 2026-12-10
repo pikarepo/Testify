@@ -16,8 +16,8 @@ apps/mobile/src/
     (tabs)/settings.tsx   Settings
   features/               One folder per feature (screen + subcomponents)
   components/ui/          Design-system primitives
-  hooks/                  Mobile-only hooks (access, scope, theme colours)
-  lib/                    Adapters, formatting, guest-class store
+  hooks/                  Mobile-only hooks (access, attempt data, scope, theme)
+  lib/                    Adapters, formatting, guest class + guest attempts
   providers/              Query, safe area, theme, status bar
   theme/tokens.ts         Raw values for native props
 ```
@@ -122,15 +122,29 @@ with values from GitHub Secrets (`ANDROID_KEYSTORE_BASE64`,
 
 Studying works without an account: a student enters the class enrollment code
 once, it is stored on the device, and the shared HTTP client sends it with every
-class-scoped request. Graded tests require a signed-in account because attempt
-records are server-side.
+class-scoped request. Guests can also take graded tests: questions come from the
+API for the verified class, but the attempt, its autosaved draft, grading and
+report stay in the device store (`src/lib/student/guest-store.ts`). Guest
+attempts never sync to an account; assignments and account-wide progress need a
+signed-in student.
 
-Native Google sign-in runs in a system browser tab: the app POSTs
-`/auth/sign-in/social` for a Google authorization URL with
-`callbackURL=goquiz://auth/callback`, opens it, and when the browser returns to
-the app it reads `/auth/me` and stores the profile locally. The server must
-list `goquiz://*` in `trustedOrigins` (already configured in
-`better-auth.provider.ts`).
+Screens read data through `src/hooks/use-student-attempts.ts`, which returns the
+server hooks for a signed-in student and the on-device guest implementation for
+a guest, mirroring the web build's access-aware hooks.
+
+Native Google sign-in runs in a system browser tab. The app opens the API's
+`/auth/google?callbackURL=goquiz://auth/callback`, Google returns to the API's
+`/api/auth/callback/google`, and the API redirects to the app's deep link with a
+short-lived `handoff` code. The app exchanges that code at
+`POST /api/auth/mobile/exchange` for a profile and bearer session token, then
+sends the token on later requests. The server must list `goquiz://*` in
+`trustedOrigins` (configured in `better-auth.provider.ts`).
+
+This needs an API built from the branch that contains the mobile handoff code
+(`apps/api/index.ts` callback wrapper, `auth.controller.ts` `google`/
+`mobileExchange`, `mobile-handoff.ts`). If `POST /api/auth/mobile/exchange`
+returns 404, the deployed API is older than the app — rebuild and redeploy the
+API before testing the APK.
 
 ### Google OAuth client setup (same client for dev and production)
 
@@ -146,6 +160,14 @@ Keep the existing "Dev-supbase" client and set:
 Your current redirect URI `http://localhost:3000/api/auth/callback/google`
 goes to the Next.js server, which proxies `/api/*` to `:8000`, so it works
 today — but the API is the canonical callback. Add the `:8000` one alongside.
+
+For a phone or emulator, `localhost` means the device itself. Either set
+`BETTER_AUTH_URL` to a host the device can reach (and register that callback in
+Google), or forward the ports with
+`adb reverse tcp:3000 tcp:3000` (and `tcp:8000` if you use the API directly) and
+point `EXPO_PUBLIC_API_URL` at `http://localhost:3000/api`. A missing scheme in
+`EXPO_PUBLIC_API_URL` (`localhost:8000/api`) is normalized to `http://`, but the
+host still has to be reachable from the device.
 
 One propagation note: Google Console changes can take minutes to hours to
 take effect. That's normal — it's Google's side, unchanged by the app.

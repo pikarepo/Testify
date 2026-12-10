@@ -24,8 +24,22 @@ export function configureActorResolver(resolver: ActorResolver): void {
  * blocklist and domain rules everywhere. Shared by the required and optional
  * auth middlewares so the two can never drift apart.
  */
+function bearerToken(c: Context<AppEnv>): string | null {
+  const header = c.req.header('authorization') || c.req.header('Authorization');
+  if (!header) return null;
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  const token = match?.[1]?.trim();
+  return token || null;
+}
+
 export async function resolveAuthContext(c: Context<AppEnv>): Promise<ProfileSnapshot> {
-  const session = await authPort.getSession(c.req.raw.headers);
+  let session = await authPort.getSession(c.req.raw.headers);
+  if (!session) {
+    const token = bearerToken(c);
+    if (token && authPort.getSessionByToken) {
+      session = await authPort.getSessionByToken(token);
+    }
+  }
   if (!session) {
     throw new UnauthorizedError('An authenticated session is required.');
   }
@@ -77,7 +91,8 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
  * no session and falls back to guest access.
  */
 export const optionalAuthMiddleware = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.req.header('cookie')) {
+  const hasAuth = Boolean(c.req.header('cookie') || c.req.header('authorization'));
+  if (hasAuth) {
     try {
       await resolveAuthContext(c);
     } catch (error) {

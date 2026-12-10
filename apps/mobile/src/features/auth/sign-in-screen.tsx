@@ -31,15 +31,22 @@ export function SignInScreen() {
     setError('');
     try {
       const result = await beginNativeGoogleSignIn();
-      if (result === 'signed-in') {
+      if (result.status === 'signed-in') {
         // Seeded by the adapter's setSession; refresh so the gate re-evaluates.
-        queryClient.invalidateQueries({ queryKey: ['auth'] });
-        router.back();
-      } else if (result === 'cancelled') {
+        await queryClient.invalidateQueries({ queryKey: ['auth'] });
+        // After Google sign-in, take the user to the enrollment/class step.
+        router.replace('/');
+      } else if (result.status === 'cancelled') {
         setError('Sign-in was cancelled.');
       } else {
-        setError('Google sign-in could not be completed. Check your connection and try again.');
+        setError(result.message);
       }
+    } catch (cause) {
+      setError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Google sign-in could not be completed. Check your connection and try again.',
+      );
     } finally {
       setBusy(false);
     }

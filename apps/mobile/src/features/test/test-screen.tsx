@@ -5,24 +5,22 @@ import type {
   StartedAttempt,
   SubmittedAttempt,
 } from 'app-frontend';
-import {
-  useAbandonAttempt,
-  useActiveAttempt,
-  useQuizBlueprint,
-  useStartAttempt,
-} from 'app-frontend';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
-import { EmptyState, ErrorState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/empty-state';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppText } from '@/components/ui/text';
-import { useStudentAccess } from '@/hooks/use-student-access';
+import {
+  useAbandonAttempt,
+  useActiveAttempt,
+  useStartAttempt,
+  useStudentBlueprint,
+} from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useWorkspaceScope } from '@/hooks/use-workspace-scope';
 import { formatDateTime } from '@/lib/format';
@@ -56,7 +54,6 @@ function Setup({
   initialCount?: number;
 }) {
   const colors = useThemeColors();
-  const access = useStudentAccess();
   const { currentMidtermId, currentMidtermName } = useWorkspaceScope();
 
   const [subjectId, setSubjectId] = useState('');
@@ -69,27 +66,12 @@ function Setup({
   const start = useStartAttempt();
   const abandon = useAbandonAttempt();
 
-  const blueprint = useQuizBlueprint({
+  const blueprint = useStudentBlueprint({
     subjectId: subjectId || undefined,
     chapterId: chapterId || undefined,
     midtermId: currentMidtermId || undefined,
     difficultyMode: difficulty,
   });
-
-  const router = useRouter();
-  if (!access.signedIn) {
-    return (
-      <Screen>
-        <ScreenHeader title="Graded test" subtitle={currentMidtermName} />
-        <EmptyState
-          icon={<Ionicons name="shield-outline" size={24} color={colors.mutedForeground} />}
-          title="A student account is required"
-          description="Graded tests are timed and recorded against your account. Practice is open to guests — open the Practice tab to study without signing in."
-          action={<Button label="Sign in with Google" onPress={() => router.push('/sign-in')} />}
-        />
-      </Screen>
-    );
-  }
 
   const subjects = blueprint.data?.subjects ?? [];
   const chapters = blueprint.data?.chapters ?? [];

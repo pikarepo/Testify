@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { useJoinEnrollmentCode, useVerifyEnrollmentCode } from 'app-frontend';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
 import { AppText } from '@/components/ui/text';
+import { beginNativeGoogleSignIn } from '@/features/auth/native-sign-in';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { guestClassFromAccess, saveGuestClass } from '@/lib/guest-class';
@@ -24,17 +26,23 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const verify = useVerifyEnrollmentCode();
   const join = useJoinEnrollmentCode();
 
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState('');
+  const queryClient = useQueryClient();
 
   const visible = !access.loading && access.needsClass;
   const guest = access.isGuest;
   const pending = guest ? verify.isPending : join.isPending;
 
-  if (!visible) return children;
+  // Allow auth callback/sign-in routes to render even when class is missing.
+  const authRoute = pathname === '/sign-in' || pathname === '/auth/callback';
+  if (!visible || authRoute) return children;
 
   const submit = () => {
     const entered = code.trim();
@@ -43,8 +51,16 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
     const action = guest ? verify : join;
     action.mutate(entered, {
       onSuccess: (verified) => {
-        if (guest) saveGuestClass(guestClassFromAccess(verified, entered));
+        if (guest) {
+          saveGuestClass(guestClassFromAccess(verified, entered));
+          setCode('');
+          // Guests go straight to the app; Google sign-in stays available here
+          // and in Settings for guests who later want an account.
+          router.replace('/(tabs)');
+          return;
+        }
         setCode('');
+        router.replace('/(tabs)');
       },
       onError: (cause) => {
         setError(
@@ -52,6 +68,32 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
         );
       },
     });
+  };
+
+  // Start Google sign-in from this screen so a failure is reported where the
+  // button was pressed instead of on a screen the user was pushed to.
+  const signInWithGoogle = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setSignInError('');
+    try {
+      const result = await beginNativeGoogleSignIn();
+      if (result.status === 'signed-in') {
+        // Seeded by the adapter's setSession; the gate re-evaluates and asks a
+        // signed-in student for their class code.
+        await queryClient.invalidateQueries({ queryKey: ['auth'] });
+        return;
+      }
+      setSignInError(result.status === 'cancelled' ? 'Sign-in was cancelled.' : result.message);
+    } catch (cause) {
+      setSignInError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Google sign-in could not be completed. Check your connection and try again.',
+      );
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   return (
@@ -66,11 +108,11 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             <Ionicons name="school-outline" size={26} color={colors.primary} />
           </View>
           <AppText variant="display" className="mt-4 text-center">
-            {guest ? 'Choose your class' : 'Join your class'}
+            {guest ? 'Welcome to Go Quiz' : 'Join your class'}
           </AppText>
           <AppText variant="caption" className="mt-2 text-center leading-5">
             {guest
-              ? 'Enter the class code from your instructor, or sign in with Google to keep your progress across devices.'
+              ? 'Continue as a guest with your class code, or sign in with Google to save your progress to your account.'
               : 'Enter the class code from your instructor. We will link this class to your account.'}
           </AppText>
         </View>
@@ -100,13 +142,18 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
             loading={pending}
             disabled={code.trim().length < 4}
             onPress={submit}
+            icon={
+              !pending && guest ? (
+                <Ionicons name="person-outline" size={18} color={colors.primaryForeground} />
+              ) : undefined
+            }
           />
           <AppText variant="caption" className="text-center">
-            Your instructor can give you this code.
+            Guest access uses your class enrollment code.
           </AppText>
 
           {guest ? (
-            <View className="mt-2">
+            <View className="mt-4">
               <View className="flex-row items-center gap-3">
                 <View className="h-px flex-1 bg-border" />
                 <AppText variant="caption">or</AppText>
@@ -115,17 +162,24 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Sign in with Google"
-                onPress={() => router.push('/sign-in')}
+                disabled={signingIn}
+                onPress={() => void signInWithGoogle()}
                 className="mt-4 h-12 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface active:opacity-80"
               >
                 <Ionicons name="logo-google" size={16} color={colors.foreground} />
                 <AppText className="text-sm font-semibold text-foreground">
-                  Sign in with Google
+                  {signingIn ? 'Opening Google sign-in…' : 'Sign in with Google'}
                 </AppText>
               </Pressable>
-              <AppText variant="caption" className="mt-2 text-center">
-                An account keeps your progress if you change devices.
-              </AppText>
+              {signInError ? (
+                <AppText className="mt-3 rounded-xl bg-destructive-soft px-3 py-2 text-xs text-destructive">
+                  {signInError}
+                </AppText>
+              ) : (
+                <AppText variant="caption" className="mt-2 text-center">
+                  After Google sign-in, you will enter your class code.
+                </AppText>
+              )}
             </View>
           ) : null}
         </View>

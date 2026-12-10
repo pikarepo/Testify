@@ -8,6 +8,7 @@ import {
 
 /** Preferences key shared with the web app's profile cache format. */
 export const MOBILE_PROFILE_KEY = 'testify:auth-profile';
+export const MOBILE_TOKEN_KEY = 'go-quiz:auth-token';
 
 interface StoredProfile {
   profile: ProfileSnapshot;
@@ -31,9 +32,12 @@ function isStoredProfile(value: unknown): value is StoredProfile {
 }
 
 /**
- * Native profile cache. The session itself lives in the Better Auth cookie
- * jar; this adapter only remembers the non-sensitive profile so the signed-in
- * UI can paint before `/auth/me` confirms it.
+ * Native auth cache.
+ *
+ * The browser cookie jar used during Google sign-in is not reliably readable by
+ * the app, so native sign-in can also persist a session token returned by the
+ * server handoff endpoint. The token is sent as a Bearer header by the mobile
+ * HTTP adapter. The profile is cached so signed-in UI can paint before /auth/me.
  *
  * Every mutation also re-emits over `emitAuthChanged`, because native has no
  * DOM event and the shared `useAuthStatus` hook needs a real push to flip.
@@ -77,7 +81,25 @@ export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
       return current();
     },
 
-    async setSession({ profile: next }: AuthSessionPayload) {
+    async getAccessToken() {
+      try {
+        return storage.getItem(MOBILE_TOKEN_KEY);
+      } catch {
+        return null;
+      }
+    },
+
+    async setSession({ profile: next, accessToken }: AuthSessionPayload) {
+      // Always replace the stored token. A sign-in that only sets cookies (no
+      // handoff code) must not leave a previous account's bearer token behind:
+      // it would be sent instead of the new session and could authenticate as
+      // the old user.
+      try {
+        if (accessToken) storage.setItem(MOBILE_TOKEN_KEY, accessToken);
+        else storage.removeItem(MOBILE_TOKEN_KEY);
+      } catch {
+        // ignore; profile still enables UI, but requests may need re-auth
+      }
       write(next);
     },
 
@@ -87,6 +109,7 @@ export function createMobileAuthAdapter(storage: StorageAdapter): AuthAdapter {
 
     async clear() {
       storage.removeItem(MOBILE_PROFILE_KEY);
+      storage.removeItem(MOBILE_TOKEN_KEY);
       profile = null;
       cached = true;
       emitAuthChanged();

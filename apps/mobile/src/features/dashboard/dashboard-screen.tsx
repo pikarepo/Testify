@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMyAssignments, useMyAttempts, useMyReport } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,7 @@ import { ProgressBar, toneForPercentage } from '@/components/ui/progress';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Skeleton, SkeletonList } from '@/components/ui/skeleton';
 import { AppText } from '@/components/ui/text';
+import { useMyAttempts, useMyReport, useStudentAssignments } from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useWorkspaceScope } from '@/hooks/use-workspace-scope';
 import { firstNameOf, formatDate, formatDuration, formatPercent } from '@/lib/format';
@@ -66,7 +66,7 @@ export function DashboardScreen() {
 
   const report = useMyReport(currentMidtermId || undefined);
   const attempts = useMyAttempts(currentMidtermId || undefined);
-  const assignments = useMyAssignments(Boolean(access.hasClass), currentMidtermId || undefined);
+  const assignments = useStudentAssignments(currentMidtermId || undefined);
 
   const loading = loadingProgress || loadingSubjects || report.isLoading;
   const failed = report.isError || attempts.isError;
@@ -204,6 +204,26 @@ export function DashboardScreen() {
             </AppText>
           </View>
         </Card>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Study content"
+          onPress={() => router.push('/content')}
+          className="active:opacity-80"
+        >
+          <Card className="flex-row items-center gap-3 p-4">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+              <Ionicons name="folder-open" size={18} color={colors.primary} />
+            </View>
+            <View className="flex-1">
+              <AppText className="text-sm font-semibold text-foreground">Study content</AppText>
+              <AppText variant="caption" numberOfLines={1}>
+                Notes, slides and links for each chapter
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </Card>
+        </Pressable>
 
         <Card>
           <View className="flex-row items-center justify-between px-4 pt-4">

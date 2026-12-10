@@ -18,8 +18,8 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "^1.4.5",
     "@types/pg": "8.23.1",
-    "typescript": "^5.9.0"
+    "typescript": "~6.0.3"
   }
 }

@@ -1,0 +1,400 @@
+import {
+  Attempt,
+  type AttemptQuestionSnapshot,
+  type AttemptState,
+  type AttemptSummary,
+  buildStudentProgress,
+  buildStudentReport,
+  type ProfileSnapshot,
+  type ResponseFact,
+  type StudentProgress,
+  type StudentReport,
+  selectCurrentMidterm,
+} from 'app-domain';
+import {
+  type AttemptDetail,
+  catalogService,
+  type PracticeQuestion,
+  quizService,
+  type SavedProgress,
+  type StartAttemptInput,
+  type StartedAttempt,
+  type StartedQuestion,
+  type SubmittedAttempt,
+} from 'app-frontend';
+import type { SaveProgressDTO, SubmitAttemptDTO } from 'app-shared';
+import {
+  deleteGuestAttempt,
+  type GuestAttemptRecord,
+  getGuestAttempt,
+  guestAttemptResponses,
+  guestAttemptSummary,
+  listGuestAttempts,
+  putGuestAttempt,
+} from './guest-store';
+
+/**
+ * Guest grading reuses the domain aggregate and report builders, so a locally
+ * graded attempt has the same percentages, concept buckets and per-format
+ * breakdown as a server attempt. Questions are selected by the API from the
+ * class verified by the enrollment code; nothing is recorded server-side.
+ */
+const SECONDS_PER_QUESTION = 60;
+const LATE_GRACE_MS = 60_000;
+const MAX_GRADED_ATTEMPTS = 3;
+
+export interface GuestStartInput extends StartAttemptInput {
+  classId: string;
+  assignmentId?: string;
+}
+
+function guestStudentId(classId: string): string {
+  return `guest:${classId}`;
+}
+
+/** React Native has no `crypto.randomUUID`; this only needs to be unique on the device. */
+function newAttemptId(): string {
+  return `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function guestProfile(classId: string, className = 'Guest student'): ProfileSnapshot {
+  return {
+    id: guestStudentId(classId),
+    email: '',
+    fullName: className,
+    role: 'student',
+    createdAt: new Date(0).toISOString(),
+    classId,
+    semesterId: null,
+  };
+}
+
+function toQuestionSnapshot(question: PracticeQuestion): AttemptQuestionSnapshot {
+  return {
+    questionId: question.id,
+    categoryId: question.categoryId,
+    subjectId: question.subjectId,
+    chapterId: question.chapterId,
+    topicId: question.topicId,
+    concept: question.concept,
+    difficulty: question.difficulty,
+    type: question.type,
+    questionKind: question.questionKind,
+    expectedAnswer: question.expectedAnswer ?? null,
+    answerHint: question.answerHint ?? null,
+    prompt: question.prompt,
+    options: [...question.options],
+    correctOption: question.correctOption,
+    imageUrl: question.imageUrl ?? null,
+    attachmentUrl: question.attachmentUrl ?? null,
+    attachmentTitle: question.attachmentTitle ?? null,
+  };
+}
+
+/** The UI receives `StartedQuestion`; answers stay in the local record only. */
+function toStartedQuestion(question: AttemptQuestionSnapshot): StartedQuestion {
+  return {
+    id: question.questionId,
+    categoryId: question.categoryId,
+    subjectId: question.subjectId,
+    chapterId: question.chapterId,
+    topicId: question.topicId,
+    concept: question.concept,
+    difficulty: question.difficulty,
+    type: question.type ?? 'conceptual',
+    questionKind: question.questionKind,
+    prompt: question.prompt,
+    options: [...question.options],
+    imageUrl: question.imageUrl ?? null,
+    attachmentUrl: question.attachmentUrl ?? null,
+    attachmentTitle: question.attachmentTitle ?? null,
+  };
+}
+
+/**
+ * `submitted` is the class-wide count: remaining attempts belong to the class,
+ * not to one record, so counting only this attempt always reported 2 or 3.
+ */
+function toStartedAttempt(record: GuestAttemptRecord, submitted: number): StartedAttempt {
+  return {
+    id: record.id,
+    startedAt: record.startedAt,
+    expiresAt: record.expiresAt,
+    questionCount: record.questionCount,
+    remainingAttempts: Math.max(0, MAX_GRADED_ATTEMPTS - submitted),
+    draftAnswers: record.draftAnswers,
+    questions: record.questions.map(toStartedQuestion),
+  };
+}
+
+function recordState(record: GuestAttemptRecord): AttemptState {
+  return {
+    id: record.id,
+    studentId: record.studentId,
+    status: record.submittedAt ? 'submitted' : 'in_progress',
+    questions: record.questions,
+    startedAt: new Date(record.startedAt),
+    submittedAt: record.submittedAt ? new Date(record.submittedAt) : null,
+    expiresAt: new Date(record.expiresAt),
+    draftAnswers: record.draftAnswers,
+    grade: record.grade,
+  };
+}
+
+function submittedCount(records: GuestAttemptRecord[]): number {
+  return records.filter((record) => record.submittedAt).length;
+}
+
+function assertWithinDeadline(record: GuestAttemptRecord, action: string): void {
+  if (Date.now() > Date.parse(record.expiresAt) + LATE_GRACE_MS) {
+    throw new Error(`The time limit for this attempt has passed; it can no longer be ${action}.`);
+  }
+}
+
+async function classRecords(classId: string): Promise<GuestAttemptRecord[]> {
+  return (await listGuestAttempts()).filter((record) => record.classId === classId);
+}
+
+export async function getGuestActiveAttempt(classId: string): Promise<StartedAttempt | null> {
+  const records = await classRecords(classId);
+  const active = records
+    .filter((record) => !record.submittedAt)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  return active ? toStartedAttempt(active, submittedCount(records)) : null;
+}
+
+export async function startGuestAttempt(input: GuestStartInput): Promise<StartedAttempt> {
+  if (await getGuestActiveAttempt(input.classId)) {
+    throw new Error('Finish or discard the attempt in progress before starting a new one.');
+  }
+  const records = await classRecords(input.classId);
+  if (submittedCount(records) >= MAX_GRADED_ATTEMPTS) {
+    throw new Error(
+      `You have used all ${MAX_GRADED_ATTEMPTS} graded attempts for this class. Ask your instructor.`,
+    );
+  }
+  if (input.questionCount < 1 || input.questionCount > 100) {
+    throw new Error('Choose between 1 and 100 questions.');
+  }
+
+  // The API selects from the guest's verified class only; the device never
+  // chooses a class id for the request.
+  const practice = await quizService.getPractice({
+    count: input.questionCount,
+    categoryIds: input.categoryIds,
+    subjectId: input.subjectId,
+    chapterId: input.chapterId,
+    topicIds: input.topicIds,
+    midtermId: input.midtermId,
+    questionKinds: input.questionKinds,
+    types: input.types,
+    difficultyMode: input.difficultyMode,
+  });
+  if (practice.questions.length === 0) {
+    throw new Error('No questions are available for this selection.');
+  }
+
+  const questions = practice.questions.map(toQuestionSnapshot);
+  const startedAt = new Date();
+  const expiresAt = new Date(
+    startedAt.getTime() + practice.questions.length * SECONDS_PER_QUESTION * 1_000,
+  );
+  const attempt = Attempt.start({
+    id: newAttemptId(),
+    studentId: guestStudentId(input.classId),
+    questions,
+    startedAt,
+    expiresAt,
+  });
+  const state = attempt.snapshot;
+  const record: GuestAttemptRecord = {
+    id: state.id,
+    classId: input.classId,
+    studentId: state.studentId,
+    midtermId: input.midtermId ?? null,
+    subjectId: input.subjectId ?? null,
+    chapterId: input.chapterId ?? null,
+    assignmentId: input.assignmentId ?? null,
+    startedAt: state.startedAt.toISOString(),
+    submittedAt: null,
+    expiresAt: expiresAt.toISOString(),
+    questionCount: state.questions.length,
+    questions: state.questions,
+    categoryNames: Object.fromEntries(
+      practice.questions.map((question) => [question.categoryId, question.categoryName]),
+    ),
+    draftAnswers: [],
+    grade: null,
+  };
+  await putGuestAttempt(record);
+  return toStartedAttempt(record, submittedCount(records));
+}
+
+export async function saveGuestProgress(
+  attemptId: string,
+  dto: SaveProgressDTO,
+): Promise<SavedProgress> {
+  const record = await getGuestAttempt(attemptId);
+  if (!record) throw new Error('This attempt is no longer stored on this device.');
+  assertWithinDeadline(record, 'saved');
+
+  const draft = Attempt.restore(recordState(record)).saveDraft(dto.answers);
+  await putGuestAttempt({ ...record, draftAnswers: draft });
+  const answeredCount = draft.filter(
+    (answer) => answer.selectedOption != null || Boolean(answer.answerText?.trim()),
+  ).length;
+  return { savedAt: new Date().toISOString(), answeredCount };
+}
+
+export async function submitGuestAttempt(
+  attemptId: string,
+  dto: SubmitAttemptDTO,
+): Promise<SubmittedAttempt> {
+  const record = await getGuestAttempt(attemptId);
+  if (!record) throw new Error('This attempt is no longer stored on this device.');
+  if (record.submittedAt) throw new Error('This attempt has already been submitted.');
+  assertWithinDeadline(record, 'submitted');
+
+  const submittedAt = new Date();
+  const grade = Attempt.restore(recordState(record)).submit(dto.answers, submittedAt);
+  await putGuestAttempt({
+    ...record,
+    draftAnswers: [],
+    grade,
+    submittedAt: submittedAt.toISOString(),
+  });
+  return { ...grade, attemptId };
+}
+
+export async function abandonGuestAttempt(attemptId: string): Promise<AttemptSummary> {
+  const record = await getGuestAttempt(attemptId);
+  if (!record) throw new Error('This attempt is not stored on this device.');
+  const summary = guestAttemptSummary(record);
+  // Guest attempts are personal device data, not an audit trail: discarding
+  // the local record is the whole operation.
+  await deleteGuestAttempt(attemptId);
+  return summary;
+}
+
+export async function listGuestAttemptSummaries(
+  classId: string,
+  midtermId?: string,
+): Promise<AttemptSummary[]> {
+  return (await classRecords(classId))
+    .filter((record) => !midtermId || record.midtermId === midtermId)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .map(guestAttemptSummary);
+}
+
+export async function getGuestAttemptDetail(
+  classId: string,
+  attemptId: string,
+): Promise<AttemptDetail> {
+  const record = await getGuestAttempt(attemptId);
+  if (!record || record.classId !== classId) {
+    throw new Error('This attempt is not stored for the selected class.');
+  }
+  return { attempt: guestAttemptSummary(record), responses: guestAttemptResponses(record) };
+}
+
+function responseFacts(records: GuestAttemptRecord[]): ResponseFact[] {
+  return records.flatMap((record) =>
+    guestAttemptResponses(record).map((response) => ({
+      attemptId: record.id,
+      studentId: record.studentId,
+      questionId: response.questionId,
+      categoryId: response.categoryId,
+      concept: response.concept,
+      difficulty: response.difficulty,
+      isCorrect: response.isCorrect,
+      timeSpentSeconds: response.timeSpentSeconds,
+      submittedAt: record.submittedAt ?? record.startedAt,
+      questionKind: response.questionKind,
+      subjectId: record.subjectId,
+      midtermId: record.midtermId,
+      gradingStatus: response.gradingStatus,
+      awardedMarks: response.awardedMarks,
+      expectedAnswer: response.expectedAnswer,
+    })),
+  );
+}
+
+function categoryNames(records: GuestAttemptRecord[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const record of records) {
+    for (const [id, name] of Object.entries(record.categoryNames)) {
+      if (!names.has(id)) names.set(id, name);
+    }
+  }
+  return names;
+}
+
+/** Report built entirely from this device's submitted guest attempts. */
+export async function getGuestReport(classId: string, midtermId?: string): Promise<StudentReport> {
+  const records = (await classRecords(classId)).filter(
+    (record) => record.submittedAt && (!midtermId || record.midtermId === midtermId),
+  );
+  const attempts = records.map(guestAttemptSummary);
+  const names = categoryNames(records);
+  const categories = [
+    ...new Set(records.flatMap((record) => Object.keys(record.categoryNames))),
+  ].map((id) => ({
+    id,
+    name: names.get(id) ?? id,
+    description: '',
+    weightPercent: 0,
+    sortOrder: 0,
+  }));
+
+  return buildStudentReport({
+    student: guestProfile(classId),
+    categories,
+    attempts,
+    responses: responseFacts(records),
+  });
+}
+
+/** Progress uses the public class catalog for scope and local attempts for data. */
+export async function getGuestProgress(classId: string): Promise<StudentProgress> {
+  const allRecords = (await classRecords(classId)).filter((record) => record.submittedAt);
+  const [subjects, midterms] = await Promise.all([
+    catalogService.listSubjects(classId),
+    catalogService.listMidterms({ classId }),
+  ]);
+  const midtermInputs = midterms.map((midterm) => ({
+    id: midterm.id,
+    name: midterm.name,
+    position: midterm.position,
+    isActive: midterm.isActive,
+    subjectIds: midterm.subjectIds,
+  }));
+  const current = selectCurrentMidterm(midtermInputs);
+  const records = current
+    ? allRecords.filter((record) => record.midtermId === current.id)
+    : allRecords;
+  const visibleMidterms = current
+    ? midtermInputs.filter((midterm) => midterm.id === current.id)
+    : midtermInputs;
+
+  const topics: { id: string; subjectId: string }[] = [];
+  for (const subject of subjects) {
+    try {
+      const tree = await catalogService.getTree(subject.id);
+      for (const chapter of tree.chapters) {
+        for (const topic of chapter.topics) {
+          topics.push({ id: topic.id, subjectId: subject.id });
+        }
+      }
+    } catch {
+      // A subject without a readable tree simply contributes no topic scope.
+    }
+  }
+
+  return buildStudentProgress({
+    attempts: records.map(guestAttemptSummary),
+    responses: responseFacts(records),
+    midterms: visibleMidterms,
+    subjects: subjects.map((subject) => ({ id: subject.id, name: subject.name })),
+    topics,
+  });
+}

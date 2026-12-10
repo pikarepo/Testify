@@ -7,4 +7,5 @@ export interface AuthSessionView {
 
 export interface AuthPort {
   getSession(headers: Headers): Promise<AuthSessionView | null>;
+  getSessionByToken?(token: string): Promise<AuthSessionView | null>;
 }
