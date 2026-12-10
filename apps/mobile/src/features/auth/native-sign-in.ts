@@ -17,7 +17,7 @@ WebBrowser.maybeCompleteAuthSession();
  */
 
 export type NativeSignInResult =
-  | { status: 'signed-in' }
+  | { status: 'signed-in'; profile: ProfileSnapshot }
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
 
@@ -72,13 +72,13 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
         profile: exchanged.profile,
         accessToken: exchanged.sessionToken,
       });
-      return { status: 'signed-in' };
+      return { status: 'signed-in', profile: exchanged.profile };
     }
 
     // Fallback: if cookies are shared (some environments), confirm directly.
     const profile = await http.get<ProfileSnapshot>('/auth/me');
     await authAdapter.setSession({ profile });
-    return { status: 'signed-in' };
+    return { status: 'signed-in', profile };
   } catch (error) {
     return { status: 'error', message: messageFor(error) };
   }

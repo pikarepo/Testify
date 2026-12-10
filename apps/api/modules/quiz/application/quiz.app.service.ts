@@ -25,7 +25,7 @@ import {
   selectQuestions,
 } from 'app-domain';
 import type { CatalogQuestion, Midterm, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
-import { examPolicy } from '../../../lib/exam-policy';
+import { examPolicy, examSecondsPerQuestion } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { loadQuestionBank } from '../infrastructure/question-bank.file';
 
@@ -508,7 +508,7 @@ export class QuizAppService {
     query: PracticeQueryDTO,
     profile?: ProfileSnapshot,
     options?: { trustedMidtermId?: string | null },
-  ): Promise<{ count: number; questions: PracticeQuestion[] }> {
+  ): Promise<{ count: number; questions: PracticeQuestion[]; secondsPerQuestion: number }> {
     const midterm = await this.midtermScope(query.midtermId, profile, options);
     const questionKinds = parseQuestionKinds(query.questionKinds);
     const types = parseQuestionTypes(query.types, query.type);
@@ -535,7 +535,8 @@ export class QuizAppService {
               chapter,
             })),
         );
-        if (topics.length === 0) return { count: 0, questions: [] };
+        if (topics.length === 0)
+          return { count: 0, questions: [], secondsPerQuestion: examSecondsPerQuestion() };
 
         const categories: CategorySnapshot[] = topics.map(({ topic, chapter }) => ({
           id: topic.id,
@@ -581,6 +582,7 @@ export class QuizAppService {
         const names = new Map(categories.map((category) => [category.id, category.name]));
         return {
           count: selected.length,
+          secondsPerQuestion: examSecondsPerQuestion(),
           questions: selected.map((question) => ({
             ...question,
             categoryName: names.get(question.categoryId) ?? question.categoryId,
@@ -592,7 +594,7 @@ export class QuizAppService {
     if (this.catalog) {
       // A midterm/subject scope with no catalog match must not silently return
       // the whole legacy bank.
-      return { count: 0, questions: [] };
+      return { count: 0, questions: [], secondsPerQuestion: examSecondsPerQuestion() };
     }
 
     const categories = await this.questions.listCategories();
@@ -621,6 +623,7 @@ export class QuizAppService {
 
     return {
       count: selected.length,
+      secondsPerQuestion: examSecondsPerQuestion(),
       questions: selected.map((question) => ({
         ...question,
         categoryName: categoryNames.get(question.categoryId) ?? question.categoryId,

@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface FormState {
   domains: string;
-  examDurationMinutes: number;
+  examSecondsPerQuestion: number;
   examMaxAttempts: number;
   examPassPercentage: number;
   examLateGraceSeconds: number;
@@ -27,7 +27,7 @@ interface FormState {
 
 const defaults: FormState = {
   domains: '',
-  examDurationMinutes: 45,
+  examSecondsPerQuestion: 60,
   examMaxAttempts: 3,
   examPassPercentage: 50,
   examLateGraceSeconds: 60,
@@ -43,7 +43,7 @@ const defaults: FormState = {
 function toForm(data: SecuritySettings): FormState {
   return {
     domains: data.allowedEmailDomains.join('\n'),
-    examDurationMinutes: data.examDurationMinutes,
+    examSecondsPerQuestion: data.examSecondsPerQuestion,
     examMaxAttempts: data.examMaxAttempts,
     examPassPercentage: data.examPassPercentage,
     examLateGraceSeconds: data.examLateGraceSeconds,
@@ -82,7 +82,7 @@ export function AdminSettings() {
         .split(/[\n,]/)
         .map((value) => value.trim().replace(/^@/, '').toLowerCase())
         .filter(Boolean),
-      examDurationMinutes: Number(values.examDurationMinutes),
+      examSecondsPerQuestion: Number(values.examSecondsPerQuestion),
       examMaxAttempts: Number(values.examMaxAttempts),
       examPassPercentage: Number(values.examPassPercentage),
       examLateGraceSeconds: Number(values.examLateGraceSeconds),
@@ -144,23 +144,28 @@ export function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-lg">Exam policy</CardTitle>
               <CardDescription>
-                Attempt cap, pass mark and network grace period. Changes affect attempts started
-                afterwards.
+                Attempt cap, pass mark and network grace period. Time is per question: total =
+                seconds per question × MCQs (60s × 100 = 100 minutes). Changes affect attempts
+                started afterwards.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="examDurationMinutes">Exam duration (minutes)</Label>
+                  <Label htmlFor="examSecondsPerQuestion">Seconds per MCQ / question</Label>
                   <Input
-                    id="examDurationMinutes"
+                    id="examSecondsPerQuestion"
                     type="number"
-                    min={1}
-                    max={480}
-                    value={values.examDurationMinutes}
-                    onChange={(event) => patch({ examDurationMinutes: Number(event.target.value) })}
+                    min={5}
+                    max={600}
+                    value={values.examSecondsPerQuestion}
+                    onChange={(event) =>
+                      patch({ examSecondsPerQuestion: Number(event.target.value) })
+                    }
                   />
-                  <p className="text-sm text-muted-foreground">1 – 480</p>
+                  <p className="text-sm text-muted-foreground">
+                    5 – 600 per question. E.g. 60 × 100 MCQs = 100 minutes.
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="examMaxAttempts">Max attempts</Label>

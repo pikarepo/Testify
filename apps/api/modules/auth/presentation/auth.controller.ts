@@ -89,7 +89,7 @@ export class AuthController extends BaseController<AuthAppService> {
     if (!session) {
       throw new UnauthorizedError('Sign-in session could not be verified. Please try again.');
     }
-    const profile = await this.service.getProfileById(session.userId);
+    const profile = await this.service.ensureProfile(session.userId, session.email);
     if (!profile) {
       throw new UnauthorizedError('User profile not found.');
     }

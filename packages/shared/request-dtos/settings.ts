@@ -18,14 +18,15 @@ export const EmailDomainSchema = z
  * document so a partial update can never invent values for omitted fields.
  */
 const examPolicyFields = {
-  examDurationMinutes: z.coerce.number().int().min(1).max(480),
+  /** Seconds allowed per question. Total time = this × question count. */
+  examSecondsPerQuestion: z.coerce.number().int().min(5).max(600),
   examMaxAttempts: z.coerce.number().int().min(1).max(99),
   examPassPercentage: z.coerce.number().int().min(0).max(100),
   examLateGraceSeconds: z.coerce.number().int().min(0).max(300),
 };
 
 const examPolicyDefaults = {
-  examDurationMinutes: 45,
+  examSecondsPerQuestion: 60,
   examMaxAttempts: 3,
   examPassPercentage: 50,
   examLateGraceSeconds: 60,
@@ -33,8 +34,8 @@ const examPolicyDefaults = {
 
 /** Full document exam policy with defaults. */
 export const ExamPolicySettingsSchema = z.object({
-  examDurationMinutes: examPolicyFields.examDurationMinutes.default(
-    examPolicyDefaults.examDurationMinutes,
+  examSecondsPerQuestion: examPolicyFields.examSecondsPerQuestion.default(
+    examPolicyDefaults.examSecondsPerQuestion,
   ),
   examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
   examPassPercentage: examPolicyFields.examPassPercentage.default(
@@ -86,8 +87,8 @@ export const SecuritySettingsSchema = z.object({
    */
   allowedEmailDomains: z.array(EmailDomainSchema).max(100).default([]),
   /** Exam attempt policy managed from the admin dashboard. */
-  examDurationMinutes: examPolicyFields.examDurationMinutes.default(
-    examPolicyDefaults.examDurationMinutes,
+  examSecondsPerQuestion: examPolicyFields.examSecondsPerQuestion.default(
+    examPolicyDefaults.examSecondsPerQuestion,
   ),
   examMaxAttempts: examPolicyFields.examMaxAttempts.default(examPolicyDefaults.examMaxAttempts),
   examPassPercentage: examPolicyFields.examPassPercentage.default(
@@ -106,7 +107,7 @@ export const SecuritySettingsSchema = z.object({
  */
 export const UpdateSecuritySettingsDTOSchema = z.object({
   allowedEmailDomains: z.array(EmailDomainSchema).max(100).optional(),
-  examDurationMinutes: examPolicyFields.examDurationMinutes.optional(),
+  examSecondsPerQuestion: examPolicyFields.examSecondsPerQuestion.optional(),
   examMaxAttempts: examPolicyFields.examMaxAttempts.optional(),
   examPassPercentage: examPolicyFields.examPassPercentage.optional(),
   examLateGraceSeconds: examPolicyFields.examLateGraceSeconds.optional(),
