@@ -47,8 +47,21 @@ export class AuthController extends BaseController<AuthAppService> {
       : `${origin}${next}?auth=error`;
 
     const signInUrl = new URL('/api/auth/sign-in/social', c.req.url);
-    const headers = new Headers(c.req.raw.headers);
-    headers.set('content-type', 'application/json');
+
+    // Server-to-server handoff into Better Auth. Do NOT forward the browser's
+    // headers: the system browser tab that opened this GET (e.g. Chrome
+    // Custom Tab on native) often carries a stale session cookie but no
+    // `Origin`/`Referer` (or an opaque `Origin: null`). Better Auth's CSRF
+    // middleware runs its origin check whenever a Cookie header is present
+    // and rejects that with "Missing or null Origin". We already validated
+    // the request above (rate-limited route, `goquiz://` callback allowlist),
+    // so synthesize a clean request carrying our own trusted origin, which
+    // is in `trustedOrigins`, and drop every browser header including
+    // cookies.
+    const headers = new Headers({
+      'content-type': 'application/json',
+      origin: origin,
+    });
     const request = new Request(signInUrl.toString(), {
       method: 'POST',
       headers,
