@@ -57,6 +57,9 @@ export function LegalConsentCheckbox(props: {
     onCheckedChange(next);
   };
 
+  const openTerms = () => router.push('/terms');
+  const openPrivacy = () => router.push('/privacy');
+
   return (
     <View>
       <Pressable
@@ -83,7 +86,10 @@ export function LegalConsentCheckbox(props: {
             accessibilityLabel="Read the Terms and Conditions"
             style={linkStyle}
             className="font-semibold underline"
-            onPress={() => router.push('/terms')}
+            onPress={(event) => {
+              event.stopPropagation();
+              openTerms();
+            }}
           >
             Terms and Conditions
           </Text>{' '}
@@ -93,7 +99,10 @@ export function LegalConsentCheckbox(props: {
             accessibilityLabel="Read the Privacy Policy"
             style={linkStyle}
             className="font-semibold underline"
-            onPress={() => router.push('/privacy')}
+            onPress={(event) => {
+              event.stopPropagation();
+              openPrivacy();
+            }}
           >
             Privacy Policy
           </Text>

@@ -199,7 +199,7 @@ export class CatalogService {
     topicId?: string;
     confirm: 'DELETE';
   }): Promise<{ deleted: number }> {
-    return http.delete<{ deleted: number }>(`/catalog/questions${query(scope as any)}`);
+    return http.delete<{ deleted: number }>(`/catalog/questions${query(scope)}`);
   }
   uploadQuestionAsset(
     questionId: string,

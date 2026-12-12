@@ -64,8 +64,21 @@ export const env = {
   rateLimitIpMax: positiveInt(process.env.RATE_LIMIT_IP_MAX, 300),
   rateLimitOverallMax: positiveInt(process.env.RATE_LIMIT_OVERALL_MAX, 2_000),
   rateLimitAuthMax: positiveInt(process.env.RATE_LIMIT_AUTH_MAX, 30),
+  rateLimitLoginMax: positiveInt(process.env.RATE_LIMIT_LOGIN_MAX, 30),
   rateLimitSubmitMax: positiveInt(process.env.RATE_LIMIT_SUBMIT_MAX, 10),
   rateLimitFailOpen: process.env.RATE_LIMIT_FAIL_OPEN !== 'false',
+
+  // ── Agent bridge (Main <-> Agent Server, WebSocket only) ──────────────────
+  /** Loopback WS endpoint of the Agent Server, e.g. ws://127.0.0.1:8787/ws. */
+  agentServerUrl: process.env.AGENT_SERVER_URL ?? '',
+  /** Shared machine token for the Main <-> Agent handshake. Rotatable by env. */
+  agentBridgeToken: process.env.AGENT_BRIDGE_TOKEN ?? '',
+  agentMinQuestionsPerJob: positiveInt(process.env.AGENT_MIN_QUESTIONS_PER_JOB, 1),
+  agentMaxQuestionsPerJob: positiveInt(process.env.AGENT_MAX_QUESTIONS_PER_JOB, 2_000),
+  /** Hard cap on a verified result payload before parsing. */
+  agentMaxPayloadChars: positiveInt(process.env.AGENT_MAX_PAYLOAD_CHARS, 8_000_000),
+  /** How long a submitted result may wait for verification + import. */
+  agentJobTimeoutMs: positiveInt(process.env.AGENT_JOB_TIMEOUT_MS, 900_000),
 };
 
 /** Dev-only fallback; deployments should set CORS_ORIGIN explicitly. */
@@ -102,6 +115,15 @@ export function isDatabaseConfigured(): boolean {
 
 export function isRedisConfigured(): boolean {
   return Boolean(env.redisUrl);
+}
+
+/**
+ * The bridge only dials out when both the URL and the machine token are set.
+ * Without them the module still boots and serves routes with `connected: false`
+ * so a missing agent can never stop the Main Server from starting.
+ */
+export function isAgentBridgeConfigured(): boolean {
+  return Boolean(env.agentServerUrl && env.agentBridgeToken);
 }
 
 export function isBootstrapAdmin(email: string): boolean {

@@ -38,8 +38,14 @@ export function useQuizBlueprint(scope: QuizBlueprintScope = {}, enabled = true)
 }
 
 export function usePractice(input: PracticeInput) {
+  // Practice draws from the class bank, so the cache must be scoped like the
+  // blueprint: the same filters for another account or class are not the same
+  // questions.
+  const { data: profile } = useMe();
+  const viewer = profile?.id ?? 'anonymous';
+  const viewerClass = profile?.classId ?? '';
   return useQuery({
-    queryKey: practiceQueryKey(input),
+    queryKey: practiceQueryKey(input, viewer, viewerClass),
     queryFn: ({ signal }) => quizService.getPractice(input, { signal }),
     enabled: input.count > 0,
     staleTime: 1000 * 60,
@@ -48,9 +54,11 @@ export function usePractice(input: PracticeInput) {
 }
 
 export function useBankStats(subjectId?: string) {
+  const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...QUIZ_QUERY_KEY, 'admin', 'stats', subjectId],
     queryFn: ({ signal }) => quizService.getBankStats(subjectId, { signal }),
+    enabled: signedIn,
     staleTime: 1000 * 60,
   });
 }

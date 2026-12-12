@@ -123,9 +123,9 @@ app.use(
     max: () => getSecuritySettings().rateLimit.max,
   }),
 );
-// Strict sign-in gate: 5 attempts per IP per 15 minutes, separate from the
-// ordinary auth bucket. Both the custom redirect and Better Auth's social
-// endpoint are covered.
+// Strict sign-in gate: attempts per IP per 15 minutes come from the settings
+// table (loginMax), separate from the ordinary auth bucket. Both the custom
+// redirect and Better Auth's social endpoint are covered.
 app.use('/api/auth/google', strictLoginRateLimit());
 app.use('/api/auth/sign-in/*', strictLoginRateLimit());
 
@@ -145,7 +145,11 @@ app.all('/api/auth/*', async (c) => {
   const isCallback = url.pathname.includes('/callback/');
   if (isCallback && response.status >= 300 && response.status < 400) {
     const location = response.headers.get('location');
-    if (location && location.startsWith('goquiz://')) {
+    const isNativeDeepLink =
+      location &&
+      (location.startsWith('goquiz://') ||
+        (env.nodeEnv !== 'production' && location.startsWith('exp://')));
+    if (isNativeDeepLink) {
       try {
         // The callback response sets the session cookie; extract the token value.
         const getSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] })

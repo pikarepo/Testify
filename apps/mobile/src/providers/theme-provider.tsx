@@ -1,22 +1,19 @@
-import { useTheme } from 'app-frontend';
-import { colorScheme } from 'nativewind';
+import { themeAdapter, useTheme } from 'app-frontend';
 import { useEffect } from 'react';
 
 /**
- * Bridges the shared theme adapter to NativeWind so every `dark:` utility and
- * the status bar switch together.
- *
- * `colorScheme.set` maps to `Appearance.setColorScheme`, which forces the OS
- * scheme. Passing `system` (rather than the resolved value) keeps the OS in
- * charge when the user has not overridden it, so OS theme changes still apply
- * and do not bounce back through the Appearance listener as extra renders.
+ * Syncs the mobile theme adapter with NativeWind on mount and whenever the
+ * resolved theme changes. Uses the imperative `themeAdapter.apply()` path
+ * rather than NativeWind's `useColorScheme()` hook to avoid Android render loops.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { mode, resolved } = useTheme();
+  const { resolved } = useTheme();
 
   useEffect(() => {
-    colorScheme.set(mode === 'system' ? 'system' : resolved);
-  }, [mode, resolved]);
+    resolved; // Re-run when the resolved theme changes.
+    themeAdapter.apply();
+    // biome-ignore lint/correctness/useExhaustiveDependencies: resolved is a re-run trigger, not used in the body
+  }, [resolved]);
 
   return children;
 }

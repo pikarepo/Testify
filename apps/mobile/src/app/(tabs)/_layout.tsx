@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useMemo } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -39,32 +40,44 @@ function SettingsIcon({ focused, color, size }: TabIconProps) {
   return <Ionicons name={focused ? 'settings' : 'settings-outline'} size={size} color={color} />;
 }
 
+const HOME_OPTIONS = { title: 'Home', tabBarIcon: HomeIcon };
+const PRACTICE_OPTIONS = { title: 'Practice', tabBarIcon: PracticeIcon };
+const TEST_OPTIONS = { title: 'Test', tabBarIcon: TestIcon };
+const PROGRESS_OPTIONS = { title: 'Progress', tabBarIcon: ProgressIcon };
+const SETTINGS_OPTIONS = { title: 'Settings', tabBarIcon: SettingsIcon };
+
 /** Bottom navigation. Android-correct: system nav bar inset respected, no headers. */
 export default function TabsLayout() {
+  // Options objects are module-scope / memoized so the navigator never sees a
+  // new options identity on every render of this layout.
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom;
+
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false as const,
+      tabBarActiveTintColor: colors.primary,
+      tabBarInactiveTintColor: colors.mutedForeground,
+      tabBarStyle: {
+        backgroundColor: colors.surface,
+        borderTopColor: colors.border,
+        height: 56 + bottomInset,
+        paddingTop: 6,
+        paddingBottom: bottomInset + 6,
+      },
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const },
+    }),
+    [bottomInset, colors],
+  );
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 56 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: insets.bottom + 6,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: HomeIcon }} />
-      <Tabs.Screen name="practice" options={{ title: 'Practice', tabBarIcon: PracticeIcon }} />
-      <Tabs.Screen name="test" options={{ title: 'Test', tabBarIcon: TestIcon }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ProgressIcon }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: SettingsIcon }} />
+    <Tabs screenOptions={screenOptions}>
+      <Tabs.Screen name="index" options={HOME_OPTIONS} />
+      <Tabs.Screen name="practice" options={PRACTICE_OPTIONS} />
+      <Tabs.Screen name="test" options={TEST_OPTIONS} />
+      <Tabs.Screen name="progress" options={PROGRESS_OPTIONS} />
+      <Tabs.Screen name="settings" options={SETTINGS_OPTIONS} />
     </Tabs>
   );
 }

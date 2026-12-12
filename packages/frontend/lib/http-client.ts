@@ -1,9 +1,10 @@
+import type { ApiIssue } from 'app-shared';
 import { authAdapter } from '../adapters/auth';
 import { HttpError } from './http-error';
 
 const envBaseUrl = typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_API_URL : undefined;
 
-let baseUrl = envBaseUrl && envBaseUrl.trim() ? envBaseUrl.replace(/\/$/, '') : '/api';
+let baseUrl = envBaseUrl?.trim() ? envBaseUrl.replace(/\/$/, '') : '/api';
 
 /** Point the SDK at the API. Defaults to same-origin `/api`. */
 export function configureApiBaseUrl(url: string): void {
@@ -32,6 +33,8 @@ export interface HttpRequestOptions {
 interface InternalRequestOptions extends HttpRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Token captured once by `authorizedFetch`; used for the header and 401 check. */
+  accessToken?: string | null;
 }
 
 /** Header the API accepts as proof of guest class enrollment. */
@@ -92,18 +95,11 @@ async function executeRequest(
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   // Native/mobile clients may store a bearer session token (no shared cookie jar).
-  const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
-    .getAccessToken;
-  if (options.auth !== false && typeof getAccessToken === 'function') {
-    try {
-      const token = await getAccessToken.call(authAdapter);
-      if (token) headers.Authorization = `Bearer ${token}`;
-    } catch {
-      // Ignore token read failures and fall back to cookie/guest auth.
-    }
-  }
+  // The token is read once by `authorizedFetch` so the value compared after a
+  // 401 is exactly the value this request sent.
+  if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
 
-  if (!authAdapter.isSignedIn()) {
+  if (options.auth !== false && !authAdapter.isSignedIn()) {
     const enrollmentCode = getEnrollmentCode();
     if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;
   }
@@ -180,11 +176,14 @@ async function authorizedFetch(
       // The request itself will fall back to cookie auth.
     }
   }
-  const response = await executeRequest(endpoint, options);
+  const response = await executeRequest(endpoint, {
+    ...options,
+    accessToken: sessionTokenAtSend,
+  });
 
   // A guest's code can be revoked between requests. Surface that once so the
   // app can ask for a new code instead of showing empty class content forever.
-  if (response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
+  if (useAuth && response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
     emitEnrollmentInvalid();
   }
 
@@ -222,15 +221,28 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
     return null as T;
   }
 
-  let payload: any;
+  let payload: unknown;
   try {
     payload = JSON.parse(text);
   } catch {
+    // An upstream proxy or gateway can answer with HTML. Keep the real status
+    // instead of reporting a 200/502 body as a plain parse failure.
+    if (!response.ok) {
+      throw new HttpError(response.status, 'SERVER_ERROR', `HTTP Error ${response.status}`);
+    }
     throw new HttpError(response.status, 'INVALID_JSON', 'Server returned an unparseable response');
   }
 
-  if (!response.ok || payload.success === false) {
-    const error = payload.error ?? {};
+  // The API wraps results as `{ data, meta? }` or `{ success: false, error }`.
+  // Treat anything else as a plain JSON body.
+  const envelope =
+    payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+
+  if (!response.ok || (envelope !== null && 'success' in envelope && envelope.success === false)) {
+    const error =
+      envelope !== null && envelope.error !== null && typeof envelope.error === 'object'
+        ? (envelope.error as { code?: string; message?: string; issues?: ApiIssue[] })
+        : {};
     throw new HttpError(
       response.status,
       error.code ?? 'INTERNAL_ERROR',
@@ -239,11 +251,11 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
     );
   }
 
-  if (payload.meta !== undefined) {
-    return { data: payload.data, meta: payload.meta } as T;
+  if (envelope !== null && envelope.meta !== undefined) {
+    return { data: envelope.data, meta: envelope.meta } as T;
   }
 
-  return (payload.data !== undefined ? payload.data : payload) as T;
+  return (envelope !== null && envelope.data !== undefined ? envelope.data : payload) as T;
 }
 
 /** Binary responses (file downloads): no JSON parsing, same auth/refresh flow. */

@@ -64,8 +64,9 @@ function writeAll(records: GuestAttemptRecord[]): void {
   try {
     storageAdapter.setItem(ATTEMPTS_KEY, JSON.stringify(records));
   } catch {
-    // A full/blocked store behaves like an empty one; the session still works
-    // in memory for the screens that already hold the attempt.
+    // Do not pretend a write succeeded: silently dropping the record leaves
+    // the UI showing a session that autosave/submit can no longer find.
+    throw new Error('Could not save this attempt on this device. Free some storage and try again.');
   }
 }
 
@@ -73,6 +74,26 @@ export async function putGuestAttempt(record: GuestAttemptRecord): Promise<void>
   const records = readAll().filter((entry) => entry.id !== record.id);
   records.push(record);
   writeAll(records);
+}
+
+/**
+ * Synchronous read-modify-write of one record. Autosave and submit each
+ * re-read the whole list before writing; doing that across an `await` lets a
+ * late autosave replace a just-submitted record. Keeping the mutation in one
+ * synchronous step makes the two operations atomic with respect to each other.
+ */
+export function updateGuestAttempt(
+  id: string,
+  update: (record: GuestAttemptRecord) => GuestAttemptRecord,
+): GuestAttemptRecord | null {
+  const records = readAll();
+  const index = records.findIndex((entry) => entry.id === id);
+  const current = records[index];
+  if (!current) return null;
+  const next = update(current);
+  records[index] = next;
+  writeAll(records);
+  return next;
 }
 
 export async function getGuestAttempt(id: string): Promise<GuestAttemptRecord | null> {

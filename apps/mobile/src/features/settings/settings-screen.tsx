@@ -1,24 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLogout, useTheme } from 'app-frontend';
+import { type ThemeMode, useLogout, useTheme } from 'app-frontend';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip } from '@/components/ui/chip';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { initialsOf } from '@/lib/format';
 import { clearGuestClass } from '@/lib/guest-class';
-
-const MODES = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-] as const;
 
 function Row({
   icon,
@@ -52,11 +45,61 @@ function Row({
   );
 }
 
+const THEME_OPTIONS: ReadonlyArray<{
+  mode: ThemeMode;
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+}> = [
+  { mode: 'light', label: 'Light', icon: 'sunny-outline' },
+  { mode: 'dark', label: 'Dark', icon: 'moon-outline' },
+  { mode: 'system', label: 'System', icon: 'phone-portrait-outline' },
+];
+
+function AppearanceCard() {
+  const { mode, setMode } = useTheme();
+  const colors = useThemeColors();
+
+  return (
+    <Card className="p-4">
+      <AppText variant="label">Appearance</AppText>
+      <View className="mt-3 flex-row gap-2">
+        {THEME_OPTIONS.map((option) => {
+          const active = mode === option.mode;
+          return (
+            <Pressable
+              key={option.mode}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${option.label} theme`}
+              onPress={() => setMode(option.mode)}
+              className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 ${
+                active ? 'border-primary bg-primary-soft' : 'border-border bg-surface-muted'
+              }`}
+            >
+              <Ionicons
+                name={option.icon}
+                size={15}
+                color={active ? colors.primary : colors.mutedForeground}
+              />
+              <AppText
+                className={`text-xs font-semibold ${
+                  active ? 'text-primary' : 'text-muted-foreground'
+                }`}
+              >
+                {option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
 export function SettingsScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const access = useStudentAccess();
-  const theme = useTheme();
   const logout = useLogout();
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -86,23 +129,7 @@ export function SettingsScreen() {
           </View>
         </Card>
 
-        <Card className="p-4">
-          <AppText variant="label">Appearance</AppText>
-          <View className="mt-2 flex-row gap-2">
-            {MODES.map((mode) => (
-              <Chip
-                key={mode.value}
-                label={mode.label}
-                selected={theme.mode === mode.value}
-                onPress={() => theme.setMode(mode.value)}
-                className="flex-1"
-              />
-            ))}
-          </View>
-          <AppText variant="caption" className="mt-2">
-            Currently using the {theme.resolved} theme.
-          </AppText>
-        </Card>
+        <AppearanceCard />
 
         <Card className="px-4">
           <View className="pt-1">

@@ -50,6 +50,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           : 'light'
         : theme;
 
+    root.dataset.theme = resolved;
     root.classList.toggle('dark', resolved === 'dark');
     root.style.colorScheme = resolved;
   }, [theme]);

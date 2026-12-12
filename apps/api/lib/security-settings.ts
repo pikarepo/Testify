@@ -20,6 +20,7 @@ export function defaultSecuritySettings(): SecuritySettings {
       ipMax: env.rateLimitIpMax,
       overallMax: env.rateLimitOverallMax,
       authMax: env.rateLimitAuthMax,
+      loginMax: env.rateLimitLoginMax,
       submitMax: env.rateLimitSubmitMax,
     },
   };

@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PaperAnnotations } from 'app-shared';
+import { useAuthStatus, useViewerId } from '../auth/auth.hook';
 import { submissionService } from './submission.service';
 
 export const SUBMISSION_QUERY_KEY = ['submissions'] as const;
 
 export function useMyPaperSubmission(assignmentId: string | null) {
+  const signedIn = useAuthStatus();
+  const viewer = useViewerId();
   return useQuery({
-    queryKey: [...SUBMISSION_QUERY_KEY, 'mine', assignmentId],
+    queryKey: [...SUBMISSION_QUERY_KEY, 'mine', assignmentId, viewer],
     queryFn: ({ signal }) => submissionService.mine(assignmentId as string, { signal }),
-    enabled: Boolean(assignmentId),
+    enabled: signedIn && Boolean(assignmentId),
     staleTime: 5_000,
   });
 }

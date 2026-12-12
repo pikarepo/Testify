@@ -85,12 +85,14 @@ describe('rateLimit', () => {
     expect((await app.request('/limited')).status).toBe(429);
   });
 
-  test('the strict login limiter blocks the sixth attempt in its window', async () => {
+  test('the strict login limiter blocks after the settings-table loginMax', async () => {
     const app = new Hono<AppEnv>();
     app.use('/signin', strictLoginRateLimit());
     app.get('/signin', (c) => c.text('ok'));
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+    // loginMax defaults to 30 from the settings table cache; the limiter
+    // must follow it, not the old hard-coded 5.
+    for (let attempt = 0; attempt < 30; attempt += 1) {
       expect((await app.request('/signin')).status).toBe(200);
     }
     const blocked = await app.request('/signin');

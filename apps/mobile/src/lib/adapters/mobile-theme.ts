@@ -5,6 +5,7 @@ import type {
   ThemeMode,
   ThemeSnapshot,
 } from 'app-frontend';
+import { colorScheme } from 'nativewind';
 import { Appearance } from 'react-native';
 
 export const THEME_STORAGE_KEY = 'physics-theme';
@@ -20,19 +21,35 @@ function systemScheme(): ResolvedTheme {
 }
 
 /**
- * Persists the user's theme choice and resolves `system` against the OS.
- * The visual application (NativeWind's colour scheme) happens in the theme
- * provider, which subscribes to this adapter.
+ * Native theme adapter backed by `mobileStorage` + `Appearance`.
+ *
+ * Updates NativeWind imperatively via `colorScheme.set(resolved)` only when
+ * the resolved scheme actually changes, avoiding `useColorScheme()` hook loops
+ * on Android when the tab navigator mounts.
  */
 export function createMobileThemeAdapter(storage: StorageAdapter): ThemeAdapter {
+  let mode: ThemeMode = 'system';
   let snapshot: ThemeSnapshot = DEFAULT_SNAPSHOT;
   let initialized = false;
+  let lastApplied: ResolvedTheme | null = null;
   const listeners = new Set<() => void>();
 
-  const recompute = (nextMode: ThemeMode, notify: boolean): void => {
-    const resolved = nextMode === 'system' ? systemScheme() : nextMode;
-    if (snapshot.mode === nextMode && snapshot.resolved === resolved) return;
-    snapshot = { mode: nextMode, resolved };
+  const resolve = (nextMode: ThemeMode): ResolvedTheme => {
+    if (nextMode === 'light' || nextMode === 'dark') return nextMode;
+    return systemScheme();
+  };
+
+  const apply = (): void => {
+    if (lastApplied === snapshot.resolved) return;
+    lastApplied = snapshot.resolved;
+    colorScheme.set(snapshot.resolved);
+  };
+
+  const recompute = (notify: boolean): void => {
+    const nextResolved = resolve(mode);
+    if (snapshot.mode === mode && snapshot.resolved === nextResolved) return;
+    snapshot = { mode, resolved: nextResolved };
+    apply();
     if (notify) {
       for (const listener of listeners) listener();
     }
@@ -42,11 +59,13 @@ export function createMobileThemeAdapter(storage: StorageAdapter): ThemeAdapter 
     if (initialized) return;
     initialized = true;
     const stored = storage.getItem(THEME_STORAGE_KEY);
-    const mode = isThemeMode(stored) ? stored : 'system';
-    snapshot = { mode, resolved: mode === 'system' ? systemScheme() : mode };
-
+    mode = isThemeMode(stored) ? stored : 'system';
+    snapshot = { mode, resolved: resolve(mode) };
+    apply();
     Appearance.addChangeListener(() => {
-      if (snapshot.mode === 'system') recompute('system', true);
+      if (mode === 'system') {
+        recompute(true);
+      }
     });
   };
 
@@ -62,13 +81,15 @@ export function createMobileThemeAdapter(storage: StorageAdapter): ThemeAdapter 
 
     setMode(nextMode) {
       ensureInitialized();
+      mode = nextMode;
       storage.setItem(THEME_STORAGE_KEY, nextMode);
-      recompute(nextMode, true);
+      recompute(true);
       return snapshot;
     },
 
     apply() {
-      // NativeWind's colour scheme is set from the provider's effect.
+      ensureInitialized();
+      apply();
     },
 
     subscribe(listener) {

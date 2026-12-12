@@ -48,6 +48,17 @@ if [ -z "${EXPO_PUBLIC_API_URL:-}" ] && [ -f apps/mobile/.env ]; then
 fi
 [ -n "${EXPO_PUBLIC_API_URL:-}" ] || { echo "ERROR: EXPO_PUBLIC_API_URL unset (shell/env or apps/mobile/.env)." >&2; exit 1; }
 echo "[android-local] EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL"
+# A localhost URL in a release APK means "this phone" - login can never work.
+# Fail closed in strict mode so a stray dev shell value cannot ship again.
+case "$EXPO_PUBLIC_API_URL" in
+  *localhost*|*127.0.0.1*)
+    if [ "$STRICT" = "1" ]; then
+      echo "ERROR: EXPO_PUBLIC_API_URL points at localhost/127.0.0.1. Set the production URL explicitly, e.g. EXPO_PUBLIC_API_URL=https://go-quiz.duckdns.org/api" >&2
+      exit 1
+    fi
+    echo "WARNING: EXPO_PUBLIC_API_URL points at localhost - this APK can only talk to a server on this PC." >&2
+    ;;
+esac
 
 HAS_KS=0
 if [ -n "${ANDROID_KEYSTORE_PATH:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then

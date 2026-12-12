@@ -22,6 +22,7 @@ interface FormState {
   ipMax: number;
   overallMax: number;
   authMax: number;
+  loginMax: number;
   submitMax: number;
 }
 
@@ -37,6 +38,7 @@ const defaults: FormState = {
   ipMax: 300,
   overallMax: 2000,
   authMax: 30,
+  loginMax: 30,
   submitMax: 10,
 };
 
@@ -53,6 +55,7 @@ function toForm(data: SecuritySettings): FormState {
     ipMax: data.rateLimit.ipMax,
     overallMax: data.rateLimit.overallMax,
     authMax: data.rateLimit.authMax,
+    loginMax: data.rateLimit.loginMax,
     submitMax: data.rateLimit.submitMax,
   };
 }
@@ -93,6 +96,7 @@ export function AdminSettings() {
         ipMax: Number(values.ipMax),
         overallMax: Number(values.overallMax),
         authMax: Number(values.authMax),
+        loginMax: Number(values.loginMax),
         submitMax: Number(values.submitMax),
       },
     };
@@ -288,6 +292,19 @@ export function AdminSettings() {
                   />
                   <p className="text-sm text-muted-foreground">
                     Overrides the route max on sign-in.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="loginMax">Login max</Label>
+                  <Input
+                    id="loginMax"
+                    type="number"
+                    min={1}
+                    value={values.loginMax}
+                    onChange={(event) => patch({ loginMax: Number(event.target.value) })}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Sign-in attempts per IP in 15 minutes.
                   </p>
                 </div>
                 <div className="space-y-2">

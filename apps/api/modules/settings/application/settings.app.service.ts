@@ -67,6 +67,7 @@ export class SettingsAppService {
         ipMax: rateLimitPatch.ipMax ?? current.rateLimit.ipMax,
         overallMax: rateLimitPatch.overallMax ?? current.rateLimit.overallMax,
         authMax: rateLimitPatch.authMax ?? current.rateLimit.authMax,
+        loginMax: rateLimitPatch.loginMax ?? current.rateLimit.loginMax,
         submitMax: rateLimitPatch.submitMax ?? current.rateLimit.submitMax,
       },
     };

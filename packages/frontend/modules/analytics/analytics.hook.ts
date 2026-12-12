@@ -26,10 +26,12 @@ function progressFilters(query: ProgressQuery = {}) {
 }
 
 export function useAnalyticsOverview() {
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'overview'),
     queryFn: ({ signal }) => analyticsService.getOverview({ signal }),
+    enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }
@@ -38,10 +40,12 @@ export type StudentListInput = Partial<StudentListQueryDTO>;
 
 export function useStudents(query: StudentListInput = {}) {
   const parsed = StudentListQuerySchema.parse(query);
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', parsed),
     queryFn: ({ signal }) => analyticsService.listStudents(parsed, { signal }),
+    enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }
@@ -54,6 +58,7 @@ export interface StudentInfiniteFilters {
 /** Page-based infinite feed (the API paginates with page/limit, not cursors). */
 export function useInfiniteStudents(filters: StudentInfiniteFilters = {}) {
   const limit = filters.limit ?? 30;
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useInfiniteQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'students', 'infinite', filters),
@@ -69,6 +74,7 @@ export function useInfiniteStudents(filters: StudentInfiniteFilters = {}) {
       ),
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+    enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }
@@ -78,20 +84,23 @@ export type AttemptListInput = Partial<AttemptListQueryDTO>;
 /** Admin attempt ledger, optionally scoped to one student or status. */
 export function useAllAttempts(query: AttemptListInput = {}) {
   const parsed = AttemptListQuerySchema.parse(query);
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempts', parsed),
     queryFn: ({ signal }) => analyticsService.listAllAttempts(parsed, { signal }),
+    enabled: signedIn,
     staleTime: 1000 * 15,
   });
 }
 
 export function useStudentReport(studentId: string) {
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-report', studentId),
     queryFn: ({ signal }) => analyticsService.getStudentReport(studentId, { signal }),
-    enabled: Boolean(studentId),
+    enabled: signedIn && Boolean(studentId),
     staleTime: 1000 * 30,
   });
 }
@@ -121,6 +130,7 @@ export function useMyProgress(query: ProgressQuery = {}) {
 
 /** Admin view of a single student's progress with the same filters. */
 export function useStudentProgress(studentId: string, query: ProgressQuery = {}) {
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(
@@ -131,27 +141,29 @@ export function useStudentProgress(studentId: string, query: ProgressQuery = {})
       progressFilters(query),
     ),
     queryFn: ({ signal }) => analyticsService.getStudentProgress(studentId, query, { signal }),
-    enabled: Boolean(studentId),
+    enabled: signedIn && Boolean(studentId),
     staleTime: 1000 * 30,
   });
 }
 
 export function useStudentAttempts(studentId: string) {
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'student-attempts', studentId),
     queryFn: ({ signal }) => analyticsService.listStudentAttempts(studentId, { signal }),
-    enabled: Boolean(studentId),
+    enabled: signedIn && Boolean(studentId),
     staleTime: 1000 * 30,
   });
 }
 
 export function useAdminAttemptDetail(attemptId: string) {
+  const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
     queryKey: viewerQueryKey(ANALYTICS_QUERY_KEY, viewer, 'attempt-detail', attemptId),
     queryFn: ({ signal }) => analyticsService.getAttemptDetail(attemptId, { signal }),
-    enabled: Boolean(attemptId),
+    enabled: signedIn && Boolean(attemptId),
     staleTime: 1000 * 60,
   });
 }
