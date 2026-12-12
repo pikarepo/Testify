@@ -85,6 +85,7 @@ export function createWebThemeAdapter(storage: StorageAdapter = storageAdapter):
     if (typeof document === 'undefined') return;
     const resolved = snapshot.resolved;
     document.documentElement.dataset.theme = resolved;
+    document.documentElement.classList?.toggle('dark', resolved === 'dark');
     document.documentElement.style.colorScheme = resolved;
   };
 

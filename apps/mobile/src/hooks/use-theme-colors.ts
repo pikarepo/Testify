@@ -1,6 +1,8 @@
+import { useTheme } from 'app-frontend';
 import { palette } from '@/theme/tokens';
 
-/** Raw palette for props that cannot take `className` (icons, ripple). Static light palette: reactive scheme hooks caused render loops on Android. */
+/** Raw palette for props that cannot take `className` (icons, ripple). */
 export function useThemeColors() {
-  return palette.light;
+  const { resolved } = useTheme();
+  return palette[resolved];
 }

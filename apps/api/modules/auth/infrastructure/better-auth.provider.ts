@@ -12,7 +12,15 @@ function buildAuth() {
   // native Google sign-in return into the app while the session cookie stays
   // in the browser jar.
   const trustedOrigins = [
-    ...new Set([baseURL, env.appUrl, ...env.corsOrigins, 'goquiz://*'].filter(Boolean)),
+    ...new Set(
+      [
+        baseURL,
+        env.appUrl,
+        ...env.corsOrigins,
+        'goquiz://*',
+        ...(env.nodeEnv !== 'production' ? ['exp://*'] : []),
+      ].filter(Boolean),
+    ),
   ];
 
   return betterAuth({

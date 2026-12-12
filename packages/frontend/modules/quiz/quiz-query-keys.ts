@@ -27,10 +27,12 @@ export function quizBlueprintQueryKey(
   ] as const;
 }
 
-export function practiceQueryKey(input: PracticeInput) {
+export function practiceQueryKey(input: PracticeInput, viewer = 'anonymous', viewerClass = '') {
   return [
     ...QUIZ_QUERY_KEY,
     'practice',
+    viewer,
+    viewerClass,
     {
       count: input.count,
       categoryIds: input.categoryIds?.join(','),

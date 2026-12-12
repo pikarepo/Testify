@@ -1,6 +1,6 @@
 'use client';
 
-import { beginGoogleSignIn } from 'app-frontend';
+import { beginGoogleSignIn, type GoogleReturnPath } from 'app-frontend';
 import { ChevronDown, GraduationCap, LogIn, type LucideIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
@@ -408,11 +408,14 @@ export function AccessGate({
   title,
   description,
   action,
+  redirectTo = '/',
 }: {
   icon?: LucideIcon;
   title: string;
   description: string;
   action: 'signin' | 'class';
+  /** Where to land after sign-in; defaults to the workspace root. */
+  redirectTo?: GoogleReturnPath;
 }) {
   return (
     <div className="app-container app-gutter flex min-h-[70dvh] items-center justify-center py-10 sm:py-16">
@@ -429,7 +432,7 @@ export function AccessGate({
             {action === 'signin' ? (
               <Button
                 className={cn(focusRing, 'h-10 min-h-11 w-full text-fluid-2xs sm:min-h-10')}
-                onClick={() => beginGoogleSignIn('/')}
+                onClick={() => beginGoogleSignIn(redirectTo)}
               >
                 <LogIn aria-hidden /> Sign in with Google
               </Button>

@@ -45,4 +45,15 @@ describe('quiz filter cache keys', () => {
     expect(stable(composed)).toContain('"short_answer"');
     expect(stable(composed)).toContain('"direct"');
   });
+
+  test('practice key is scoped to the viewer and their class', () => {
+    const input = { count: 10, subjectId: 'subject-1' };
+    const studentA = practiceQueryKey(input, 'student-a', 'class-a');
+    const studentB = practiceQueryKey(input, 'student-b', 'class-a');
+    const classB = practiceQueryKey(input, 'student-a', 'class-b');
+
+    expect(studentA.slice(0, 4)).toEqual(['quiz', 'practice', 'student-a', 'class-a']);
+    expect(stable(studentA)).not.toBe(stable(studentB));
+    expect(stable(studentA)).not.toBe(stable(classB));
+  });
 });

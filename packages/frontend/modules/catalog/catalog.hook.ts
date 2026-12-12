@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DifficultyModeValue, QuestionKindValue, QuestionTypeValue } from 'app-shared';
+import { useAuthStatus } from '../auth/auth.hook';
 import { catalogService } from './catalog.service';
 
 export const CATALOG_QUERY_KEY = ['catalog'] as const;
@@ -54,19 +55,21 @@ export function useSubjects(classId?: string, enabled = true) {
 }
 
 export function useSubjectTree(subjectId?: string, enabled = true) {
+  const id = subjectId ?? '';
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'tree', subjectId],
-    queryFn: ({ signal }) => catalogService.getTree(subjectId!, { signal }),
-    enabled: Boolean(subjectId) && enabled,
+    queryKey: [...CATALOG_QUERY_KEY, 'tree', id],
+    queryFn: ({ signal }) => catalogService.getTree(id, { signal }),
+    enabled: Boolean(id) && enabled,
     staleTime: 1000 * 60,
   });
 }
 
 export function useChapters(subjectId?: string) {
+  const id = subjectId ?? '';
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'chapters', subjectId],
-    queryFn: ({ signal }) => catalogService.listChapters(subjectId!, { signal }),
-    enabled: Boolean(subjectId),
+    queryKey: [...CATALOG_QUERY_KEY, 'chapters', id],
+    queryFn: ({ signal }) => catalogService.listChapters(id, { signal }),
+    enabled: Boolean(id),
     staleTime: 1000 * 60,
   });
 }
@@ -120,10 +123,11 @@ export function useCatalogQuestions(scope: {
 }
 
 export function useChapterContent(chapterId?: string) {
+  const id = chapterId ?? '';
   return useQuery({
-    queryKey: [...CATALOG_QUERY_KEY, 'content', chapterId],
-    queryFn: ({ signal }) => catalogService.listContent(chapterId!, { signal }),
-    enabled: Boolean(chapterId),
+    queryKey: [...CATALOG_QUERY_KEY, 'content', id],
+    queryFn: ({ signal }) => catalogService.listContent(id, { signal }),
+    enabled: Boolean(id),
     staleTime: 1000 * 30,
   });
 }
@@ -150,9 +154,11 @@ export function useDeleteChapterContent() {
 }
 
 export function useAssignments() {
+  const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'assignments'],
     queryFn: ({ signal }) => catalogService.listAssignments({ signal }),
+    enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }

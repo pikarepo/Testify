@@ -35,9 +35,10 @@ export function clearUserScopedQueries(
     ['quiz'],
     ['analytics'],
     ['attempts'],
+    ['submissions'],
     ['catalog', 'assignments'],
     ['catalog', 'blocked'],
-    ['admin', 'settings'],
+    ['admin'],
     options.preserveCurrentProfile ? [...AUTH_QUERY_KEY, 'users'] : AUTH_QUERY_KEY,
   ];
   for (const queryKey of namespaces) {
@@ -141,9 +142,11 @@ export function useMe() {
 
 /** Admin roster: every profile, not just students. */
 export function useAdminUsers() {
+  const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...AUTH_QUERY_KEY, 'users'],
     queryFn: ({ signal }) => authService.listUsers({ signal }),
+    enabled: signedIn,
     staleTime: 1000 * 30,
   });
 }

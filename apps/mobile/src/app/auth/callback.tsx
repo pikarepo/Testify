@@ -4,10 +4,10 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { AppText } from '@/components/ui/text';
-import { exchangeHandoff, parseAuthCallbackUrl } from '@/features/auth/native-sign-in';
+import { exchangeHandoff } from '@/features/auth/native-sign-in';
 
 /**
- * OAuth deep-link target (`goquiz://auth/callback`).
+ * OAuth deep-link target (`goquiz://auth/callback` or Expo Go's `/--/auth/callback`).
  *
  * This is the fallback path when Android launches the app from the deep link
  * instead of returning the URL to `openAuthSessionAsync` (Chrome Custom Tab
@@ -18,26 +18,24 @@ import { exchangeHandoff, parseAuthCallbackUrl } from '@/features/auth/native-si
  * the new session or loop back to login.
  */
 export default function AuthCallbackRoute() {
-  const params = useLocalSearchParams<{ handoff?: string; auth?: string }>();
+  const params = useLocalSearchParams<{ handoff?: string | string[]; auth?: string | string[] }>();
   const queryClient = useQueryClient();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
-  // Reconstruct the raw callback URL so parseAuthCallbackUrl validates it.
-  const synthetic =
-    typeof params.handoff === 'string' || params.auth === 'error'
-      ? `goquiz://auth/callback?${new URLSearchParams(
-          params.handoff ? { handoff: params.handoff } : params.auth ? { auth: params.auth } : {},
-        ).toString()}`
-      : null;
-
-  const parsed = synthetic ? parseAuthCallbackUrl(synthetic) : null;
+  const rawHandoff = Array.isArray(params.handoff) ? params.handoff[0] : params.handoff;
+  const handoff =
+    typeof rawHandoff === 'string' && rawHandoff.trim() ? rawHandoff.trim() : undefined;
+  const rawAuth = Array.isArray(params.auth) ? params.auth[0] : params.auth;
+  const hasError = rawAuth === 'error';
 
   useEffect(() => {
-    if (started.current || !parsed?.handoff) return;
+    if (started.current || !handoff) return;
     started.current = true;
-    void exchangeHandoff(parsed.handoff).then((result) => {
+    let active = true;
+    void exchangeHandoff(handoff).then((result) => {
+      if (!active) return;
       if (result.status === 'signed-in') {
         clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
         queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
@@ -46,13 +44,16 @@ export default function AuthCallbackRoute() {
         setFailed(true);
       }
     });
-  }, [parsed?.handoff, queryClient, router]);
+    return () => {
+      active = false;
+    };
+  }, [handoff, queryClient, router]);
 
-  if (parsed?.error) {
+  if (hasError) {
     return <Redirect href="/sign-in" />;
   }
 
-  if (!parsed?.handoff) {
+  if (!handoff) {
     // No handoff on this launch (e.g. user returned mid-flow): the ClassGate /
     // home route decides guest vs signed-in from the cached profile. Redirect
     // to root - the app no longer discards a pending sign-in's result.

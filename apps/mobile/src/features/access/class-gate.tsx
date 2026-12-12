@@ -8,7 +8,7 @@ import {
 } from 'app-frontend';
 import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/input';
@@ -57,6 +57,13 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
     pathname === '/auth/callback' ||
     pathname === '/terms' ||
     pathname === '/privacy';
+  if (access.loading && !authRoute) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
   if (!visible || authRoute) return children;
 
   const requireLegal = (): boolean => {

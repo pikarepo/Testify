@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLogout } from 'app-frontend';
+import { type ThemeMode, useLogout, useTheme } from 'app-frontend';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -45,14 +45,53 @@ function Row({
   );
 }
 
-/** Appearance is fixed to light: the scheme hooks caused a render loop in the tab navigator. */
+const THEME_OPTIONS: ReadonlyArray<{
+  mode: ThemeMode;
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+}> = [
+  { mode: 'light', label: 'Light', icon: 'sunny-outline' },
+  { mode: 'dark', label: 'Dark', icon: 'moon-outline' },
+  { mode: 'system', label: 'System', icon: 'phone-portrait-outline' },
+];
+
 function AppearanceCard() {
+  const { mode, setMode } = useTheme();
+  const colors = useThemeColors();
+
   return (
     <Card className="p-4">
       <AppText variant="label">Appearance</AppText>
-      <AppText variant="caption" className="mt-2">
-        This app currently uses the light theme.
-      </AppText>
+      <View className="mt-3 flex-row gap-2">
+        {THEME_OPTIONS.map((option) => {
+          const active = mode === option.mode;
+          return (
+            <Pressable
+              key={option.mode}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${option.label} theme`}
+              onPress={() => setMode(option.mode)}
+              className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 ${
+                active ? 'border-primary bg-primary-soft' : 'border-border bg-surface-muted'
+              }`}
+            >
+              <Ionicons
+                name={option.icon}
+                size={15}
+                color={active ? colors.primary : colors.mutedForeground}
+              />
+              <AppText
+                className={`text-xs font-semibold ${
+                  active ? 'text-primary' : 'text-muted-foreground'
+                }`}
+              >
+                {option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
     </Card>
   );
 }

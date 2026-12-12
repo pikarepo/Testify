@@ -29,10 +29,6 @@ if (isDatabaseConfigured()) {
     try {
       application.modules.settings.appService?.refreshLax().catch(() => {});
       application.modules.auth.blocklist.refresh().catch(() => {});
-      // Keep DB-backed agent limits fresh and expire jobs whose agent died, so
-      // a stuck job never blocks the user's concurrency slot forever.
-      application.modules.agentBridge.repository.policy.get().catch(() => {});
-      application.modules.agentBridge.appService.sweep().catch(() => {});
     } catch {
       // Ignore periodic refresh failures.
     }
@@ -149,7 +145,11 @@ app.all('/api/auth/*', async (c) => {
   const isCallback = url.pathname.includes('/callback/');
   if (isCallback && response.status >= 300 && response.status < 400) {
     const location = response.headers.get('location');
-    if (location && location.startsWith('goquiz://')) {
+    const isNativeDeepLink =
+      location &&
+      (location.startsWith('goquiz://') ||
+        (env.nodeEnv !== 'production' && location.startsWith('exp://')));
+    if (isNativeDeepLink) {
       try {
         // The callback response sets the session cookie; extract the token value.
         const getSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] })
@@ -207,19 +207,6 @@ app.all('/api/auth/*', async (c) => {
 });
 
 registerErrorHandler(app);
-
-// Close the outbound agent socket cleanly so the supervisor sees an orderly
-// disconnect instead of waiting for a heartbeat timeout.
-for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.once(signal, () => {
-    try {
-      application.modules.agentBridge.stop();
-    } catch {
-      // Best effort on the way out.
-    }
-    process.exit(0);
-  });
-}
 
 export default {
   port: env.port,

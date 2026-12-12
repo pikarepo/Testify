@@ -1,5 +1,13 @@
 import type { ProfileSnapshot } from 'app-domain';
-import { authAdapter, getApiBaseUrl, HttpError, http } from 'app-frontend';
+import {
+  AUTH_QUERY_KEY,
+  authAdapter,
+  clearUserScopedQueries,
+  getApiBaseUrl,
+  HttpError,
+  http,
+  queryClient,
+} from 'app-frontend';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -37,12 +45,14 @@ export function makeRedirectUri(): string {
  * deliberate retry can run again.
  */
 let pendingExchange: { code: string; promise: Promise<NativeSignInResult> } | null = null;
-const completedCodes = new Set<string>();
+const completedCodes = new Map<string, ProfileSnapshot>();
 
 export function exchangeHandoff(code: string): Promise<NativeSignInResult> {
-  if (completedCodes.has(code)) {
-    return Promise.resolve({ status: 'error', message: 'Google sign-in was already completed.' });
-  }
+  // A duplicate delivery of an already-exchanged code is not a failure: the
+  // session is live, so report the stored profile instead of an error that the
+  // callback screen would render as "Sign-in could not be completed".
+  const completedProfile = completedCodes.get(code);
+  if (completedProfile) return Promise.resolve({ status: 'signed-in', profile: completedProfile });
   if (pendingExchange?.code === code) return pendingExchange.promise;
   const promise = (async (): Promise<NativeSignInResult> => {
     try {
@@ -51,11 +61,15 @@ export function exchangeHandoff(code: string): Promise<NativeSignInResult> {
         { code },
         { auth: false },
       );
+      // Seed the query cache BEFORE setSession() emits auth-changed so
+      // useStudentAccess() never observes signedIn=true with profile=undefined.
+      clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
+      queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], exchanged.profile);
       await authAdapter.setSession({
         profile: exchanged.profile,
         accessToken: exchanged.sessionToken,
       });
-      completedCodes.add(code);
+      completedCodes.set(code, exchanged.profile);
       return { status: 'signed-in', profile: exchanged.profile };
     } catch (error) {
       return { status: 'error', message: messageFor(error) };
@@ -67,11 +81,19 @@ export function exchangeHandoff(code: string): Promise<NativeSignInResult> {
   return promise;
 }
 
-/** Parses a `goquiz://auth/callback?…` URL; returns null for anything else. */
+/** Parses a `goquiz://auth/callback?…` or `exp://…/--/auth/callback?…` URL; returns null for anything else. */
 export function parseAuthCallbackUrl(url: string): { handoff?: string; error?: string } | null {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'goquiz:' || !parsed.pathname.includes('auth')) return null;
+    if (parsed.protocol !== 'goquiz:' && parsed.protocol !== 'exp:') return null;
+    // `new URL('goquiz://auth/callback')` puts `auth` in the host, not the
+    // path. Accept both the host form and a path form so the real deep link
+    // (and `Linking.createURL` variants) are recognised.
+    const isAuthCallback =
+      parsed.hostname === 'auth' ||
+      parsed.pathname.startsWith('/auth') ||
+      parsed.pathname.includes('/auth/');
+    if (!isAuthCallback) return null;
     return {
       handoff: parsed.searchParams.get('handoff') ?? undefined,
       error: parsed.searchParams.get('auth') === 'error' ? 'error' : undefined,
@@ -106,7 +128,10 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
     return { status: 'error', message: messageFor(error) };
   }
 
-  if (result.type === 'cancel' || result.type === 'dismiss') return { status: 'cancelled' };
+  if (result.type === 'cancel' || result.type === 'dismiss') {
+    if (pendingExchange) return pendingExchange.promise;
+    return { status: 'cancelled' };
+  }
   if (result.type !== 'success') {
     return { status: 'error', message: messageFor(undefined) };
   }
@@ -119,6 +144,8 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
     if (handoff) return exchangeHandoff(handoff);
     // Fallback: if cookies are shared (some environments), confirm directly.
     const profile = await http.get<ProfileSnapshot>('/auth/me');
+    clearUserScopedQueries(queryClient, { preserveCurrentProfile: true });
+    queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], profile);
     await authAdapter.setSession({ profile });
     return { status: 'signed-in', profile };
   } catch (error) {

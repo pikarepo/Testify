@@ -37,8 +37,11 @@ export class AuthController extends BaseController<AuthAppService> {
     // Native apps pass an explicit deep-link callback (e.g. goquiz://auth/callback).
     // It must match a trusted origin/scheme so we never redirect to an arbitrary URL.
     const requestedCallback = c.req.query('callbackURL')?.trim();
-    const allowedNativeCallback =
-      requestedCallback && /^goquiz:\/\/[^\s]+$/.test(requestedCallback) ? requestedCallback : null;
+    const isAllowedNative =
+      Boolean(requestedCallback) &&
+      (/^goquiz:\/\/[^\s]+$/.test(requestedCallback!) ||
+        (env.nodeEnv !== 'production' && /^exp:\/\/[^\s]+$/.test(requestedCallback!)));
+    const allowedNativeCallback = isAllowedNative ? requestedCallback! : null;
     const origin = (env.betterAuthUrl || new URL(c.req.url).origin).replace(/\/$/, '');
     const callbackURL = allowedNativeCallback ?? `${origin}${next}?auth=google`;
     const errorCallbackURL = allowedNativeCallback

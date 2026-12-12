@@ -31,6 +31,7 @@ import {
   guestAttemptSummary,
   listGuestAttempts,
   putGuestAttempt,
+  updateGuestAttempt,
 } from './guest-store';
 
 /**
@@ -236,13 +237,16 @@ export async function saveGuestProgress(
   attemptId: string,
   dto: SaveProgressDTO,
 ): Promise<SavedProgress> {
-  const record = await getGuestAttempt(attemptId);
+  const record = updateGuestAttempt(attemptId, (current) => {
+    // A late autosave must never replace a submitted record with a draft.
+    if (current.submittedAt) throw new Error('This attempt has already been submitted.');
+    assertWithinDeadline(current, 'saved');
+    const draft = Attempt.restore(recordState(current)).saveDraft(dto.answers);
+    return { ...current, draftAnswers: draft };
+  });
   if (!record) throw new Error('This attempt is no longer stored on this device.');
-  assertWithinDeadline(record, 'saved');
 
-  const draft = Attempt.restore(recordState(record)).saveDraft(dto.answers);
-  await putGuestAttempt({ ...record, draftAnswers: draft });
-  const answeredCount = draft.filter(
+  const answeredCount = record.draftAnswers.filter(
     (answer) => answer.selectedOption != null || Boolean(answer.answerText?.trim()),
   ).length;
   return { savedAt: new Date().toISOString(), answeredCount };
@@ -252,20 +256,23 @@ export async function submitGuestAttempt(
   attemptId: string,
   dto: SubmitAttemptDTO,
 ): Promise<SubmittedAttempt> {
-  const record = await getGuestAttempt(attemptId);
-  if (!record) throw new Error('This attempt is no longer stored on this device.');
-  if (record.submittedAt) throw new Error('This attempt has already been submitted.');
-  assertWithinDeadline(record, 'submitted');
-
-  const submittedAt = new Date();
-  const grade = Attempt.restore(recordState(record)).submit(dto.answers, submittedAt);
-  await putGuestAttempt({
-    ...record,
-    draftAnswers: [],
-    grade,
-    submittedAt: submittedAt.toISOString(),
+  const record = updateGuestAttempt(attemptId, (current) => {
+    if (current.submittedAt) throw new Error('This attempt has already been submitted.');
+    // A final submission is accepted after the client deadline (reopening a
+    // suspended app must not strand an in-progress attempt). Only autosave is
+    // blocked past the grace window.
+    const submittedAt = new Date();
+    const grade = Attempt.restore(recordState(current)).submit(dto.answers, submittedAt);
+    return {
+      ...current,
+      draftAnswers: [],
+      grade,
+      submittedAt: submittedAt.toISOString(),
+    };
   });
-  return { ...grade, attemptId };
+  if (!record) throw new Error('This attempt is no longer stored on this device.');
+  if (!record.grade) throw new Error('This attempt could not be graded.');
+  return { ...record.grade, attemptId };
 }
 
 export async function abandonGuestAttempt(attemptId: string): Promise<AttemptSummary> {
