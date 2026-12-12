@@ -113,15 +113,20 @@ runs **only on `main`** — on mobile-path pushes to `main`, or manual dispatch 
 never trigger it, so developing on `test` costs no Android minutes. The cheap
 `main` CI/deploy checks stay as-is.
 
-For the `test` branch, build and test Android on a local PC before publishing:
+For the `test` branch, build and test Android on a local PC before publishing.
+The default `git push` guard (`.githooks/pre-push`) runs all local checks first
+and runs the Android build only if Android-affecting code changed in the push
+(`apps/mobile/**`, `packages/shared/**`, `packages/frontend/**`, `bun.lock`,
+root `package.json`, excluding `*.md`). Domain-only changes do not trigger it:
 
 ```bash
 scripts/android-build-local.sh            # bun install + expo prebuild + Gradle + apksigner check
+scripts/local-check.sh push               # full local checks + conditional Android (default push guard)
 scripts/local-check.sh android            # + typechecks/unit tests/migration verify first
 scripts/publish-test.sh --with-android    # full guard, then push to origin/test
 ```
 
-`scripts/local-check.sh quick|full|android|all` mirrors the GitHub `main` CI
+`scripts/local-check.sh quick|full|push|android|all` mirrors the GitHub `main` CI
 locally (Biome, typechecks, unit tests, migration verify, API/web/mobile
 builds) so failures surface before publish. `.githooks/pre-push` runs the quick
 guard on `git push origin test` once hooks are enabled
