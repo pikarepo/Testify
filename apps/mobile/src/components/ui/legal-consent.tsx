@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { useThemeColors } from '@/hooks/use-theme-colors';
 import { acceptLegal, hasAcceptedLegal } from '@/lib/legal';
+import { palette } from '@/theme/tokens';
 import { AppText } from './text';
 
 /** Sentence shown under the entry CTA, with tappable Terms/Privacy links. */
 export function LegalConsentText() {
   const router = useRouter();
-  const colors = useThemeColors();
+  const { resolved } = useTheme();
+  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
   const linkStyle = { color: colors.primary };
   return (
     <Text className="text-center text-xs leading-5 text-muted-foreground">
@@ -47,7 +49,8 @@ export function LegalConsentCheckbox(props: {
   onCheckedChange: (checked: boolean) => void;
   error?: string;
 }) {
-  const colors = useThemeColors();
+  const { resolved } = useTheme();
+  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
   const router = useRouter();
   const { checked, onCheckedChange, error } = props;
   const linkStyle = { color: colors.primary };
@@ -56,6 +59,9 @@ export function LegalConsentCheckbox(props: {
     if (next) acceptLegal();
     onCheckedChange(next);
   };
+
+  const openTerms = () => router.push('/terms');
+  const openPrivacy = () => router.push('/privacy');
 
   return (
     <View>
@@ -83,7 +89,10 @@ export function LegalConsentCheckbox(props: {
             accessibilityLabel="Read the Terms and Conditions"
             style={linkStyle}
             className="font-semibold underline"
-            onPress={() => router.push('/terms')}
+            onPress={(event) => {
+              event.stopPropagation();
+              openTerms();
+            }}
           >
             Terms and Conditions
           </Text>{' '}
@@ -93,7 +102,10 @@ export function LegalConsentCheckbox(props: {
             accessibilityLabel="Read the Privacy Policy"
             style={linkStyle}
             className="font-semibold underline"
-            onPress={() => router.push('/privacy')}
+            onPress={(event) => {
+              event.stopPropagation();
+              openPrivacy();
+            }}
           >
             Privacy Policy
           </Text>
