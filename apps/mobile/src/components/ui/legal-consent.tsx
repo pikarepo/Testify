@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from 'app-frontend';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { acceptLegal, hasAcceptedLegal } from '@/lib/legal';
@@ -9,8 +8,7 @@ import { AppText } from './text';
 /** Sentence shown under the entry CTA, with tappable Terms/Privacy links. */
 export function LegalConsentText() {
   const router = useRouter();
-  const { resolved } = useTheme();
-  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
+  const colors = palette.light;
   const linkStyle = { color: colors.primary };
   return (
     <Text className="text-center text-xs leading-5 text-muted-foreground">
@@ -49,8 +47,7 @@ export function LegalConsentCheckbox(props: {
   onCheckedChange: (checked: boolean) => void;
   error?: string;
 }) {
-  const { resolved } = useTheme();
-  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
+  const colors = palette.light;
   const router = useRouter();
   const { checked, onCheckedChange, error } = props;
   const linkStyle = { color: colors.primary };

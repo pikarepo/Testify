@@ -1,35 +1,26 @@
-import { useTheme } from 'app-frontend';
-import { colorScheme } from 'nativewind';
 import { useEffect, useRef } from 'react';
-import { Appearance } from 'react-native';
 
 /**
- * Bridges the shared theme adapter to NativeWind so every `dark:` utility and
- * the status bar switch together.
- *
- * NativeWind's colorScheme.set() forces Appearance, which notifies every
- * useColorScheme consumer and can loop with the tab bar on Android
- * ("Maximum update depth exceeded"). This provider therefore sets NativeWind
- * only when the resolved theme actually changes, and only once per value.
+ * Keeps NativeWind in light mode. Forcing Appearance/color-scheme changes
+ * from here caused a render loop on Android (tab bar crash). The app uses
+ * the light palette; do not drive Appearance from React state.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { mode, resolved } = useTheme();
-  const applied = useRef<string | null>(null);
+  const applied = useRef(false);
 
   useEffect(() => {
-    const next = resolved;
-    if (applied.current === next) return;
-    applied.current = next;
-    // Keep Appearance in sync without forcing a re-render loop: setting the
-    // resolved value (not 'system') is still a change only when it differs.
-    try {
-      Appearance.setColorScheme(next);
-    } catch {
-      // Appearance may be unavailable in some environments; NativeWind below
-      // still applies the scheme.
-    }
-    colorScheme.set(next);
-  }, [resolved]);
+    if (applied.current) return;
+    applied.current = true;
+    // Set once only. No Appearance.setColorScheme call: that notifies every
+    // color-scheme consumer and re-enters the tab layout.
+    void import('nativewind').then((nw) => {
+      try {
+        nw.colorScheme.set('light');
+      } catch {
+        // NativeWind not ready yet; light is the default anyway.
+      }
+    });
+  }, []);
 
   return children;
 }

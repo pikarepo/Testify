@@ -1,7 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from 'app-frontend';
 import { Tabs } from 'expo-router';
-import { useMemo } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette } from '@/theme/tokens';
@@ -41,35 +39,31 @@ function SettingsIcon({ focused, color, size }: TabIconProps) {
   return <Ionicons name={focused ? 'settings' : 'settings-outline'} size={size} color={color} />;
 }
 
+const LIGHT = palette.light;
+
 /** Bottom navigation. Android-correct: system nav bar inset respected, no headers. */
 export default function TabsLayout() {
-  // Read the resolved scheme from the app theme store (stable snapshot)
-  // instead of nativewind's useColorScheme, which can trigger render loops
-  // when combined with Appearance updates on some Android devices.
-  const { resolved } = useTheme();
-  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
+  // Static colors on purpose: reactive color-scheme hooks caused a render loop
+  // on Android ("Maximum update depth exceeded"). The app uses light theme.
   const insets = useSafeAreaInsets();
   const bottomInset = insets.bottom;
 
-  const screenOptions = useMemo(
-    () => ({
-      headerShown: false as const,
-      tabBarActiveTintColor: colors.primary,
-      tabBarInactiveTintColor: colors.mutedForeground,
-      tabBarStyle: {
-        backgroundColor: colors.surface,
-        borderTopColor: colors.border,
-        height: 56 + bottomInset,
-        paddingTop: 6,
-        paddingBottom: bottomInset + 6,
-      },
-      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const },
-    }),
-    [bottomInset, colors.border, colors.mutedForeground, colors.primary, colors.surface],
-  );
-
   return (
-    <Tabs screenOptions={screenOptions}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: LIGHT.primary,
+        tabBarInactiveTintColor: LIGHT.mutedForeground,
+        tabBarStyle: {
+          backgroundColor: LIGHT.surface,
+          borderTopColor: LIGHT.border,
+          height: 56 + bottomInset,
+          paddingTop: 6,
+          paddingBottom: bottomInset + 6,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+      }}
+    >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: HomeIcon }} />
       <Tabs.Screen name="practice" options={{ title: 'Practice', tabBarIcon: PracticeIcon }} />
       <Tabs.Screen name="test" options={{ title: 'Test', tabBarIcon: TestIcon }} />
