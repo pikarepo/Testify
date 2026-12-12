@@ -15,13 +15,9 @@ MODE="${1:-quick}"
 echo "[local-check] mode=$MODE cwd=$(pwd)"
 
 run_biome() {
-  # Biome on tracked + modified staged/unstaged files to stay fast and avoid agent dirs.
-  local files
-  files=$( (git diff --name-only --diff-filter=ACMR; git diff --cached --name-only --diff-filter=ACMR) | grep -E '\\.(ts|tsx|js|jsx|json|css)$' | grep -vE '^(apps/agent-server/|packages/agent-protocol/|apps/api/modules/agent-bridge/|apps/api/middleware/agent-auth.ts|packages/frontend/modules/agent/|apps/web/app/\\(app\\)/agent/|apps/web/app/admin/agents/|apps/web/components/admin/admin-agents.tsx|apps/web/components/workspace/ai-drafts.tsx|supabase/migrations/0035_agent_platform.sql)' | sort -u || true)
-  if [ -z "$files" ]; then echo "[local-check] biome: no changed source files"; return 0; fi
-  echo "[local-check] biome check ($(echo "$files" | wc -l | tr -d ' ') files)"
-  # shellcheck disable=SC2086
-  bunx biome check $files
+  # Match GitHub CI exactly: full repo lint+format check.
+  echo "[local-check] biome ci ."
+  bunx biome ci .
 }
 
 run_quick() {

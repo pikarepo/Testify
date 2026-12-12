@@ -104,7 +104,6 @@ the "harmful app" prompt; builds distributed outside Play can still warn on
 first install — that's Android's sideload policy, expected until the app is
 listed there.
 
-
 ## GitHub minutes: Android builds are main-only (local builds for `test`)
 
 GitHub's Android workflow (`.github/workflows/android.yml`, ~14 min Gradle builds)
@@ -141,4 +140,3 @@ uses the same persistent keystore env as CI — put `ANDROID_KEYSTORE_PATH`,
 APK is debug-signed (test-only, not updatable).
 Merging `test` → `main` (explicit user request only) is what triggers the paid
 GitHub Android build.
-
