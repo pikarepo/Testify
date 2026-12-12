@@ -29,6 +29,10 @@ if (isDatabaseConfigured()) {
     try {
       application.modules.settings.appService?.refreshLax().catch(() => {});
       application.modules.auth.blocklist.refresh().catch(() => {});
+      // Keep DB-backed agent limits fresh and expire jobs whose agent died, so
+      // a stuck job never blocks the user's concurrency slot forever.
+      application.modules.agentBridge.repository.policy.get().catch(() => {});
+      application.modules.agentBridge.appService.sweep().catch(() => {});
     } catch {
       // Ignore periodic refresh failures.
     }
@@ -123,9 +127,9 @@ app.use(
     max: () => getSecuritySettings().rateLimit.max,
   }),
 );
-// Strict sign-in gate: 5 attempts per IP per 15 minutes, separate from the
-// ordinary auth bucket. Both the custom redirect and Better Auth's social
-// endpoint are covered.
+// Strict sign-in gate: attempts per IP per 15 minutes come from the settings
+// table (loginMax), separate from the ordinary auth bucket. Both the custom
+// redirect and Better Auth's social endpoint are covered.
 app.use('/api/auth/google', strictLoginRateLimit());
 app.use('/api/auth/sign-in/*', strictLoginRateLimit());
 
@@ -203,6 +207,19 @@ app.all('/api/auth/*', async (c) => {
 });
 
 registerErrorHandler(app);
+
+// Close the outbound agent socket cleanly so the supervisor sees an orderly
+// disconnect instead of waiting for a heartbeat timeout.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    try {
+      application.modules.agentBridge.stop();
+    } catch {
+      // Best effort on the way out.
+    }
+    process.exit(0);
+  });
+}
 
 export default {
   port: env.port,

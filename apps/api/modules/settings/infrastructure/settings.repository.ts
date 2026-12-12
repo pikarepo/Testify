@@ -14,6 +14,7 @@ interface SecuritySettingsRow {
   rate_limit_ip_max: number;
   rate_limit_overall_max: number;
   rate_limit_auth_max: number;
+  rate_limit_login_max: number;
   rate_limit_submit_max: number;
   updated_at: Date | string;
 }
@@ -37,8 +38,8 @@ export class SettingsRepository {
       `select allowed_email_domains, exam_seconds_per_question, exam_max_attempts,
               exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
               rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
-              rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
-              updated_at
+              rate_limit_overall_max, rate_limit_auth_max, rate_limit_login_max,
+              rate_limit_submit_max, updated_at
        from public.security_settings
        where id = true`,
       [],
@@ -60,6 +61,7 @@ export class SettingsRepository {
           ipMax: row.rate_limit_ip_max,
           overallMax: row.rate_limit_overall_max,
           authMax: row.rate_limit_auth_max,
+          loginMax: row.rate_limit_login_max,
           submitMax: row.rate_limit_submit_max,
         },
       },
@@ -96,6 +98,7 @@ export class SettingsRepository {
       settings.rateLimit.ipMax,
       settings.rateLimit.overallMax,
       settings.rateLimit.authMax,
+      settings.rateLimit.loginMax,
       settings.rateLimit.submitMax,
       nextUpdatedAt,
       updatedBy,
@@ -109,9 +112,9 @@ export class SettingsRepository {
            id, allowed_email_domains, exam_seconds_per_question, exam_max_attempts,
            exam_pass_percentage, exam_late_grace_seconds, rate_limit_enabled,
            rate_limit_window_ms, rate_limit_max, rate_limit_ip_max,
-           rate_limit_overall_max, rate_limit_auth_max, rate_limit_submit_max,
-           updated_at, updated_by
-         ) values (true, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+           rate_limit_overall_max, rate_limit_auth_max, rate_limit_login_max,
+           rate_limit_submit_max, updated_at, updated_by
+         ) values (true, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          on conflict (id) do nothing
          returning id`,
         values,
@@ -134,12 +137,13 @@ export class SettingsRepository {
            rate_limit_ip_max = $9,
            rate_limit_overall_max = $10,
            rate_limit_auth_max = $11,
-           rate_limit_submit_max = $12,
-           updated_at = $13,
-           updated_by = $14
+           rate_limit_login_max = $12,
+           rate_limit_submit_max = $13,
+           updated_at = $14,
+           updated_by = $15
        where id = true
          and date_trunc('milliseconds', updated_at)
-           = date_trunc('milliseconds', $15::timestamptz)
+           = date_trunc('milliseconds', $16::timestamptz)
        returning id`,
       [...values, expectedUpdatedAt],
       'Could not save security settings.',

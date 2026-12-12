@@ -56,6 +56,7 @@ const rateLimitFields = {
   /** Shared ceiling for all traffic in the rolling window. */
   overallMax: z.coerce.number().int().min(1).max(1_000_000),
   authMax: z.coerce.number().int().min(1).max(100_000),
+  loginMax: z.coerce.number().int().min(1).max(100_000),
   submitMax: z.coerce.number().int().min(1).max(100_000),
 };
 
@@ -66,6 +67,7 @@ const rateLimitDefaults = {
   ipMax: 300,
   overallMax: 2_000,
   authMax: 30,
+  loginMax: 30,
   submitMax: 10,
 };
 
@@ -77,6 +79,7 @@ export const RateLimitSettingsSchema = z.object({
   ipMax: rateLimitFields.ipMax.default(rateLimitDefaults.ipMax),
   overallMax: rateLimitFields.overallMax.default(rateLimitDefaults.overallMax),
   authMax: rateLimitFields.authMax.default(rateLimitDefaults.authMax),
+  loginMax: rateLimitFields.loginMax.default(rateLimitDefaults.loginMax),
   submitMax: rateLimitFields.submitMax.default(rateLimitDefaults.submitMax),
 });
 
