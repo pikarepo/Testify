@@ -157,6 +157,13 @@ jobs:
 
       - name: Build release APK
         working-directory: apps/mobile/android
+        env:
+          # The release signing config reads these at Gradle time (System.getenv).
+          # The keystore path is already exported via $GITHUB_ENV by "Decode
+          # release keystore"; the secrets must be passed to this step too.
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       # Step 6 check (runs in GitHub Actions on every build): prove the APK is
