@@ -59,10 +59,22 @@ fi
 if [ "$STRICT" = "1" ] && [ "$HAS_KS" != "1" ]; then
   echo "ERROR: --strict-signing requires a configured release keystore." >&2; exit 1
 fi
-[ -n "${ANDROID_VERSION_CODE:-}" ] || export ANDROID_VERSION_CODE="${ANDROID_VERSION_CODE:-$(( $(date +%s) % 2000000000 + 1000000000 ))}"
+# Android versionCode is a 32-bit int (max 2100000000). Keep the date-based value small.
+export ANDROID_VERSION_CODE="${ANDROID_VERSION_CODE:-$(( $(date +%s) % 1000000000 + 1000000 ))}"
 
 bun install --frozen-lockfile
 (cd apps/mobile && bunx expo prebuild --platform android --no-install)
+# Gradle runs in a subshell, so re-source every env file here. The signing
+# block reads System.getenv() at configuration time; without this the release
+# signingConfig gets null passwords and fails with "Value is null".
+for f in apps/mobile/.env.local apps/mobile/.env.build.local "$HOME/.config/goquiz/android-build.env"; do
+  if [ -f "$f" ]; then set -a; . "$f"; set +a; fi
+done
+export EXPO_PUBLIC_API_URL ANDROID_VERSION_CODE
+[ -n "${ANDROID_KEYSTORE_PATH:-}" ] && export ANDROID_KEYSTORE_PATH
+[ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && export ANDROID_KEYSTORE_PASSWORD
+[ -n "${ANDROID_KEY_ALIAS:-}" ] && export ANDROID_KEY_ALIAS
+[ -n "${ANDROID_KEY_PASSWORD:-}" ] && export ANDROID_KEY_PASSWORD
 (cd apps/mobile/android && ./gradlew assembleRelease --no-daemon)
 APK=$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)
 echo "[android-local] APK: $APK"
