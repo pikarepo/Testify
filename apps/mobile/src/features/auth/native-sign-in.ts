@@ -25,6 +25,62 @@ export function makeRedirectUri(): string {
   return Linking.createURL('auth/callback');
 }
 
+/**
+ * Single-flight handoff exchange. The handoff code is one-time, and after a
+ * background browser hop (e.g. Chrome tab -> API callback -> goquiz:// deep
+ * link) `openAuthSessionAsync` and the `auth/callback` route can receive the
+ * SAME returned URL. Both calling `exchangeHandoff()` would race: the first
+ * consumes the code, the second gets a 401 and used to wipe the freshly stored
+ * session - the sign-in loop/crash the user had to retry many times for.
+ * Dedupe on the code itself: same code -> same in-flight promise; a code that
+ * already succeeded is never re-exchanged; a failed attempt is forgotten so a
+ * deliberate retry can run again.
+ */
+let pendingExchange: { code: string; promise: Promise<NativeSignInResult> } | null = null;
+const completedCodes = new Set<string>();
+
+export function exchangeHandoff(code: string): Promise<NativeSignInResult> {
+  if (completedCodes.has(code)) {
+    return Promise.resolve({ status: 'error', message: 'Google sign-in was already completed.' });
+  }
+  if (pendingExchange?.code === code) return pendingExchange.promise;
+  const promise = (async (): Promise<NativeSignInResult> => {
+    try {
+      const exchanged = await http.post<{ profile: ProfileSnapshot; sessionToken: string }>(
+        '/auth/mobile/exchange',
+        { code },
+        { auth: false },
+      );
+      await authAdapter.setSession({
+        profile: exchanged.profile,
+        accessToken: exchanged.sessionToken,
+      });
+      completedCodes.add(code);
+      return { status: 'signed-in', profile: exchanged.profile };
+    } catch (error) {
+      return { status: 'error', message: messageFor(error) };
+    } finally {
+      if (pendingExchange?.code === code) pendingExchange = null;
+    }
+  })();
+  pendingExchange = { code, promise };
+  return promise;
+}
+
+/** Parses a `goquiz://auth/callback?…` URL; returns null for anything else. */
+export function parseAuthCallbackUrl(url: string): { handoff?: string; error?: string } | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'goquiz:' || !parsed.pathname.includes('auth')) return null;
+    return {
+      handoff: parsed.searchParams.get('handoff') ?? undefined,
+      error: parsed.searchParams.get('auth') === 'error' ? 'error' : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function messageFor(error: unknown): string {
   if (error instanceof HttpError) {
     if (error.status === 404) {
@@ -59,22 +115,8 @@ export async function beginNativeGoogleSignIn(): Promise<NativeSignInResult> {
   }
 
   try {
-    const returned = new URL(result.url);
-    const handoff = returned.searchParams.get('handoff');
-    if (handoff) {
-      // Exchange one-time handoff code for a profile + bearer session token.
-      const exchanged = await http.post<{ profile: ProfileSnapshot; sessionToken: string }>(
-        '/auth/mobile/exchange',
-        { code: handoff },
-        { auth: false },
-      );
-      await authAdapter.setSession({
-        profile: exchanged.profile,
-        accessToken: exchanged.sessionToken,
-      });
-      return { status: 'signed-in', profile: exchanged.profile };
-    }
-
+    const handoff = parseAuthCallbackUrl(result.url)?.handoff;
+    if (handoff) return exchangeHandoff(handoff);
     // Fallback: if cookies are shared (some environments), confirm directly.
     const profile = await http.get<ProfileSnapshot>('/auth/me');
     await authAdapter.setSession({ profile });

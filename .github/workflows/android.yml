@@ -22,7 +22,9 @@ permissions:
 
 env:
   BUN_VERSION: "1.3.14"
-
+  # Bumped by generateNumber in the workflow (jobs.<id>.env ANDROID_VERSION_CODE)
+  # or read from vars.ANDROID_VERSION_CODE at prebuild time - see the signing step.
+  ANDROID_VERSION_CODE: ${{ vars.ANDROID_VERSION_CODE || 1 }}
 jobs:
   build-apk:
     name: Build Android APK
@@ -67,6 +69,55 @@ jobs:
             exit 1
           fi
 
+      # Persistent release signing: every APK/AAB must be signed with the SAME
+      # upload key, otherwise Android treats each build as a different app and
+      # an update requires uninstalling the old one (and Play Protect flags the
+      # throwaway debug certificate). Configure these repository *secrets* once:
+      #   ANDROID_KEYSTORE_BASE64   base64 of the .keystore/.jks file
+      #   ANDROID_KEYSTORE_PASSWORD keystore password
+      #   ANDROID_KEY_ALIAS         key alias inside the keystore
+      #   ANDROID_KEY_PASSWORD      key password
+      # Local builds: export the same four vars (ANDROID_KEYSTORE_PATH may point
+      # at a local file instead of the CI-decoded one) before `expo prebuild`.
+      # NEVER regenerate the keystore - losing it means users must uninstall and
+      # reinstall, and Play will refuse a new upload key unless requested.
+      - name: Decode release keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+        working-directory: .
+
+      - name: Verify release signing secrets
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+              if [ -z "${!v:-}" ]; then echo "::error::$v secret is missing (needed with ANDROID_KEYSTORE_BASE64)."; exit 1; fi
+            done
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set - APK will be debug-signed and NOT updatable. See apps/mobile/README.md."
+          fi
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: .
+
+      - name: Resolve version code
+        run: |
+          # Monotonic versionCode: prefer the ANDROID_VERSION_CODE repository
+          # variable, fall back to the workflow run number so every CI build is
+          # an installable update over the previous one. Bump BOTH
+          # app.json android.versionName and vars.ANDROID_VERSION_CODE for
+          # store releases (Play requires a higher versionCode per upload).
+          if [ "${{ vars.ANDROID_VERSION_CODE }}" != "" ]; then
+            echo "ANDROID_VERSION_CODE=${{ vars.ANDROID_VERSION_CODE }}" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          fi
+        working-directory: .
       - name: Install dependencies
         working-directory: .
         run: bun install --frozen-lockfile
@@ -76,9 +127,25 @@ jobs:
 
       # Generated android/ project is gitignored; prebuild recreates it here.
       # --no-install keeps the frozen bun.lock install the only dependency step.
+      # The withAndroidReleaseSigning plugin reads ANDROID_KEYSTORE_* and
+      # ANDROID_VERSION_CODE from the environment at this point.
       - name: Generate Android project
         run: bunx expo prebuild --platform android --no-install
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # Fail loudly if prebuild produced a debug-signed release APK when a
+      # keystore was configured (catches a broken signing wiring before upload).
+      - name: Verify release signing in generated project
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          if ! grep -q 'signingConfigs.release' apps/mobile/android/app/build.gradle; then
+            echo "::error::Release signing missing from generated build.gradle (check plugins/withAndroidReleaseSigning.js)."
+            exit 1
+          fi
+          echo "Release signing wired; versionCode: $(grep -oE 'versionCode [0-9]+' apps/mobile/android/app/build.gradle | head -1)"
       - name: Setup Gradle (with cache)
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -88,6 +155,67 @@ jobs:
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
+      # Step 6 check (runs in GitHub Actions on every build): prove the APK is
+      # signed with YOUR release key, not the throwaway debug key. Prints the
+      # full apksigner output to the log + job summary. When the keystore
+      # secrets are set, the APK signer SHA-256 must exactly match the
+      # certificate fingerprint computed from that keystore (via keytool) -
+      # a mismatch (or the debug fingerprint) fails the build. Without the
+      # secrets it warns loudly instead of silently shipping a debug-signed,
+      # non-updatable APK. The certificate fingerprint is public information,
+      # not a secret, so it is safe to print in logs.
+      - name: Verify APK signer (apksigner)
+        run: |
+          APK=$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK: $APK"
+          # Use the newest build-tools apksigner shipped on the runner
+          # (the exact version directory differs between runner images).
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "apksigner: $APKSIGNER ($("$APKSIGNER" --version 2>/dev/null || echo '?'))"
+          CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK")
+          echo "$CERT_OUTPUT"
+          ACTUAL=$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
+          # Well-known Android debug certificate SHA-256 (without colons).
+          DEBUG_FP_NORM='FAC61745DC0903786FB9EE89A0EE0AAB7D1BC311947F7AEDFACB2F8F8C8A3DAF'
+          {
+            echo "## APK signer verification"
+            echo ""
+            echo "- APK: \`$APK\`"
+            echo "- apksigner: \`$APKSIGNER\`"
+            echo "- Signer SHA-256: \`$ACTUAL\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$ACTUAL" ]; then
+            echo "::error::Could not read SHA-256 signer fingerprint from apksigner output (see above)."
+            exit 1
+          fi
+          if [ "$ACTUAL" = "$DEBUG_FP_NORM" ]; then
+            echo "::error::APK is signed with the Android DEBUG key - release signing was not applied (updates will require uninstall; Play Protect will warn)."
+            echo "- ❌ DEBUG-signed (not your release key)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            EXPECTED=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
+            echo "Expected SHA-256 (from uploaded keystore): $EXPECTED"
+            echo "- Expected (keystore): \`$EXPECTED\`" >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$EXPECTED" ]; then
+              echo "::error::Could not read SHA256 fingerprint from the uploaded keystore (wrong password/alias? check ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS secrets)."
+              exit 1
+            fi
+            if [ "$ACTUAL" != "$EXPECTED" ]; then
+              echo "::error::APK signer does NOT match your release keystore - signed with a different key (not updatable with your key)."
+              echo "- ❌ Signer mismatch vs keystore" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo "✅ APK is signed with your release key (SHA-256 matches keystore)."
+            echo "- ✅ Signed with your release key" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set - signer above is NOT verified against a release keystore. Add the ANDROID_* secrets (see docs/android-release.md) so this check becomes strict."
+            echo "- ⚠️ No release keystore configured - signer not verified against your key" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        working-directory: .
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

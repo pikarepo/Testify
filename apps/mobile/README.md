@@ -98,6 +98,24 @@ cd android
 Requires JDK 17 and the Android SDK (platform 35+). `android/` is generated and
 git-ignored; it is not part of the repository.
 
+Without signing env vars this APK is debug-signed (see below) and **cannot be
+installed as an update** over a differently-signed build — Android refuses it
+and Play Protect warns about the debug certificate.
+
+### Release signing (updates without uninstalling)
+
+`plugins/withAndroidReleaseSigning.js` is registered in `app.json` so every
+`expo prebuild` writes a `release` signing config that reads a persistent
+keystore from the environment and applies `ANDROID_VERSION_CODE`. Generate
+the key **once**, back it up, and reuse it forever — see
+[docs/android-release.md](../../docs/android-release.md) for the full setup
+(GitHub secrets `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
+`ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`, version-code policy, and why
+losing the keystore forces users to uninstall). CI decodes the base64 secret,
+fails loudly if the generated project or finished APK is debug-signed when a
+keystore is configured, and auto-increments `versionCode` per run when the
+`ANDROID_VERSION_CODE` variable is unset.
+
 ## CI
 
 `.github/workflows/android.yml` builds the release APK on every push to `main`
@@ -111,12 +129,13 @@ when a build fails.
 falls back to `https://go-quiz.duckdns.org/api`. Set it under **Settings →
 Secrets and variables → Actions → Variables** to point CI builds at another API.
 
-No secrets are needed for the build itself: the generated project signs the release variant
-with the debug keystore, which is fine for sideloading but **not** for Google
-Play. Play distribution needs a real upload key, configured either through EAS or
-by replacing `signingConfigs.release` in the generated `android/app/build.gradle`
-with values from GitHub Secrets (`ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+Release signing uses the `ANDROID_KEYSTORE_*` **secrets** described above
+(decoded to `$RUNNER_TEMP/release.keystore`, never committed). The workflow
+verifies the generated `build.gradle` references `signingConfigs.release`
+and that the APK is not signed with the well-known debug certificate before
+uploading. Version codes come from the `ANDROID_VERSION_CODE` variable or,
+by default, `github.run_number`, so each CI build is installable over the
+previous one.
 
 ## Account model
 

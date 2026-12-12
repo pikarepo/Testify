@@ -108,6 +108,12 @@ export function ClassGate({ children }: { children: React.ReactNode }) {
         queryClient.setQueryData([...AUTH_QUERY_KEY, 'me'], result.profile);
         return;
       }
+      if (result.status === 'cancelled') {
+        // Deep-link callback may have completed sign-in while the browser
+        // session reported dismiss; don't show a false error/loop.
+        const { authAdapter } = await import('app-frontend');
+        if (await authAdapter.getProfile()) return;
+      }
       setSignInError(result.status === 'cancelled' ? 'Sign-in was cancelled.' : result.message);
     } catch (cause) {
       setSignInError(
