@@ -49,7 +49,7 @@ if [ "$MODE" = "push" ]; then
   else
     FILES=$(git diff --name-only HEAD~1..HEAD 2>/dev/null || true)
   fi
-  AFFECTING=$(echo "$FILES" | grep -vE '\.md$' | grep -E '^(apps/mobile/|packages/(frontend|shared)/|bun\.lock$|package\.json$)' || true)
+  AFFECTING=$(echo "$FILES" | grep -vE '\.md$' | grep -E '^(apps/mobile/|packages/(frontend|shared|domain)/|bun\.lock$|package\.json$|\.github/workflows/android\.yml$)' || true)
   if [ -n "$AFFECTING" ]; then export MOBILE_CHANGED=1; else export MOBILE_CHANGED=0; fi
   echo "[publish-test] Android-affecting code: $([ "$MOBILE_CHANGED" = "1" ] && echo YES || echo no)"
 fi

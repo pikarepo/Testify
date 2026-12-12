@@ -8,9 +8,9 @@
 #   - Push to test: run scripts/local-check.sh push first (all local checks:
 #     biome, typechecks, unit tests, migration verify, web lint, API/web/mobile
 #     builds; live DB tests only if TEST_DATABASE_URL is set, else clear SKIP;
-#     local Android build ONLY if Android-affecting code changed in this push:
+#     local Android build ONLY if GitHub Android list code changed in this push:
 #     apps/mobile/**, packages/shared/**, packages/frontend/**,
-#     bun.lock, root package.json, excluding *.md). Domain-only changes do not trigger Android.
+#     bun.lock, root package.json, excluding *.md). List matches GitHub Android paths (mobile, frontend, shared, domain, bun.lock, package.json, android workflow).
 #     Any fail blocks the push. Pass allows the test push to continue.
 #   - Other branches: no guard (message only).
 set -euo pipefail
@@ -46,14 +46,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
     FILES=$(changed_files_for "$local_sha" "$remote_sha" || true)
     # Android-affecting code only; doc-only (*.md) changes never trigger Gradle.
-    AFFECTING=$(echo "$FILES" | grep -vE '\.md$' | grep -E '^(apps/mobile/|packages/(frontend|shared)/|bun\.lock$|package\.json$)' || true)
+    AFFECTING=$(echo "$FILES" | grep -vE '\.md$' | grep -E '^(apps/mobile/|packages/(frontend|shared|domain)/|bun\.lock$|package\.json$|\.github/workflows/android\.yml$)' || true)
     if [ -n "$AFFECTING" ]; then
       export MOBILE_CHANGED=1
-      echo "[pre-push] Android-affecting code changed in this push:"
+      echo "[pre-push] GitHub Android list code changed in this push:"
       echo "$AFFECTING" | sed 's/^/[pre-push]   /'
     else
       export MOBILE_CHANGED=0
-      echo "[pre-push] No Android-affecting code changed (mobile/shared/frontend untouched): Android build will be skipped."
+      echo "[pre-push] No GitHub Android list code changed: Android build will be skipped."
     fi
   fi
 done

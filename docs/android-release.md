@@ -116,8 +116,9 @@ never trigger it, so developing on `test` costs no Android minutes. The cheap
 For the `test` branch, build and test Android on a local PC before publishing.
 The default `git push` guard (`.githooks/pre-push`) runs all local checks first
 and runs the Android build only if Android-affecting code changed in the push
-(`apps/mobile/**`, `packages/shared/**`, `packages/frontend/**`, `bun.lock`,
-root `package.json`, excluding `*.md`). Domain-only changes do not trigger it:
+using the same list as GitHub `android.yml` paths (`apps/mobile/**`,
+`packages/frontend/**`, `packages/shared/**`, `packages/domain/**`, `bun.lock`,
+root `package.json`, `.github/workflows/android.yml`, excluding `*.md`):
 
 ```bash
 scripts/android-build-local.sh            # bun install + expo prebuild + Gradle + apksigner check

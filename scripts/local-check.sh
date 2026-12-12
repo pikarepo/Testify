@@ -65,10 +65,10 @@ run_push() {
   run_full
   run_live_db_tests
   if [ "${MOBILE_CHANGED:-0}" = "1" ]; then
-    echo "[local-check] mobile/shared/frontend code changed in this push: running local Android build."
+    echo "[local-check] GitHub Android list code changed in this push: running local Android build."
     bash scripts/android-build-local.sh ${STRICT_SIGNING:+--strict-signing}
   else
-    echo "[local-check] Android build skipped: no mobile/shared/frontend code changed in this push."
+    echo "[local-check] Android build skipped: no GitHub Android list code changed in this push."
   fi
 }
 
