@@ -2,6 +2,7 @@ import type { QuizAssignment } from 'app-shared';
 import { query, queryOne, transaction } from '../../../lib/db';
 import {
   type AssignmentRow,
+  pruneStudents,
   pruneTopics,
   SELECT_ASSIGNMENT,
   toAssignment,
@@ -68,8 +69,29 @@ export class AssignmentRepository {
         );
       }
 
+      const studentRows = assignments.flatMap((assignment) =>
+        [...new Set(assignment.studentIds ?? [])].map((studentId) => ({
+          assignment_id: assignment.id,
+          student_id: studentId,
+        })),
+      );
+      if (studentRows.length > 0) {
+        await client.query(
+          `insert into public.quiz_assignment_students (assignment_id, student_id)
+           select assignment_id, student_id
+           from jsonb_to_recordset($1::jsonb) as x(assignment_id uuid, student_id uuid)
+           on conflict do nothing`,
+          [JSON.stringify(studentRows)],
+        );
+      }
+
       // Prune only rows that are no longer in their assignment's desired set.
       await pruneTopics(client, rows);
+      await pruneStudents(
+        client,
+        assignments.map((assignment) => assignment.id),
+        studentRows,
+      );
 
       const keep = assignments.map((assignment) => assignment.id);
       await client.query('delete from public.quiz_assignments where not (id = any($1::uuid[]))', [

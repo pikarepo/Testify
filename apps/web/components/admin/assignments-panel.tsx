@@ -40,6 +40,7 @@ import {
   STYLE_OPTIONS,
   useAdminAction,
 } from './admin-shared';
+import { PaperReview } from './paper-review';
 
 interface AssignmentValues {
   title: string;
@@ -56,6 +57,13 @@ interface AssignmentValues {
   questionKinds: QuestionKindValue[];
   types: QuestionTypeValue[];
   difficultyMode: DifficultyModeValue;
+  isMarked: boolean;
+  targetAll: boolean;
+  studentIds: string[];
+  paperUploadEnabled: boolean;
+  /** Write-only; left blank on edit to keep the stored password. */
+  accessPassword: string;
+  clearPassword: boolean;
 }
 
 function emptyAssignment(): AssignmentValues {
@@ -74,6 +82,12 @@ function emptyAssignment(): AssignmentValues {
     questionKinds: [],
     types: [],
     difficultyMode: 'mixed',
+    isMarked: true,
+    targetAll: true,
+    studentIds: [],
+    paperUploadEnabled: false,
+    accessPassword: '',
+    clearPassword: false,
   };
 }
 
@@ -100,6 +114,12 @@ function assignmentValues(assignment: QuizAssignment): AssignmentValues {
     questionKinds: [...(assignment.questionKinds ?? [])],
     types: [...(assignment.types ?? [])].map(normalizeQuestionType),
     difficultyMode: assignment.difficultyMode ?? 'mixed',
+    isMarked: assignment.isMarked ?? true,
+    targetAll: assignment.targetAll ?? true,
+    studentIds: [...(assignment.studentIds ?? [])],
+    paperUploadEnabled: assignment.paperUploadEnabled ?? false,
+    accessPassword: '',
+    clearPassword: false,
   };
 }
 
@@ -119,6 +139,15 @@ function assignmentPayload(values: AssignmentValues): Record<string, unknown> {
     questionCount: Number(values.questionCount),
     dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : null,
     isActive: values.isActive === 'true',
+    isMarked: values.isMarked,
+    targetAll: values.targetAll,
+    studentIds: values.targetAll ? [] : values.studentIds,
+    paperUploadEnabled: values.paperUploadEnabled,
+    ...(values.accessPassword.trim()
+      ? { accessPassword: values.accessPassword.trim() }
+      : values.clearPassword
+        ? { accessPassword: null }
+        : {}),
   };
 }
 
@@ -167,9 +196,12 @@ function assignmentScopeError(
 function AssignmentFields({
   value,
   onChange,
+  hasPassword = false,
 }: {
   value: AssignmentValues;
   onChange: (next: AssignmentValues) => void;
+  /** Editing an assignment that already has a stored access password. */
+  hasPassword?: boolean;
 }) {
   const { data: classes = [] } = useClasses();
   const { data: midterms = [] } = useMidterms();
@@ -343,6 +375,96 @@ function AssignmentFields({
           <option value="false">Inactive</option>
         </select>
       </label>
+      <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={value.isMarked}
+          onChange={(event) => onChange({ ...value, isMarked: event.target.checked })}
+        />
+        Marked assessment
+      </label>
+      <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={value.paperUploadEnabled}
+          onChange={(event) => onChange({ ...value, paperUploadEnabled: event.target.checked })}
+        />
+        Accept paper uploads
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Assign to</span>
+        <select
+          className={fieldInput}
+          value={value.targetAll ? 'all' : 'selected'}
+          onChange={(event) => onChange({ ...value, targetAll: event.target.value === 'all' })}
+        >
+          <option value="all">Whole class</option>
+          <option value="selected">Selected students</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <span>Access password</span>
+        <input
+          className={fieldInput}
+          type="password"
+          autoComplete="new-password"
+          value={value.accessPassword}
+          placeholder={hasPassword ? 'Leave blank to keep current' : 'No password'}
+          onChange={(event) => onChange({ ...value, accessPassword: event.target.value })}
+        />
+      </label>
+      {hasPassword ? (
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={value.clearPassword}
+            onChange={(event) => onChange({ ...value, clearPassword: event.target.checked })}
+          />
+          Remove current password
+        </label>
+      ) : null}
+      {!value.targetAll ? (
+        <div className="space-y-2 sm:col-span-2 lg:col-span-4">
+          <p className="text-sm text-muted-foreground">Students who receive this quiz</p>
+          <div className="flex flex-wrap gap-2">
+            {students.length === 0 ? (
+              <span className="text-sm text-muted-foreground">
+                Choose a class with students first.
+              </span>
+            ) : (
+              students.map((student) => {
+                const checked = value.studentIds.includes(student.id);
+                return (
+                  <label
+                    key={student.id}
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+                      checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={checked}
+                      onChange={() =>
+                        onChange({
+                          ...value,
+                          studentIds: checked
+                            ? value.studentIds.filter((id) => id !== student.id)
+                            : [...value.studentIds, student.id],
+                        })
+                      }
+                    />
+                    {student.fullName || student.email}
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
         <span>Description</span>
         <input
@@ -471,7 +593,11 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
   if (editing) {
     return (
       <div className="space-y-2 rounded-lg border border-primary/30 bg-primary-soft/30 p-3">
-        <AssignmentFields value={values} onChange={setValues} />
+        <AssignmentFields
+          value={values}
+          onChange={setValues}
+          hasPassword={Boolean(assignment.requiresPassword)}
+        />
         <div className="flex gap-2">
           <Button
             className="min-h-11"
@@ -511,8 +637,12 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
         <p className="text-sm text-muted-foreground">
           {assignment.className ?? 'Class'} · {assignment.midtermName ?? 'No midterm'} ·{' '}
           {assignment.subjectName ?? 'Subject'} ·{' '}
-          {assignment.studentName ? `${assignment.studentName} only` : 'whole class'} ·{' '}
-          {assignment.questionCount} questions
+          {assignment.studentName
+            ? `${assignment.studentName} only`
+            : assignment.targetAll
+              ? 'whole class'
+              : `${assignment.studentIds?.length ?? 0} selected students`}{' '}
+          · {assignment.questionCount} questions
           {assignment.chapterId ? ' · chapter scoped' : ''}
           {assignment.topicIds.length ? ` · ${assignment.topicIds.length} topics` : ''}
         </p>
@@ -526,6 +656,11 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
         <p className="text-sm text-muted-foreground">
           Styles:{' '}
           {assignment.types?.length ? assignment.types.map(questionTypeLabel).join(', ') : 'all'}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {assignment.isMarked ? 'Marked' : 'Unmarked'} ·{' '}
+          {assignment.paperUploadEnabled ? 'paper uploads on' : 'online only'} ·{' '}
+          {assignment.requiresPassword ? 'password required' : 'no password'}
         </p>
         {assignment.dueAt && (
           <p className="text-sm text-muted-foreground">
@@ -605,6 +740,8 @@ export function AssignmentsPanel() {
           )}
         </CardContent>
       </Card>
+
+      <PaperReview assignments={assignments} />
     </div>
   );
 }

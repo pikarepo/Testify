@@ -10,6 +10,7 @@ import {
 } from '../modules/enrollment/presentation/enrollment.routes';
 import { createQuizRoutes } from '../modules/quiz/presentation/quiz.routes';
 import { createSettingsRoutes } from '../modules/settings/presentation/settings.routes';
+import { createSubmissionRoutes } from '../modules/submissions/presentation/submission.routes';
 
 export function createRoutes({ modules }: Application) {
   const routes = new Hono();
@@ -25,6 +26,7 @@ export function createRoutes({ modules }: Application) {
   routes.route('/attempts', createAttemptRoutes(modules.attempt.controller));
   routes.route('/analytics', createAnalyticsRoutes(modules.analytics.controller));
   routes.route('/admin/settings', createSettingsRoutes(modules.settings.controller));
+  routes.route('/submissions', createSubmissionRoutes(modules.submissions.controller));
 
   return routes;
 }

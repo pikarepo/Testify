@@ -5,16 +5,21 @@ import {
   CalendarClock,
   Check,
   ClipboardList,
+  FileUp,
   GraduationCap,
+  LockKeyhole,
   Target,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/format';
 import { useStudentAssignments } from '@/lib/student/hooks';
 import { cn } from '@/lib/utils';
+import { PaperUpload } from './paper-upload';
 import { scopeHref, useWorkspaceScope } from './scope';
 import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
@@ -24,6 +29,33 @@ export function AssignmentsPage() {
     currentMidtermId || undefined,
   );
   const [tab, setTab] = useState<'active' | 'past'>('active');
+  const router = useRouter();
+  const [unlockId, setUnlockId] = useState('');
+  const [password, setPassword] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [paperAssignmentId, setPaperAssignmentId] = useState('');
+
+  const paperAssignment = assignments.find((item) => item.id === paperAssignmentId) ?? null;
+
+  function openAssignment(href: string) {
+    router.push(href);
+  }
+
+  function submitPassword(assignmentId: string, href: string) {
+    if (!password.trim()) {
+      setUnlockError('Enter the password your instructor gave you.');
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(`go-quiz:assignment-password:${assignmentId}`, password.trim());
+    } catch {
+      // Storage may be blocked; the API will still ask for the password.
+    }
+    setUnlockError('');
+    setPassword('');
+    setUnlockId('');
+    openAssignment(href);
+  }
 
   if (access.loading) {
     return (
@@ -144,21 +176,100 @@ export function AssignmentsPage() {
                       {assignment.description || 'No description provided.'}
                     </p>
                   </div>
-                  <Link
-                    href={
-                      scopeHref('/test', {
-                        subjectIds: [assignment.subjectId],
-                        midtermId: assignment.midtermId ?? currentMidtermId,
-                      }) + `&assignmentId=${encodeURIComponent(assignment.id)}`
-                    }
-                    className={cn(
-                      buttonVariants({ size: 'sm' }),
-                      'h-9 min-h-11 sm:min-h-9 shrink-0 px-2.5 text-fluid-2xs',
-                    )}
-                  >
-                    Open <ArrowRight aria-hidden />
-                  </Link>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {assignment.paperUploadEnabled && assignment.isActive ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-9 min-h-11 sm:min-h-9 px-2.5 text-fluid-2xs"
+                        aria-expanded={paperAssignmentId === assignment.id}
+                        onClick={() =>
+                          setPaperAssignmentId((current) =>
+                            current === assignment.id ? '' : assignment.id,
+                          )
+                        }
+                      >
+                        <FileUp aria-hidden /> Paper
+                      </Button>
+                    ) : null}
+                    {(() => {
+                      const href =
+                        scopeHref('/test', {
+                          subjectIds: [assignment.subjectId],
+                          midtermId: assignment.midtermId ?? currentMidtermId,
+                        }) + `&assignmentId=${encodeURIComponent(assignment.id)}`;
+                      return (
+                        <Link
+                          href={href}
+                          onClick={(event) => {
+                            if (!assignment.requiresPassword) return;
+                            event.preventDefault();
+                            setUnlockId(assignment.id);
+                            setPassword('');
+                            setUnlockError('');
+                          }}
+                          className={cn(
+                            buttonVariants({ size: 'sm' }),
+                            'h-9 min-h-11 sm:min-h-9 shrink-0 px-2.5 text-fluid-2xs',
+                          )}
+                        >
+                          {assignment.requiresPassword ? <LockKeyhole aria-hidden /> : null}
+                          Open <ArrowRight aria-hidden />
+                        </Link>
+                      );
+                    })()}
+                  </div>
                 </div>
+                {unlockId === assignment.id ? (
+                  <form
+                    className="mt-2 flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const href =
+                        scopeHref('/test', {
+                          subjectIds: [assignment.subjectId],
+                          midtermId: assignment.midtermId ?? currentMidtermId,
+                        }) + `&assignmentId=${encodeURIComponent(assignment.id)}`;
+                      submitPassword(assignment.id, href);
+                    }}
+                  >
+                    <label
+                      htmlFor={`assignment-password-${assignment.id}`}
+                      className="min-w-44 flex-1 space-y-1"
+                    >
+                      <span className="text-xs text-muted-foreground">Assignment password</span>
+                      <Input
+                        id={`assignment-password-${assignment.id}`}
+                        type="password"
+                        autoComplete="off"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        placeholder="Enter the password"
+                      />
+                    </label>
+                    <Button type="submit" size="sm" className="min-h-10">
+                      Unlock
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-10"
+                      onClick={() => {
+                        setUnlockId('');
+                        setPassword('');
+                        setUnlockError('');
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </form>
+                ) : null}
+                {unlockId === assignment.id && unlockError ? (
+                  <p role="alert" className="mt-1 text-sm text-destructive">
+                    {unlockError}
+                  </p>
+                ) : null}
                 <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 t-meta text-muted-foreground">
                   <span>{assignment.questionCount} questions</span>
                   <span aria-hidden>·</span>
@@ -167,12 +278,30 @@ export function AssignmentsPage() {
                   </span>
                   <span aria-hidden>·</span>
                   <span>{assignment.isActive ? 'Open' : 'Closed'}</span>
+                  <span aria-hidden>·</span>
+                  <span>{assignment.isMarked ? 'Marked' : 'Unmarked'}</span>
+                  {assignment.requiresPassword ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <LockKeyhole className="size-3" aria-hidden /> Password
+                      </span>
+                    </>
+                  ) : null}
+                  {assignment.paperUploadEnabled ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>Paper upload</span>
+                    </>
+                  ) : null}
                 </div>
               </li>
             ))}
           </ul>
         )}
       </Panel>
+
+      {paperAssignment ? <PaperUpload assignment={paperAssignment} /> : null}
     </WorkspacePage>
   );
 }

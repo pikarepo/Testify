@@ -330,9 +330,25 @@ export function TestPage() {
               types: questionTypes.length ? questionTypes : undefined,
               difficultyMode: difficulty,
               assignmentId: assignmentId || undefined,
+              // Set by the Assignments page after the student unlocks a
+              // password-protected assignment; the server re-verifies it.
+              assignmentPassword: assignmentId
+                ? (window.sessionStorage.getItem(`go-quiz:assignment-password:${assignmentId}`) ??
+                  undefined)
+                : undefined,
             },
             {
-              onSuccess: (started) => resume(started),
+              onSuccess: (started) => {
+                // The password was only needed once, for the start call.
+                if (assignmentId) {
+                  try {
+                    window.sessionStorage.removeItem(`go-quiz:assignment-password:${assignmentId}`);
+                  } catch {
+                    // Storage may be blocked; nothing to clean up.
+                  }
+                }
+                resume(started);
+              },
               onError: (cause) =>
                 setError(cause instanceof Error ? cause.message : 'Could not start the test.'),
             },

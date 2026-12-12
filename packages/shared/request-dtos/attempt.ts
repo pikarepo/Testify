@@ -25,6 +25,8 @@ export const StartAttemptDTOSchema = z.object({
   midtermId: z.uuid().optional(),
   /** Admin-assigned quiz: the server resolves scope and length from it. */
   assignmentId: z.uuid().optional(),
+  /** Required only when the assignment has an access password set. */
+  assignmentPassword: z.string().max(200).optional(),
 });
 
 export const SubmittedAnswerSchema = z

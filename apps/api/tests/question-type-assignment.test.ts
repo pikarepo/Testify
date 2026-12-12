@@ -218,6 +218,9 @@ describe('assignment-resolved graded attempts', () => {
     } as never;
     const catalog = {
       getAssignable: async () => ({ questionCount: 2, ...assignment }),
+      // Password protection is covered by the catalog service; these attempts
+      // use an assignment with no password, so the gate is a no-op here.
+      verifyAssignmentPassword: async () => {},
     } as unknown as CatalogAppService;
     const attempts = {
       findActiveByStudent: async () => null,

@@ -4,6 +4,7 @@ import {
   analyticsService,
   useAdminAttemptDetail,
   useAllAttempts,
+  useAssignments,
   useExtendAttempt,
   useReviewAttemptResponse,
   useVoidAttempt,
@@ -190,6 +191,13 @@ export function AdminAttempts() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
 
+  // Assignment titles make it obvious which quiz an attempt answers, including
+  // the assignment's own scope coming back through the attempt row.
+  const { data: assignmentList = [] } = useAssignments();
+  const assignmentTitles = new Map(
+    assignmentList.map((assignment) => [assignment.id, assignment.title]),
+  );
+
   const { data, isLoading } = useAllAttempts({
     page,
     limit: 15,
@@ -359,6 +367,11 @@ export function AdminAttempts() {
                             <p className="truncate text-xs text-muted-foreground">
                               {attempt.student?.email ?? ''}
                             </p>
+                            {attempt.assignmentId ? (
+                              <p className="truncate text-xs font-medium text-primary">
+                                Assigned: {assignmentTitles.get(attempt.assignmentId) ?? 'quiz'}
+                              </p>
+                            ) : null}
                           </div>
                         </div>
                       </td>
