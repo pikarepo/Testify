@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from 'app-frontend';
 import { Tabs } from 'expo-router';
+import { useMemo } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColors } from '@/hooks/use-theme-colors';
+import { palette } from '@/theme/tokens';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -41,25 +43,33 @@ function SettingsIcon({ focused, color, size }: TabIconProps) {
 
 /** Bottom navigation. Android-correct: system nav bar inset respected, no headers. */
 export default function TabsLayout() {
-  const colors = useThemeColors();
+  // Read the resolved scheme from the app theme store (stable snapshot)
+  // instead of nativewind's useColorScheme, which can trigger render loops
+  // when combined with Appearance updates on some Android devices.
+  const { resolved } = useTheme();
+  const colors = palette[resolved === 'dark' ? 'dark' : 'light'];
   const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom;
+
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false as const,
+      tabBarActiveTintColor: colors.primary,
+      tabBarInactiveTintColor: colors.mutedForeground,
+      tabBarStyle: {
+        backgroundColor: colors.surface,
+        borderTopColor: colors.border,
+        height: 56 + bottomInset,
+        paddingTop: 6,
+        paddingBottom: bottomInset + 6,
+      },
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const },
+    }),
+    [bottomInset, colors.border, colors.mutedForeground, colors.primary, colors.surface],
+  );
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 56 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: insets.bottom + 6,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
+    <Tabs screenOptions={screenOptions}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: HomeIcon }} />
       <Tabs.Screen name="practice" options={{ title: 'Practice', tabBarIcon: PracticeIcon }} />
       <Tabs.Screen name="test" options={{ title: 'Test', tabBarIcon: TestIcon }} />
