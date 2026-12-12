@@ -22,11 +22,12 @@ permissions:
 
 env:
   BUN_VERSION: "1.3.14"
-  # NOTE: do not put vars.* here - the top-level env context cannot reference
-  # the vars context, and GitHub fails the whole workflow at startup with a
-  # workflow-file error. ANDROID_VERSION_CODE is resolved per-run in the
-  # "Resolve version code" step below from vars.ANDROID_VERSION_CODE
-  # (falling back to github.run_number).
+  # Mapped here because the secrets context is NOT allowed in step `if:`
+  # conditions (using it there makes GitHub fail the workflow at startup).
+  # Step `if:` CAN read env, so we test HAS_KEYSTORE instead of secrets.*.
+  # ANDROID_VERSION_CODE is resolved per-run in the "Resolve version code"
+  # step below from vars.ANDROID_VERSION_CODE (falling back to run_number).
+  HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
 jobs:
   build-apk:
     name: Build Android APK
@@ -84,7 +85,7 @@ jobs:
       # NEVER regenerate the keystore - losing it means users must uninstall and
       # reinstall, and Play will refuse a new upload key unless requested.
       - name: Decode release keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: env.HAS_KEYSTORE == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -94,7 +95,7 @@ jobs:
 
       - name: Verify release signing secrets
         run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+          if [ "$HAS_KEYSTORE" = "true" ]; then
             for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
               if [ -z "${!v:-}" ]; then echo "::error::$v secret is missing (needed with ANDROID_KEYSTORE_BASE64)."; exit 1; fi
             done
@@ -141,7 +142,7 @@ jobs:
       # Fail loudly if prebuild produced a debug-signed release APK when a
       # keystore was configured (catches a broken signing wiring before upload).
       - name: Verify release signing in generated project
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: env.HAS_KEYSTORE == 'true'
         run: |
           if ! grep -q 'signingConfigs.release' apps/mobile/android/app/build.gradle; then
             echo "::error::Release signing missing from generated build.gradle (check plugins/withAndroidReleaseSigning.js)."
@@ -195,7 +196,7 @@ jobs:
             echo "- ❌ DEBUG-signed (not your release key)" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+          if [ "$HAS_KEYSTORE" = "true" ]; then
             EXPECTED=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
             echo "Expected SHA-256 (from uploaded keystore): $EXPECTED"
             echo "- Expected (keystore): \`$EXPECTED\`" >> "$GITHUB_STEP_SUMMARY"
