@@ -1,53 +1,23 @@
-import type {
-  ResolvedTheme,
-  StorageAdapter,
-  ThemeAdapter,
-  ThemeMode,
-  ThemeSnapshot,
-} from 'app-frontend';
-import { Appearance } from 'react-native';
+import type { StorageAdapter, ThemeAdapter, ThemeSnapshot } from 'app-frontend';
 
 export const THEME_STORAGE_KEY = 'physics-theme';
 
-const DEFAULT_SNAPSHOT: ThemeSnapshot = { mode: 'system', resolved: 'light' };
-
-function isThemeMode(value: string | null): value is ThemeMode {
-  return value === 'light' || value === 'dark' || value === 'system';
-}
-
-function systemScheme(): ResolvedTheme {
-  return Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
-}
+const DEFAULT_SNAPSHOT: ThemeSnapshot = { mode: 'light', resolved: 'light' };
 
 /**
- * Persists the user's theme choice and resolves `system` against the OS.
- * The visual application (NativeWind's colour scheme) happens in the theme
- * provider, which subscribes to this adapter.
+ * Fixed light theme for mobile. The OS-scheme listener plus NativeWind
+ * re-rendered the tab navigator in a loop ("Maximum update depth exceeded"),
+ * so this adapter never reacts to Appearance changes.
  */
-export function createMobileThemeAdapter(storage: StorageAdapter): ThemeAdapter {
+export function createMobileThemeAdapter(_storage: StorageAdapter): ThemeAdapter {
   let snapshot: ThemeSnapshot = DEFAULT_SNAPSHOT;
   let initialized = false;
   const listeners = new Set<() => void>();
 
-  const recompute = (nextMode: ThemeMode, notify: boolean): void => {
-    const resolved = nextMode === 'system' ? systemScheme() : nextMode;
-    if (snapshot.mode === nextMode && snapshot.resolved === resolved) return;
-    snapshot = { mode: nextMode, resolved };
-    if (notify) {
-      for (const listener of listeners) listener();
-    }
-  };
-
   const ensureInitialized = (): void => {
     if (initialized) return;
     initialized = true;
-    const stored = storage.getItem(THEME_STORAGE_KEY);
-    const mode = isThemeMode(stored) ? stored : 'system';
-    snapshot = { mode, resolved: mode === 'system' ? systemScheme() : mode };
-
-    Appearance.addChangeListener(() => {
-      if (snapshot.mode === 'system') recompute('system', true);
-    });
+    snapshot = DEFAULT_SNAPSHOT;
   };
 
   return {
@@ -60,15 +30,13 @@ export function createMobileThemeAdapter(storage: StorageAdapter): ThemeAdapter 
       return DEFAULT_SNAPSHOT;
     },
 
-    setMode(nextMode) {
+    setMode() {
       ensureInitialized();
-      storage.setItem(THEME_STORAGE_KEY, nextMode);
-      recompute(nextMode, true);
       return snapshot;
     },
 
     apply() {
-      // NativeWind's colour scheme is set from the provider's effect.
+      // Light is the default; nothing to apply on native.
     },
 
     subscribe(listener) {

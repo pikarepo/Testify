@@ -1,24 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLogout, useTheme } from 'app-frontend';
+import { useLogout } from 'app-frontend';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip } from '@/components/ui/chip';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { initialsOf } from '@/lib/format';
 import { clearGuestClass } from '@/lib/guest-class';
-
-const MODES = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-] as const;
 
 function Row({
   icon,
@@ -52,11 +45,22 @@ function Row({
   );
 }
 
+/** Appearance is fixed to light: the scheme hooks caused a render loop in the tab navigator. */
+function AppearanceCard() {
+  return (
+    <Card className="p-4">
+      <AppText variant="label">Appearance</AppText>
+      <AppText variant="caption" className="mt-2">
+        This app currently uses the light theme.
+      </AppText>
+    </Card>
+  );
+}
+
 export function SettingsScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const access = useStudentAccess();
-  const theme = useTheme();
   const logout = useLogout();
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -86,23 +90,7 @@ export function SettingsScreen() {
           </View>
         </Card>
 
-        <Card className="p-4">
-          <AppText variant="label">Appearance</AppText>
-          <View className="mt-2 flex-row gap-2">
-            {MODES.map((mode) => (
-              <Chip
-                key={mode.value}
-                label={mode.label}
-                selected={theme.mode === mode.value}
-                onPress={() => theme.setMode(mode.value)}
-                className="flex-1"
-              />
-            ))}
-          </View>
-          <AppText variant="caption" className="mt-2">
-            Currently using the {theme.resolved} theme.
-          </AppText>
-        </Card>
+        <AppearanceCard />
 
         <Card className="px-4">
           <View className="pt-1">
