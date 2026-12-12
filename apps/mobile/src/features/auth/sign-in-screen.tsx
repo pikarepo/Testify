@@ -49,7 +49,15 @@ export function SignInScreen() {
         // After Google sign-in, take the user to the enrollment/class step.
         router.replace('/');
       } else if (result.status === 'cancelled') {
-        setError('Sign-in was cancelled.');
+        // Some Android browsers deliver the callback as a deep link (handled by
+        // /auth/callback) while the auth session reports "dismiss". If the
+        // session is already stored, treat it as success instead of looping.
+        const { authAdapter } = await import('app-frontend');
+        if (await authAdapter.getProfile()) {
+          router.replace('/');
+        } else {
+          setError('Sign-in was cancelled.');
+        }
       } else {
         setError(result.message);
       }

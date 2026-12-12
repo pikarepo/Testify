@@ -5,7 +5,7 @@ interface MobileHandoffRecord {
   expiresAt: number;
 }
 
-const TTL_MS = 2 * 60 * 1000;
+const TTL_MS = 5 * 60 * 1000;
 const store = new Map<string, MobileHandoffRecord>();
 
 function cleanup(): void {
