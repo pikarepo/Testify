@@ -149,6 +149,7 @@ jobs:
             exit 1
           fi
           echo "Release signing wired; versionCode: $(grep -oE 'versionCode [0-9]+' apps/mobile/android/app/build.gradle | head -1)"
+        working-directory: .
       - name: Setup Gradle (with cache)
         uses: gradle/actions/setup-gradle@v4
         with:
