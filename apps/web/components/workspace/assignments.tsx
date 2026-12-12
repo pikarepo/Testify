@@ -47,10 +47,7 @@ export function AssignmentsPage() {
       return;
     }
     try {
-      window.sessionStorage.setItem(
-        `go-quiz:assignment-password:${assignmentId}`,
-        password.trim(),
-      );
+      window.sessionStorage.setItem(`go-quiz:assignment-password:${assignmentId}`, password.trim());
     } catch {
       // Storage may be blocked; the API will still ask for the password.
     }
@@ -216,9 +213,7 @@ export function AssignmentsPage() {
                             'h-9 min-h-11 sm:min-h-9 shrink-0 px-2.5 text-fluid-2xs',
                           )}
                         >
-                          {assignment.requiresPassword ? (
-                            <LockKeyhole aria-hidden />
-                          ) : null}
+                          {assignment.requiresPassword ? <LockKeyhole aria-hidden /> : null}
                           Open <ArrowRight aria-hidden />
                         </Link>
                       );
@@ -238,9 +233,13 @@ export function AssignmentsPage() {
                       submitPassword(assignment.id, href);
                     }}
                   >
-                    <label className="min-w-44 flex-1 space-y-1">
+                    <label
+                      htmlFor={`assignment-password-${assignment.id}`}
+                      className="min-w-44 flex-1 space-y-1"
+                    >
                       <span className="text-xs text-muted-foreground">Assignment password</span>
                       <Input
+                        id={`assignment-password-${assignment.id}`}
                         type="password"
                         autoComplete="off"
                         value={password}

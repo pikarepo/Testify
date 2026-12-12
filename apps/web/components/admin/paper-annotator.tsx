@@ -4,9 +4,9 @@ import { useSavePageAnnotations } from 'app-frontend';
 import type { PaperStroke, PaperSubmissionPage } from 'app-shared';
 import { Eraser, Redo2, Save, Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { StrokeOverlay } from '@/components/paper/stroke-overlay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { StrokeOverlay } from '@/components/paper/stroke-overlay';
 import { focusRing } from '@/components/workspace/primitives';
 import { cn } from '@/lib/utils';
 
@@ -126,7 +126,11 @@ export function PaperAnnotator({ page }: { page: PaperSubmissionPage }) {
           >
             <Eraser /> Clear
           </Button>
-          <Button size="sm" onClick={() => void saveAnnotations()} disabled={save.isPending || drawing}>
+          <Button
+            size="sm"
+            onClick={() => void saveAnnotations()}
+            disabled={save.isPending || drawing}
+          >
             <Save /> {save.isPending ? 'Saving…' : 'Save marks'}
           </Button>
         </div>
@@ -161,11 +165,11 @@ export function PaperAnnotator({ page }: { page: PaperSubmissionPage }) {
         <Badge variant="muted" size="sm">
           Page {page.pageIndex + 1}
         </Badge>
-        <span>{strokes.length} stroke{strokes.length === 1 ? '' : 's'}</span>
-        <span aria-hidden>·</span>
         <span>
-          {savedAt ? `Saved ${new Date(savedAt).toLocaleString()}` : 'Not annotated yet'}
+          {strokes.length} stroke{strokes.length === 1 ? '' : 's'}
         </span>
+        <span aria-hidden>·</span>
+        <span>{savedAt ? `Saved ${new Date(savedAt).toLocaleString()}` : 'Not annotated yet'}</span>
         {drawing ? (
           <span className="flex items-center gap-1 text-primary">
             <Redo2 className="size-3" aria-hidden /> drawing…

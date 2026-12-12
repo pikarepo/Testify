@@ -37,8 +37,7 @@ export function useUploadPaperPage() {
   return useMutation({
     mutationFn: (input: { assignmentId: string; file: File; password?: string }) =>
       submissionService.uploadPage(input.assignmentId, input.file, input.password),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }
 
@@ -47,8 +46,7 @@ export function useDeletePaperPage() {
   return useMutation({
     mutationFn: (input: { assignmentId: string; pageId: string }) =>
       submissionService.deletePage(input.assignmentId, input.pageId),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }
 
@@ -57,8 +55,7 @@ export function useSubmitPaper() {
   return useMutation({
     mutationFn: (input: { assignmentId: string; password?: string }) =>
       submissionService.submit(input.assignmentId, input.password),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }
 

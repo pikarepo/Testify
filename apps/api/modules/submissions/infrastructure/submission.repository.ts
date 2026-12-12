@@ -55,7 +55,11 @@ export class SubmissionRepository {
   }
 
   async findById(id: string): Promise<SubmissionRow | null> {
-    return queryOne<SubmissionRow>(`${SELECT_SUBMISSION} where s.id = $1`, [id], 'Could not load the paper submission.');
+    return queryOne<SubmissionRow>(
+      `${SELECT_SUBMISSION} where s.id = $1`,
+      [id],
+      'Could not load the paper submission.',
+    );
   }
 
   /** Creates the draft row on first use; later calls only bump updated_at. */
@@ -102,8 +106,14 @@ export class SubmissionRepository {
     return row;
   }
 
-  async findPage(pageId: string): Promise<(SubmissionPageRow & { assignmentId: string; studentId: string; status: string }) | null> {
-    return queryOne<SubmissionPageRow & { assignmentId: string; studentId: string; status: string }>(
+  async findPage(
+    pageId: string,
+  ): Promise<
+    (SubmissionPageRow & { assignmentId: string; studentId: string; status: string }) | null
+  > {
+    return queryOne<
+      SubmissionPageRow & { assignmentId: string; studentId: string; status: string }
+    >(
       `select p.id, p.submission_id, p.storage_path, p.mime_type, p.size_bytes,
               p.page_index, p.annotations, p.annotated_at, p.created_at,
               s.assignment_id as "assignmentId", s.student_id as "studentId", s.status

@@ -19,8 +19,7 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
   const [assignmentId, setAssignmentId] = useState('');
   const [submissionId, setSubmissionId] = useState<string | null>(null);
 
-  const activeAssignmentId =
-    assignmentId || paperAssignments[0]?.id || '';
+  const activeAssignmentId = assignmentId || paperAssignments[0]?.id || '';
   const submissionsQuery = useAssignmentSubmissions(activeAssignmentId || null);
   const detailQuery = usePaperSubmission(submissionId);
 
@@ -115,8 +114,7 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
                               {(() => {
                                 const count = submission.pageCount ?? submission.pages.length;
                                 return `${count} page${count === 1 ? '' : 's'}`;
-                              })()}{' '}
-                              ·{' '}
+                              })()} ·{' '}
                               {submission.submittedAt
                                 ? `submitted ${formatDate(submission.submittedAt)}`
                                 : 'not submitted'}
@@ -156,7 +154,10 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
                       <p className="min-w-0 flex-1 truncate text-sm font-medium">
                         {detail.studentName?.trim() || detail.studentEmail || 'Student'}
                       </p>
-                      <Badge variant={detail.status === 'submitted' ? 'success' : 'muted'} size="sm">
+                      <Badge
+                        variant={detail.status === 'submitted' ? 'success' : 'muted'}
+                        size="sm"
+                      >
                         {detail.status === 'submitted' ? 'Submitted' : 'Draft'}
                       </Badge>
                     </div>

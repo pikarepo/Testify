@@ -31,9 +31,9 @@ export function StrokeOverlay({
       aria-hidden
       className={className ?? 'pointer-events-none absolute inset-0 h-full w-full'}
     >
-      {strokes.map((stroke, index) => (
+      {strokes.map((stroke) => (
         <path
-          key={index}
+          key={`${stroke.color}-${stroke.width}-${stroke.points.map((point) => `${point.x},${point.y}`).join(';')}`}
           d={strokePath(stroke)}
           fill="none"
           stroke={stroke.color}

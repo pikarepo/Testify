@@ -9,11 +9,7 @@ export class SubmissionService {
     );
   }
 
-  uploadPage(
-    assignmentId: string,
-    file: File,
-    password?: string,
-  ): Promise<PaperSubmissionPage> {
+  uploadPage(assignmentId: string, file: File, password?: string): Promise<PaperSubmissionPage> {
     const form = new FormData();
     form.set('file', file);
     if (password) form.set('password', password);
@@ -47,10 +43,7 @@ export class SubmissionService {
   }
 
   getForAdmin(submissionId: string, options?: HttpRequestOptions): Promise<PaperSubmission> {
-    return http.get<PaperSubmission>(
-      `/submissions/${encodeURIComponent(submissionId)}`,
-      options,
-    );
+    return http.get<PaperSubmission>(`/submissions/${encodeURIComponent(submissionId)}`, options);
   }
 
   saveAnnotations(pageId: string, annotations: PaperAnnotations): Promise<PaperSubmissionPage> {

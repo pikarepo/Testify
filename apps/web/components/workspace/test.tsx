@@ -333,9 +333,8 @@ export function TestPage() {
               // Set by the Assignments page after the student unlocks a
               // password-protected assignment; the server re-verifies it.
               assignmentPassword: assignmentId
-                ? window.sessionStorage.getItem(
-                    `go-quiz:assignment-password:${assignmentId}`,
-                  ) ?? undefined
+                ? (window.sessionStorage.getItem(`go-quiz:assignment-password:${assignmentId}`) ??
+                  undefined)
                 : undefined,
             },
             {
@@ -343,9 +342,7 @@ export function TestPage() {
                 // The password was only needed once, for the start call.
                 if (assignmentId) {
                   try {
-                    window.sessionStorage.removeItem(
-                      `go-quiz:assignment-password:${assignmentId}`,
-                    );
+                    window.sessionStorage.removeItem(`go-quiz:assignment-password:${assignmentId}`);
                   } catch {
                     // Storage may be blocked; nothing to clean up.
                   }

@@ -43,7 +43,10 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
       throw new BadRequestError('Choose an image of your paper.');
     }
     const password = typeof form['password'] === 'string' ? form['password'] : undefined;
-    return this.created(c, await this.service.addPage(assignmentId, c.get('profile'), file, password));
+    return this.created(
+      c,
+      await this.service.addPage(assignmentId, c.get('profile'), file, password),
+    );
   };
 
   deletePage = async (c: Context) => {

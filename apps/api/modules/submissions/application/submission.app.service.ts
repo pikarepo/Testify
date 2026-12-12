@@ -1,9 +1,13 @@
 import type { ProfileSnapshot } from 'app-domain';
 import type { PaperAnnotations, PaperSubmission, PaperSubmissionPage } from 'app-shared';
 import { ForbiddenError, NotFoundError } from '../../../errors/app-error';
-import { contentStorage } from '../../catalog/infrastructure/storage/local-content-storage';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
-import type { SubmissionPageRow, SubmissionRepository, SubmissionRow } from '../infrastructure/submission.repository';
+import { contentStorage } from '../../catalog/infrastructure/storage/local-content-storage';
+import type {
+  SubmissionPageRow,
+  SubmissionRepository,
+  SubmissionRow,
+} from '../infrastructure/submission.repository';
 
 /** A student has at most this many photographed pages per assignment. */
 const MAX_PAGES = 30;
@@ -67,11 +71,7 @@ export class SubmissionAppService {
     }
   }
 
-  async deletePage(
-    assignmentId: string,
-    pageId: string,
-    profile: ProfileSnapshot,
-  ): Promise<void> {
+  async deletePage(assignmentId: string, pageId: string, profile: ProfileSnapshot): Promise<void> {
     const page = await this.repository.findPage(pageId);
     if (!page || page.assignmentId !== assignmentId || page.studentId !== profile.id) {
       throw new NotFoundError('That page is not part of your submission.');
@@ -83,7 +83,11 @@ export class SubmissionAppService {
     await contentStorage.remove(path);
   }
 
-  async submit(assignmentId: string, profile: ProfileSnapshot, password?: string): Promise<PaperSubmission> {
+  async submit(
+    assignmentId: string,
+    profile: ProfileSnapshot,
+    password?: string,
+  ): Promise<PaperSubmission> {
     const assignment = await this.catalog.getAssignable(assignmentId, profile);
     if (!assignment.paperUploadEnabled) {
       throw new ForbiddenError('This assignment does not accept paper uploads.');

@@ -9,10 +9,10 @@ import {
 import type { QuizAssignment } from 'app-shared';
 import { CheckCircle2, Loader2, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { StrokeOverlay } from '@/components/paper/stroke-overlay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
-import { StrokeOverlay } from '@/components/paper/stroke-overlay';
 import { Empty, Panel } from '@/components/workspace/ui';
 import { formatDate } from '@/lib/format';
 

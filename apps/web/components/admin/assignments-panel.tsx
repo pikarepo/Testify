@@ -27,7 +27,6 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PaperReview } from './paper-review';
 import {
   DIFFICULTY_MODES,
   fieldInput,
@@ -41,6 +40,7 @@ import {
   STYLE_OPTIONS,
   useAdminAction,
 } from './admin-shared';
+import { PaperReview } from './paper-review';
 
 interface AssignmentValues {
   title: string;

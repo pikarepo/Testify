@@ -904,7 +904,7 @@ export class CatalogAppService {
     // Omitting accessPassword keeps the stored hash; null or '' clears it.
     const accessPasswordHash =
       accessPassword === undefined
-        ? existing.accessPasswordHash ?? null
+        ? (existing.accessPasswordHash ?? null)
         : accessPassword
           ? await Bun.password.hash(accessPassword)
           : null;
@@ -988,7 +988,9 @@ export class CatalogAppService {
     if (assignment.studentId) studentTargets.add(assignment.studentId);
     if (!assignment.targetAll) {
       if (studentTargets.size === 0) {
-        throw new BadRequestError('Choose at least one student, or assign the quiz to the whole class.');
+        throw new BadRequestError(
+          'Choose at least one student, or assign the quiz to the whole class.',
+        );
       }
     }
     for (const studentId of studentTargets) {
