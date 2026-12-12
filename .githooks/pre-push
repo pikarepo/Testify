@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Local guard before pushing `test`. Enable once: git config core.hooksPath .githooks
+# Skips non-test pushes (main is protected by "never deal with main" rule anyway).
+set -euo pipefail
+remote="${1:-}"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/test" ]; then
+    ROOT="$(git rev-parse --show-toplevel)"
+    echo "[pre-push] Running local quick guard before pushing test (Biome/typecheck/unit/migration-verify)..."
+    echo "[pre-push] For Android changes also run: bash scripts/local-check.sh android  (or scripts/publish-test.sh --with-android)"
+    bash "$ROOT/scripts/local-check.sh" quick
+  fi
+done
+exit 0

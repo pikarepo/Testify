@@ -1,5 +1,9 @@
 name: Android
 
+# Main-only (cost guard): GitHub builds the Android release only for main.
+# Never on test and never on PRs. Test-branch Android builds run on a local PC
+# via scripts/android-build-local.sh before publishing to test (see
+# scripts/publish-test.sh). Manual dispatch is allowed only from main.
 on:
   push:
     branches: [main]
@@ -31,6 +35,8 @@ env:
 jobs:
   build-apk:
     name: Build Android APK
+    # Hard guard: never spend GitHub minutes on Android builds from test/other refs.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:

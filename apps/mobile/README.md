@@ -118,9 +118,14 @@ keystore is configured, and auto-increments `versionCode` per run when the
 
 ## CI
 
-`.github/workflows/android.yml` builds the release APK on every push to `main`
-that touches the mobile app, the shared packages or the lockfile, and can be run
-manually with `workflow_dispatch` (optionally also producing an AAB). It installs
+`.github/workflows/android.yml` is **main-only** (cost guard: GitHub Android
+Gradle builds are expensive, ~14 min). It builds the release APK on pushes to
+`main` that touch the mobile app, the shared packages or the lockfile, and can
+be run manually with `workflow_dispatch` from `main` only (optionally also
+producing an AAB). It never runs for `test` pushes. Android builds for the
+`test` branch run on a local PC before publishing — see
+`scripts/android-build-local.sh` and `scripts/publish-test.sh` at the repo root.
+It installs
 Bun 1.3.14, runs with `--frozen-lockfile`, generates the native project, builds
 with Gradle caching, and uploads `go-quiz-android-apk`. Build reports are uploaded
 when a build fails.
