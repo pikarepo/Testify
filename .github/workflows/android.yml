@@ -1,5 +1,9 @@
 name: Android
 
+# Main-only (cost guard): GitHub builds the Android release only for main.
+# Never on test and never on PRs. Test-branch Android builds run on a local PC
+# via scripts/android-build-local.sh before publishing to test (see
+# scripts/publish-test.sh). Manual dispatch is allowed only from main.
 on:
   push:
     branches: [main]
@@ -22,12 +26,17 @@ permissions:
 
 env:
   BUN_VERSION: "1.3.14"
-  # Bumped by generateNumber in the workflow (jobs.<id>.env ANDROID_VERSION_CODE)
-  # or read from vars.ANDROID_VERSION_CODE at prebuild time - see the signing step.
-  ANDROID_VERSION_CODE: ${{ vars.ANDROID_VERSION_CODE || 1 }}
+  # Mapped here because the secrets context is NOT allowed in step `if:`
+  # conditions (using it there makes GitHub fail the workflow at startup).
+  # Step `if:` CAN read env, so we test HAS_KEYSTORE instead of secrets.*.
+  # ANDROID_VERSION_CODE is resolved per-run in the "Resolve version code"
+  # step below from vars.ANDROID_VERSION_CODE (falling back to run_number).
+  HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
 jobs:
   build-apk:
     name: Build Android APK
+    # Hard guard: never spend GitHub minutes on Android builds from test/other refs.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -82,7 +91,7 @@ jobs:
       # NEVER regenerate the keystore - losing it means users must uninstall and
       # reinstall, and Play will refuse a new upload key unless requested.
       - name: Decode release keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: env.HAS_KEYSTORE == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -92,7 +101,7 @@ jobs:
 
       - name: Verify release signing secrets
         run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+          if [ "$HAS_KEYSTORE" = "true" ]; then
             for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
               if [ -z "${!v:-}" ]; then echo "::error::$v secret is missing (needed with ANDROID_KEYSTORE_BASE64)."; exit 1; fi
             done
@@ -139,13 +148,14 @@ jobs:
       # Fail loudly if prebuild produced a debug-signed release APK when a
       # keystore was configured (catches a broken signing wiring before upload).
       - name: Verify release signing in generated project
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: env.HAS_KEYSTORE == 'true'
         run: |
           if ! grep -q 'signingConfigs.release' apps/mobile/android/app/build.gradle; then
             echo "::error::Release signing missing from generated build.gradle (check plugins/withAndroidReleaseSigning.js)."
             exit 1
           fi
           echo "Release signing wired; versionCode: $(grep -oE 'versionCode [0-9]+' apps/mobile/android/app/build.gradle | head -1)"
+        working-directory: .
       - name: Setup Gradle (with cache)
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -153,6 +163,13 @@ jobs:
 
       - name: Build release APK
         working-directory: apps/mobile/android
+        env:
+          # The release signing config reads these at Gradle time (System.getenv).
+          # The keystore path is already exported via $GITHUB_ENV by "Decode
+          # release keystore"; the secrets must be passed to this step too.
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       # Step 6 check (runs in GitHub Actions on every build): prove the APK is
@@ -174,7 +191,11 @@ jobs:
           echo "apksigner: $APKSIGNER ($("$APKSIGNER" --version 2>/dev/null || echo '?'))"
           CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK")
           echo "$CERT_OUTPUT"
-          ACTUAL=$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
+          ACTUAL=$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest' | head -1 | tr -d ':' | grep -oiE '[0-9A-F]{64}' | head -1 | tr '[:lower:]' '[:upper:]' || true)
+          if [ -z "$ACTUAL" ]; then
+            # Fallback: older apksigner prints colon-separated digest
+            ACTUAL=$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
+          fi
           # Well-known Android debug certificate SHA-256 (without colons).
           DEBUG_FP_NORM='FAC61745DC0903786FB9EE89A0EE0AAB7D1BC311947F7AEDFACB2F8F8C8A3DAF'
           {
@@ -193,8 +214,8 @@ jobs:
             echo "- ❌ DEBUG-signed (not your release key)" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            EXPECTED=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | grep -oiE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]' || true)
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            EXPECTED=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | tr -d ':' | grep -oiE '[0-9A-F]{64}' | head -1 | tr '[:lower:]' '[:upper:]' || true)
             echo "Expected SHA-256 (from uploaded keystore): $EXPECTED"
             echo "- Expected (keystore): \`$EXPECTED\`" >> "$GITHUB_STEP_SUMMARY"
             if [ -z "$EXPECTED" ]; then

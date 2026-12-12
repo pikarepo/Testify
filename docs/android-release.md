@@ -103,3 +103,40 @@ persistent non-debug certificate (above) plus HTTPS-only API traffic removes
 the "harmful app" prompt; builds distributed outside Play can still warn on
 first install — that's Android's sideload policy, expected until the app is
 listed there.
+
+## GitHub minutes: Android builds are main-only (local builds for `test`)
+
+GitHub's Android workflow (`.github/workflows/android.yml`, ~14 min Gradle builds)
+runs **only on `main`** — on mobile-path pushes to `main`, or manual dispatch from
+`main` (hard job guard: `if: github.ref == 'refs/heads/main'`). Pushes to `test`
+never trigger it, so developing on `test` costs no Android minutes. The cheap
+`main` CI/deploy checks stay as-is.
+
+For the `test` branch, build and test Android on a local PC before publishing.
+The default `git push` guard (`.githooks/pre-push`) runs all local checks first
+and runs the Android build only if Android-affecting code changed in the push
+using the same list as GitHub `android.yml` paths (`apps/mobile/**`,
+`packages/frontend/**`, `packages/shared/**`, `packages/domain/**`, `bun.lock`,
+root `package.json`, `.github/workflows/android.yml`, excluding `*.md`):
+
+```bash
+scripts/android-build-local.sh            # bun install + expo prebuild + Gradle + apksigner check
+scripts/local-check.sh push               # full local checks + conditional Android (default push guard)
+scripts/local-check.sh android            # + typechecks/unit tests/migration verify first
+scripts/publish-test.sh --with-android    # full guard, then push to origin/test
+```
+
+`scripts/local-check.sh quick|full|push|android|all` mirrors the GitHub `main` CI
+locally (Biome, typechecks, unit tests, migration verify, API/web/mobile
+builds) so failures surface before publish. `.githooks/pre-push` runs the quick
+guard on `git push origin test` once hooks are enabled
+(`git config core.hooksPath .githooks`, done automatically by `publish-test.sh`).
+
+Local builds need JDK 17+ and an Android SDK (`ANDROID_HOME`, or
+`~/Android/Sdk` / `/usr/lib/android-sdk` / `/opt/android-sdk`). Release signing
+uses the same persistent keystore env as CI — put `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` in
+`apps/mobile/.env.local` (git-ignored, never commit). Without them the local
+APK is debug-signed (test-only, not updatable).
+Merging `test` → `main` (explicit user request only) is what triggers the paid
+GitHub Android build.

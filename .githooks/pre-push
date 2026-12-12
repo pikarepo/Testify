@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Default git-push guard (runs on this PC, before anything is uploaded).
+# Enable once: git config core.hooksPath .githooks   (scripts/publish-test.sh does it)
+#
+# Rules:
+#   - Push to main: BLOCKED. Test of main is totally prohibited here.
+#     (GitHub main CI stays main-only; merge to main only on explicit user request.)
+#   - Push to test: run scripts/local-check.sh push first (all local checks:
+#     biome, typechecks, unit tests, migration verify, web lint, API/web/mobile
+#     builds; live DB tests only if TEST_DATABASE_URL is set, else clear SKIP;
+#     local Android build ONLY if GitHub Android list code changed in this push:
+#     apps/mobile/**, packages/shared/**, packages/frontend/**,
+#     bun.lock, root package.json, excluding *.md). List matches GitHub Android paths (mobile, frontend, shared, domain, bun.lock, package.json, android workflow).
+#     Any fail blocks the push. Pass allows the test push to continue.
+#   - Other branches: no guard (message only).
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+ZERO="0000000000000000000000000000000000000000"
+BLOCKED=0
+TEST_PUSH=0
+
+changed_files_for() {
+  # $1=local_sha $2=remote_sha -> prints changed file names for the push range.
+  local local_sha="$1" remote_sha="$2"
+  if [ "$remote_sha" = "$ZERO" ] || [ -z "$remote_sha" ]; then
+    # New branch: use the tip commit only (approximation), fall back to local_sha tree diff.
+    git diff-tree --no-commit-id --name-only -r "$local_sha" 2>/dev/null || true
+  else
+    git diff --name-only "$remote_sha..$local_sha" 2>/dev/null || true
+  fi
+}
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Skip empty trailing line.
+  [ -z "${remote_ref:-}" ] && continue
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "[pre-push] BLOCKED: pushes to main are prohibited from this guard." >&2
+    echo "[pre-push] Work on test. Merge test into main only on explicit request." >&2
+    BLOCKED=1
+  elif [ "$remote_ref" = "refs/heads/test" ]; then
+    TEST_PUSH=1
+    if [ "$local_sha" = "$ZERO" ]; then
+      echo "[pre-push] Branch delete for test: no local guard needed."
+      TEST_PUSH=0
+      continue
+    fi
+    FILES=$(changed_files_for "$local_sha" "$remote_sha" || true)
+    # Android-affecting code only; doc-only (*.md) changes never trigger Gradle.
+    AFFECTING=$(echo "$FILES" | grep -vE '\.md$' | grep -E '^(apps/mobile/|packages/(frontend|shared|domain)/|bun\.lock$|package\.json$|\.github/workflows/android\.yml$)' || true)
+    if [ -n "$AFFECTING" ]; then
+      export MOBILE_CHANGED=1
+      echo "[pre-push] GitHub Android list code changed in this push:"
+      echo "$AFFECTING" | sed 's/^/[pre-push]   /'
+    else
+      export MOBILE_CHANGED=0
+      echo "[pre-push] No GitHub Android list code changed: Android build will be skipped."
+    fi
+  fi
+done
+
+if [ "$BLOCKED" = "1" ]; then
+  echo "[pre-push] Push cancelled: main is blocked." >&2
+  exit 1
+fi
+
+if [ "$TEST_PUSH" = "1" ]; then
+  echo "[pre-push] Running local guard before test push (full checks; Android build only if triggered above)..."
+  bash "$ROOT/scripts/local-check.sh" push
+  echo "[pre-push] Local guard passed: test push allowed."
+fi
+exit 0
