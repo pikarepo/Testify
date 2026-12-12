@@ -22,9 +22,11 @@ permissions:
 
 env:
   BUN_VERSION: "1.3.14"
-  # Bumped by generateNumber in the workflow (jobs.<id>.env ANDROID_VERSION_CODE)
-  # or read from vars.ANDROID_VERSION_CODE at prebuild time - see the signing step.
-  ANDROID_VERSION_CODE: ${{ vars.ANDROID_VERSION_CODE || 1 }}
+  # NOTE: do not put vars.* here - the top-level env context cannot reference
+  # the vars context, and GitHub fails the whole workflow at startup with a
+  # workflow-file error. ANDROID_VERSION_CODE is resolved per-run in the
+  # "Resolve version code" step below from vars.ANDROID_VERSION_CODE
+  # (falling back to github.run_number).
 jobs:
   build-apk:
     name: Build Android APK
