@@ -124,6 +124,18 @@ export interface QuizAssignment {
   difficultyMode?: DifficultyModeValue;
   dueAt: string | null;
   isActive: boolean;
+  /** Marked assignments count towards the student's assessment record. */
+  isMarked: boolean;
+  /** True targets the whole class; false targets `studentIds`. */
+  targetAll: boolean;
+  /** Explicit student targets when `targetAll` is false. */
+  studentIds?: string[];
+  /** Students may upload photographs/scans of a written paper. */
+  paperUploadEnabled: boolean;
+  /** Derived flag for clients; the hash itself never leaves the server. */
+  requiresPassword?: boolean;
+  /** Server-only. Always stripped from API responses. */
+  accessPasswordHash?: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: string | null;
@@ -131,6 +143,47 @@ export interface QuizAssignment {
   midtermName?: string;
   studentName?: string;
   subjectName?: string;
+}
+
+/** A non-MCQ paper uploaded by a student, page by page. */
+export interface PaperSubmissionPage {
+  id: string;
+  submissionId: string;
+  storagePath: string;
+  mimeType: string;
+  sizeBytes: number;
+  pageIndex: number;
+  annotations: PaperAnnotations;
+  annotatedAt: string | null;
+  createdAt: string;
+  /** Short-lived signed URL, when the API can mint one. */
+  url: string | null;
+}
+
+export interface PaperSubmission {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  status: 'draft' | 'submitted';
+  submittedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  pages: PaperSubmissionPage[];
+  /** Admin listings only; detail responses also carry `pages`. */
+  studentName?: string;
+  studentEmail?: string;
+  pageCount?: number;
+}
+
+/** Normalised (0..1) freehand ink drawn over a page image. */
+export interface PaperStroke {
+  color: string;
+  width: number;
+  points: { x: number; y: number }[];
+}
+
+export interface PaperAnnotations {
+  strokes: PaperStroke[];
 }
 
 export interface SubjectTree {

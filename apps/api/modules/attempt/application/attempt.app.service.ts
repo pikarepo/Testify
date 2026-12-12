@@ -343,6 +343,9 @@ export class AttemptAppService {
       // no period, so attribute the attempt to the class's current period;
       // otherwise the new current-period history would hide it.
       const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
+      // The password is write-only on the admin side; the stored hash is the
+      // only authority here, so a client can never skip the gate by omitting it.
+      await this.catalog.verifyAssignmentPassword(assignment, dto.assignmentPassword);
       const assignmentMidtermId =
         assignment.midtermId ??
         (this.quiz ? await this.quiz.resolveCurrentMidtermId(profile) : undefined);

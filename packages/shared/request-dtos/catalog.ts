@@ -503,6 +503,18 @@ const QuizAssignmentBaseSchema = z.object({
   difficultyMode: DifficultyModeSchema.default('mixed'),
   dueAt: dueAtSchema.nullable(),
   isActive: z.boolean(),
+  /** Whether the score counts as a marked assessment. */
+  isMarked: z.boolean(),
+  /** False targets only `studentIds`; legacy `studentId` remains supported. */
+  targetAll: z.boolean(),
+  studentIds: z.array(z.uuid()).max(200),
+  /** Accept photographed or scanned written papers. */
+  paperUploadEnabled: z.boolean(),
+  /**
+   * Write-only access password. Empty string or null clears it; omitting the
+   * key leaves the stored password unchanged.
+   */
+  accessPassword: z.string().trim().max(200).nullable().optional(),
 });
 
 export const QuizAssignmentCreateDTOSchema = QuizAssignmentBaseSchema.extend({
@@ -514,9 +526,14 @@ export const QuizAssignmentCreateDTOSchema = QuizAssignmentBaseSchema.extend({
   questionCount: QuizAssignmentBaseSchema.shape.questionCount.default(30),
   dueAt: QuizAssignmentBaseSchema.shape.dueAt.optional(),
   isActive: QuizAssignmentBaseSchema.shape.isActive.default(true),
+  isMarked: QuizAssignmentBaseSchema.shape.isMarked.default(true),
+  targetAll: QuizAssignmentBaseSchema.shape.targetAll.default(true),
+  studentIds: QuizAssignmentBaseSchema.shape.studentIds.default([]),
+  paperUploadEnabled: QuizAssignmentBaseSchema.shape.paperUploadEnabled.default(false),
 });
 
 export const QuizAssignmentUpdateDTOSchema = QuizAssignmentBaseSchema.partial()
+  .extend({ accessPassword: z.string().trim().max(200).nullable().optional() })
   // Never inject the create-side `mixed` default into a partial update.
   .extend({ difficultyMode: DifficultyModeSchema.optional() })
   .refine((input) => Object.keys(input).length > 0, 'Provide at least one field to update');

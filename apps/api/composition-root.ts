@@ -11,6 +11,7 @@ import { createCatalogModule } from './modules/catalog/catalog.module';
 import { createEnrollmentModule } from './modules/enrollment/enrollment.module';
 import { createQuizModule } from './modules/quiz/quiz.module';
 import { createSettingsModule } from './modules/settings/settings.module';
+import { createSubmissionModule } from './modules/submissions/submissions.module';
 
 export async function createApplication() {
   const profiles = new ProfileRepository();
@@ -32,6 +33,9 @@ export async function createApplication() {
     catalog: catalog.appService,
   });
   const settings = createSettingsModule();
+  // Paper submissions reuse the catalog service for assignment access rules
+  // (class, targeting, deadline, password) and the same content storage.
+  const submissions = createSubmissionModule({ catalog: catalog.appService });
   const enrollment = createEnrollmentModule({
     // Signed-in students use the same admin-issued code to bind their profile
     // to the class; setClassroom keeps the one-time-choice and active-class checks.
@@ -108,7 +112,16 @@ export async function createApplication() {
   });
 
   return {
-    modules: { analytics, attempt, auth, catalog, enrollment, quiz, settings },
+    modules: {
+      analytics,
+      attempt,
+      auth,
+      catalog,
+      enrollment,
+      quiz,
+      settings,
+      submissions,
+    },
   };
 }
 

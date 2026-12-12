@@ -1,0 +1,73 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PaperAnnotations } from 'app-shared';
+import { submissionService } from './submission.service';
+
+export const SUBMISSION_QUERY_KEY = ['submissions'] as const;
+
+export function useMyPaperSubmission(assignmentId: string | null) {
+  return useQuery({
+    queryKey: [...SUBMISSION_QUERY_KEY, 'mine', assignmentId],
+    queryFn: ({ signal }) => submissionService.mine(assignmentId as string, { signal }),
+    enabled: Boolean(assignmentId),
+    staleTime: 5_000,
+  });
+}
+
+export function useAssignmentSubmissions(assignmentId: string | null) {
+  return useQuery({
+    queryKey: [...SUBMISSION_QUERY_KEY, 'list', assignmentId],
+    queryFn: ({ signal }) =>
+      submissionService.listForAssignment(assignmentId as string, { signal }),
+    enabled: Boolean(assignmentId),
+    staleTime: 5_000,
+  });
+}
+
+export function usePaperSubmission(submissionId: string | null) {
+  return useQuery({
+    queryKey: [...SUBMISSION_QUERY_KEY, 'detail', submissionId],
+    queryFn: ({ signal }) => submissionService.getForAdmin(submissionId as string, { signal }),
+    enabled: Boolean(submissionId),
+    staleTime: 2_000,
+  });
+}
+
+export function useUploadPaperPage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { assignmentId: string; file: File; password?: string }) =>
+      submissionService.uploadPage(input.assignmentId, input.file, input.password),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+  });
+}
+
+export function useDeletePaperPage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { assignmentId: string; pageId: string }) =>
+      submissionService.deletePage(input.assignmentId, input.pageId),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+  });
+}
+
+export function useSubmitPaper() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { assignmentId: string; password?: string }) =>
+      submissionService.submit(input.assignmentId, input.password),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
+  });
+}
+
+export function useSavePageAnnotations() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { pageId: string; annotations: PaperAnnotations }) =>
+      submissionService.saveAnnotations(input.pageId, input.annotations),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'detail'] }),
+  });
+}

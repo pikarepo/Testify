@@ -14,4 +14,5 @@ export * from './catalog';
 export * from './enrollment';
 export * from './quiz';
 export * from './settings';
+export * from './submissions';
 export * from './theme';

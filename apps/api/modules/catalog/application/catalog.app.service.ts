@@ -777,7 +777,12 @@ export class CatalogAppService {
         assignment.classId === profile.classId &&
         (!assignment.midtermId || visibleMidterms.has(assignment.midtermId)) &&
         (!midtermId || assignment.midtermId === midtermId) &&
-        (!assignment.studentId || assignment.studentId === profile.id) &&
+        // targetAll admits the class; otherwise only the explicit targets and
+        // any legacy single-student target see the assignment.
+        (assignment.targetAll
+          ? !assignment.studentId || assignment.studentId === profile.id
+          : assignment.studentId === profile.id ||
+            (assignment.studentIds ?? []).includes(profile.id)) &&
         (!assignment.dueAt || Date.parse(assignment.dueAt) >= Date.now()),
     );
     return this.decorateAssignments(rows);
@@ -812,7 +817,16 @@ export class CatalogAppService {
         throw new ForbiddenError('That quiz belongs to a different midterm.');
       }
     }
-    if (assignment.studentId && assignment.studentId !== profile.id) {
+    // Whole-class assignments (targetAll, the historic default) admit everyone
+    // in the class. Otherwise only the explicit targets may start it.
+    if (!assignment.targetAll) {
+      const targets = new Set(assignment.studentIds ?? []);
+      if (assignment.studentId) targets.add(assignment.studentId);
+      if (!targets.has(profile.id)) {
+        throw new ForbiddenError('That quiz is assigned to other students.');
+      }
+    }
+    if (assignment.studentId && assignment.studentId !== profile.id && assignment.targetAll) {
       throw new ForbiddenError('That quiz is assigned to another student.');
     }
     if (assignment.dueAt && Date.parse(assignment.dueAt) < Date.now()) {
@@ -821,11 +835,31 @@ export class CatalogAppService {
     return assignment;
   }
 
+  /**
+   * Verifies the write-only assignment password. Called by every entry point
+   * that opens an assignment (attempts and paper submissions), so the hash is
+   * never trusted to a client.
+   */
+  async verifyAssignmentPassword(
+    assignment: QuizAssignment,
+    password: string | undefined,
+  ): Promise<void> {
+    if (!assignment.accessPasswordHash) return;
+    const ok = password
+      ? await Bun.password.verify(password, assignment.accessPasswordHash).catch(() => false)
+      : false;
+    if (!ok) throw new ForbiddenError('This quiz needs its access password.');
+  }
+
   async createAssignment(actorId: string, input: QuizAssignmentCreateDTO): Promise<QuizAssignment> {
     const now = new Date().toISOString();
-    const source = input as unknown as Record<string, unknown>;
+    const { accessPassword, ...fields } = input as QuizAssignmentCreateDTO & {
+      accessPassword?: string | null;
+    };
+    const source = fields as unknown as Record<string, unknown>;
+    const accessPasswordHash = accessPassword ? await Bun.password.hash(accessPassword) : null;
     const assignment = {
-      ...input,
+      ...fields,
       description: input.description ?? '',
       classId: input.classId,
       midtermId: input.midtermId ?? null,
@@ -839,6 +873,12 @@ export class CatalogAppService {
       types: assignmentTypes(source.types),
       dueAt: input.dueAt ?? null,
       isActive: input.isActive ?? true,
+      isMarked: input.isMarked !== false,
+      targetAll: input.targetAll !== false,
+      studentIds: input.studentIds ?? [],
+      paperUploadEnabled: input.paperUploadEnabled ?? false,
+      accessPasswordHash,
+      requiresPassword: Boolean(accessPasswordHash),
       id: crypto.randomUUID(),
       createdAt: now,
       updatedAt: now,
@@ -856,11 +896,23 @@ export class CatalogAppService {
     const index = rows.findIndex((item) => item.id === id);
     if (index < 0) throw new NotFoundError('Quiz assignment not found.');
     const existing = rows[index]!;
-    const source = patch as unknown as Record<string, unknown>;
+    const { accessPassword, ...rest } = patch as QuizAssignmentUpdateDTO & {
+      accessPassword?: string | null;
+    };
+    const source = rest as unknown as Record<string, unknown>;
     const previous = existing as unknown as Record<string, unknown>;
+    // Omitting accessPassword keeps the stored hash; null or '' clears it.
+    const accessPasswordHash =
+      accessPassword === undefined
+        ? existing.accessPasswordHash ?? null
+        : accessPassword
+          ? await Bun.password.hash(accessPassword)
+          : null;
     const updated = {
       ...existing,
-      ...patch,
+      ...rest,
+      accessPasswordHash,
+      requiresPassword: Boolean(accessPasswordHash),
       studentId: patch.studentId === undefined ? existing.studentId : patch.studentId,
       chapterId: patch.chapterId === undefined ? existing.chapterId : patch.chapterId,
       dueAt: patch.dueAt === undefined ? existing.dueAt : patch.dueAt,
@@ -932,10 +984,17 @@ export class CatalogAppService {
     if (!(await this.repository.isSubjectAssigned(assignment.classId, assignment.subjectId))) {
       throw new BadRequestError('Assign this subject to the class before creating a quiz.');
     }
-    if (assignment.studentId) {
-      const student = await this.repository.findUserClass(assignment.studentId);
+    const studentTargets = new Set(assignment.studentIds ?? []);
+    if (assignment.studentId) studentTargets.add(assignment.studentId);
+    if (!assignment.targetAll) {
+      if (studentTargets.size === 0) {
+        throw new BadRequestError('Choose at least one student, or assign the quiz to the whole class.');
+      }
+    }
+    for (const studentId of studentTargets) {
+      const student = await this.repository.findUserClass(studentId);
       if (student.classId !== assignment.classId) {
-        throw new BadRequestError('That student does not belong to the selected class.');
+        throw new BadRequestError('Every targeted student must belong to the selected class.');
       }
     }
     if (assignment.chapterId) {
@@ -990,15 +1049,21 @@ export class CatalogAppService {
     const subjectNames = new Map(subjects.map((item) => [item.id, item.name]));
     const userNames = new Map(users.map((item) => [item.id, item.fullName]));
     const midtermNames = new Map(midterms.map((item) => [item.id, item.name]));
-    return rows.map((row) => ({
-      ...row,
-      topicIds: [...row.topicIds],
-      types: assignmentTypes((row as { types?: unknown }).types),
-      className: classNames.get(row.classId),
-      midtermName: row.midtermId ? midtermNames.get(row.midtermId) : undefined,
-      subjectName: subjectNames.get(row.subjectId),
-      studentName: row.studentId ? userNames.get(row.studentId) : undefined,
-    }));
+    return rows.map((row) => {
+      // The password hash is verification evidence only; clients see the flag.
+      const { accessPasswordHash, ...safe } = row;
+      return {
+        ...safe,
+        topicIds: [...row.topicIds],
+        studentIds: [...(row.studentIds ?? [])],
+        types: assignmentTypes((row as { types?: unknown }).types),
+        requiresPassword: Boolean(accessPasswordHash),
+        className: classNames.get(row.classId),
+        midtermName: row.midtermId ? midtermNames.get(row.midtermId) : undefined,
+        subjectName: subjectNames.get(row.subjectId),
+        studentName: row.studentId ? userNames.get(row.studentId) : undefined,
+      };
+    });
   }
 
   /** The active period for a class, using the same rule as quiz/practice scope. */
