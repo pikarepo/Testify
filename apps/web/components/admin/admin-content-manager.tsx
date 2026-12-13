@@ -9,7 +9,7 @@ import {
   useMe,
   useSubjects,
 } from 'app-frontend';
-import type { ChapterContent, ChapterContentKind } from 'app-shared';
+import type { ChapterContent, ChapterContentKind, Id } from 'app-shared';
 import {
   AlertCircle,
   Download,
@@ -224,8 +224,8 @@ export function AdminContentManager({
   initialSubjectId = '',
   initialChapterId = '',
 }: {
-  initialSubjectId?: string;
-  initialChapterId?: string;
+  initialSubjectId?: Id;
+  initialChapterId?: Id;
 } = {}) {
   // Passed in by the page, which reads ?subject and ?chapter on the server.
   const subjectParam = initialSubjectId;
@@ -293,18 +293,17 @@ export function AdminContentManager({
     },
   });
 
-  const uploadPdf = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
+  const uploadPdf = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
     catalogService.uploadPdf(input.chapterId, input.title, input.file),
   );
-  const uploadImage = useCatalogMutation(
-    (input: { chapterId: string; title: string; file: File }) =>
-      catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
+    catalogService.uploadImage(input.chapterId, input.title, input.file),
   );
-  const uploadZip = useCatalogMutation((input: { chapterId: string; file: File; title?: string }) =>
+  const uploadZip = useCatalogMutation((input: { chapterId: Id; file: File; title?: string }) =>
     catalogService.uploadZip(input.chapterId, input.file, input.title),
   );
   const addLink = useCatalogMutation(
-    (input: { chapterId: string; title: string; kind: 'link' | 'note'; url?: string }) =>
+    (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string }) =>
       catalogService.createLinkContent(input.chapterId, input),
   );
   const removeContent = useCatalogMutation(catalogService.deleteContent);

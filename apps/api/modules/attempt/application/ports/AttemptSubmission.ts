@@ -1,4 +1,5 @@
 import type { AttemptGrade, SubmittedAnswer } from 'app-domain';
+import type { Id } from 'app-shared';
 
 /**
  * Boundary around the PostgreSQL `submit_attempt` function. Grading and result
@@ -6,12 +7,12 @@ import type { AttemptGrade, SubmittedAnswer } from 'app-domain';
  */
 export interface AttemptSubmission {
   submit(input: {
-    attemptId: string;
-    studentId: string;
+    attemptId: Id;
+    studentId: Id;
     grade: AttemptGrade;
     submittedAt: Date;
-    subjectId?: string | null;
-    midtermId?: string | null;
+    subjectId?: Id | null;
+    midtermId?: Id | null;
   }): Promise<void>;
 }
 

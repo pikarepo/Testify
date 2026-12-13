@@ -1,14 +1,15 @@
 'use client';
 
+import { QUESTION_TYPES } from 'app-domain';
 import type {
   CatalogChapter,
   CatalogTopic,
   DifficultyLevelValue,
   DifficultyModeValue,
+  Id,
   QuestionKindValue,
   QuestionTypeValue,
 } from 'app-shared';
-import { QUESTION_TYPES } from 'app-shared';
 import { Save, X } from 'lucide-react';
 import { useToast } from '@/components/toast-provider';
 import { Button } from '@/components/ui/button';
@@ -92,9 +93,9 @@ function useAdminAction() {
 
 /** Validate the chapter/topic pair locally before posting a question. */
 function resolveQuestionScope(
-  subjectId: string,
-  chapterId: string,
-  topicId: string,
+  subjectId: Id,
+  chapterId: Id,
+  topicId: Id,
   chapters: CatalogChapter[],
   topics: CatalogTopic[],
   action: ReturnType<typeof useAdminAction>,

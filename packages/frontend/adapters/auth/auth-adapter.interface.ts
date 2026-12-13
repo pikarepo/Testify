@@ -1,9 +1,10 @@
 import type { ProfileSnapshot } from 'app-domain';
+import type { tokenType } from 'app-shared';
 
 export interface AuthSessionPayload {
   profile: ProfileSnapshot;
   /** Native clients may receive a bearer session token (no shared cookie jar). */
-  accessToken?: string | null;
+  accessToken?: tokenType | null;
 }
 
 /**

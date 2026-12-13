@@ -1,4 +1,5 @@
 import type { ProfileSnapshot, Role } from 'app-domain';
+import type { Id, nameType } from 'app-shared';
 import { authAdapter } from '../../adapters/auth';
 import { getApiBaseUrl, type HttpRequestOptions, http } from '../../lib';
 
@@ -74,22 +75,22 @@ export class AuthService {
   }
 
   updateUser(
-    userId: string,
+    userId: Id,
     patch: {
-      fullName?: string;
+      fullName?: nameType;
       role?: Role;
-      classId?: string | null;
-      semesterId?: string | null;
+      classId?: Id | null;
+      semesterId?: Id | null;
     },
   ): Promise<ProfileSnapshot> {
     return http.patch<ProfileSnapshot>(`/auth/users/${encodeURIComponent(userId)}`, patch);
   }
 
-  setRole(userId: string, role: Role): Promise<ProfileSnapshot> {
+  setRole(userId: Id, role: Role): Promise<ProfileSnapshot> {
     return http.patch<ProfileSnapshot>(`/auth/users/${encodeURIComponent(userId)}/role`, { role });
   }
 
-  deleteUser(userId: string): Promise<{ deleted: boolean }> {
+  deleteUser(userId: Id): Promise<{ deleted: boolean }> {
     return http.delete<{ deleted: boolean }>(`/auth/users/${encodeURIComponent(userId)}`);
   }
 }

@@ -1,5 +1,6 @@
+import type { Id } from 'app-shared';
 export interface AuthSessionView {
-  userId: string;
+  userId: Id;
   email: string;
   /** Better Auth session token. Used only for the existing context shape. */
   token: string;

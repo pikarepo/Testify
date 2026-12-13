@@ -1,6 +1,6 @@
 import type { ProfileSnapshot } from 'app-domain';
-import type { PaperAnnotations, PaperSubmission, PaperSubmissionPage } from 'app-shared';
-import { ForbiddenError, NotFoundError } from '../../../errors/app-error';
+import type { Id, PaperAnnotations, PaperSubmission, PaperSubmissionPage } from 'app-shared';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../../errors/app-error';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { contentStorage } from '../../catalog/infrastructure/storage/local-content-storage';
 import type {
@@ -29,19 +29,21 @@ export class SubmissionAppService {
 
   // ── Student ───────────────────────────────────────────────────────────────
 
-  async getMine(assignmentId: string, profile: ProfileSnapshot): Promise<PaperSubmission | null> {
-    await this.catalog.getAssignable(assignmentId, profile);
+  async getMine(assignmentId: Id, profile: ProfileSnapshot): Promise<PaperSubmission | null> {
+    await this.catalog.getAssignable(assignmentId, profile, undefined, { allowExpired: true });
     const row = await this.repository.findForStudent(assignmentId, profile.id);
     return row ? this.serialize(row) : null;
   }
 
   async addPage(
-    assignmentId: string,
+    assignmentId: Id,
     profile: ProfileSnapshot,
     file: File,
     password?: string,
   ): Promise<PaperSubmissionPage> {
-    const assignment = await this.catalog.getAssignable(assignmentId, profile);
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'quiz',
+    });
     if (!assignment.paperUploadEnabled) {
       throw new ForbiddenError('This assignment does not accept paper uploads.');
     }
@@ -71,7 +73,7 @@ export class SubmissionAppService {
     }
   }
 
-  async deletePage(assignmentId: string, pageId: string, profile: ProfileSnapshot): Promise<void> {
+  async deletePage(assignmentId: Id, pageId: Id, profile: ProfileSnapshot): Promise<void> {
     const page = await this.repository.findPage(pageId);
     if (!page || page.assignmentId !== assignmentId || page.studentId !== profile.id) {
       throw new NotFoundError('That page is not part of your submission.');
@@ -83,12 +85,99 @@ export class SubmissionAppService {
     await contentStorage.remove(path);
   }
 
+  async uploadFile(
+    assignmentId: Id,
+    profile: ProfileSnapshot,
+    file: File,
+    password?: string,
+  ): Promise<PaperSubmission> {
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'file_assignment',
+    });
+    await this.catalog.verifyAssignmentPassword(assignment, password);
+    const submission = await this.repository.ensure(assignmentId, profile.id);
+    if (submission.status === 'submitted') {
+      throw new ForbiddenError(
+        'This assignment was already submitted and can no longer be changed.',
+      );
+    }
+    const name = file.name.trim();
+    const uploaded = await contentStorage.uploadAssignmentFile(`submissions/${profile.id}`, file);
+    try {
+      const updated = await this.repository.setFile(submission.id, {
+        filePath: uploaded.path,
+        fileName: name || 'submission',
+        mimeType: uploaded.mimeType,
+        sizeBytes: uploaded.sizeBytes,
+      });
+      if (!updated) throw new NotFoundError('The submission no longer exists.');
+      await contentStorage.remove(submission.file_path);
+      return this.serialize(updated);
+    } catch (error) {
+      await contentStorage.remove(uploaded.path);
+      throw error;
+    }
+  }
+
+  async deleteFile(
+    assignmentId: Id,
+    profile: ProfileSnapshot,
+    password?: string,
+  ): Promise<PaperSubmission | null> {
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'file_assignment',
+    });
+    await this.catalog.verifyAssignmentPassword(assignment, password);
+    const submission = await this.repository.findForStudent(assignmentId, profile.id);
+    if (!submission) return null;
+    if (submission.status === 'submitted') {
+      throw new ForbiddenError(
+        'This assignment was already submitted and can no longer be changed.',
+      );
+    }
+    const previousPath = submission.file_path;
+    await this.repository.clearFile(submission.id);
+    await contentStorage.remove(previousPath);
+    const updated = await this.repository.findForStudent(assignmentId, profile.id);
+    return updated ? this.serialize(updated) : null;
+  }
+
   async submit(
-    assignmentId: string,
+    assignmentId: Id,
     profile: ProfileSnapshot,
     password?: string,
   ): Promise<PaperSubmission> {
-    const assignment = await this.catalog.getAssignable(assignmentId, profile);
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'file_assignment',
+    });
+    await this.catalog.verifyAssignmentPassword(assignment, password);
+    const submission = await this.repository.findForStudent(assignmentId, profile.id);
+    if (!submission) throw new NotFoundError('Upload your file before submitting.');
+    if (submission.status === 'submitted') return this.serialize(submission);
+    if (!submission.file_path) {
+      throw new NotFoundError('Upload your PDF or ZIP file before submitting.');
+    }
+    const updated = await this.repository.markSubmitted(submission.id);
+    if (!updated) throw new NotFoundError('The submission no longer exists.');
+    return this.serialize(updated);
+  }
+
+  async submitPaper(
+    assignmentId: Id,
+    profile: ProfileSnapshot,
+    password?: string,
+  ): Promise<PaperSubmission> {
+    return this.submitPaperInner(assignmentId, profile, password);
+  }
+
+  private async submitPaperInner(
+    assignmentId: Id,
+    profile: ProfileSnapshot,
+    password?: string,
+  ): Promise<PaperSubmission> {
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'quiz',
+    });
     if (!assignment.paperUploadEnabled) {
       throw new ForbiddenError('This assignment does not accept paper uploads.');
     }
@@ -106,7 +195,7 @@ export class SubmissionAppService {
 
   // ── Admin ─────────────────────────────────────────────────────────────────
 
-  async listForAssignment(assignmentId: string): Promise<PaperSubmission[]> {
+  async listForAssignment(assignmentId: Id): Promise<PaperSubmission[]> {
     if (!(await this.repository.assignmentExists(assignmentId))) {
       throw new NotFoundError('Quiz assignment not found.');
     }
@@ -119,16 +208,16 @@ export class SubmissionAppService {
     }));
   }
 
-  async getForAdmin(submissionId: string): Promise<PaperSubmission> {
+  async getForAdmin(submissionId: Id): Promise<PaperSubmission> {
     const row = await this.repository.findById(submissionId);
     if (!row) throw new NotFoundError('Paper submission not found.');
     return this.serialize(row);
   }
 
   async saveAnnotations(
-    pageId: string,
+    pageId: Id,
     annotations: PaperAnnotations,
-    adminId: string,
+    adminId: Id,
   ): Promise<PaperSubmissionPage> {
     const page = await this.repository.findPage(pageId);
     if (!page) throw new NotFoundError('Submitted page not found.');
@@ -149,6 +238,13 @@ export class SubmissionAppService {
       createdAt: iso(row.created_at)!,
       updatedAt: iso(row.updated_at)!,
       ...(row.page_count === undefined ? {} : { pageCount: row.page_count }),
+      ...(row.file_path
+        ? {
+            fileName: row.file_name ?? '',
+            fileMimeType: row.file_mime_type ?? null,
+            fileSizeBytes: row.file_size_bytes ?? null,
+          }
+        : {}),
     };
   }
 
@@ -158,6 +254,14 @@ export class SubmissionAppService {
       ...this.serializeMetadata(row),
       studentName: row.student_name,
       studentEmail: row.student_email,
+      ...(row.file_path
+        ? {
+            fileName: row.file_name ?? '',
+            fileMimeType: row.file_mime_type ?? null,
+            fileSizeBytes: row.file_size_bytes ?? null,
+            fileUrl: await contentStorage.signedUrl(row.file_path),
+          }
+        : {}),
       pages: await Promise.all(pages.map((page) => this.toPage(page))),
     };
   }

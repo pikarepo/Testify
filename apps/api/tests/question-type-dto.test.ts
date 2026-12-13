@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  PracticeQuerySchema,
-  QuestionListQuerySchema,
-  QuizAssignmentCreateDTOSchema,
-  QuizAssignmentUpdateDTOSchema,
-  StartAttemptDTOSchema,
+  practiceQueryDto,
+  questionListQueryDto,
+  quizAssignmentCreateDto,
+  quizAssignmentUpdateDto,
+  startAttemptDto,
 } from 'app-shared';
 
 const subjectId = '00000000-0000-4000-8000-000000000001';
@@ -27,9 +27,9 @@ function assignmentInput(extra: Record<string, unknown> = {}) {
   };
 }
 
-describe('StartAttemptDTOSchema question styles', () => {
+describe('startAttemptDto question styles', () => {
   test('accepts a unique list of up to five canonical styles', () => {
-    const parsed = StartAttemptDTOSchema.parse({
+    const parsed = startAttemptDto.parse({
       questionCount: 10,
       types: ['conceptual', 'scenario', 'application', 'analytical', 'direct'],
     });
@@ -37,22 +37,22 @@ describe('StartAttemptDTOSchema question styles', () => {
   });
 
   test('accepts the direct style and rejects a sixth style', () => {
-    expect(StartAttemptDTOSchema.parse({ types: ['direct'] }).types).toEqual(['direct']);
+    expect(startAttemptDto.parse({ types: ['direct'] }).types).toEqual(['direct']);
     expect(() =>
-      StartAttemptDTOSchema.parse({
+      startAttemptDto.parse({
         types: ['conceptual', 'scenario', 'application', 'analytical', 'direct', 'conceptual'],
       }),
     ).toThrow();
   });
 
   test('rejects unknown or duplicate style lists', () => {
-    expect(() => StartAttemptDTOSchema.parse({ types: ['case_study'] })).toThrow();
-    expect(() => StartAttemptDTOSchema.parse({ types: ['scenario', 'scenario'] })).toThrow();
-    expect(() => StartAttemptDTOSchema.parse({ types: ['mcq'] })).toThrow();
+    expect(() => startAttemptDto.parse({ types: ['case_study'] })).toThrow();
+    expect(() => startAttemptDto.parse({ types: ['scenario', 'scenario'] })).toThrow();
+    expect(() => startAttemptDto.parse({ types: ['mcq'] })).toThrow();
   });
 
   test('absent styles are left undefined', () => {
-    const parsed = StartAttemptDTOSchema.parse({});
+    const parsed = startAttemptDto.parse({});
     expect(parsed.types).toBeUndefined();
     expect('types' in parsed).toBe(false);
   });
@@ -60,12 +60,12 @@ describe('StartAttemptDTOSchema question styles', () => {
 
 describe('quiz assignment DTO question styles', () => {
   test('create accepts a unique style list, including direct', () => {
-    const parsed = QuizAssignmentCreateDTOSchema.parse(
+    const parsed = quizAssignmentCreateDto.parse(
       assignmentInput({ types: ['scenario', 'direct'] }),
     );
     expect(parsed.types).toEqual(['scenario', 'direct']);
     expect(() =>
-      QuizAssignmentCreateDTOSchema.parse(
+      quizAssignmentCreateDto.parse(
         assignmentInput({
           types: ['conceptual', 'scenario', 'application', 'analytical', 'direct', 'direct'],
         }),
@@ -74,45 +74,43 @@ describe('quiz assignment DTO question styles', () => {
   });
 
   test('create rejects invalid style values', () => {
+    expect(() => quizAssignmentCreateDto.parse(assignmentInput({ types: ['essay'] }))).toThrow();
     expect(() =>
-      QuizAssignmentCreateDTOSchema.parse(assignmentInput({ types: ['essay'] })),
-    ).toThrow();
-    expect(() =>
-      QuizAssignmentCreateDTOSchema.parse(assignmentInput({ types: ['mcq', 'mcq'] })),
+      quizAssignmentCreateDto.parse(assignmentInput({ types: ['mcq', 'mcq'] })),
     ).toThrow();
   });
 
   test('partial update accepts styles without injecting a default difficulty mode', () => {
-    const parsed = QuizAssignmentUpdateDTOSchema.parse({ types: ['application'] });
+    const parsed = quizAssignmentUpdateDto.parse({ types: ['application'] });
     expect(parsed.types).toEqual(['application']);
     expect(parsed.difficultyMode).toBeUndefined();
     expect('difficultyMode' in parsed).toBe(false);
-    expect(() => QuizAssignmentUpdateDTOSchema.parse({ types: [] })).not.toThrow();
-    expect(() => QuizAssignmentUpdateDTOSchema.parse({ types: ['nope'] })).toThrow();
+    expect(() => quizAssignmentUpdateDto.parse({ types: [] })).not.toThrow();
+    expect(() => quizAssignmentUpdateDto.parse({ types: ['nope'] })).toThrow();
   });
 });
 
-describe('PracticeQuerySchema question styles', () => {
+describe('practiceQueryDto question styles', () => {
   test('accepts comma-separated styles and the singular alias', () => {
-    const parsed = PracticeQuerySchema.parse({ types: 'analytical,scenario', type: 'application' });
+    const parsed = practiceQueryDto.parse({ types: 'analytical,scenario', type: 'application' });
     expect(parsed.types).toBe('analytical,scenario');
     expect(parsed.type).toBe('application');
   });
 
   test('rejects an invalid singular style', () => {
-    expect(() => PracticeQuerySchema.parse({ type: 'case_study' })).toThrow();
+    expect(() => practiceQueryDto.parse({ type: 'case_study' })).toThrow();
   });
 
   test('styles are optional', () => {
-    const parsed = PracticeQuerySchema.parse({});
+    const parsed = practiceQueryDto.parse({});
     expect(parsed.types).toBeUndefined();
     expect(parsed.type).toBeUndefined();
   });
 });
 
-describe('QuestionListQuerySchema catalog filters', () => {
+describe('questionListQueryDto catalog filters', () => {
   test('accepts comma-separated styles, answer formats and a difficulty mode', () => {
-    const parsed = QuestionListQuerySchema.parse({
+    const parsed = questionListQueryDto.parse({
       types: 'scenario,analytical',
       questionKinds: 'mcq,short_answer',
       difficultyMode: 'difficult',
@@ -123,7 +121,7 @@ describe('QuestionListQuerySchema catalog filters', () => {
   });
 
   test('rejects invalid modes and over-long filters', () => {
-    expect(() => QuestionListQuerySchema.parse({ difficultyMode: 'random' })).toThrow();
-    expect(() => QuestionListQuerySchema.parse({ types: 'a'.repeat(81) })).toThrow();
+    expect(() => questionListQueryDto.parse({ difficultyMode: 'random' })).toThrow();
+    expect(() => questionListQueryDto.parse({ types: 'a'.repeat(81) })).toThrow();
   });
 });

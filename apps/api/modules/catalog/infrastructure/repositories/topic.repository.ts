@@ -1,4 +1,4 @@
-import type { CatalogTopic } from 'app-shared';
+import type { CatalogTopic, Id } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { MAX_LIST_ROWS } from '../../../../lib/pagination';
 import { softRead, type TopicRow, toTopic } from './catalog-shared';
@@ -23,8 +23,8 @@ async function loadTopics(
 }
 
 export function listTopics(
-  chapterId?: string,
-  subjectId?: string,
+  chapterId?: Id,
+  subjectId?: Id,
   limit = 1_000,
   offset = 0,
 ): Promise<CatalogTopic[]> {
@@ -60,7 +60,7 @@ export function listTopicsInChapters(
 }
 
 export async function createTopic(input: {
-  chapterId: string;
+  chapterId: Id;
   title: string;
   description: string;
   position: number;
@@ -77,7 +77,7 @@ export async function createTopic(input: {
 }
 
 export async function updateTopic(
-  id: string,
+  id: Id,
   input: Partial<{ title: string; description: string; position: number; weightPercent: number }>,
 ): Promise<CatalogTopic> {
   const columns: string[] = [];
@@ -109,6 +109,6 @@ export async function updateTopic(
   return toTopic(row!);
 }
 
-export async function deleteTopic(id: string): Promise<void> {
+export async function deleteTopic(id: Id): Promise<void> {
   await execute('delete from public.topics where id = $1', [id], 'Could not delete the topic.');
 }

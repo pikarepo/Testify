@@ -1,3 +1,4 @@
+import type { Id } from 'app-shared';
 export const COLUMNS = [
   'question_id',
   'image_path',
@@ -60,10 +61,7 @@ export function toAssetSet(row: AssetRow): QuestionAssetSet {
   };
 }
 
-export function toRow(
-  questionId: string,
-  assets: QuestionAssetSet,
-): AssetRow & { updated_at: string } {
+export function toRow(questionId: Id, assets: QuestionAssetSet): AssetRow & { updated_at: string } {
   return {
     question_id: questionId,
     image_path: assets.image?.path ?? null,

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { Application } from '../composition-root';
+import { createAgentBridgeRoutes } from '../modules/agent-bridge/presentation/agent-bridge.routes';
 import { createAnalyticsRoutes } from '../modules/analytics/presentation/analytics.routes';
 import { createAttemptRoutes } from '../modules/attempt/presentation/attempt.routes';
 import { createAuthRoutes } from '../modules/auth/presentation/auth.routes';
@@ -26,6 +27,7 @@ export function createRoutes({ modules }: Application) {
   routes.route('/attempts', createAttemptRoutes(modules.attempt.controller));
   routes.route('/analytics', createAnalyticsRoutes(modules.analytics.controller));
   routes.route('/admin/settings', createSettingsRoutes(modules.settings.controller));
+  routes.route('/agent-bridge', createAgentBridgeRoutes(modules.agentBridge.controller));
   routes.route('/submissions', createSubmissionRoutes(modules.submissions.controller));
 
   return routes;

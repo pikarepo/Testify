@@ -1,4 +1,5 @@
 import { BadRequestError } from 'app-domain';
+import type { Id } from 'app-shared';
 import { isBootstrapAdmin } from '../../../lib/env';
 import type { BlocklistRepository } from '../infrastructure/blocklist.repository';
 
@@ -30,7 +31,7 @@ export class BlocklistAppService {
     });
   }
 
-  isBlocked(userId: string): boolean {
+  isBlocked(userId: Id): boolean {
     return this.blocked.has(userId);
   }
 
@@ -39,16 +40,16 @@ export class BlocklistAppService {
   }
 
   async set(
-    actorId: string,
-    targetId: string,
+    actorId: Id,
+    targetId: Id,
     blocked: boolean,
     reason?: string,
-  ): Promise<{ userIds: string[]; reason?: string }> {
+  ): Promise<{ userIds: Id[]; reason?: string }> {
     if (blocked && actorId === targetId) {
       throw new BadRequestError('You cannot block your own account.');
     }
 
-    return this.enqueue<{ userIds: string[]; reason?: string }>(async () => {
+    return this.enqueue<{ userIds: Id[]; reason?: string }>(async () => {
       await this.repository.setOne(targetId, blocked, reason, actorId);
 
       // Only mutate the cache after persistence succeeds, and only for the target.

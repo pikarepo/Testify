@@ -1,4 +1,4 @@
-import type { CatalogQuestion } from 'app-shared';
+import type { CatalogQuestion, Id } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { normalizeQuestionKind, nullableText } from '../question-kind';
 import {
@@ -67,10 +67,7 @@ export function createQuestions(inputs: QuestionWriteInput[]): Promise<CatalogQu
   return insertQuestions(inputs, 'Could not upload the questions.');
 }
 
-export async function updateQuestion(
-  id: string,
-  input: QuestionUpdateInput,
-): Promise<CatalogQuestion> {
+export async function updateQuestion(id: Id, input: QuestionUpdateInput): Promise<CatalogQuestion> {
   const columns: string[] = [];
   const values: unknown[] = [];
   const set = (column: string, value: unknown) => {
@@ -108,7 +105,7 @@ export async function updateQuestion(
   return toQuestion(row!);
 }
 
-export async function findQuestion(id: string): Promise<CatalogQuestion | null> {
+export async function findQuestion(id: Id): Promise<CatalogQuestion | null> {
   const row = await queryOne<QuestionRow>(
     `select ${QUESTION_COLUMNS} from public.questions where id = $1`,
     [id],
@@ -117,7 +114,7 @@ export async function findQuestion(id: string): Promise<CatalogQuestion | null> 
   return row ? toQuestion(row) : null;
 }
 
-export async function deleteQuestion(id: string): Promise<void> {
+export async function deleteQuestion(id: Id): Promise<void> {
   await execute(
     'delete from public.questions where id = $1',
     [id],

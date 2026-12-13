@@ -1,15 +1,10 @@
-// packages/shared/api-response.types.ts
-//
-// Mirrors the envelope shapes produced by registerErrorHandler() and the
-// ok/created/accepted/noContent/paginated helpers on the backend.
-// This is the ONLY file that describes what the wire format looks like —
-// http-client.ts is the only file allowed to import it.
-
 export interface PaginationMeta {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
 }
 
 export interface ApiIssue {
@@ -34,7 +29,7 @@ export interface ApiErrorResponse {
     code: string;
     message: string;
     issues?: ApiIssue[];
-    stack?: string; // dev-only, never rely on this in the client
+    stack?: string;
   };
 }
 

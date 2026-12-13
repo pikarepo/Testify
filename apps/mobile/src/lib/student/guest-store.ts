@@ -6,6 +6,7 @@ import type {
   SubmittedAnswer,
 } from 'app-domain';
 import { storageAdapter } from 'app-frontend';
+import type { Id } from 'app-shared';
 
 /**
  * Guest attempts are stored on this device only, in the same SQLite-backed
@@ -19,13 +20,13 @@ import { storageAdapter } from 'app-frontend';
 const ATTEMPTS_KEY = 'go-quiz:guest-attempts';
 
 export interface GuestAttemptRecord {
-  id: string;
-  classId: string;
-  studentId: string;
-  midtermId: string | null;
-  subjectId: string | null;
-  chapterId: string | null;
-  assignmentId: string | null;
+  id: Id;
+  classId: Id;
+  studentId: Id;
+  midtermId: Id | null;
+  subjectId: Id | null;
+  chapterId: Id | null;
+  assignmentId: Id | null;
   startedAt: string;
   submittedAt: string | null;
   expiresAt: string;
@@ -83,7 +84,7 @@ export async function putGuestAttempt(record: GuestAttemptRecord): Promise<void>
  * synchronous step makes the two operations atomic with respect to each other.
  */
 export function updateGuestAttempt(
-  id: string,
+  id: Id,
   update: (record: GuestAttemptRecord) => GuestAttemptRecord,
 ): GuestAttemptRecord | null {
   const records = readAll();
@@ -96,7 +97,7 @@ export function updateGuestAttempt(
   return next;
 }
 
-export async function getGuestAttempt(id: string): Promise<GuestAttemptRecord | null> {
+export async function getGuestAttempt(id: Id): Promise<GuestAttemptRecord | null> {
   return readAll().find((entry) => entry.id === id) ?? null;
 }
 
@@ -104,7 +105,7 @@ export async function listGuestAttempts(): Promise<GuestAttemptRecord[]> {
   return [...readAll()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
-export async function deleteGuestAttempt(id: string): Promise<void> {
+export async function deleteGuestAttempt(id: Id): Promise<void> {
   writeAll(readAll().filter((entry) => entry.id !== id));
 }
 

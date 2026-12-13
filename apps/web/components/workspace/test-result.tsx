@@ -156,6 +156,15 @@ export function TestResult({ grade, onReset }: { grade: ResultGrade | null; onRe
             const written =
               response.questionKind === 'short_answer' || response.questionKind === 'long_answer';
             const pending = response.gradingStatus === 'pending_review';
+            let statusText = 'Wrong';
+            let statusClass = 'bg-destructive-soft text-destructive';
+            if (pending) {
+              statusText = 'Pending';
+              statusClass = 'bg-warning-soft text-warning';
+            } else if (response.isCorrect) {
+              statusText = 'Correct';
+              statusClass = 'bg-success-soft text-success';
+            }
             return (
               <li key={response.questionId} className="list-row">
                 <div className="flex min-w-0 items-start justify-between gap-2">
@@ -166,14 +175,10 @@ export function TestResult({ grade, onReset }: { grade: ResultGrade | null; onRe
                   <span
                     className={cn(
                       'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-fluid-2xs font-medium',
-                      pending
-                        ? 'bg-warning-soft text-warning'
-                        : response.isCorrect
-                          ? 'bg-success-soft text-success'
-                          : 'bg-destructive-soft text-destructive',
+                      statusClass,
                     )}
                   >
-                    {pending ? 'Pending' : response.isCorrect ? 'Correct' : 'Wrong'}
+                    {statusText}
                   </span>
                 </div>
                 <p className="t-meta mt-1 whitespace-pre-wrap break-words rounded-xl border border-border/60 bg-surface-muted px-2 py-1.5">

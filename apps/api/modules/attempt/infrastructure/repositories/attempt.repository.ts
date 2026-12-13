@@ -5,6 +5,7 @@ import type {
   IAttemptRepository,
   SubmittedAnswer,
 } from 'app-domain';
+import type { Id } from 'app-shared';
 import type { AttemptSubmission } from '../../application/ports/AttemptSubmission';
 import { AttemptQueryRepository } from './attempt-query.repository';
 import { AttemptReviewRepository } from './attempt-review.repository';
@@ -29,11 +30,11 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.writes.create(state);
   }
 
-  findById(id: string): Promise<AttemptState | null> {
+  findById(id: Id): Promise<AttemptState | null> {
     return this.reads.findById(id);
   }
 
-  findActiveByStudent(studentId: string): Promise<AttemptState | null> {
+  findActiveByStudent(studentId: Id): Promise<AttemptState | null> {
     return this.reads.findActiveByStudent(studentId);
   }
 
@@ -42,7 +43,7 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
   }
 
   extend(input: {
-    attemptId: string;
+    attemptId: Id;
     expiresAt: Date;
     extendedSeconds: number;
   }): Promise<AttemptSummary | null> {
@@ -53,17 +54,17 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.writes.markVoided(input);
   }
 
-  findSummary(id: string): Promise<AttemptSummary | null> {
+  findSummary(id: Id): Promise<AttemptSummary | null> {
     return this.reads.findSummary(id);
   }
 
-  findResponses(attemptId: string): Promise<GradedResponse[]> {
+  findResponses(attemptId: Id): Promise<GradedResponse[]> {
     return this.reads.findResponses(attemptId);
   }
 
   updateResponseReview(input: {
-    attemptId: string;
-    questionId: string;
+    attemptId: Id;
+    questionId: Id;
     awardedMarks: number;
     feedback: string | null;
   }): Promise<GradedResponse | null> {
@@ -77,12 +78,12 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
   }
 
   saveSubmission(input: {
-    attemptId: string;
-    studentId: string;
+    attemptId: Id;
+    studentId: Id;
     grade: Parameters<AttemptSubmission['submit']>[0]['grade'];
     submittedAt: Date;
-    subjectId?: string | null;
-    midtermId?: string | null;
+    subjectId?: Id | null;
+    midtermId?: Id | null;
   }): Promise<void> {
     return this.writes.saveSubmission(input);
   }
@@ -91,7 +92,7 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.writes.submit(input);
   }
 
-  listByStudent(studentId: string): Promise<AttemptSummary[]> {
+  listByStudent(studentId: Id): Promise<AttemptSummary[]> {
     return this.reads.listByStudent(studentId);
   }
 
@@ -99,7 +100,7 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.reads.listAll();
   }
 
-  countSubmitted(studentId: string): Promise<number> {
+  countSubmitted(studentId: Id): Promise<number> {
     return this.reads.countSubmitted(studentId);
   }
 }

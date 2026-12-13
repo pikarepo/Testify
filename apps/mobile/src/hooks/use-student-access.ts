@@ -1,5 +1,6 @@
 import type { ProfileSnapshot } from 'app-domain';
 import { useAuthStatus, useMe } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { useMemo, useSyncExternalStore } from 'react';
 import { type GuestClass, getGuestClassSnapshot, subscribeGuestClass } from '@/lib/guest-class';
 
@@ -13,7 +14,7 @@ export interface StudentAccess {
   loading: boolean;
   profile: ProfileSnapshot | undefined;
   guestClass: GuestClass | null;
-  classId: string | null;
+  classId: Id | null;
   className: string | null;
   hasClass: boolean;
   needsClass: boolean;

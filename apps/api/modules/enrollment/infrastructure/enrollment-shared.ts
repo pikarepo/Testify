@@ -1,8 +1,8 @@
-import type { ClassRoom, Semester } from 'app-shared';
+import type { ClassRoom, Id, Semester } from 'app-shared';
 import { toDatabaseError } from '../../../lib/db-errors';
 
 export interface EnrollmentCodeRow {
-  id: string;
+  id: Id;
   class_id: string;
   code: string;
   code_normalized: string;
@@ -17,7 +17,7 @@ export interface EnrollmentCodeRow {
 }
 
 export interface ClassRow {
-  id: string;
+  id: Id;
   code: string;
   name: string;
   semester_id: string;
@@ -25,7 +25,7 @@ export interface ClassRow {
 }
 
 export interface SemesterRow {
-  id: string;
+  id: Id;
   code: string;
   name: string;
   starts_on: string | null;

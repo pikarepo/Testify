@@ -1,4 +1,5 @@
-import { QUESTION_TYPES, type QuestionTypeValue } from 'app-shared';
+import { QUESTION_TYPES } from 'app-domain';
+import type { Id, QuestionTypeValue, searchType } from 'app-shared';
 
 const DIRECT_TYPE = 'direct' as const;
 
@@ -60,7 +61,7 @@ export function normalizeQuestionType(value: string): QuestionTypeFilter | undef
 }
 
 /** Reads `type`/`types` deep links defensively; unknown values are ignored. */
-export function parseQuestionTypeQuery(search: string): QuestionTypeFilter[] {
+export function parseQuestionTypeQuery(search: searchType): QuestionTypeFilter[] {
   const params = new URLSearchParams(search);
   const values = [...multiParam(params, 'types'), ...multiParam(params, 'type')];
   return [
@@ -79,12 +80,12 @@ export function questionTypeLabel(value: string | null | undefined): string | nu
 }
 
 export interface MidtermScopeLike {
-  id: string;
+  id: Id;
   isActive?: boolean;
 }
 
 export interface MidtermProgressScopeLike {
-  midtermId: string;
+  midtermId: Id;
   isActive?: boolean;
   current?: boolean;
 }
@@ -94,7 +95,7 @@ export interface MidtermProgressScopeLike {
  * only fallbacks so students never have to pick a semester or midterm.
  */
 export function resolveCurrentMidtermId(
-  currentMidtermId: string | null | undefined,
+  currentMidtermId: Id | null | undefined,
   progressMidterms: readonly MidtermProgressScopeLike[] = [],
   catalogMidterms: readonly MidtermScopeLike[] = [],
 ): string {

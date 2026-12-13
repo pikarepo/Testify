@@ -131,15 +131,18 @@ export function QuestionFilters({
     (counts?.difficulties?.length ?? 0) > 0;
   const kindCount = (kind: QuestionKindFilter) => {
     const found = counts?.questionKinds?.find((entry) => entry.kind === kind)?.count;
-    return found ?? (hasAnyCounts ? 0 : undefined);
+    if (found != null) return found;
+    return hasAnyCounts ? 0 : undefined;
   };
   const typeCount = (type: QuestionTypeFilter) => {
     const found = counts?.questionTypes?.find((entry) => entry.type === type)?.count;
-    return found ?? (hasAnyCounts ? 0 : undefined);
+    if (found != null) return found;
+    return hasAnyCounts ? 0 : undefined;
   };
   const difficultyCount = (mode: DifficultyModeFilter) => {
     const found = counts?.difficulties?.find((entry) => entry.level === mode)?.count;
-    return found ?? (hasAnyCounts ? 0 : undefined);
+    if (found != null) return found;
+    return hasAnyCounts ? 0 : undefined;
   };
   const totalKinds = hasAnyCounts
     ? (counts?.questionKinds?.reduce((sum, entry) => sum + entry.count, 0) ?? 0)

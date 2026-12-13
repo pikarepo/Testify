@@ -2,40 +2,45 @@ import type { QuestionSnapshot } from 'app-domain';
 import type {
   DifficultyLevelValue,
   DifficultyModeValue,
+  descriptionType,
+  Id,
+  labelType,
+  nameType,
   QuestionKindValue,
   QuestionTypeValue,
+  Slug,
+  titleType,
 } from 'app-shared';
 import { type HttpRequestOptions, http } from '../../lib';
-
 export interface QuizSubjectOption {
-  id: string;
-  slug: string;
-  name: string;
+  id: Id;
+  slug: Slug;
+  name: nameType;
 }
 
 export interface QuizChapterOption {
-  id: string;
-  subjectId?: string;
-  title: string;
+  id: Id;
+  subjectId?: Id;
+  title: titleType;
   weightPercent: number;
   questionCount: number;
 }
 
 export interface QuizBlueprintFilters {
-  questionKinds: Array<{ kind: QuestionKindValue; label: string; count: number }>;
-  questionTypes?: Array<{ type: QuestionTypeValue; label?: string; count?: number }>;
+  questionKinds: Array<{ kind: QuestionKindValue; label: labelType; count: number }>;
+  questionTypes?: Array<{ type: QuestionTypeValue; label?: labelType; count?: number }>;
   difficulties: Array<{ level: DifficultyLevelValue; count: number }>;
   difficultyModes: DifficultyModeValue[];
 }
 
 export interface QuizBlueprint {
-  subject: string;
-  subjectId?: string;
+  subject: nameType;
+  subjectId?: Id;
   totalQuestions: number;
   categories: Array<{
-    id: string;
-    name: string;
-    description: string;
+    id: Id;
+    name: nameType;
+    description: descriptionType;
     weightPercent: number;
     sortOrder: number;
     questionCount: number;
@@ -53,7 +58,7 @@ export interface QuizBlueprint {
 }
 
 export interface PracticeQuestion extends QuestionSnapshot {
-  categoryName: string;
+  categoryName: nameType;
 }
 
 export interface PracticeResult {
@@ -65,19 +70,19 @@ export interface PracticeResult {
 
 export interface BankStats {
   total: number;
-  byCategory: Array<{ categoryId: string; count: number }>;
+  byCategory: Array<{ categoryId: Id; count: number }>;
   byDifficulty: Array<{ difficulty: DifficultyLevelValue; count: number }>;
-  byType: Array<{ type: string; count: number }>;
+  byType: Array<{ type: QuestionTypeValue; count: number }>;
   byQuestionKind: Array<{ questionKind: QuestionKindValue; count: number }>;
 }
 
 export interface PracticeInput {
   count: number;
-  categoryIds?: string[];
-  subjectId?: string;
-  chapterId?: string;
-  topicIds?: string[];
-  midtermId?: string;
+  categoryIds?: Id[];
+  subjectId?: Id;
+  chapterId?: Id;
+  topicIds?: Id[];
+  midtermId?: Id;
   /** Answer formats to draw from, e.g. `['mcq', 'short_answer']` (CSV on the wire). */
   questionKinds?: QuestionKindValue[];
   /** Question styles; empty/absent means all styles. Canonical request field: `types`. */
@@ -87,10 +92,10 @@ export interface PracticeInput {
 }
 
 export interface QuizBlueprintScope {
-  subjectId?: string;
-  chapterId?: string;
-  topicIds?: string[];
-  midtermId?: string;
+  subjectId?: Id;
+  chapterId?: Id;
+  topicIds?: Id[];
+  midtermId?: Id;
   questionKinds?: QuestionKindValue[];
   types?: QuestionTypeValue[];
   difficultyMode?: DifficultyModeValue;
@@ -139,7 +144,7 @@ export class QuizService {
     return http.get<PracticeResult>(`/quiz/practice?${params.toString()}`, options);
   }
 
-  getBankStats(subjectId?: string, options?: HttpRequestOptions): Promise<BankStats> {
+  getBankStats(subjectId?: Id, options?: HttpRequestOptions): Promise<BankStats> {
     const params = new URLSearchParams();
     if (subjectId) params.set('subjectId', subjectId);
     const suffix = params.toString();

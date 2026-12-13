@@ -1,16 +1,16 @@
 'use client';
 
 import type { QuizChapterOption, QuizSubjectOption } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { BookOpen, Check, ChevronDown, Layers3 } from 'lucide-react';
 import { useState } from 'react';
-
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/workspace/primitives';
 import { cn } from '@/lib/utils';
 
 export const ALL_CHAPTERS = '__all__';
 
-export function resolveChapterId(chapterId: string): string | undefined {
+export function resolveChapterId(chapterId: Id): string | undefined {
   return chapterId && chapterId !== ALL_CHAPTERS ? chapterId : undefined;
 }
 
@@ -29,25 +29,33 @@ export function SubjectChapterPicker({
 }: {
   subjects: QuizSubjectOption[];
   chapters: QuizChapterOption[];
-  subjectId: string;
-  chapterId: string;
+  subjectId: Id;
+  chapterId: Id;
   loading?: boolean;
-  onSubjectChange: (nextSubjectId: string) => void;
-  onChapterChange: (nextChapterId: string) => void;
+  onSubjectChange: (nextSubjectId: Id) => void;
+  onChapterChange: (nextChapterId: Id) => void;
 }) {
   const totalChapterQuestions = chapters.reduce((sum, chapter) => sum + chapter.questionCount, 0);
   const allChaptersActive = chapterId === ALL_CHAPTERS;
   const [open, setOpen] = useState(!subjectId || !chapterId);
   const subjectName = subjects.find((subject) => subject.id === subjectId)?.name;
+  let chapterStatusText = 'Required';
+  if (!subjectId) {
+    chapterStatusText = 'Pick a subject first';
+  } else if (chapterId) {
+    chapterStatusText = 'Selected';
+  }
   const chapterName =
     chapterId === ALL_CHAPTERS
       ? 'All chapters'
       : chapters.find((chapter) => chapter.id === chapterId)?.title;
-  const summary = subjectName
-    ? `${subjectName}${chapterName ? ` · ${chapterName}` : ' · Choose a chapter'}`
-    : 'Choose a subject and chapter';
+  let summary = 'Choose a subject and chapter';
+  if (subjectName) {
+    const chapterSuffix = chapterName ? ` · ${chapterName}` : ' · Choose a chapter';
+    summary = `${subjectName}${chapterSuffix}`;
+  }
 
-  function handleChapterPick(nextChapterId: string) {
+  function handleChapterPick(nextChapterId: Id) {
     onChapterChange(nextChapterId);
   }
 
@@ -167,9 +175,7 @@ export function SubjectChapterPicker({
                     <Layers3 className="size-3.5" aria-hidden />
                     Chapter
                   </span>
-                  <span className="t-meta text-muted-foreground">
-                    {!subjectId ? 'Pick a subject first' : chapterId ? 'Selected' : 'Required'}
-                  </span>
+                  <span className="t-meta text-muted-foreground">{chapterStatusText}</span>
                 </div>
                 {!subjectId ? (
                   <div className="rounded-xl border border-dashed border-border bg-surface-muted px-4 py-4 text-center">

@@ -1,4 +1,4 @@
-import type { ApiIssue } from 'app-shared';
+import type { ApiIssue, tokenType, urlInputType } from 'app-shared';
 import { authAdapter } from '../adapters/auth';
 import { HttpError } from './http-error';
 
@@ -7,7 +7,7 @@ const envBaseUrl = typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_API
 let baseUrl = envBaseUrl?.trim() ? envBaseUrl.replace(/\/$/, '') : '/api';
 
 /** Point the SDK at the API. Defaults to same-origin `/api`. */
-export function configureApiBaseUrl(url: string): void {
+export function configureApiBaseUrl(url: urlInputType): void {
   baseUrl = url.replace(/\/$/, '');
 }
 
@@ -34,7 +34,7 @@ interface InternalRequestOptions extends HttpRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   /** Token captured once by `authorizedFetch`; used for the header and 401 check. */
-  accessToken?: string | null;
+  accessToken?: tokenType | null;
 }
 
 /** Header the API accepts as proof of guest class enrollment. */
@@ -281,25 +281,25 @@ async function requestBlob(endpoint: string, options: HttpRequestOptions = {}): 
 }
 
 export const http = {
-  get: <T>(url: string, options?: HttpRequestOptions) =>
+  get: <T>(url: urlInputType, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'GET' }),
 
-  post: <T>(url: string, body?: unknown, options?: HttpRequestOptions) =>
+  post: <T>(url: urlInputType, body?: unknown, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'POST', body }),
 
-  patch: <T>(url: string, body?: unknown, options?: HttpRequestOptions) =>
+  patch: <T>(url: urlInputType, body?: unknown, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'PATCH', body }),
 
-  put: <T>(url: string, body?: unknown, options?: HttpRequestOptions) =>
+  put: <T>(url: urlInputType, body?: unknown, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'PUT', body }),
 
-  delete: <T>(url: string, body?: unknown, options?: HttpRequestOptions) =>
+  delete: <T>(url: urlInputType, body?: unknown, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'DELETE', body }),
 
-  upload: <T>(url: string, body: FormData, options?: HttpRequestOptions) =>
+  upload: <T>(url: urlInputType, body: FormData, options?: HttpRequestOptions) =>
     request<T>(url, { ...options, method: 'POST', body }),
 
   /** Authenticated binary download; errors go through HttpError like other calls. */
-  download: (url: string, options?: HttpRequestOptions) =>
+  download: (url: urlInputType, options?: HttpRequestOptions) =>
     requestBlob(url, { ...options, timeoutMs: options?.timeoutMs ?? 120_000 }),
 };

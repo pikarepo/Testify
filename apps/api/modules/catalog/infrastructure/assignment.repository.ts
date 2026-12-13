@@ -1,4 +1,4 @@
-import type { QuizAssignment } from 'app-shared';
+import type { Id, QuizAssignment } from 'app-shared';
 import { query, queryOne, transaction } from '../../../lib/db';
 import {
   type AssignmentRow,
@@ -21,7 +21,7 @@ export class AssignmentRepository {
     return rows.map(toAssignment);
   }
 
-  async findById(id: string): Promise<QuizAssignment | null> {
+  async findById(id: Id): Promise<QuizAssignment | null> {
     const row = await queryOne<AssignmentRow>(
       `${SELECT_ASSIGNMENT} where a.id = $1`,
       [id],
@@ -31,8 +31,8 @@ export class AssignmentRepository {
   }
 
   /** Direct lookup so scope checks are never affected by list truncation. */
-  async hasMidtermReference(midtermId: string, activeOnly = false): Promise<boolean> {
-    const row = await queryOne<{ id: string }>(
+  async hasMidtermReference(midtermId: Id, activeOnly = false): Promise<boolean> {
+    const row = await queryOne<{ id: Id }>(
       `select id from public.quiz_assignments
        where midterm_id = $1 ${activeOnly ? 'and is_active = true' : ''}
        limit 1`,

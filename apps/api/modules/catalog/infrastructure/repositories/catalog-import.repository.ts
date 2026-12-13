@@ -1,3 +1,4 @@
+import type { Id } from 'app-shared';
 import { canonicalText } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { normalizeQuestionKind, nullableText } from '../question-kind';
@@ -16,7 +17,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 /**
  * Fallback source for databases where the 0018 columns exist but the
  * transactional importer wrapper was not deployed. Values are read straight
- * from the shared ImportQuestionSchema payload; the RPC ignores unknown keys.
+ * from the shared importQuestionDto payload; the RPC ignores unknown keys.
  */
 function collectImportQuestionExtras(payload: unknown): ImportQuestionExtraPatch[] {
   const root = asRecord(payload);
@@ -58,7 +59,7 @@ async function resolveImportSubjectId(payload: unknown): Promise<string | null> 
   if (!subject) return null;
   if (typeof subject.id === 'string' && subject.id) return subject.id;
   if (typeof subject.slug === 'string' && subject.slug) {
-    const row = await queryOne<{ id: string }>(
+    const row = await queryOne<{ id: Id }>(
       'select id from public.subjects where slug = $1',
       [subject.slug],
       'Could not resolve the imported subject.',
@@ -69,7 +70,7 @@ async function resolveImportSubjectId(payload: unknown): Promise<string | null> 
 }
 
 interface ImportRow {
-  id: string;
+  id: Id;
   prompt: string;
   question_kind?: string | null;
   expected_answer?: string | null;
@@ -108,7 +109,7 @@ async function persistImportQuestionExtras(payload: unknown): Promise<void> {
     }
   }
 
-  const groups = new Map<string, { patch: Record<string, unknown>; ids: string[] }>();
+  const groups = new Map<string, { patch: Record<string, unknown>; ids: Id[] }>();
   for (const entry of extras) {
     for (const id of idsByPrompt.get(entry.prompt) ?? []) {
       const row = rowsById.get(id);

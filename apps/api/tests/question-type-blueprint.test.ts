@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { Attempt, type AttemptQuestionSnapshot, type ProfileSnapshot } from 'app-domain';
-import { QuizScopeQuerySchema } from 'app-shared';
+import type { AttemptQuestionSnapshot, ProfileSnapshot } from 'app-domain';
+import { Attempt } from 'app-domain';
+import { quizScopeQueryDto } from 'app-shared';
 import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
 import { QuizAppService } from '../modules/quiz/application/quiz.app.service';
 
@@ -92,7 +93,7 @@ function blueprintService(rows: ReturnType<typeof bankRow>[]): QuizAppService {
 
 describe('blueprint query contract', () => {
   test('keeps style, format and mode filters through Zod parsing', () => {
-    const scope = QuizScopeQuerySchema.parse({
+    const scope = quizScopeQueryDto.parse({
       subjectId,
       questionKinds: 'mcq,short_answer',
       types: 'case_study,applied',
@@ -131,7 +132,7 @@ describe('blueprint counts from actual bank rows', () => {
   test('questionKinds=mcq counts both the imported and the direct MCQ', async () => {
     const blueprint = await blueprintService(rows).getBlueprint(
       admin,
-      QuizScopeQuerySchema.parse({ subjectId, questionKinds: 'mcq' }),
+      quizScopeQueryDto.parse({ subjectId, questionKinds: 'mcq' }),
     );
     expect(blueprint.totalQuestions).toBe(2);
     expect(blueprint.categories[0]?.questionCount).toBe(2);
@@ -149,7 +150,7 @@ describe('blueprint counts from actual bank rows', () => {
   test('types=scenario filters styles independently of answer format', async () => {
     const blueprint = await blueprintService(rows).getBlueprint(
       admin,
-      QuizScopeQuerySchema.parse({ subjectId, types: 'scenario' }),
+      quizScopeQueryDto.parse({ subjectId, types: 'scenario' }),
     );
     expect(blueprint.totalQuestions).toBe(2);
     expect(blueprint.filters?.questionTypes).toEqual([
@@ -165,7 +166,7 @@ describe('blueprint counts from actual bank rows', () => {
   test('format and style filters combine', async () => {
     const blueprint = await blueprintService(rows).getBlueprint(
       admin,
-      QuizScopeQuerySchema.parse({ subjectId, questionKinds: 'mcq', types: 'scenario' }),
+      quizScopeQueryDto.parse({ subjectId, questionKinds: 'mcq', types: 'scenario' }),
     );
     expect(blueprint.totalQuestions).toBe(1);
     expect(blueprint.categories[0]?.questionCount).toBe(1);
@@ -179,7 +180,7 @@ describe('blueprint counts from actual bank rows', () => {
     for (const query of [{ types: '' }, { types: 'not-a-style' }, { questionKinds: '' }]) {
       const blueprint = await blueprintService(rows).getBlueprint(
         admin,
-        QuizScopeQuerySchema.parse({ subjectId, ...query }),
+        quizScopeQueryDto.parse({ subjectId, ...query }),
       );
       expect(blueprint.totalQuestions).toBe(3);
       expect(blueprint.categories[0]?.questionCount).toBe(3);
@@ -203,7 +204,7 @@ describe('blueprint counts from actual bank rows', () => {
     for (const types of ['direct', 'diect']) {
       const blueprint = await blueprintService(directRows).getBlueprint(
         admin,
-        QuizScopeQuerySchema.parse({ subjectId, types }),
+        quizScopeQueryDto.parse({ subjectId, types }),
       );
       expect(blueprint.totalQuestions).toBe(1);
       expect(blueprint.categories[0]?.questionCount).toBe(1);
@@ -217,7 +218,7 @@ describe('blueprint counts from actual bank rows', () => {
   test('difficultyMode narrows the same filtered rows', async () => {
     const blueprint = await blueprintService(rows).getBlueprint(
       admin,
-      QuizScopeQuerySchema.parse({ subjectId, difficultyMode: 'easy' }),
+      quizScopeQueryDto.parse({ subjectId, difficultyMode: 'easy' }),
     );
     expect(blueprint.totalQuestions).toBe(1);
     expect(blueprint.filters?.difficulties).toEqual([

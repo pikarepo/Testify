@@ -1,3 +1,5 @@
+import { normalizeEmailDomain } from 'app-shared';
+
 function positiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
@@ -50,9 +52,7 @@ export const env = {
   appUrl: (process.env.APP_URL ?? '').replace(/\/$/, ''),
   corsOrigins: csv(process.env.CORS_ORIGIN),
   adminBootstrapEmails: csv(process.env.ADMIN_BOOTSTRAP_EMAILS).map((email) => email.toLowerCase()),
-  allowedEmailDomains: csv(process.env.ALLOWED_EMAIL_DOMAINS).map((domain) =>
-    domain.toLowerCase().replace(/^@/, ''),
-  ),
+  allowedEmailDomains: csv(process.env.ALLOWED_EMAIL_DOMAINS).map(normalizeEmailDomain),
   redisUrl: process.env.REDIS_URL ?? '',
   trustProxy: process.env.TRUST_PROXY === 'true',
   /** Reverse proxies in front of the API; only the hops they append are trusted. */

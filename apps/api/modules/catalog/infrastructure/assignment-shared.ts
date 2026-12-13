@@ -1,4 +1,4 @@
-import type { QuizAssignment } from 'app-shared';
+import type { AssignmentType, Id, QuizAssignment } from 'app-shared';
 import type { PoolClient } from 'pg';
 import {
   type DifficultyModeValue,
@@ -9,7 +9,7 @@ import {
 import { ALL_QUESTION_TYPES, normalizeQuestionTypes } from './repositories/question-types';
 
 export interface AssignmentRow {
-  id: string;
+  id: Id;
   title: string;
   description: string;
   class_id: string;
@@ -32,6 +32,12 @@ export interface AssignmentRow {
   question_kinds: string[] | null;
   difficulty_mode: string | null;
   question_types: string[] | null;
+  assignment_type: string | null;
+  max_attempts: number | null;
+  instruction_file_path: string | null;
+  instruction_file_title: string | null;
+  instruction_file_mime_type: string | null;
+  instruction_file_size_bytes: number | null;
 }
 
 export const SELECT_ASSIGNMENT = `
@@ -39,7 +45,9 @@ export const SELECT_ASSIGNMENT = `
          a.subject_id, a.chapter_id, a.question_count, a.due_at, a.is_active,
          a.is_marked, a.target_all, a.paper_upload_enabled, a.access_password_hash,
          a.created_at, a.updated_at, a.created_by, a.question_kinds,
-         a.difficulty_mode, a.question_types,
+         a.difficulty_mode, a.question_types, a.assignment_type, a.max_attempts,
+         a.instruction_file_path, a.instruction_file_title,
+         a.instruction_file_mime_type, a.instruction_file_size_bytes,
          (select coalesce(json_agg(t.topic_id order by t.topic_id), '[]'::json)
             from public.quiz_assignment_topics t where t.assignment_id = a.id) as topic_ids,
          (select coalesce(json_agg(s.student_id order by s.student_id), '[]'::json)
@@ -59,6 +67,11 @@ export function toMode(value: unknown): DifficultyModeValue {
 export function toTypes(value: unknown): string[] {
   const types = normalizeQuestionTypes(value);
   return types.length > 0 ? types : [...ALL_QUESTION_TYPES];
+}
+
+/** Legacy rows (and anything unknown) are quizzes, the historic default. */
+export function toAssignmentType(value: unknown): AssignmentType {
+  return value === 'file_assignment' ? 'file_assignment' : 'quiz';
 }
 
 function iso(value: Date | string | null): string | null {
@@ -89,6 +102,12 @@ export function toAssignment(row: AssignmentRow): QuizAssignment {
     targetAll: row.target_all,
     studentIds: row.student_ids ?? [],
     paperUploadEnabled: row.paper_upload_enabled,
+    assignmentType: toAssignmentType(row.assignment_type),
+    maxAttempts: row.max_attempts ?? null,
+    instructionFilePath: row.instruction_file_path ?? null,
+    instructionFileTitle: row.instruction_file_title ?? '',
+    instructionFileMimeType: row.instruction_file_mime_type ?? null,
+    instructionFileSizeBytes: row.instruction_file_size_bytes ?? null,
     accessPasswordHash: row.access_password_hash ?? null,
     requiresPassword: Boolean(row.access_password_hash),
   } as QuizAssignment;
@@ -111,6 +130,15 @@ export function toRow(assignment: QuizAssignment): Record<string, unknown> {
     is_marked: assignment.isMarked,
     target_all: assignment.targetAll,
     paper_upload_enabled: assignment.paperUploadEnabled,
+    assignment_type: toAssignmentType(source.assignmentType),
+    max_attempts:
+      toAssignmentType(source.assignmentType) === 'quiz'
+        ? ((assignment.maxAttempts as number | null | undefined) ?? null)
+        : null,
+    instruction_file_path: assignment.instructionFilePath ?? null,
+    instruction_file_title: assignment.instructionFileTitle ?? '',
+    instruction_file_mime_type: assignment.instructionFileMimeType ?? null,
+    instruction_file_size_bytes: assignment.instructionFileSizeBytes ?? null,
     access_password_hash: assignment.accessPasswordHash ?? null,
     created_at: assignment.createdAt,
     updated_at: assignment.updatedAt,
@@ -126,19 +154,26 @@ export const UPSERT_ASSIGNMENTS = `
     id, title, description, class_id, midterm_id, student_id, subject_id,
     chapter_id, question_count, due_at, is_active, is_marked, target_all,
     paper_upload_enabled, access_password_hash, created_at, updated_at,
-    created_by, question_kinds, difficulty_mode, question_types
+    created_by, question_kinds, difficulty_mode, question_types,
+    assignment_type, max_attempts, instruction_file_path,
+    instruction_file_title, instruction_file_mime_type, instruction_file_size_bytes
   )
   select id, title, description, class_id, midterm_id, student_id, subject_id,
          chapter_id, question_count, due_at, is_active, is_marked, target_all,
          paper_upload_enabled, access_password_hash, created_at, updated_at,
-         created_by, question_kinds, difficulty_mode, question_types
+         created_by, question_kinds, difficulty_mode, question_types,
+         assignment_type, max_attempts, instruction_file_path,
+         instruction_file_title, instruction_file_mime_type, instruction_file_size_bytes
   from jsonb_to_recordset($1::jsonb) as x(
     id uuid, title text, description text, class_id uuid, midterm_id uuid,
     student_id uuid, subject_id uuid, chapter_id uuid, question_count integer,
     due_at timestamptz, is_active boolean, is_marked boolean, target_all boolean,
     paper_upload_enabled boolean, access_password_hash text, created_at timestamptz,
     updated_at timestamptz, created_by uuid, question_kinds text[],
-    difficulty_mode text, question_types text[]
+    difficulty_mode text, question_types text[],
+    assignment_type text, max_attempts integer, instruction_file_path text,
+    instruction_file_title text, instruction_file_mime_type text,
+    instruction_file_size_bytes integer
   )
   on conflict (id) do update set
     title = excluded.title,
@@ -159,11 +194,17 @@ export const UPSERT_ASSIGNMENTS = `
     created_by = excluded.created_by,
     question_kinds = excluded.question_kinds,
     difficulty_mode = excluded.difficulty_mode,
-    question_types = excluded.question_types`;
+    question_types = excluded.question_types,
+    assignment_type = excluded.assignment_type,
+    max_attempts = excluded.max_attempts,
+    instruction_file_path = excluded.instruction_file_path,
+    instruction_file_title = excluded.instruction_file_title,
+    instruction_file_mime_type = excluded.instruction_file_mime_type,
+    instruction_file_size_bytes = excluded.instruction_file_size_bytes`;
 
 export async function pruneStudents(
   client: PoolClient,
-  assignmentIds: string[],
+  assignmentIds: Id[],
   payload: unknown[],
 ): Promise<void> {
   // assignmentIds is passed separately from the desired rows so clearing the
@@ -180,7 +221,7 @@ export async function pruneStudents(
 }
 
 export async function pruneTopics(client: PoolClient, payload: unknown[]): Promise<void> {
-  const syncedIds = [...new Set(payload.map((row) => (row as { id: string }).id))];
+  const syncedIds = [...new Set(payload.map((row) => (row as { id: Id }).id))];
   await client.query(
     `delete from public.quiz_assignment_topics t
      where t.assignment_id = any($1::uuid[])

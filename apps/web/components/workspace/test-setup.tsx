@@ -1,6 +1,7 @@
 'use client';
 
 import type { QuestionTypeFilter } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { ArrowRight, Check, Clock3, Inbox, Play, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
@@ -51,10 +52,10 @@ export function TestSetup({
   activeAttempt: ActiveAttempt | null;
   loadingActive: boolean;
   currentMidtermName: string;
-  assignmentId: string;
-  subjectId: string;
-  chapterId: string;
-  topicIds: string[];
+  assignmentId: Id;
+  subjectId: Id;
+  chapterId: Id;
+  topicIds: Id[];
   count: number;
   kinds: QuestionKindFilter[];
   questionTypes: QuestionTypeFilter[];
@@ -62,9 +63,9 @@ export function TestSetup({
   error: string;
   startPending: boolean;
   abandonPending: boolean;
-  onSubjectChange: (subjectId: string) => void;
-  onChapterChange: (chapterId: string) => void;
-  onTopicToggle: (topicId: string) => void;
+  onSubjectChange: (subjectId: Id) => void;
+  onChapterChange: (chapterId: Id) => void;
+  onTopicToggle: (topicId: Id) => void;
   onSelectAllTopics: () => void;
   onCountChange: (count: number) => void;
   onKindsChange: (kinds: QuestionKindFilter[]) => void;

@@ -1,4 +1,5 @@
-import { QUESTION_TYPES, type QuestionTypeValue } from 'app-shared';
+import { QUESTION_TYPES } from 'app-domain';
+import type { QuestionTypeValue } from 'app-shared';
 
 /**
  * Question-style normalizers. `type` is a stable base column, so these values

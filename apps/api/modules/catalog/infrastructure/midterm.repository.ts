@@ -1,9 +1,9 @@
-import type { Midterm } from 'app-shared';
+import type { Id, Midterm } from 'app-shared';
 import type { PoolClient } from 'pg';
 import { query, queryOne, transaction } from '../../../lib/db';
 
 interface MidtermRow {
-  id: string;
+  id: Id;
   semester_id: string;
   code: string;
   name: string;
@@ -45,8 +45,8 @@ async function replaceScope(
   client: PoolClient,
   table: 'midterm_subjects' | 'midterm_chapters',
   column: 'subject_id' | 'chapter_id',
-  midtermId: string,
-  ids: string[],
+  midtermId: Id,
+  ids: Id[],
 ): Promise<void> {
   await client.query(`delete from public.${table} where midterm_id = $1`, [midtermId]);
   const uniqueIds = [...new Set(ids)];
@@ -61,7 +61,7 @@ async function replaceScope(
 
 /** Midterm exam periods and their scopes are first-class relational rows. */
 export class MidtermRepository {
-  async list(semesterId?: string): Promise<Midterm[]> {
+  async list(semesterId?: Id): Promise<Midterm[]> {
     const rows = await query<MidtermRow>(
       `${SELECT_MIDTERM}
        ${semesterId ? 'where m.semester_id = $1' : ''}
@@ -76,7 +76,7 @@ export class MidtermRepository {
    * Only one midterm can be current per semester. The service calls this after
    * saving the chosen midterm so a stale active row can never hijack scope.
    */
-  async deactivateOthers(semesterId: string, keepId: string): Promise<void> {
+  async deactivateOthers(semesterId: Id, keepId: Id): Promise<void> {
     await queryOne(
       `update public.midterms
        set is_active = false
@@ -87,7 +87,7 @@ export class MidtermRepository {
     );
   }
 
-  async findById(id: string): Promise<Midterm | null> {
+  async findById(id: Id): Promise<Midterm | null> {
     const row = await queryOne<MidtermRow>(
       `${SELECT_MIDTERM} where m.id = $1`,
       [id],
@@ -119,7 +119,7 @@ export class MidtermRepository {
     return (await this.findById(midterm.id))!;
   }
 
-  async update(id: string, patch: Partial<MidtermInput>): Promise<Midterm> {
+  async update(id: Id, patch: Partial<MidtermInput>): Promise<Midterm> {
     await transaction(async (client) => {
       const columns: string[] = [];
       const values: unknown[] = [];
@@ -154,7 +154,7 @@ export class MidtermRepository {
     return updated;
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: Id): Promise<void> {
     await queryOne(
       'delete from public.midterms where id = $1 returning id',
       [id],

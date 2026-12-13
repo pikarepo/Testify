@@ -1,4 +1,4 @@
-import type { BlockedUsers } from 'app-shared';
+import type { BlockedUsers, Id } from 'app-shared';
 import { execute, query } from '../../../lib/db';
 
 interface BlockedRow {
@@ -30,7 +30,7 @@ export class BlocklistRepository {
    * full-list snapshot, and unrelated rows keep their original metadata.
    */
   async setOne(
-    userId: string,
+    userId: Id,
     blocked: boolean,
     reason: string | undefined,
     updatedBy: string,

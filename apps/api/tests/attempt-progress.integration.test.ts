@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import {
-  type AttemptGrade,
-  BadRequestError,
-  ConflictError,
-  type SubmittedAnswer,
-} from 'app-domain';
+import type { AttemptGrade, SubmittedAnswer } from 'app-domain';
+import { BadRequestError, ConflictError } from 'app-domain';
 
 /** Deterministic guard tests: the `lib/db` module is mocked, so no live DB is required. */
 

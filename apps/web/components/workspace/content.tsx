@@ -284,71 +284,80 @@ export function ContentPage() {
           </div>
         ) : (
           <ul className="divide-y divide-border">
-            {visible.map((chapter) => (
-              <li key={chapter.id} className="list-row">
-                <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p dir="auto" className="t-body break-words font-medium" title={chapter.title}>
-                      {chapter.title}
-                    </p>
-                    {chapter.description && (
+            {visible.map((chapter) => {
+              let contentLabel = 'No files';
+              if (chapter.contents.length > 0) {
+                const suffix = chapter.contents.length === 1 ? '' : 's';
+                contentLabel = `${chapter.contents.length} file${suffix}`;
+              }
+              return (
+                <li key={chapter.id} className="list-row">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <p
                         dir="auto"
-                        className="t-meta mt-0.5 line-clamp-2 break-words text-muted-foreground"
+                        className="t-body break-words font-medium"
+                        title={chapter.title}
                       >
-                        {chapter.description}
+                        {chapter.title}
                       </p>
-                    )}
-                  </div>
-                  <StatusPill tone={chapter.contents.length ? 'primary' : 'neutral'}>
-                    {chapter.contents.length
-                      ? `${chapter.contents.length} file${chapter.contents.length === 1 ? '' : 's'}`
-                      : 'No files'}
-                  </StatusPill>
-                </div>
-
-                {/* Downloads stay visible; only the long topic list is folded away. */}
-                {chapter.contents.length > 0 ? (
-                  <div className="mt-3">
-                    <ContentLinks contents={chapter.contents} saveOffline={access.isGuest} />
-                  </div>
-                ) : (
-                  <p className="t-meta mt-2 text-muted-foreground">No files for this chapter.</p>
-                )}
-
-                {chapter.topics.length > 0 && (
-                  <details className="group mt-3 border-t border-border/70 pt-2.5">
-                    <summary className="t-meta flex cursor-pointer list-none items-center justify-between gap-2 text-muted-foreground [&::-webkit-details-marker]:hidden">
-                      <span>Topics ({chapter.topics.length})</span>
-                      <ChevronDown
-                        className="size-3.5 shrink-0 transition-transform group-open:rotate-180"
-                        aria-hidden
-                      />
-                    </summary>
-                    <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-                      {chapter.topics.slice(0, 8).map((topic) => (
-                        <Badge
-                          key={topic.id}
-                          variant="muted"
-                          size="sm"
-                          className="max-w-full rounded-lg sm:max-w-52"
-                          title={topic.title}
+                      {chapter.description && (
+                        <p
+                          dir="auto"
+                          className="t-meta mt-0.5 line-clamp-2 break-words text-muted-foreground"
                         >
-                          <span dir="auto" className="truncate">
-                            {topic.title}
-                          </span>
-                        </Badge>
-                      ))}
-                      {chapter.topics.length > 8 && (
-                        <Badge variant="outline" size="sm" className="rounded-lg">
-                          +{chapter.topics.length - 8}
-                        </Badge>
+                          {chapter.description}
+                        </p>
                       )}
                     </div>
-                  </details>
-                )}
-              </li>
-            ))}
+                    <StatusPill tone={chapter.contents.length ? 'primary' : 'neutral'}>
+                      {contentLabel}
+                    </StatusPill>
+                  </div>
+
+                  {/* Downloads stay visible; only the long topic list is folded away. */}
+                  {chapter.contents.length > 0 ? (
+                    <div className="mt-3">
+                      <ContentLinks contents={chapter.contents} saveOffline={access.isGuest} />
+                    </div>
+                  ) : (
+                    <p className="t-meta mt-2 text-muted-foreground">No files for this chapter.</p>
+                  )}
+
+                  {chapter.topics.length > 0 && (
+                    <details className="group mt-3 border-t border-border/70 pt-2.5">
+                      <summary className="t-meta flex cursor-pointer list-none items-center justify-between gap-2 text-muted-foreground [&::-webkit-details-marker]:hidden">
+                        <span>Topics ({chapter.topics.length})</span>
+                        <ChevronDown
+                          className="size-3.5 shrink-0 transition-transform group-open:rotate-180"
+                          aria-hidden
+                        />
+                      </summary>
+                      <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
+                        {chapter.topics.slice(0, 8).map((topic) => (
+                          <Badge
+                            key={topic.id}
+                            variant="muted"
+                            size="sm"
+                            className="max-w-full rounded-lg sm:max-w-52"
+                            title={topic.title}
+                          >
+                            <span dir="auto" className="truncate">
+                              {topic.title}
+                            </span>
+                          </Badge>
+                        ))}
+                        {chapter.topics.length > 8 && (
+                          <Badge variant="outline" size="sm" className="rounded-lg">
+                            +{chapter.topics.length - 8}
+                          </Badge>
+                        )}
+                      </div>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Panel>

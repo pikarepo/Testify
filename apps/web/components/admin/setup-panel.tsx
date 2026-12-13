@@ -7,7 +7,7 @@ import {
   useSemesters,
   useSubjects,
 } from 'app-frontend';
-import type { ClassRoom, Subject } from 'app-shared';
+import type { ClassRoom, Id, Subject } from 'app-shared';
 import { Check, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -19,10 +19,10 @@ function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subje
   const { data: assigned = [] } = useSubjects(classRoom.id);
   const assignedIds = new Set(assigned.map((subject) => subject.id));
   const action = useAdminAction();
-  const assign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
+  const assign = useCatalogMutation((input: { subjectId: Id; classId: Id }) =>
     catalogService.assignSubject(input.subjectId, input.classId),
   );
-  const unassign = useCatalogMutation((input: { subjectId: string; classId: string }) =>
+  const unassign = useCatalogMutation((input: { subjectId: Id; classId: Id }) =>
     catalogService.unassignSubject(input.subjectId, input.classId),
   );
 
@@ -81,13 +81,12 @@ export function SetupPanel() {
   const action = useAdminAction();
 
   const createSemester = useCatalogMutation(catalogService.createSemester);
-  const updateSemester = useCatalogMutation(
-    (input: { id: string; patch: Record<string, unknown> }) =>
-      catalogService.updateSemester(input.id, input.patch),
+  const updateSemester = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
+    catalogService.updateSemester(input.id, input.patch),
   );
   const deleteSemester = useCatalogMutation(catalogService.deleteSemester);
   const createClass = useCatalogMutation(catalogService.createClass);
-  const updateClass = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
+  const updateClass = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
     catalogService.updateClass(input.id, input.patch),
   );
   const deleteClass = useCatalogMutation(catalogService.deleteClass);
@@ -155,8 +154,8 @@ export function SetupPanel() {
                   initial={{
                     code: semester.code,
                     name: semester.name,
-                    startsOn: semester.startsOn ?? '',
-                    endsOn: semester.endsOn ?? '',
+                    startsOn: semester.startsOn ? semester.startsOn.toISOString().slice(0, 10) : '',
+                    endsOn: semester.endsOn ? semester.endsOn.toISOString().slice(0, 10) : '',
                     isActive: String(semester.isActive),
                   }}
                   onSave={(values) => {

@@ -1,39 +1,40 @@
+import type {
+  AdminAttemptListItem,
+  AttemptGrade,
+  AttemptState,
+  AttemptSummary,
+  ClassOverview,
+  GradedResponse,
+  IAttemptRepository,
+  IProfileRepository,
+  IQuestionRepository,
+  IResponseRepository,
+  ProfileSnapshot,
+  ResponseFact,
+  StudentListItem,
+  StudentProgress,
+  StudentReport,
+} from 'app-domain';
 import {
-  type AdminAttemptListItem,
+  AnalyticsAggregate,
   Attempt,
-  type AttemptGrade,
-  type AttemptState,
-  type AttemptSummary,
   BadRequestError,
-  buildOverview,
-  buildStudentList,
-  buildStudentProgress,
-  buildStudentReport,
-  type ClassOverview,
   ConflictError,
   ForbiddenError,
-  type GradedResponse,
-  type IAttemptRepository,
-  type IProfileRepository,
-  type IQuestionRepository,
-  type IResponseRepository,
   NotFoundError,
-  type ProfileSnapshot,
-  type ResponseFact,
+  ProgressAggregate,
   reviewResponse,
-  type StudentListItem,
-  type StudentProgress,
-  type StudentReport,
   selectCurrentMidterm,
 } from 'app-domain';
 import type {
-  AttemptListQueryDTO,
-  ExportAttemptsQueryDTO,
-  ExtendAttemptDTO,
-  ReviewResponseDTO,
-  StudentListQueryDTO,
-  StudentProgressQueryDTO,
-  VoidAttemptDTO,
+  attemptListQueryType,
+  exportAttemptsQueryType,
+  extendAttemptType,
+  Id,
+  reviewResponseType,
+  studentListQueryType,
+  studentProgressQueryType,
+  voidAttemptType,
 } from 'app-shared';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 
@@ -61,7 +62,7 @@ export interface ReviewedAttemptResponse {
 }
 
 /** The review body may carry the response selector; the shared DTO does not. */
-type ReviewDecisionDTO = ReviewResponseDTO & { questionId?: string };
+type ReviewDecisionDTO = reviewResponseType & { questionId?: Id };
 
 /** Collapse per-response grading fields into the CSV cell values. */
 function summarizeResponses(responses: ResponseFact[]): {
@@ -108,12 +109,11 @@ export class AnalyticsAppService {
       this.categoryLookup.listCategories(),
     ]);
     const responses = this.usableResponses(attempts, allResponses);
-    const overview = buildOverview({
-      students,
+    const overview = AnalyticsAggregate.from({
       attempts: attempts.filter((attempt) => !attempt.voidedAt),
       responses,
       categories,
-    }) as ClassOverview & { pendingReviewCount?: number };
+    }).overview(students) as ClassOverview & { pendingReviewCount?: number };
     // The domain overview already carries byQuestionKind; keep any domain
     // pending count and supply one for repositories/domain versions that predate it.
     return {
@@ -124,7 +124,7 @@ export class AnalyticsAppService {
     };
   }
 
-  async listStudents(query: StudentListQueryDTO): Promise<{
+  async listStudents(query: studentListQueryType): Promise<{
     items: StudentListItem[];
     total: number;
     page: number;
@@ -136,11 +136,10 @@ export class AnalyticsAppService {
       this.responses.listAll(),
     ]);
 
-    let items = buildStudentList({
-      students,
+    let items = AnalyticsAggregate.from({
       attempts: attempts.filter((attempt) => !attempt.voidedAt),
       responses: this.usableResponses(attempts, allResponses),
-    });
+    }).studentList(students);
     const search = query.search?.toLowerCase();
     if (search) {
       items = items.filter(
@@ -161,7 +160,7 @@ export class AnalyticsAppService {
   }
 
   /** Whole-class attempt ledger; the instructor can filter to one student. */
-  async listAllAttempts(query: AttemptListQueryDTO): Promise<{
+  async listAllAttempts(query: attemptListQueryType): Promise<{
     items: AdminAttemptListItem[];
     total: number;
     page: number;
@@ -188,7 +187,7 @@ export class AnalyticsAppService {
   }
 
   /** One CSV row per attempt, using the same filters as the admin ledger. */
-  async exportAttemptsCsv(query: ExportAttemptsQueryDTO): Promise<string> {
+  async exportAttemptsCsv(query: exportAttemptsQueryType): Promise<string> {
     const [students, attempts, allResponses] = await Promise.all([
       this.profiles.listStudents(),
       this.attempts.listAll(),
@@ -256,7 +255,7 @@ export class AnalyticsAppService {
     return [header, ...rows].map((row) => row.map((cell) => csvCell(cell)).join(',')).join('\r\n');
   }
 
-  async getStudentReport(studentId: string, midtermId?: string): Promise<StudentReport> {
+  async getStudentReport(studentId: Id, midtermId?: Id): Promise<StudentReport> {
     const [student, attempts, allResponses, categories] = await Promise.all([
       this.profiles.findById(studentId),
       this.attempts.listByStudent(studentId),
@@ -270,12 +269,11 @@ export class AnalyticsAppService {
     const scopedAttempts = midtermId
       ? attempts.filter((attempt) => attempt.midtermId === midtermId)
       : attempts;
-    return buildStudentReport({
-      student,
+    return AnalyticsAggregate.from({
       categories,
       attempts: scopedAttempts.filter((attempt) => !attempt.voidedAt),
       responses: this.usableResponses(scopedAttempts, allResponses),
-    });
+    }).studentReport(student);
   }
 
   /**
@@ -284,9 +282,9 @@ export class AnalyticsAppService {
    * midterm. The request is only a fallback for classes with no active period.
    */
   async getMyReport(
-    studentId: string,
+    studentId: Id,
     profile: ProfileSnapshot,
-    requestedMidtermId?: string,
+    requestedMidtermId?: Id,
   ): Promise<StudentReport> {
     const midterms = await this.catalog.listMidterms(undefined, undefined, profile);
     const current = selectCurrentMidterm(midterms);
@@ -295,9 +293,9 @@ export class AnalyticsAppService {
 
   /** Signed-in student view; the profile scopes midterms to the student's class. */
   async getMyProgress(
-    studentId: string,
+    studentId: Id,
     profile: ProfileSnapshot,
-    query: StudentProgressQueryDTO,
+    query: studentProgressQueryType,
   ): Promise<StudentProgress> {
     // The "me" route never honors a caller-supplied midterm. The domain selects
     // the active midterm from the catalog rows scoped to this student's class.
@@ -309,8 +307,8 @@ export class AnalyticsAppService {
 
   /** Admin view of one student, using that student's own catalog scope. */
   async getStudentProgress(
-    studentId: string,
-    query: StudentProgressQueryDTO,
+    studentId: Id,
+    query: studentProgressQueryType,
     actor: ProfileSnapshot,
   ): Promise<StudentProgress> {
     // The route is admin-gated, but this endpoint reads another student's
@@ -328,9 +326,9 @@ export class AnalyticsAppService {
   }
 
   private async buildStudentProgress(
-    studentId: string,
+    studentId: Id,
     profile: ProfileSnapshot,
-    query: StudentProgressQueryDTO,
+    query: studentProgressQueryType,
     options: { honorMidtermFilter: boolean; restrictToCurrent: boolean },
   ): Promise<StudentProgress> {
     const subjectFilter = this.subjectFilter(query.subjectIds);
@@ -390,14 +388,14 @@ export class AnalyticsAppService {
 
     // With no attempts or no catalog rows the domain builder still produces a
     // well-formed payload with empty arrays/zeros.
-    return buildStudentProgress({
+    return ProgressAggregate.from({
       attempts: scopedAttempts,
       responses: scopedResponses,
       midterms: scopedMidterms,
       subjects: scopedSubjects,
       topics: progressTopics,
       currentSemester,
-    });
+    }).studentProgress();
   }
 
   /**
@@ -407,7 +405,7 @@ export class AnalyticsAppService {
    */
   private async resolveCurrentSemester(
     profile: ProfileSnapshot,
-  ): Promise<{ id: string; name: string | null } | null> {
+  ): Promise<{ id: Id; name: string | null } | null> {
     let semesterId = profile.semesterId ?? null;
     if (!semesterId && profile.classId) {
       const classes = await this.catalog.listClasses();
@@ -428,7 +426,7 @@ export class AnalyticsAppService {
     return ids.length > 0 ? new Set(ids) : null;
   }
 
-  async getAttemptDetail(attemptId: string): Promise<AttemptDetail> {
+  async getAttemptDetail(attemptId: Id): Promise<AttemptDetail> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
 
@@ -440,7 +438,7 @@ export class AnalyticsAppService {
     return { attempt, student, responses };
   }
 
-  async listStudentAttempts(studentId: string): Promise<AttemptSummary[]> {
+  async listStudentAttempts(studentId: Id): Promise<AttemptSummary[]> {
     const student = await this.profiles.findById(studentId);
     if (!student) throw new NotFoundError('Student not found.');
     return this.attempts.listByStudent(studentId);
@@ -451,7 +449,7 @@ export class AnalyticsAppService {
    * The target expiry is derived from the attempt's own state, so repeating the same
    * request returns the existing extension instead of granting it twice.
    */
-  async extendAttempt(attemptId: string, dto: ExtendAttemptDTO): Promise<AttemptSummary> {
+  async extendAttempt(attemptId: Id, dto: extendAttemptType): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.voidedAt) throw new ConflictError('A voided attempt cannot be extended.');
@@ -494,7 +492,7 @@ export class AnalyticsAppService {
   }
 
   /** Voided attempts stay visible in history but are excluded from all analytics. */
-  async voidAttempt(attemptId: string, dto: VoidAttemptDTO): Promise<AttemptSummary> {
+  async voidAttempt(attemptId: Id, dto: voidAttemptType): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.voidedAt) throw new ConflictError('This attempt is already voided.');
@@ -515,8 +513,8 @@ export class AnalyticsAppService {
    * omitted (older clients), a single pending answer is resolved automatically.
    */
   async reviewAttemptResponse(
-    attemptId: string,
-    questionId: string | undefined,
+    attemptId: Id,
+    questionId: Id | undefined,
     dto: ReviewDecisionDTO,
   ): Promise<ReviewedAttemptResponse> {
     const stored = await this.attempts.findById(attemptId);
@@ -563,7 +561,7 @@ export class AnalyticsAppService {
     return { attempt, response };
   }
 
-  private resolveReviewQuestion(state: AttemptState, questionId: string | undefined): string {
+  private resolveReviewQuestion(state: AttemptState, questionId: Id | undefined): string {
     const responses = state.grade?.responses ?? [];
     if (questionId) {
       const target = responses.find((response) => response.questionId === questionId);
@@ -624,7 +622,7 @@ export class AnalyticsAppService {
   }
 
   private async persistReviewSummary(
-    attemptId: string,
+    attemptId: Id,
     grade: AttemptGrade,
   ): Promise<AttemptSummary | null> {
     if (!this.attempts.updateReviewSummary) return null;
@@ -647,7 +645,7 @@ export class AnalyticsAppService {
 
   private scopedAttempts(
     attempts: AttemptSummary[],
-    query: { studentId?: string; status?: AttemptSummary['status']; includeVoided: boolean },
+    query: { studentId?: Id; status?: AttemptSummary['status']; includeVoided: boolean },
   ): AttemptSummary[] {
     let items = attempts;
     if (query.studentId) {

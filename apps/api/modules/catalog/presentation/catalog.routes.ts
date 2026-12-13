@@ -164,6 +164,19 @@ export function createCatalogRoutes(controller: CatalogController) {
   routes.get('/assignments', authMiddleware, adminMiddleware, controller.listAssignments);
   routes.post('/assignments', authMiddleware, adminMiddleware, controller.createAssignment);
   routes.patch('/assignments/:id', authMiddleware, adminMiddleware, controller.updateAssignment);
+  routes.post(
+    '/assignments/:id/pdf',
+    authMiddleware,
+    adminMiddleware,
+    uploadBodyLimit(60 * 1024 * 1024),
+    controller.uploadInstructionFile,
+  );
+  routes.delete(
+    '/assignments/:id/pdf',
+    authMiddleware,
+    adminMiddleware,
+    controller.removeInstructionFile,
+  );
   routes.delete('/assignments/:id', authMiddleware, adminMiddleware, controller.deleteAssignment);
 
   return routes;

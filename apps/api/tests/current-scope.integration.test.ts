@@ -1,16 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  type AttemptSummary,
-  BadRequestError,
-  ForbiddenError,
-  type IAttemptRepository,
-  type IProfileRepository,
-  type IQuestionRepository,
-  type IResponseRepository,
-  NotFoundError,
-  type ProfileSnapshot,
-  type ResponseFact,
+import type {
+  AttemptSummary,
+  IAttemptRepository,
+  IProfileRepository,
+  IQuestionRepository,
+  IResponseRepository,
+  ProfileSnapshot,
+  ResponseFact,
 } from 'app-domain';
+import { BadRequestError, ForbiddenError, NotFoundError } from 'app-domain';
 import type { ClassRoom, Midterm, Semester, Subject } from 'app-shared';
 import { AnalyticsAppService } from '../modules/analytics/application/analytics.app.service';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';

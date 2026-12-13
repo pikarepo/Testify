@@ -14,13 +14,7 @@ import type {
  */
 
 export type ProfileName =
-  | 'smoke'
-  | 'load'
-  | 'stress'
-  | 'spike'
-  | 'soak'
-  | 'capacity'
-  | 'rate-limit';
+  'smoke' | 'load' | 'stress' | 'spike' | 'soak' | 'capacity' | 'rate-limit';
 export type JourneyName = 'public' | 'guest' | 'student' | 'admin' | 'web' | 'rate-limit';
 export type JourneySelection = JourneyName | 'mixed';
 

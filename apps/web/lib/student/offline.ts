@@ -1,5 +1,5 @@
 import { catalogService } from 'app-frontend';
-import type { ChapterContent } from 'app-shared';
+import type { ChapterContent, Id } from 'app-shared';
 import { graphemeTruncate } from '@/lib/format';
 import {
   deleteGuestDownload,
@@ -67,14 +67,14 @@ export async function downloadContent(
   triggerBlobDownload(blob, contentFileName(content));
 }
 
-export async function openOfflineDownload(id: string): Promise<boolean> {
+export async function openOfflineDownload(id: Id): Promise<boolean> {
   const download = await getGuestDownload(id);
   if (!download) return false;
   triggerBlobDownload(new Blob([download.bytes], { type: download.mimeType }), download.fileName);
   return true;
 }
 
-export async function removeOfflineDownload(id: string): Promise<void> {
+export async function removeOfflineDownload(id: Id): Promise<void> {
   await deleteGuestDownload(id);
 }
 

@@ -1,6 +1,6 @@
-import type { ResponseFact } from '../analytics.types';
+import type { Id, ResponseFact } from 'app-shared';
 
 export interface IResponseRepository {
-  listByStudent(studentId: string): Promise<ResponseFact[]>;
+  listByStudent(studentId: Id): Promise<ResponseFact[]>;
   listAll(): Promise<ResponseFact[]>;
 }

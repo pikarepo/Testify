@@ -1,5 +1,6 @@
 import type { Difficulty, IResponseRepository, QuestionKind, ResponseFact } from 'app-domain';
 import { normalizeQuestionKind } from 'app-domain';
+import type { Id } from 'app-shared';
 import { query } from '../../../lib/db';
 
 interface ResponseFactRow {
@@ -66,7 +67,7 @@ function toFact(row: ResponseFactRow): MappedResponseFact {
 }
 
 export class ResponseRepository implements IResponseRepository {
-  async listByStudent(studentId: string): Promise<ResponseFact[]> {
+  async listByStudent(studentId: Id): Promise<ResponseFact[]> {
     const rows = await query<ResponseFactRow>(
       `select ${COLUMNS} from public.attempt_responses
        where student_id = $1

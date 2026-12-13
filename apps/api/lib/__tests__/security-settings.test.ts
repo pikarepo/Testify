@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SecuritySettingsSchema } from 'app-shared';
+import { securitySettingsDto } from 'app-shared';
 import { isEmailDomainAllowed, normalizeSecuritySettings } from '../security-settings';
 
 const base = {
@@ -27,7 +27,7 @@ describe('security settings', () => {
   });
 
   test('schema strips @ and normalizes domains', () => {
-    const parsed = SecuritySettingsSchema.parse({
+    const parsed = securitySettingsDto.parse({
       ...base,
       allowedEmailDomains: ['@Superior.edu.pk', ' GMAIL.com '],
     });

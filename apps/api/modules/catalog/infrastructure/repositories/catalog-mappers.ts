@@ -4,6 +4,7 @@ import type {
   CatalogTopic,
   ChapterContent,
   ClassRoom,
+  Id,
   Semester,
   Subject,
 } from 'app-shared';
@@ -120,9 +121,9 @@ export function toContent(
 
 /** Question writes accept the DTO's nullable/optional answer fields. */
 export interface QuestionWriteInput {
-  subjectId: string;
-  chapterId: string;
-  topicId: string;
+  subjectId: Id;
+  chapterId: Id;
+  topicId: Id;
   prompt: string;
   concept: string;
   difficulty: CatalogQuestion['difficulty'];
@@ -139,7 +140,7 @@ export type QuestionUpdateInput = Partial<Omit<QuestionWriteInput, 'subjectId'>>
 
 /** Stats rows returned by `catalog_question_stats` (with the 0018 grouping). */
 export interface CatalogQuestionStatRow {
-  topicId: string;
+  topicId: Id;
   difficulty: string;
   type: string;
   questionKind: QuestionKindValue;
@@ -148,11 +149,11 @@ export interface CatalogQuestionStatRow {
 
 /** Bounded question reads; new filters are optional. */
 export interface QuestionListScope {
-  subjectId?: string;
+  subjectId?: Id;
   subjectIds?: readonly string[];
   chapterIds?: readonly string[];
-  chapterId?: string;
-  topicId?: string;
+  chapterId?: Id;
+  topicId?: Id;
   questionKinds?: readonly string[];
   types?: readonly string[] | string;
   difficultyMode?: string;

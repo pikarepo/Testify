@@ -8,9 +8,9 @@ export default function AdminAssignmentsPage() {
   return (
     <AdminPage
       title="Assignments"
-      description="Assign a scoped quiz to a class, choose its question mix, and follow who has completed it."
+      description="Post a file assignment for a class, upload a safe teacher file, set the due time, and receive safe file submissions."
     >
-      <AssignmentsPanel />
+      <AssignmentsPanel kind="file_assignment" />
     </AdminPage>
   );
 }

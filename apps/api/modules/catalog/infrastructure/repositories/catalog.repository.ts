@@ -1,5 +1,5 @@
 import { BadRequestError, NotFoundError } from 'app-domain';
-import type { SubjectTree } from 'app-shared';
+import type { Id, SubjectTree } from 'app-shared';
 import * as importer from './catalog-import.repository';
 import * as chapters from './chapter.repository';
 import * as contents from './chapter-content.repository';
@@ -29,66 +29,66 @@ export class CatalogRepository {
   createSemester(input: Parameters<typeof semesters.createSemester>[0]) {
     return semesters.createSemester(input);
   }
-  updateSemester(id: string, input: Parameters<typeof semesters.updateSemester>[1]) {
+  updateSemester(id: Id, input: Parameters<typeof semesters.updateSemester>[1]) {
     return semesters.updateSemester(id, input);
   }
-  deleteSemester(id: string) {
+  deleteSemester(id: Id) {
     return semesters.deleteSemester(id);
   }
-  listClasses(semesterId?: string) {
+  listClasses(semesterId?: Id) {
     return semesters.listClasses(semesterId);
   }
   createClass(input: Parameters<typeof semesters.createClass>[0]) {
     return semesters.createClass(input);
   }
-  updateClass(id: string, input: Parameters<typeof semesters.updateClass>[1]) {
+  updateClass(id: Id, input: Parameters<typeof semesters.updateClass>[1]) {
     return semesters.updateClass(id, input);
   }
-  deleteClass(id: string) {
+  deleteClass(id: Id) {
     return semesters.deleteClass(id);
   }
-  findClass(classId: string) {
+  findClass(classId: Id) {
     return semesters.findClass(classId);
   }
 
-  listSubjects(classId?: string) {
+  listSubjects(classId?: Id) {
     return subjects.listSubjects(classId);
   }
-  findSubject(subjectId: string) {
+  findSubject(subjectId: Id) {
     return subjects.findSubject(subjectId);
   }
-  isSubjectAssigned(classId: string, subjectId: string) {
+  isSubjectAssigned(classId: Id, subjectId: Id) {
     return subjects.isSubjectAssigned(classId, subjectId);
   }
   listUserNames() {
     return subjects.listUserNames();
   }
-  findUserClass(userId: string) {
+  findUserClass(userId: Id) {
     return subjects.findUserClass(userId);
   }
   createSubject(input: Parameters<typeof subjects.createSubject>[0]) {
     return subjects.createSubject(input);
   }
-  updateSubject(id: string, input: Parameters<typeof subjects.updateSubject>[1]) {
+  updateSubject(id: Id, input: Parameters<typeof subjects.updateSubject>[1]) {
     return subjects.updateSubject(id, input);
   }
-  deleteSubject(id: string) {
+  deleteSubject(id: Id) {
     return subjects.deleteSubject(id);
   }
-  assignSubject(classId: string, subjectId: string) {
+  assignSubject(classId: Id, subjectId: Id) {
     return subjects.assignSubject(classId, subjectId);
   }
-  unassignSubject(classId: string, subjectId: string) {
+  unassignSubject(classId: Id, subjectId: Id) {
     return subjects.unassignSubject(classId, subjectId);
   }
-  setClassroom(userId: string, semesterId: string, classId: string) {
+  setClassroom(userId: Id, semesterId: Id, classId: Id) {
     return subjects.setClassroom(userId, semesterId, classId);
   }
 
-  findChapter(chapterId: string) {
+  findChapter(chapterId: Id) {
     return chapters.findChapter(chapterId);
   }
-  listChapters(subjectId: string, limit = 1_000, offset = 0) {
+  listChapters(subjectId: Id, limit = 1_000, offset = 0) {
     return chapters.listChapters(subjectId, limit, offset);
   }
   listChaptersInSubjects(subjectIds: readonly string[], limit = 1_000, offset = 0) {
@@ -100,14 +100,14 @@ export class CatalogRepository {
   createChapter(input: Parameters<typeof chapters.createChapter>[0]) {
     return chapters.createChapter(input);
   }
-  updateChapter(id: string, input: Parameters<typeof chapters.updateChapter>[1]) {
+  updateChapter(id: Id, input: Parameters<typeof chapters.updateChapter>[1]) {
     return chapters.updateChapter(id, input);
   }
-  deleteChapter(id: string) {
+  deleteChapter(id: Id) {
     return chapters.deleteChapter(id);
   }
 
-  listTopics(chapterId?: string, subjectId?: string, limit = 1_000, offset = 0) {
+  listTopics(chapterId?: Id, subjectId?: Id, limit = 1_000, offset = 0) {
     return topics.listTopics(chapterId, subjectId, limit, offset);
   }
   listTopicsInChapters(chapterIds: readonly string[], limit = 1_000, offset = 0) {
@@ -116,10 +116,10 @@ export class CatalogRepository {
   createTopic(input: Parameters<typeof topics.createTopic>[0]) {
     return topics.createTopic(input);
   }
-  updateTopic(id: string, input: Parameters<typeof topics.updateTopic>[1]) {
+  updateTopic(id: Id, input: Parameters<typeof topics.updateTopic>[1]) {
     return topics.updateTopic(id, input);
   }
-  deleteTopic(id: string) {
+  deleteTopic(id: Id) {
     return topics.deleteTopic(id);
   }
 
@@ -135,29 +135,29 @@ export class CatalogRepository {
   createQuestions(inputs: Parameters<typeof questions.createQuestions>[0]) {
     return questions.createQuestions(inputs);
   }
-  updateQuestion(id: string, input: Parameters<typeof questions.updateQuestion>[1]) {
+  updateQuestion(id: Id, input: Parameters<typeof questions.updateQuestion>[1]) {
     return questions.updateQuestion(id, input);
   }
-  findQuestion(id: string) {
+  findQuestion(id: Id) {
     return questions.findQuestion(id);
   }
-  deleteQuestion(id: string) {
+  deleteQuestion(id: Id) {
     return questions.deleteQuestion(id);
   }
-  getQuestionStats(subjectId: string) {
+  getQuestionStats(subjectId: Id) {
     return questions.getQuestionStats(subjectId);
   }
 
-  listContents(chapterId: string, allowedChapterIds?: readonly string[]) {
+  listContents(chapterId: Id, allowedChapterIds?: readonly string[]) {
     return contents.listContents(chapterId, allowedChapterIds);
   }
   createContent(input: Parameters<typeof contents.createContent>[0]) {
     return contents.createContent(input);
   }
-  findContent(id: string, allowedChapterIds?: readonly string[]) {
+  findContent(id: Id, allowedChapterIds?: readonly string[]) {
     return contents.findContent(id, allowedChapterIds);
   }
-  deleteContent(id: string) {
+  deleteContent(id: Id) {
     return contents.deleteContent(id);
   }
 
@@ -166,7 +166,7 @@ export class CatalogRepository {
   }
 
   /** Subject tree assembled from the same per-table repositories as the API. */
-  async getSubjectTree(subjectId: string): Promise<SubjectTree | null> {
+  async getSubjectTree(subjectId: Id): Promise<SubjectTree | null> {
     const subject = await this.findSubject(subjectId);
     if (!subject) return null;
 

@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { buildOverview, buildStudentReport } from '../modules/analytics/analytics.report';
-import type { ResponseFact } from '../modules/analytics/analytics.types';
-import type { AttemptSummary } from '../modules/attempt/attempt.types';
-import type { CategorySnapshot } from '../modules/quiz/quiz.types';
-import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../modules/quiz/quiz.types';
+import type { AttemptSummary, ResponseFact } from 'app-shared';
+import { AnalyticsAggregate } from '../modules/analytics/analytics.aggregate';
+import type { CategorySnapshot } from '../modules/quiz/question-bank';
+import { QUESTION_KIND_LABELS, QUESTION_KINDS } from '../modules/quiz/question-bank';
 
 const categories: CategorySnapshot[] = [
   {
@@ -62,20 +61,20 @@ const responses: ResponseFact[] = [
   fact('q004', 'current', 'drift direction', false),
 ];
 
-describe('buildStudentReport', () => {
+describe('AnalyticsAggregate.studentReport', () => {
   test('identifies weak concepts and overall accuracy', () => {
-    const report = buildStudentReport({
-      student: {
-        id: 'student-1',
-        email: 'student@example.com',
-        fullName: 'Student One',
-        role: 'student',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
+    const student = {
+      id: 'student-1',
+      email: 'student@example.com',
+      fullName: 'Student One',
+      role: 'student' as const,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const report = AnalyticsAggregate.from({
       categories,
       attempts: [attempt],
       responses,
-    });
+    }).studentReport(student);
 
     expect(report.totals.attempts).toBe(1);
     expect(report.totals.questions).toBe(4);
@@ -98,18 +97,18 @@ describe('buildStudentReport', () => {
   });
 
   test('excludes voided attempts and their responses', () => {
-    const report = buildStudentReport({
-      student: {
-        id: 'student-1',
-        email: 'student@example.com',
-        fullName: 'Student One',
-        role: 'student',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
+    const student = {
+      id: 'student-1',
+      email: 'student@example.com',
+      fullName: 'Student One',
+      role: 'student' as const,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const report = AnalyticsAggregate.from({
       categories,
       attempts: [{ ...attempt, voidedAt: '2026-01-01T10:15:00.000Z' }],
       responses,
-    });
+    }).studentReport(student);
 
     expect(report.totals.attempts).toBe(0);
     expect(report.totals.questions).toBe(0);
@@ -118,22 +117,22 @@ describe('buildStudentReport', () => {
   });
 });
 
-describe('buildOverview', () => {
+describe('AnalyticsAggregate.overview', () => {
   test('aggregates class-level concept weakness', () => {
-    const overview = buildOverview({
-      students: [
-        {
-          id: 'student-1',
-          email: 'student@example.com',
-          fullName: 'Student One',
-          role: 'student',
-          createdAt: '2026-01-01T00:00:00.000Z',
-        },
-      ],
+    const students = [
+      {
+        id: 'student-1',
+        email: 'student@example.com',
+        fullName: 'Student One',
+        role: 'student' as const,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    const overview = AnalyticsAggregate.from({
       attempts: [attempt],
       responses,
       categories,
-    });
+    }).overview(students);
 
     expect(overview.studentCount).toBe(1);
     expect(overview.attemptCount).toBe(1);
@@ -163,12 +162,11 @@ describe('buildOverview', () => {
       createdAt: '2026-01-01T00:00:00.000Z',
     };
 
-    const report = buildStudentReport({
-      student,
+    const report = AnalyticsAggregate.from({
       categories,
       attempts: [attempt],
       responses: mixed,
-    });
+    }).studentReport(student);
     expect(report.byQuestionKind.map((row) => row.key)).toEqual([first, second, third]);
     expect(report.byQuestionKind.map((row) => row.label)).toEqual([
       QUESTION_KIND_LABELS[first],
@@ -188,12 +186,11 @@ describe('buildOverview', () => {
       percentage: 50,
     });
 
-    const overview = buildOverview({
-      students: [student],
+    const overview = AnalyticsAggregate.from({
       attempts: [attempt],
       responses: mixed,
       categories,
-    });
+    }).overview([student]);
     expect(overview.byQuestionKind).toHaveLength(3);
     expect(overview.accuracy).toBe(50);
   });

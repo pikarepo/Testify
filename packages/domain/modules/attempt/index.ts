@@ -1,3 +1,10 @@
+export type { AttemptSummary } from 'app-shared';
 export * from './attempt.aggregate';
-export * from './attempt.types';
+export * from './events/answer-recorded.event';
+export * from './events/attempt-expired.event';
+export * from './events/attempt-started.event';
+export * from './events/attempt-submitted.event';
 export * from './ports/i-attempt-repository';
+export * from './ports/i-quiz-attempt.repository';
+export * from './value-objects/attempt-answer.vo';
+export * from './value-objects/attempt-id.vo';

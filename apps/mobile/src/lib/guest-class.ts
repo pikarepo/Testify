@@ -1,5 +1,5 @@
 import { storageAdapter } from 'app-frontend';
-import type { VerifiedClassAccess } from 'app-shared';
+import type { Id, VerifiedClassAccess } from 'app-shared';
 
 const GUEST_CLASS_KEY = 'go-quiz:guest-class';
 
@@ -9,13 +9,13 @@ const GUEST_CLASS_KEY = 'go-quiz:guest-class';
  * an identity.
  */
 export interface GuestClass {
-  classId: string;
+  classId: Id;
   className: string;
   classCode: string;
-  semesterId: string;
+  semesterId: Id;
   semesterName: string;
   enrollmentCode: string;
-  enrollmentCodeId: string;
+  enrollmentCodeId: Id;
   verifiedAt: string;
 }
 

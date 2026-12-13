@@ -279,16 +279,14 @@ export function Kpi({
 }
 
 export function KpiRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
-  return (
-    <div
-      className={cn(
-        'grid grid-cols-2 gap-3',
-        cols === 3 ? 'lg:grid-cols-3' : cols === 2 ? 'sm:grid-cols-2' : 'lg:grid-cols-4',
-      )}
-    >
-      {children}
-    </div>
-  );
+  let columnsClass = 'lg:grid-cols-4';
+  if (cols === 3) {
+    columnsClass = 'lg:grid-cols-3';
+  } else if (cols === 2) {
+    columnsClass = 'sm:grid-cols-2';
+  }
+
+  return <div className={cn('grid grid-cols-2 gap-3', columnsClass)}>{children}</div>;
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { ProfileSnapshot, Role } from 'app-domain';
+import type { Id, nameType } from 'app-shared';
 import { useSyncExternalStore } from 'react';
 import {
   AUTH_CHANGED_EVENT,
@@ -53,14 +54,14 @@ export function clearUserScopedQueries(
  */
 export function viewerQueryKey(
   namespace: readonly unknown[],
-  viewerId: string,
+  viewerId: Id,
   ...parts: unknown[]
 ): QueryKey {
   return [...namespace, ...parts, viewerId || 'anonymous'];
 }
 
 /** Viewer id for key scoping; 'anonymous' until the profile is available. */
-export function useViewerId(): string {
+export function useViewerId(): Id {
   const { data: profile } = useMe();
   return profile?.id ?? 'anonymous';
 }
@@ -155,12 +156,12 @@ export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: {
-      id: string;
+      id: Id;
       patch: {
-        fullName?: string;
+        fullName?: nameType;
         role?: Role;
-        classId?: string | null;
-        semesterId?: string | null;
+        classId?: Id | null;
+        semesterId?: Id | null;
       };
     }) => authService.updateUser(input.id, input.patch),
     onSuccess: async () => {
@@ -174,8 +175,7 @@ export function useUpdateUser() {
 export function useSelectClassroom() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { semesterId: string; classId: string }) =>
-      catalogService.selectClassroom(input),
+    mutationFn: (input: { semesterId: Id; classId: Id }) => catalogService.selectClassroom(input),
     onSuccess: async (_result, input) => {
       const current = await authAdapter.getProfile();
       if (current) {
@@ -193,7 +193,7 @@ export function useSelectClassroom() {
 export function useSetRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { userId: string; role: Role }) =>
+    mutationFn: (input: { userId: Id; role: Role }) =>
       authService.setRole(input.userId, input.role),
     onSuccess: (profile) => {
       queryClient.setQueryData<ProfileSnapshot | undefined>([...AUTH_QUERY_KEY, 'me'], (current) =>

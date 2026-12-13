@@ -1,4 +1,4 @@
-import type { ClassRoom, Semester } from 'app-shared';
+import type { ClassRoom, Id, Semester } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { type ClassRow, type SemesterRow, softRead, toClass, toSemester } from './catalog-shared';
 
@@ -35,7 +35,7 @@ export async function createSemester(input: {
 }
 
 export async function updateSemester(
-  id: string,
+  id: Id,
   input: Partial<{
     code: string;
     name: string;
@@ -74,7 +74,7 @@ export async function updateSemester(
   return toSemester(row!);
 }
 
-export async function deleteSemester(id: string): Promise<void> {
+export async function deleteSemester(id: Id): Promise<void> {
   await execute(
     'delete from public.semesters where id = $1',
     [id],
@@ -82,7 +82,7 @@ export async function deleteSemester(id: string): Promise<void> {
   );
 }
 
-export function listClasses(semesterId?: string): Promise<ClassRoom[]> {
+export function listClasses(semesterId?: Id): Promise<ClassRoom[]> {
   return softRead(async () => {
     const rows = semesterId
       ? await query<ClassRow>(
@@ -102,7 +102,7 @@ export function listClasses(semesterId?: string): Promise<ClassRoom[]> {
 export async function createClass(input: {
   code: string;
   name: string;
-  semesterId: string;
+  semesterId: Id;
 }): Promise<ClassRoom> {
   const row = await queryOne<ClassRow>(
     `insert into public.classes (code, name, semester_id)
@@ -115,11 +115,11 @@ export async function createClass(input: {
 }
 
 export async function updateClass(
-  id: string,
+  id: Id,
   input: Partial<{
     code: string;
     name: string;
-    semesterId: string;
+    semesterId: Id;
     isActive: boolean;
   }>,
 ): Promise<ClassRoom> {
@@ -152,11 +152,11 @@ export async function updateClass(
   return toClass(row!);
 }
 
-export async function deleteClass(id: string): Promise<void> {
+export async function deleteClass(id: Id): Promise<void> {
   await execute('delete from public.classes where id = $1', [id], 'Could not delete the class.');
 }
 
-export async function findClass(classId: string): Promise<ClassRoom | null> {
+export async function findClass(classId: Id): Promise<ClassRoom | null> {
   const row = await queryOne<ClassRow>(
     `select ${CLASS_SELECT} from public.classes where id = $1`,
     [classId],

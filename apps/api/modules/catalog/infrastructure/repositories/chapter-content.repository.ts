@@ -1,11 +1,11 @@
-import type { ChapterContent } from 'app-shared';
+import type { ChapterContent, Id } from 'app-shared';
 import { query, queryOne } from '../../../../lib/db';
 import { CONTENT_COLUMNS, type ContentRow, softRead, toContent } from './catalog-shared';
 
 type Content = ChapterContent & { storagePath: string | null; uploadedBy: string | null };
 
 export function listContents(
-  chapterId: string,
+  chapterId: Id,
   allowedChapterIds?: readonly string[],
 ): Promise<Content[]> {
   if (allowedChapterIds && !allowedChapterIds.includes(chapterId)) return Promise.resolve([]);
@@ -38,7 +38,7 @@ export function listContentsInChapters(chapterIds: readonly string[]): Promise<C
 }
 
 export async function createContent(input: {
-  chapterId: string;
+  chapterId: Id;
   title: string;
   kind: ChapterContent['kind'];
   storagePath?: string | null;
@@ -75,7 +75,7 @@ export async function createContent(input: {
  * one, even before the service checks the row.
  */
 export async function findContent(
-  id: string,
+  id: Id,
   allowedChapterIds?: readonly string[],
 ): Promise<Content | null> {
   const ids = allowedChapterIds ? [...new Set(allowedChapterIds)] : null;
@@ -91,7 +91,7 @@ export async function findContent(
   return row ? toContent(row) : null;
 }
 
-export async function deleteContent(id: string): Promise<string | null> {
+export async function deleteContent(id: Id): Promise<string | null> {
   const row = await queryOne<{ storage_path: string | null }>(
     'delete from public.chapter_contents where id = $1 returning storage_path',
     [id],

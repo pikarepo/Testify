@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { AttemptState, ProfileSnapshot, QuestionSnapshot } from 'app-domain';
-import {
-  type CatalogQuestion,
-  type Midterm,
-  PracticeQuerySchema,
-  StartAttemptDTOSchema,
-  type Subject,
-} from 'app-shared';
+import type { CatalogQuestion, Midterm, Subject } from 'app-shared';
+import { practiceQueryDto, startAttemptDto } from 'app-shared';
 import { examPolicy } from '../lib/exam-policy';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
 import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
@@ -139,7 +134,7 @@ describe('internal answer availability', () => {
   test('practice snapshots carry real answer values from an internal catalog load', async () => {
     const { quiz, calls } = harness();
     const result = await quiz.getPractice(
-      PracticeQuerySchema.parse({ count: 2, subjectId: SUBJECT_ID }),
+      practiceQueryDto.parse({ count: 2, subjectId: SUBJECT_ID }),
       student,
     );
 
@@ -166,7 +161,7 @@ describe('internal answer availability', () => {
     const service = new AttemptAppService({} as never, attempts, examPolicy, quiz);
     const started = await service.start(
       student.id,
-      StartAttemptDTOSchema.parse({ questionCount: 2, subjectId: SUBJECT_ID }),
+      startAttemptDto.parse({ questionCount: 2, subjectId: SUBJECT_ID }),
       student,
     );
 
@@ -192,7 +187,7 @@ describe('internal answer availability', () => {
       classSubjects: [subject(OUTSIDE_SUBJECT_ID, 'Chemistry')],
       midterms: [activeMidterm([SUBJECT_ID])],
     });
-    const result = await quiz.getPractice(PracticeQuerySchema.parse({ count: 1 }), student);
+    const result = await quiz.getPractice(practiceQueryDto.parse({ count: 1 }), student);
 
     expect(result.questions).toEqual([]);
     expect(calls.listSubjects).toEqual([CLASS_ID]);
@@ -201,7 +196,7 @@ describe('internal answer availability', () => {
 
   test('midterm scope still selects an in-scope class subject', async () => {
     const { quiz } = harness({ midterms: [activeMidterm([SUBJECT_ID])] });
-    const result = await quiz.getPractice(PracticeQuerySchema.parse({ count: 1 }), student);
+    const result = await quiz.getPractice(practiceQueryDto.parse({ count: 1 }), student);
 
     expect(result.questions).toHaveLength(1);
     const source = rows.find((item) => item.id === result.questions[0]?.id);

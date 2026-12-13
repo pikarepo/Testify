@@ -52,7 +52,8 @@ export function PaperAnnotator({ page }: { page: PaperSubmissionPage }) {
     setStrokes((current) => {
       if (current.length === 0) return current;
       const next = [...current];
-      const last = next[next.length - 1]!;
+      const last = next[next.length - 1];
+      if (!last) return current;
       next[next.length - 1] = { ...last, points: [...last.points, point] };
       return next;
     });
@@ -93,21 +94,29 @@ export function PaperAnnotator({ page }: { page: PaperSubmissionPage }) {
             />
           ))}
           <span className="mx-1 h-4 w-px bg-border" aria-hidden />
-          {WIDTHS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={width === value}
-              onClick={() => setWidth(value)}
-              className={cn(
-                focusRing,
-                'rounded-lg px-2 py-0.5 text-xs font-medium',
-                width === value ? 'bg-primary-soft text-primary' : 'text-muted-foreground',
-              )}
-            >
-              {value === 2 ? 'Thin' : value === 4 ? 'Medium' : 'Thick'}
-            </button>
-          ))}
+          {WIDTHS.map((value) => {
+            let label = 'Thick';
+            if (value === 2) {
+              label = 'Thin';
+            } else if (value === 4) {
+              label = 'Medium';
+            }
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={width === value}
+                onClick={() => setWidth(value)}
+                className={cn(
+                  focusRing,
+                  'rounded-lg px-2 py-0.5 text-xs font-medium',
+                  width === value ? 'bg-primary-soft text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button

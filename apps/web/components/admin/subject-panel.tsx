@@ -8,7 +8,7 @@ import {
   useSubjects,
   useTopics,
 } from 'app-frontend';
-import type { CatalogChapter, CatalogTopic, Subject } from 'app-shared';
+import type { CatalogChapter, CatalogTopic, Id, Subject } from 'app-shared';
 import { FolderOpen, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -43,19 +43,17 @@ export function SubjectPanel() {
   }
 
   const createSubject = useCatalogMutation(catalogService.createSubject);
-  const updateSubject = useCatalogMutation(
-    (input: { id: string; patch: Record<string, unknown> }) =>
-      catalogService.updateSubject(input.id, input.patch),
+  const updateSubject = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
+    catalogService.updateSubject(input.id, input.patch),
   );
   const deleteSubject = useCatalogMutation(catalogService.deleteSubject);
   const createChapter = useCatalogMutation(catalogService.createChapter);
-  const updateChapter = useCatalogMutation(
-    (input: { id: string; patch: Record<string, unknown> }) =>
-      catalogService.updateChapter(input.id, input.patch),
+  const updateChapter = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
+    catalogService.updateChapter(input.id, input.patch),
   );
   const deleteChapter = useCatalogMutation(catalogService.deleteChapter);
   const createTopic = useCatalogMutation(catalogService.createTopic);
-  const updateTopic = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
+  const updateTopic = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
     catalogService.updateTopic(input.id, input.patch),
   );
   const deleteTopic = useCatalogMutation(catalogService.deleteTopic);

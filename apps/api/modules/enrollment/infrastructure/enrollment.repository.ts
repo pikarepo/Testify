@@ -1,4 +1,4 @@
-import type { ClassRoom, Semester } from 'app-shared';
+import type { ClassRoom, Id, Semester } from 'app-shared';
 import { query, queryOne } from '../../../lib/db';
 import {
   CLASS_COLUMNS,
@@ -22,7 +22,7 @@ export {
 } from './enrollment-shared';
 
 export class EnrollmentRepository {
-  async list(classId?: string): Promise<EnrollmentCodeRow[]> {
+  async list(classId?: Id): Promise<EnrollmentCodeRow[]> {
     const rows = await query<EnrollmentCodeRow>(
       `select ${CODE_COLUMNS} from public.class_enrollment_codes
        ${classId ? 'where class_id = $1' : ''}
@@ -33,7 +33,7 @@ export class EnrollmentRepository {
     return rows.map(toCodeRow);
   }
 
-  async findById(id: string): Promise<EnrollmentCodeRow | null> {
+  async findById(id: Id): Promise<EnrollmentCodeRow | null> {
     const row = await queryOne<EnrollmentCodeRow>(
       `select ${CODE_COLUMNS} from public.class_enrollment_codes where id = $1`,
       [id],
@@ -59,7 +59,7 @@ export class EnrollmentRepository {
     return { row: toCodeRow(row), classroom, semester };
   }
 
-  async findClass(classId: string): Promise<ClassRoom | null> {
+  async findClass(classId: Id): Promise<ClassRoom | null> {
     const row = await queryOne<ClassRow>(
       `select ${CLASS_COLUMNS} from public.classes where id = $1`,
       [classId],
@@ -68,7 +68,7 @@ export class EnrollmentRepository {
     return row ? toClass(row) : null;
   }
 
-  async findSemester(semesterId: string): Promise<Semester | null> {
+  async findSemester(semesterId: Id): Promise<Semester | null> {
     const row = await queryOne<SemesterRow>(
       `select ${SEMESTER_COLUMNS} from public.semesters where id = $1`,
       [semesterId],
@@ -96,7 +96,7 @@ export class EnrollmentRepository {
     };
   }
 
-  async findClassSemesterId(classId: string): Promise<string | null> {
+  async findClassSemesterId(classId: Id): Promise<string | null> {
     const row = await queryOne<{ semester_id: string }>(
       'select semester_id from public.classes where id = $1',
       [classId],
@@ -106,7 +106,7 @@ export class EnrollmentRepository {
   }
 
   async create(input: {
-    classId: string;
+    classId: Id;
     code: string;
     label: string;
     expiresAt: string | null;
@@ -133,7 +133,7 @@ export class EnrollmentRepository {
   }
 
   async update(
-    id: string,
+    id: Id,
     patch: {
       label?: string;
       isActive?: boolean;
@@ -163,7 +163,7 @@ export class EnrollmentRepository {
     return toCodeRow(requireRow(row, 'Could not update the enrollment code.'));
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: Id): Promise<void> {
     await queryOne(
       'delete from public.class_enrollment_codes where id = $1 returning id',
       [id],
@@ -172,7 +172,7 @@ export class EnrollmentRepository {
   }
 
   /** Atomic usage increment; false when the code is no longer redeemable. */
-  async consume(id: string): Promise<boolean> {
+  async consume(id: Id): Promise<boolean> {
     const row = await queryOne<{ ok: boolean }>(
       'select public.consume_class_enrollment_code($1::uuid) as ok',
       [id],

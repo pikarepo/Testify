@@ -1,10 +1,15 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DifficultyModeValue, QuestionKindValue, QuestionTypeValue } from 'app-shared';
+import type {
+  DifficultyModeValue,
+  Id,
+  QuestionKindValue,
+  QuestionTypeValue,
+  titleType,
+} from 'app-shared';
 import { useAuthStatus } from '../auth/auth.hook';
 import { catalogService } from './catalog.service';
-
 export const CATALOG_QUERY_KEY = ['catalog'] as const;
 
 const invalidateCatalog = (client: ReturnType<typeof useQueryClient>) =>
@@ -19,7 +24,7 @@ export function useSemesters(enabled = true) {
   });
 }
 
-export function useClasses(semesterId?: string, enabled = true) {
+export function useClasses(semesterId?: Id, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'classes', semesterId ?? 'all'],
     queryFn: ({ signal }) => catalogService.listClasses(semesterId, { signal }),
@@ -28,10 +33,7 @@ export function useClasses(semesterId?: string, enabled = true) {
   });
 }
 
-export function useMidterms(
-  params: { semesterId?: string; classId?: string } = {},
-  enabled = true,
-) {
+export function useMidterms(params: { semesterId?: Id; classId?: Id } = {}, enabled = true) {
   return useQuery({
     queryKey: [
       ...CATALOG_QUERY_KEY,
@@ -45,7 +47,7 @@ export function useMidterms(
   });
 }
 
-export function useSubjects(classId?: string, enabled = true) {
+export function useSubjects(classId?: Id, enabled = true) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'subjects', classId ?? 'all'],
     queryFn: ({ signal }) => catalogService.listSubjects(classId, { signal }),
@@ -54,7 +56,7 @@ export function useSubjects(classId?: string, enabled = true) {
   });
 }
 
-export function useSubjectTree(subjectId?: string, enabled = true) {
+export function useSubjectTree(subjectId?: Id, enabled = true) {
   const id = subjectId ?? '';
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'tree', id],
@@ -64,7 +66,7 @@ export function useSubjectTree(subjectId?: string, enabled = true) {
   });
 }
 
-export function useChapters(subjectId?: string) {
+export function useChapters(subjectId?: Id) {
   const id = subjectId ?? '';
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'chapters', id],
@@ -82,7 +84,7 @@ export function useAllChapters() {
   });
 }
 
-export function useTopics(params: { chapterId?: string; subjectId?: string }) {
+export function useTopics(params: { chapterId?: Id; subjectId?: Id }) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'topics', params.subjectId, params.chapterId],
     queryFn: ({ signal }) => catalogService.listTopics(params, { signal }),
@@ -92,9 +94,9 @@ export function useTopics(params: { chapterId?: string; subjectId?: string }) {
 }
 
 export function useCatalogQuestions(scope: {
-  subjectId?: string;
-  chapterId?: string;
-  topicId?: string;
+  subjectId?: Id;
+  chapterId?: Id;
+  topicId?: Id;
   questionKinds?: QuestionKindValue[];
   types?: QuestionTypeValue[];
   difficultyMode?: DifficultyModeValue;
@@ -122,7 +124,7 @@ export function useCatalogQuestions(scope: {
   });
 }
 
-export function useChapterContent(chapterId?: string) {
+export function useChapterContent(chapterId?: Id) {
   const id = chapterId ?? '';
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'content', id],
@@ -139,7 +141,7 @@ const invalidateChapterContent = (client: ReturnType<typeof useQueryClient>) =>
 export function useUploadChapterZip() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { chapterId: string; file: File; title?: string }) =>
+    mutationFn: (input: { chapterId: Id; file: File; title?: titleType }) =>
       catalogService.uploadZip(input.chapterId, input.file, input.title),
     onSuccess: () => invalidateChapterContent(client),
   });
@@ -148,7 +150,7 @@ export function useUploadChapterZip() {
 export function useDeleteChapterContent() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => catalogService.deleteContent(id),
+    mutationFn: (id: Id) => catalogService.deleteContent(id),
     onSuccess: () => invalidateChapterContent(client),
   });
 }
@@ -163,7 +165,7 @@ export function useAssignments() {
   });
 }
 
-export function useMyAssignments(enabled = true, midtermId?: string) {
+export function useMyAssignments(enabled = true, midtermId?: Id) {
   return useQuery({
     queryKey: [...CATALOG_QUERY_KEY, 'assignments', 'mine', midtermId ?? 'all'],
     queryFn: ({ signal }) => catalogService.listMyAssignments(midtermId, { signal }),

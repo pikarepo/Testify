@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type {
-  SaveProgressDTO,
   StartedAttempt,
   StartedQuestion,
-  SubmitAttemptDTO,
   SubmittedAttempt,
+  saveProgressType,
+  submitAttemptType,
 } from 'app-frontend';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -221,7 +221,7 @@ export function TestSession({
     .join('');
   const answeredCount = answeredKey.replaceAll('0', '').length;
 
-  const answersPayload = useMemo<SubmitAttemptDTO['answers']>(
+  const answersPayload = useMemo<submitAttemptType['answers']>(
     () =>
       questions.map((question) => ({
         questionId: question.id,
@@ -240,7 +240,7 @@ export function TestSession({
 
   useEffect(() => {
     if (!dirty.current) return;
-    const dto: SaveProgressDTO = { answers: answersPayload };
+    const dto: saveProgressType = { answers: answersPayload };
     const id = setTimeout(() => {
       dirty.current = false;
       saveRef.current(

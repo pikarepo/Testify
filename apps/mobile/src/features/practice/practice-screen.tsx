@@ -7,6 +7,7 @@ import type {
   QuestionKindValue,
 } from 'app-frontend';
 import { useQuizBlueprint, useStartPractice } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -110,7 +111,7 @@ function SetupPanel({
   initialSubjectId,
 }: {
   onStarted: (result: PracticeResult) => void;
-  initialSubjectId?: string;
+  initialSubjectId?: Id;
 }) {
   const colors = useThemeColors();
   const { currentMidtermId, currentMidtermName } = useWorkspaceScope();
@@ -136,7 +137,7 @@ function SetupPanel({
   const chapters = blueprint.data?.chapters ?? [];
   const topics = blueprint.data?.categories ?? [];
 
-  const toggleTopic = (id: string) => {
+  const toggleTopic = (id: Id) => {
     setTopicIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
@@ -580,7 +581,7 @@ function SummaryPanel({
   );
 }
 
-export function PracticeScreen({ initialSubjectId }: { initialSubjectId?: string }) {
+export function PracticeScreen({ initialSubjectId }: { initialSubjectId?: Id }) {
   const [step, setStep] = useState<Step>('setup');
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [score, setScore] = useState({ correct: 0, total: 0 });

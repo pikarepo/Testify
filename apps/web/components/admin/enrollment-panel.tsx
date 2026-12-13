@@ -1,6 +1,7 @@
 'use client';
 
 import { useAdminUsers, useClasses, useUpdateUser } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,10 +20,10 @@ export function EnrollmentPanel() {
   const students = users.filter((user) => user.role === 'student');
   const enrolled = students.filter((user) => user.classId === classId);
   const available = students.filter((user) => user.classId !== classId);
-  const className = (id?: string | null) =>
+  const className = (id?: Id | null) =>
     id ? (classes.find((item) => item.id === id)?.name ?? 'another class') : 'no class';
 
-  const patchClassroom = (user: (typeof students)[number], nextClassId: string) => {
+  const patchClassroom = (user: (typeof students)[number], nextClassId: Id) => {
     updateUser.mutate(
       {
         id: user.id,

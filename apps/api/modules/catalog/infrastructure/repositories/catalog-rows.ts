@@ -4,12 +4,13 @@ import type {
   CatalogTopic,
   ChapterContent,
   ClassRoom,
+  Id,
   Semester,
   Subject,
 } from 'app-shared';
 
 export interface SemesterRow {
-  id: string;
+  id: Id;
   code: string;
   name: string;
   starts_on: string | null;
@@ -18,7 +19,7 @@ export interface SemesterRow {
 }
 
 export interface ClassRow {
-  id: string;
+  id: Id;
   code: string;
   name: string;
   semester_id: string;
@@ -26,7 +27,7 @@ export interface ClassRow {
 }
 
 export interface SubjectRow {
-  id: string;
+  id: Id;
   slug: string;
   name: string;
   description: string;
@@ -34,7 +35,7 @@ export interface SubjectRow {
 }
 
 export interface ChapterRow {
-  id: string;
+  id: Id;
   subject_id: string;
   title: string;
   description: string;
@@ -43,7 +44,7 @@ export interface ChapterRow {
 }
 
 export interface TopicRow {
-  id: string;
+  id: Id;
   chapter_id: string;
   title: string;
   description: string;
@@ -52,7 +53,7 @@ export interface TopicRow {
 }
 
 export interface QuestionRow {
-  id: string;
+  id: Id;
   subject_id: string;
   chapter_id: string;
   topic_id: string;
@@ -69,7 +70,7 @@ export interface QuestionRow {
 }
 
 export interface ContentRow {
-  id: string;
+  id: Id;
   chapter_id: string;
   title: string;
   kind: ChapterContent['kind'];

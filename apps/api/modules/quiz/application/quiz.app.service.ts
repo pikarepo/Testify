@@ -1,30 +1,39 @@
+import type {
+  CategoryBlueprint,
+  CategorySnapshot,
+  Difficulty,
+  DifficultyMode,
+  ExamPolicy,
+  IQuestionRepository,
+  ProfileSnapshot,
+  QuestionFilter,
+  QuestionKind,
+  QuestionSnapshot,
+  QuestionType,
+} from 'app-domain';
 import {
   BadRequestError,
-  type CategoryBlueprint,
-  type CategorySnapshot,
   DIFFICULTY_LEVELS,
   DIFFICULTY_MODES,
-  type Difficulty,
-  type DifficultyMode,
-  type ExamPolicy,
-  type IQuestionRepository,
   isKnownQuestionKind,
   isKnownQuestionType,
   normalizeQuestionKind,
   normalizeQuestionType,
-  type ProfileSnapshot,
   QUESTION_KIND_LABELS,
   QUESTION_KINDS,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
-  type QuestionFilter,
-  type QuestionKind,
-  type QuestionSnapshot,
-  type QuestionType,
   selectCurrentMidterm,
   selectQuestions,
 } from 'app-domain';
-import type { CatalogQuestion, Midterm, PracticeQueryDTO, QuizScopeDTO, Subject } from 'app-shared';
+import type {
+  CatalogQuestion,
+  Id,
+  Midterm,
+  practiceQueryType,
+  quizScopeType,
+  Subject,
+} from 'app-shared';
 import { examPolicy, examSecondsPerQuestion } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { loadQuestionBank } from '../infrastructure/question-bank.file';
@@ -34,13 +43,13 @@ export interface PracticeQuestion extends QuestionSnapshot {
 }
 
 export interface QuizSubjectOption {
-  id: string;
+  id: Id;
   slug: string;
   name: string;
 }
 
 export interface QuizChapterOption {
-  id: string;
+  id: Id;
   title: string;
   weightPercent: number;
   questionCount: number;
@@ -56,7 +65,7 @@ export interface QuizBlueprintFilters {
 
 export interface QuizBlueprintResult {
   subject: string;
-  subjectId?: string;
+  subjectId?: Id;
   totalQuestions: number;
   categories: CategoryBlueprint[];
   chapters: QuizChapterOption[];
@@ -67,7 +76,7 @@ export interface QuizBlueprintResult {
 
 export interface BankStatsResult {
   total: number;
-  byCategory: Array<{ categoryId: string; count: number }>;
+  byCategory: Array<{ categoryId: Id; count: number }>;
   byDifficulty: Array<{ difficulty: string; count: number }>;
   byType: Array<{ type: string; count: number }>;
   byQuestionKind: Array<{ questionKind: string; count: number }>;
@@ -148,8 +157,8 @@ type FilterableQuestion = {
   question_kind?: unknown;
   difficulty: string;
   type?: unknown;
-  topicId?: string;
-  chapterId?: string;
+  topicId?: Id;
+  chapterId?: Id;
 };
 
 /**
@@ -202,7 +211,7 @@ function buildBlueprintFilters(
 }
 
 type QuestionStatRow = {
-  topicId: string;
+  topicId: Id;
   difficulty: string;
   type: string;
   count: number;
@@ -212,14 +221,14 @@ type QuestionStatRow = {
 };
 
 type BankTallyRow = {
-  categoryId: string;
+  categoryId: Id;
   difficulty: string;
   type: string;
   questionKind?: string;
 };
 
 function toBankTallyRow(question: {
-  categoryId: string;
+  categoryId: Id;
   difficulty: string;
   type: string;
   questionKind?: unknown;
@@ -281,9 +290,9 @@ export class QuizAppService {
   }
 
   private async midtermScope(
-    requestedMidtermId: string | undefined,
+    requestedMidtermId: Id | undefined,
     profile?: ProfileSnapshot,
-    options?: { trustedMidtermId?: string | null },
+    options?: { trustedMidtermId?: Id | null },
   ): Promise<{ subjectIds?: Set<string>; chapterIds?: Set<string> } | null> {
     if (!this.catalog) return null;
 
@@ -329,7 +338,7 @@ export class QuizAppService {
   /** Resolve a subject that is actually inside the selected midterm's scope. */
   private async resolveScopedSubject(
     midterm: { subjectIds?: Set<string> } | null,
-    requestedId: string | undefined,
+    requestedId: Id | undefined,
     profile?: ProfileSnapshot,
   ): Promise<Subject | null> {
     if (!this.catalog) return null;
@@ -355,7 +364,7 @@ export class QuizAppService {
 
   async getBlueprint(
     profile?: ProfileSnapshot,
-    scope: QuizScopeDTO = {},
+    scope: quizScopeType = {},
   ): Promise<QuizBlueprintResult> {
     // Styles/formats/modes come from the signed-in blueprint UI, never from the
     // catalog query. Unknown tokens are dropped by the parsers, so only known
@@ -495,7 +504,7 @@ export class QuizAppService {
 
   /** Only rows belonging to the blueprint's chapters/topics feed its filters. */
   private async scopedCatalogQuestions(
-    subjectId: string,
+    subjectId: Id,
     topicIds: Set<string>,
   ): Promise<FilterableQuestion[]> {
     if (topicIds.size === 0) return [];
@@ -505,9 +514,9 @@ export class QuizAppService {
   }
 
   async getPractice(
-    query: PracticeQueryDTO,
+    query: practiceQueryType,
     profile?: ProfileSnapshot,
-    options?: { trustedMidtermId?: string | null },
+    options?: { trustedMidtermId?: Id | null },
   ): Promise<{ count: number; questions: PracticeQuestion[]; secondsPerQuestion: number }> {
     const midterm = await this.midtermScope(query.midtermId, profile, options);
     const questionKinds = parseQuestionKinds(query.questionKinds);
@@ -631,7 +640,7 @@ export class QuizAppService {
     };
   }
 
-  async getBankStats(subjectId?: string): Promise<BankStatsResult> {
+  async getBankStats(subjectId?: Id): Promise<BankStatsResult> {
     if (this.catalog) {
       // Grouped SQL calls keep the bank off the wire. Without a subjectId,
       // aggregate every live subject instead of falling back to the legacy file.
@@ -686,7 +695,7 @@ export class QuizAppService {
     return grouped;
   }
 
-  private async catalogQuestionRows(subjectId?: string): Promise<BankTallyRow[]> {
+  private async catalogQuestionRows(subjectId?: Id): Promise<BankTallyRow[]> {
     const result = await this.catalog!.listQuestions(subjectId ? { subjectId } : {});
     const rows = Array.isArray(result) ? result : result.items;
     return rows.map((question) =>

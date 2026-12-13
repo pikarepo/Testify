@@ -325,34 +325,40 @@ export function DashboardPage() {
             </div>
           ) : (
             <ul className="divide-y divide-border">
-              {recentAttempts.slice(0, 5).map((attempt) => (
-                <li
-                  key={attempt.id}
-                  className="flex min-w-0 items-center justify-between gap-3 px-4 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-fluid-2xs font-medium">
-                      {attempt.questionCount} questions
-                    </p>
-                    <p className="truncate t-meta text-muted-foreground">
-                      {formatDate(attempt.submittedAt ?? attempt.startedAt)} ·{' '}
-                      {formatDuration(attempt.durationSeconds)}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-full px-2 py-0.5 text-fluid-2xs font-medium tabular-nums',
-                      attempt.voidedAt
-                        ? 'bg-muted text-muted-foreground'
-                        : attempt.percentage >= 50
-                          ? 'bg-success-soft text-success'
-                          : 'bg-destructive-soft text-destructive',
-                    )}
+              {recentAttempts.slice(0, 5).map((attempt) => {
+                let attemptClass = 'bg-destructive-soft text-destructive';
+                let attemptLabel = formatPercent(attempt.percentage);
+                if (attempt.voidedAt) {
+                  attemptClass = 'bg-muted text-muted-foreground';
+                  attemptLabel = 'Voided';
+                } else if (attempt.percentage >= 50) {
+                  attemptClass = 'bg-success-soft text-success';
+                }
+                return (
+                  <li
+                    key={attempt.id}
+                    className="flex min-w-0 items-center justify-between gap-3 px-4 py-2.5"
                   >
-                    {attempt.voidedAt ? 'Voided' : formatPercent(attempt.percentage)}
-                  </span>
-                </li>
-              ))}
+                    <div className="min-w-0">
+                      <p className="truncate text-fluid-2xs font-medium">
+                        {attempt.questionCount} questions
+                      </p>
+                      <p className="truncate t-meta text-muted-foreground">
+                        {formatDate(attempt.submittedAt ?? attempt.startedAt)} ·{' '}
+                        {formatDuration(attempt.durationSeconds)}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-fluid-2xs font-medium tabular-nums',
+                        attemptClass,
+                      )}
+                    >
+                      {attemptLabel}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>

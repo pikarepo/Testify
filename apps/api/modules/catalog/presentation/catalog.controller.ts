@@ -1,42 +1,42 @@
-import { BadRequestError, type ProfileSnapshot } from 'app-domain';
+import type { ProfileSnapshot } from 'app-domain';
+import { BadRequestError } from 'app-domain';
 import {
-  AssignSubjectDTOSchema,
-  CatalogImportDTOSchema,
-  CatalogQuerySchema,
-  ChapterCreateDTOSchema,
-  ChapterListQuerySchema,
-  ChapterUpdateDTOSchema,
-  ClassCreateDTOSchema,
-  ClassroomSelectDTOSchema,
-  ClassUpdateDTOSchema,
-  ContentLinkDTOSchema,
-  MidtermCreateDTOSchema,
-  MidtermListQuerySchema,
-  MidtermUpdateDTOSchema,
-  MyAssignmentQuerySchema,
-  PaginationQuerySchema,
-  QuestionBulkDeleteQuerySchema,
-  QuestionBulkDTOSchema,
-  QuestionCreateDTOSchema,
-  QuestionListQuerySchema,
-  QuestionUpdateDTOSchema,
-  QuizAssignmentCreateDTOSchema,
-  QuizAssignmentUpdateDTOSchema,
-  SemesterCreateDTOSchema,
-  SemesterUpdateDTOSchema,
-  SubjectCreateDTOSchema,
-  SubjectUpdateDTOSchema,
-  TopicCreateDTOSchema,
-  TopicListQuerySchema,
-  TopicUpdateDTOSchema,
+  assignSubjectDto,
+  catalogImportDto,
+  catalogQueryDto,
+  chapterCreateDto,
+  chapterListQueryDto,
+  chapterUpdateDto,
+  classCreateDto,
+  classroomSelectDto,
+  classUpdateDto,
+  contentLinkDto,
+  idSchema,
+  midtermCreateDto,
+  midtermListQueryDto,
+  midtermUpdateDto,
+  myAssignmentQueryDto,
+  paginationQueryDto,
+  questionBulkDeleteQueryDto,
+  questionBulkDto,
+  questionCreateDto,
+  questionListQueryDto,
+  questionUpdateDto,
+  quizAssignmentCreateDto,
+  quizAssignmentUpdateDto,
+  semesterCreateDto,
+  semesterUpdateDto,
+  subjectCreateDto,
+  subjectUpdateDto,
+  topicCreateDto,
+  topicListQueryDto,
+  topicUpdateDto,
 } from 'app-shared';
 import type { Context } from 'hono';
 import { type ZodSchema, z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import { contentDisposition } from '../../../lib/content-disposition';
 import type { CatalogAppService } from '../application/catalog.app.service';
-
-const IdSchema = z.uuid();
 
 /**
  * Only a signed-in student is scope-restricted here. Admins keep the explicit
@@ -111,24 +111,24 @@ export class CatalogController extends BaseController<CatalogAppService> {
   listSemesters = async (c: Context) => this.ok(c, await this.service.listSemesters());
 
   createSemester = async (c: Context) =>
-    this.created(c, await this.service.createSemester(await this.body(c, SemesterCreateDTOSchema)));
+    this.created(c, await this.service.createSemester(await this.body(c, semesterCreateDto)));
 
   updateSemester = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateSemester(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, SemesterUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, semesterUpdateDto),
       ),
     );
 
   deleteSemester = async (c: Context) => {
-    await this.service.deleteSemester(this.param(c, 'id', IdSchema));
+    await this.service.deleteSemester(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   listClasses = async (c: Context) => {
-    const query = this.query(c, CatalogQuerySchema);
+    const query = this.query(c, catalogQueryDto);
     // Before classroom selection there is no profile semester yet, so the
     // requested semester is only used for enrolment discovery. Once assigned,
     // the signed-in semester wins and a forged filter cannot enumerate others.
@@ -141,31 +141,31 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   createClass = async (c: Context) =>
-    this.created(c, await this.service.createClass(await this.body(c, ClassCreateDTOSchema)));
+    this.created(c, await this.service.createClass(await this.body(c, classCreateDto)));
 
   updateClass = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateClass(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, ClassUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, classUpdateDto),
       ),
     );
 
   deleteClass = async (c: Context) => {
-    await this.service.deleteClass(this.param(c, 'id', IdSchema));
+    await this.service.deleteClass(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   selectClassroom = async (c: Context) => {
-    const { semesterId, classId } = await this.body(c, ClassroomSelectDTOSchema);
+    const { semesterId, classId } = await this.body(c, classroomSelectDto);
     await this.service.setClassroom(c.get('userId'), semesterId, classId);
     return this.ok(c, { semesterId, classId });
   };
 
   // ── Midterm exam periods ───────────────────────────────────────────────────
   listMidterms = async (c: Context) => {
-    const query = this.query(c, MidtermListQuerySchema);
+    const query = this.query(c, midtermListQueryDto);
     return this.ok(
       c,
       await this.service.listMidterms(query.semesterId, query.classId, c.get('profile')),
@@ -173,25 +173,25 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   createMidterm = async (c: Context) =>
-    this.created(c, await this.service.createMidterm(await this.body(c, MidtermCreateDTOSchema)));
+    this.created(c, await this.service.createMidterm(await this.body(c, midtermCreateDto)));
 
   updateMidterm = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateMidterm(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, MidtermUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, midtermUpdateDto),
       ),
     );
 
   deleteMidterm = async (c: Context) => {
-    await this.service.deleteMidterm(this.param(c, 'id', IdSchema));
+    await this.service.deleteMidterm(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   // ── Subjects ───────────────────────────────────────────────────────────────
   listSubjects = async (c: Context) => {
-    const query = this.query(c, CatalogQuerySchema);
+    const query = this.query(c, catalogQueryDto);
     const profile = studentProfile(c);
     return this.ok(
       c,
@@ -200,25 +200,25 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   createSubject = async (c: Context) =>
-    this.created(c, await this.service.createSubject(await this.body(c, SubjectCreateDTOSchema)));
+    this.created(c, await this.service.createSubject(await this.body(c, subjectCreateDto)));
 
   updateSubject = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateSubject(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, SubjectUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, subjectUpdateDto),
       ),
     );
 
   deleteSubject = async (c: Context) => {
-    await this.service.deleteSubject(this.param(c, 'id', IdSchema));
+    await this.service.deleteSubject(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   assignSubject = async (c: Context) => {
-    const subjectId = this.param(c, 'id', IdSchema);
-    const { classId } = await this.body(c, AssignSubjectDTOSchema);
+    const subjectId = this.param(c, 'id', idSchema);
+    const { classId } = await this.body(c, assignSubjectDto);
     await this.service.assignSubject(classId, subjectId);
     return this.ok(c, { classId, subjectId });
   };
@@ -227,8 +227,8 @@ export class CatalogController extends BaseController<CatalogAppService> {
     this.ok(
       c,
       await this.service.unassignSubject(
-        this.param(c, 'classId', IdSchema),
-        this.param(c, 'id', IdSchema),
+        this.param(c, 'classId', idSchema),
+        this.param(c, 'id', idSchema),
       ),
     );
 
@@ -236,7 +236,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
     this.ok(
       c,
       await this.service.getSubjectTree(
-        this.param(c, 'id', IdSchema),
+        this.param(c, 'id', idSchema),
         undefined,
         studentProfile(c),
       ),
@@ -244,7 +244,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   // ── Chapters & topics ──────────────────────────────────────────────────────
   listChapters = async (c: Context) => {
-    const { subjectId, limit, offset } = this.query(c, ChapterListQuerySchema);
+    const { subjectId, limit, offset } = this.query(c, chapterListQueryDto);
     const profile = studentProfile(c);
     // Students never reach the unscoped admin list, even without a subjectId.
     const chapters = await this.service.listChapters(subjectId, limit, offset, profile);
@@ -252,29 +252,29 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   listAllChapters = async (c: Context) => {
-    const { limit, offset } = this.query(c, PaginationQuerySchema);
+    const { limit, offset } = this.query(c, paginationQueryDto);
     return this.ok(c, await this.service.listAllChapters(limit, offset));
   };
 
   createChapter = async (c: Context) =>
-    this.created(c, await this.service.createChapter(await this.body(c, ChapterCreateDTOSchema)));
+    this.created(c, await this.service.createChapter(await this.body(c, chapterCreateDto)));
 
   updateChapter = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateChapter(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, ChapterUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, chapterUpdateDto),
       ),
     );
 
   deleteChapter = async (c: Context) => {
-    await this.service.deleteChapter(this.param(c, 'id', IdSchema));
+    await this.service.deleteChapter(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   listTopics = async (c: Context) => {
-    const query = this.query(c, TopicListQuerySchema);
+    const query = this.query(c, topicListQueryDto);
     return this.ok(
       c,
       await this.service.listTopics(
@@ -288,25 +288,25 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   createTopic = async (c: Context) =>
-    this.created(c, await this.service.createTopic(await this.body(c, TopicCreateDTOSchema)));
+    this.created(c, await this.service.createTopic(await this.body(c, topicCreateDto)));
 
   updateTopic = async (c: Context) =>
     this.ok(
       c,
       await this.service.updateTopic(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, TopicUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, topicUpdateDto),
       ),
     );
 
   deleteTopic = async (c: Context) => {
-    await this.service.deleteTopic(this.param(c, 'id', IdSchema));
+    await this.service.deleteTopic(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   // ── Questions ──────────────────────────────────────────────────────────────
   listQuestions = async (c: Context) => {
-    const query = this.query(c, QuestionListQuerySchema);
+    const query = this.query(c, questionListQueryDto);
     const extra = query as unknown as Record<string, unknown>;
     // Read raw values too: older shared query schemas strip unknown keys.
     const rawKinds = c.req.query('questionKinds');
@@ -340,16 +340,16 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   createQuestion = async (c: Context) =>
-    this.created(c, await this.service.createQuestion(await this.body(c, QuestionCreateDTOSchema)));
+    this.created(c, await this.service.createQuestion(await this.body(c, questionCreateDto)));
 
   uploadQuestions = async (c: Context) => {
-    const { questions } = await this.body(c, QuestionBulkDTOSchema);
+    const { questions } = await this.body(c, questionBulkDto);
     const created = await this.service.createQuestions(questions);
     return this.created(c, { count: created.length });
   };
 
   importCatalog = async (c: Context) => {
-    const payload = await this.body(c, CatalogImportDTOSchema);
+    const payload = await this.body(c, catalogImportDto);
     const result = await this.service.importBulk(payload as unknown as Record<string, unknown>);
     return this.ok(c, result);
   };
@@ -358,18 +358,18 @@ export class CatalogController extends BaseController<CatalogAppService> {
     this.ok(
       c,
       await this.service.updateQuestion(
-        this.param(c, 'id', IdSchema),
-        await this.body(c, QuestionUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await this.body(c, questionUpdateDto),
       ),
     );
 
   deleteQuestion = async (c: Context) => {
-    await this.service.deleteQuestion(this.param(c, 'id', IdSchema));
+    await this.service.deleteQuestion(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
   deleteQuestions = async (c: Context) => {
-    const query = this.query(c, QuestionBulkDeleteQuerySchema);
+    const query = this.query(c, questionBulkDeleteQueryDto);
     const deleted = await this.service.deleteQuestions({
       subjectId: query.subjectId,
       chapterId: query.chapterId,
@@ -379,7 +379,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   uploadQuestionImage = async (c: Context) => {
-    const questionId = this.param(c, 'id', IdSchema);
+    const questionId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) throw new BadRequestError('Choose an image to upload.');
@@ -387,7 +387,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   uploadQuestionPdf = async (c: Context) => {
-    const questionId = this.param(c, 'id', IdSchema);
+    const questionId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) throw new BadRequestError('Choose a PDF to upload.');
@@ -396,16 +396,16 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   removeQuestionAsset = async (c: Context) => {
     const kind = this.param(c, 'kind', z.enum(['image', 'pdf']));
-    await this.service.removeQuestionAsset(this.param(c, 'id', IdSchema), kind);
+    await this.service.removeQuestionAsset(this.param(c, 'id', idSchema), kind);
     return this.noContent(c);
   };
 
   // ── Chapter content ────────────────────────────────────────────────────────
   listContent = async (c: Context) =>
-    this.ok(c, await this.service.listContents(this.param(c, 'id', IdSchema), studentProfile(c)));
+    this.ok(c, await this.service.listContents(this.param(c, 'id', idSchema), studentProfile(c)));
 
   uploadContent = async (c: Context) => {
-    const chapterId = this.param(c, 'id', IdSchema);
+    const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) {
@@ -425,7 +425,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   };
 
   uploadZip = async (c: Context) => {
-    const chapterId = this.param(c, 'id', IdSchema);
+    const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) {
@@ -447,7 +447,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   /** Authenticated byte proxy; the browser never receives a signed URL. */
   downloadContent = async (c: Context) => {
-    const id = this.param(c, 'id', IdSchema);
+    const id = this.param(c, 'id', idSchema);
     const file = await this.service.downloadContent(id, studentProfile(c));
     c.header('Content-Type', file.mimeType);
     c.header('Content-Disposition', contentDisposition(file.title, id, file.mimeType));
@@ -461,21 +461,37 @@ export class CatalogController extends BaseController<CatalogAppService> {
     if (!token) throw new BadRequestError('A signed URL token is required.');
     const file = await this.service.resolveSignedContent(token);
     c.header('Content-Type', file.mimeType);
-    const unsafeTitleChars = new RegExp('[\\x00-\\x1f\\x7f"\\\\/;]+', 'g');
+    c.header('X-Content-Type-Options', 'nosniff');
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip C0 control chars intentionally
+    const unsafeTitleChars = /[\u0000-\u001f\u007f"\\/;]+/g;
     const safeTitle = (file.title || 'content').replace(unsafeTitleChars, ' ').trim() || 'content';
-    c.header('Content-Disposition', `inline; filename="${encodeURIComponent(safeTitle)}"`);
+    const inlineTypes = new Set([
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/gif',
+      'text/plain',
+      'text/csv',
+      'audio/mpeg',
+      'audio/wav',
+      'video/mp4',
+      'video/webm',
+    ]);
+    const disposition = inlineTypes.has(file.mimeType) ? 'inline' : 'attachment';
+    c.header('Content-Disposition', `${disposition}; filename="${encodeURIComponent(safeTitle)}"`);
     c.header('Cache-Control', 'private, max-age=3600');
     return c.body(file.bytes, 200);
   };
 
   createLinkContent = async (c: Context) => {
-    const chapterId = this.param(c, 'id', IdSchema);
-    const input = await this.body(c, ContentLinkDTOSchema);
+    const chapterId = this.param(c, 'id', idSchema);
+    const input = await this.body(c, contentLinkDto);
     return this.created(c, await this.service.createLinkContent({ ...input, chapterId }));
   };
 
   deleteContent = async (c: Context) => {
-    await this.service.deleteContent(this.param(c, 'id', IdSchema));
+    await this.service.deleteContent(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
@@ -483,7 +499,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   listAssignments = async (c: Context) => this.ok(c, await this.service.listAssignments());
 
   listMyAssignments = async (c: Context) => {
-    const { midtermId } = this.query(c, MyAssignmentQuerySchema);
+    const { midtermId } = this.query(c, myAssignmentQueryDto);
     return this.ok(c, await this.service.listMyAssignments(c.get('profile'), midtermId));
   };
 
@@ -492,7 +508,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       c,
       await this.service.createAssignment(
         c.get('userId'),
-        await parseAssignmentBody(c, QuizAssignmentCreateDTOSchema),
+        await parseAssignmentBody(c, quizAssignmentCreateDto),
       ),
     );
 
@@ -500,18 +516,31 @@ export class CatalogController extends BaseController<CatalogAppService> {
     this.ok(
       c,
       await this.service.updateAssignment(
-        this.param(c, 'id', IdSchema),
-        await parseAssignmentBody(c, QuizAssignmentUpdateDTOSchema),
+        this.param(c, 'id', idSchema),
+        await parseAssignmentBody(c, quizAssignmentUpdateDto),
       ),
     );
 
   deleteAssignment = async (c: Context) => {
-    await this.service.deleteAssignment(this.param(c, 'id', IdSchema));
+    await this.service.deleteAssignment(this.param(c, 'id', idSchema));
     return this.noContent(c);
   };
 
+  uploadInstructionFile = async (c: Context) => {
+    const form = await c.req.parseBody();
+    const file = form['file'];
+    if (!(file instanceof File)) throw new BadRequestError('Choose the teacher file to upload.');
+    return this.created(
+      c,
+      await this.service.uploadInstructionFile(this.param(c, 'id', idSchema), file),
+    );
+  };
+
+  removeInstructionFile = async (c: Context) =>
+    this.ok(c, await this.service.removeInstructionFile(this.param(c, 'id', idSchema)));
+
   uploadImage = async (c: Context) => {
-    const chapterId = this.param(c, 'id', IdSchema);
+    const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) {

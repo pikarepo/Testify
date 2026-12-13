@@ -11,7 +11,7 @@ import {
   useSemesters,
   useUpdateUser,
 } from 'app-frontend';
-import type { ClassRoom } from 'app-shared';
+import type { ClassRoom, Id } from 'app-shared';
 import { Pencil, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ export function UsersPanel() {
   const action = useAdminAction();
 
   const updateUser = useUpdateUser();
-  const setBlocked = useCatalogMutation((input: { userId: string; blocked: boolean }) =>
+  const setBlocked = useCatalogMutation((input: { userId: Id; blocked: boolean }) =>
     catalogService.setBlocked(input.userId, input.blocked),
   );
   const classNames = new Map(classes.map((item) => [item.id, item.name]));

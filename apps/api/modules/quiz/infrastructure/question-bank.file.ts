@@ -1,19 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  type CategorySnapshot,
-  filterQuestionPool,
-  type IQuestionRepository,
-  normalizeQuestionKind,
-  type QuestionFilter,
-  type QuestionSnapshot,
+import type {
+  CategorySnapshot,
+  IQuestionRepository,
+  QuestionFilter,
+  QuestionSnapshot,
 } from 'app-domain';
-import {
-  type BankCategory,
-  type BankQuestion,
-  type QuestionBank,
-  QuestionBankSchema,
-} from 'app-shared';
+import { filterQuestionPool, normalizeQuestionKind } from 'app-domain';
+import type { BankCategory, BankQuestion, Id, QuestionBank } from 'app-shared';
+import { questionBankDto } from 'app-shared';
 
 const BANK_DIR = join(import.meta.dir, '../../../data/question-bank');
 const SUBJECT = 'Applied Physics – Electricity & Semiconductors';
@@ -55,7 +50,7 @@ export function loadQuestionBank(): QuestionBank {
     (file) => JSON.parse(readFileSync(join(BANK_DIR, file), 'utf8')) as BankQuestion[],
   );
 
-  const parsed = QuestionBankSchema.safeParse({
+  const parsed = questionBankDto.safeParse({
     version: '1.0.0',
     subject: SUBJECT,
     totalQuestions: questions.length,
@@ -108,7 +103,7 @@ export class FileQuestionRepository implements IQuestionRepository {
     });
   }
 
-  async findByIds(ids: string[]): Promise<QuestionSnapshot[]> {
+  async findByIds(ids: Id[]): Promise<QuestionSnapshot[]> {
     const wanted = new Set(ids);
     return loadQuestionBank()
       .questions.filter((question) => wanted.has(question.id))

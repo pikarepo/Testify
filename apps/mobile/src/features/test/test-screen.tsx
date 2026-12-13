@@ -5,6 +5,7 @@ import type {
   StartedAttempt,
   SubmittedAttempt,
 } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -50,7 +51,7 @@ function Setup({
 }: {
   onStarted: (attempt: StartedAttempt) => void;
   onResume: (attempt: StartedAttempt) => void;
-  assignmentId?: string;
+  assignmentId?: Id;
   initialCount?: number;
 }) {
   const colors = useThemeColors();
@@ -292,7 +293,7 @@ export function TestScreen({
   initialAssignmentId,
   initialCount,
 }: {
-  initialAssignmentId?: string;
+  initialAssignmentId?: Id;
   initialCount?: number;
 }) {
   const [step, setStep] = useState<Step>('setup');
