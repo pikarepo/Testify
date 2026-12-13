@@ -21,8 +21,8 @@ export function listSemesters(): Promise<Semester[]> {
 export async function createSemester(input: {
   code: string;
   name: string;
-  startsOn?: string;
-  endsOn?: string;
+  startsOn?: string | null;
+  endsOn?: string | null;
 }): Promise<Semester> {
   const row = await queryOne<SemesterRow>(
     `insert into public.semesters (code, name, starts_on, ends_on)

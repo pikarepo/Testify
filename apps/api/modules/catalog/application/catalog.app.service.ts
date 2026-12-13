@@ -102,6 +102,13 @@ function isMidtermCodeConflict(error: unknown): boolean {
   return message.includes('midterms_code_unique');
 }
 
+function toDateInput(value: Date | string | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return value;
+}
+
 export class CatalogAppService {
   constructor(
     private readonly repository: CatalogRepository,
@@ -115,12 +122,37 @@ export class CatalogAppService {
     return this.repository.listSemesters();
   }
 
-  createSemester(input: { code: string; name: string; startsOn?: string; endsOn?: string }) {
-    return this.repository.createSemester(input);
+  createSemester(input: {
+    code: string;
+    name: string;
+    startsOn?: Date | string;
+    endsOn?: Date | string;
+  }) {
+    return this.repository.createSemester({
+      code: input.code,
+      name: input.name,
+      startsOn: toDateInput(input.startsOn),
+      endsOn: toDateInput(input.endsOn),
+    });
   }
 
-  updateSemester(id: Id, input: Parameters<CatalogRepository['updateSemester']>[1]) {
-    return this.repository.updateSemester(id, input);
+  updateSemester(
+    id: Id,
+    input: Partial<{
+      code: string;
+      name: string;
+      startsOn?: Date | string | null;
+      endsOn?: Date | string | null;
+      isActive: boolean;
+    }>,
+  ) {
+    return this.repository.updateSemester(id, {
+      code: input.code,
+      name: input.name,
+      startsOn: input.startsOn === undefined ? undefined : toDateInput(input.startsOn),
+      endsOn: input.endsOn === undefined ? undefined : toDateInput(input.endsOn),
+      isActive: input.isActive,
+    });
   }
 
   deleteSemester(id: Id) {

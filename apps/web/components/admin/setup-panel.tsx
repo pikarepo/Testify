@@ -154,8 +154,8 @@ export function SetupPanel() {
                   initial={{
                     code: semester.code,
                     name: semester.name,
-                    startsOn: semester.startsOn ? semester.startsOn.toISOString().slice(0, 10) : '',
-                    endsOn: semester.endsOn ? semester.endsOn.toISOString().slice(0, 10) : '',
+                    startsOn: semester.startsOn ?? '',
+                    endsOn: semester.endsOn ?? '',
                     isActive: String(semester.isActive),
                   }}
                   onSave={(values) => {

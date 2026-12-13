@@ -11,13 +11,10 @@ import { StudentAccessRuntime } from '@/lib/student/access-runtime';
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(createQueryClient);
 
-  const [showOAuthCallback, setShowOAuthCallback] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (/[?&](auth|error|error_code|error_description)=/.test(window.location.search)) {
-      setShowOAuthCallback(true);
-    }
-  }, []);
+  const [showOAuthCallback] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return /[?&](auth|error|error_code|error_description)=/.test(window.location.search);
+  });
 
   return (
     <QueryClientProvider client={queryClient}>
