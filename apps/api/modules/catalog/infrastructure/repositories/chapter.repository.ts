@@ -1,4 +1,4 @@
-import type { CatalogChapter } from 'app-shared';
+import type { CatalogChapter, Id } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { MAX_LIST_ROWS } from '../../../../lib/pagination';
 import { type ChapterRow, softRead, toChapter } from './catalog-shared';
@@ -22,11 +22,7 @@ async function loadChapters(
   return rows.map(toChapter);
 }
 
-export function listChapters(
-  subjectId: string,
-  limit = 1_000,
-  offset = 0,
-): Promise<CatalogChapter[]> {
+export function listChapters(subjectId: Id, limit = 1_000, offset = 0): Promise<CatalogChapter[]> {
   return softRead(
     () => loadChapters('where subject_id = $1', [subjectId], limit, offset),
     'chapters',
@@ -51,7 +47,7 @@ export function listAllChapters(limit = 1_000, offset = 0): Promise<CatalogChapt
   return softRead(() => loadChapters('', [], limit, offset), 'chapters');
 }
 
-export async function findChapter(chapterId: string): Promise<CatalogChapter | null> {
+export async function findChapter(chapterId: Id): Promise<CatalogChapter | null> {
   const row = await queryOne<ChapterRow>(
     `select ${CHAPTER_SELECT} from public.chapters where id = $1`,
     [chapterId],
@@ -61,7 +57,7 @@ export async function findChapter(chapterId: string): Promise<CatalogChapter | n
 }
 
 export async function createChapter(input: {
-  subjectId: string;
+  subjectId: Id;
   title: string;
   description: string;
   position: number;
@@ -78,7 +74,7 @@ export async function createChapter(input: {
 }
 
 export async function updateChapter(
-  id: string,
+  id: Id,
   input: Partial<{ title: string; description: string; position: number; weightPercent: number }>,
 ): Promise<CatalogChapter> {
   const columns: string[] = [];
@@ -110,6 +106,6 @@ export async function updateChapter(
   return toChapter(row!);
 }
 
-export async function deleteChapter(id: string): Promise<void> {
+export async function deleteChapter(id: Id): Promise<void> {
   await execute('delete from public.chapters where id = $1', [id], 'Could not delete the chapter.');
 }

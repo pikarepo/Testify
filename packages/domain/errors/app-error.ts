@@ -3,10 +3,6 @@ export interface AppIssue {
   message: string;
 }
 
-/**
- * Base class for expected business failures. The HTTP error handler maps
- * `status` and `code` onto the API envelope.
- */
 export class AppError extends Error {
   constructor(
     message: string,

@@ -3,8 +3,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { selectCurrentMidterm } from 'app-domain';
 import { useMidterms } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { useEffect, useRef } from 'react';
-
 import { useStudentAccess } from '@/lib/student/access';
 import { useMyProgress, useStudentSubjects } from '@/lib/student/hooks';
 
@@ -74,7 +74,7 @@ export function useWorkspaceScope() {
 /** CSV scope for /practice and /test deep links. */
 export function scopeHref(
   path: string,
-  { subjectIds, midtermId }: { subjectIds?: string[]; midtermId?: string } = {},
+  { subjectIds, midtermId }: { subjectIds?: Id[]; midtermId?: Id } = {},
 ): string {
   const params = new URLSearchParams();
   const ids = [...new Set((subjectIds ?? []).filter(Boolean))];

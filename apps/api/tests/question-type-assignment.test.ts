@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { ProfileSnapshot, QuestionSnapshot } from 'app-domain';
-import { PracticeQuerySchema, StartAttemptDTOSchema } from 'app-shared';
+import { practiceQueryDto, startAttemptDto } from 'app-shared';
 import { examPolicy } from '../lib/exam-policy';
 import { AttemptAppService } from '../modules/attempt/application/attempt.app.service';
 import type { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
@@ -113,7 +113,7 @@ describe('quiz practice type filtering', () => {
     ];
     const service = new QuizAppService({} as never, catalogStub(rows));
     const result = await service.getPractice(
-      PracticeQuerySchema.parse({
+      practiceQueryDto.parse({
         count: 4,
         subjectId: '00000000-0000-4000-8000-000000000001',
         types: 'case_study,applied',
@@ -130,7 +130,7 @@ describe('quiz practice type filtering', () => {
     const rows = [question(1, 'analytical'), question(2, 'analytical'), question(3, 'scenario')];
     const service = new QuizAppService({} as never, catalogStub(rows));
     const result = await service.getPractice(
-      PracticeQuerySchema.parse({
+      practiceQueryDto.parse({
         count: 2,
         subjectId: '00000000-0000-4000-8000-000000000001',
         type: 'analytical',
@@ -184,7 +184,7 @@ describe('quiz practice type filtering', () => {
     const rows = [question(1, 'analytical'), question(2, 'analytical')];
     const service = new QuizAppService({} as never, catalogStub(rows));
     const result = await service.getPractice(
-      PracticeQuerySchema.parse({
+      practiceQueryDto.parse({
         count: 2,
         subjectId: '00000000-0000-4000-8000-000000000001',
         midtermId: otherMidtermId,
@@ -247,7 +247,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('passes camelCase assignment styles to the practice selector', async () => {
     const h = harness({ ...assignmentBase, types: ['case_study'] });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
     });
@@ -259,7 +259,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('accepts snake_case assignment styles', async () => {
     const h = harness({ ...assignmentBase, question_types: ['applied'] });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
     });
@@ -269,7 +269,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('falls back to request styles when the assignment has none', async () => {
     const h = harness({ ...assignmentBase, types: [] });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
       types: ['analytical'],
@@ -280,7 +280,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('null or absent styles mean all styles', async () => {
     const h = harness({ ...assignmentBase, types: null });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
     });
@@ -290,7 +290,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('live attempt payloads never include grading keys', async () => {
     const h = harness({ ...assignmentBase, types: ['scenario'] });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
     });
@@ -303,14 +303,14 @@ describe('assignment-resolved graded attempts', () => {
 
   test('self-started attempts use the derived midterm, not the request', async () => {
     const h = harness(null);
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2, midtermId: otherMidtermId });
+    const dto = startAttemptDto.parse({ questionCount: 2, midtermId: otherMidtermId });
     await h.service.start('student-1', dto, profile);
     expect(h.lastPracticeQuery().midtermId).toBe(activeMidtermId);
   });
 
   test('assignment midterm stays authoritative over a caller-supplied one', async () => {
     const h = harness({ ...assignmentBase, midtermId: activeMidtermId, types: ['scenario'] });
-    const dto = StartAttemptDTOSchema.parse({
+    const dto = startAttemptDto.parse({
       questionCount: 2,
       assignmentId: '00000000-0000-4000-8000-000000000003',
       midtermId: otherMidtermId,
@@ -321,7 +321,7 @@ describe('assignment-resolved graded attempts', () => {
 
   test('students without an assigned class get the administrator message', async () => {
     const h = harness(null);
-    const dto = StartAttemptDTOSchema.parse({ questionCount: 2 });
+    const dto = startAttemptDto.parse({ questionCount: 2 });
     await expect(
       h.service.start('student-1', dto, { ...profile, classId: undefined }),
     ).rejects.toThrow('Ask an administrator to assign your class.');

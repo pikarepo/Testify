@@ -1,16 +1,13 @@
-import {
-  Attempt,
-  type AttemptQuestionSnapshot,
-  type AttemptState,
-  type AttemptSummary,
-  buildStudentProgress,
-  buildStudentReport,
-  type ProfileSnapshot,
-  type ResponseFact,
-  type StudentProgress,
-  type StudentReport,
-  selectCurrentMidterm,
+import type {
+  AttemptQuestionSnapshot,
+  AttemptState,
+  AttemptSummary,
+  ProfileSnapshot,
+  ResponseFact,
+  StudentProgress,
+  StudentReport,
 } from 'app-domain';
+import { AnalyticsAggregate, Attempt, ProgressAggregate, selectCurrentMidterm } from 'app-domain';
 import {
   type AttemptDetail,
   catalogService,
@@ -22,7 +19,7 @@ import {
   type StartedQuestion,
   type SubmittedAttempt,
 } from 'app-frontend';
-import type { SaveProgressDTO, SubmitAttemptDTO } from 'app-shared';
+import type { Id, saveProgressType, submitAttemptType } from 'app-shared';
 import {
   deleteGuestAttempt,
   type GuestAttemptRecord,
@@ -46,11 +43,11 @@ const LATE_GRACE_MS = 60_000;
 const MAX_GRADED_ATTEMPTS = 3;
 
 export interface GuestStartInput extends StartAttemptInput {
-  classId: string;
-  assignmentId?: string;
+  classId: Id;
+  assignmentId?: Id;
 }
 
-function guestStudentId(classId: string): string {
+function guestStudentId(classId: Id): string {
   return `guest:${classId}`;
 }
 
@@ -59,7 +56,7 @@ function newAttemptId(): string {
   return `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function guestProfile(classId: string, className = 'Guest student'): ProfileSnapshot {
+export function guestProfile(classId: Id, className = 'Guest student'): ProfileSnapshot {
   return {
     id: guestStudentId(classId),
     email: '',
@@ -153,11 +150,11 @@ function assertWithinDeadline(record: GuestAttemptRecord, action: string): void 
   }
 }
 
-async function classRecords(classId: string): Promise<GuestAttemptRecord[]> {
+async function classRecords(classId: Id): Promise<GuestAttemptRecord[]> {
   return (await listGuestAttempts()).filter((record) => record.classId === classId);
 }
 
-export async function getGuestActiveAttempt(classId: string): Promise<StartedAttempt | null> {
+export async function getGuestActiveAttempt(classId: Id): Promise<StartedAttempt | null> {
   const records = await classRecords(classId);
   const active = records
     .filter((record) => !record.submittedAt)
@@ -234,8 +231,8 @@ export async function startGuestAttempt(input: GuestStartInput): Promise<Started
 }
 
 export async function saveGuestProgress(
-  attemptId: string,
-  dto: SaveProgressDTO,
+  attemptId: Id,
+  dto: saveProgressType,
 ): Promise<SavedProgress> {
   const record = updateGuestAttempt(attemptId, (current) => {
     // A late autosave must never replace a submitted record with a draft.
@@ -253,8 +250,8 @@ export async function saveGuestProgress(
 }
 
 export async function submitGuestAttempt(
-  attemptId: string,
-  dto: SubmitAttemptDTO,
+  attemptId: Id,
+  dto: submitAttemptType,
 ): Promise<SubmittedAttempt> {
   const record = updateGuestAttempt(attemptId, (current) => {
     if (current.submittedAt) throw new Error('This attempt has already been submitted.');
@@ -275,7 +272,7 @@ export async function submitGuestAttempt(
   return { ...record.grade, attemptId };
 }
 
-export async function abandonGuestAttempt(attemptId: string): Promise<AttemptSummary> {
+export async function abandonGuestAttempt(attemptId: Id): Promise<AttemptSummary> {
   const record = await getGuestAttempt(attemptId);
   if (!record) throw new Error('This attempt is not stored on this device.');
   const summary = guestAttemptSummary(record);
@@ -286,8 +283,8 @@ export async function abandonGuestAttempt(attemptId: string): Promise<AttemptSum
 }
 
 export async function listGuestAttemptSummaries(
-  classId: string,
-  midtermId?: string,
+  classId: Id,
+  midtermId?: Id,
 ): Promise<AttemptSummary[]> {
   return (await classRecords(classId))
     .filter((record) => !midtermId || record.midtermId === midtermId)
@@ -295,10 +292,7 @@ export async function listGuestAttemptSummaries(
     .map(guestAttemptSummary);
 }
 
-export async function getGuestAttemptDetail(
-  classId: string,
-  attemptId: string,
-): Promise<AttemptDetail> {
+export async function getGuestAttemptDetail(classId: Id, attemptId: Id): Promise<AttemptDetail> {
   const record = await getGuestAttempt(attemptId);
   if (!record || record.classId !== classId) {
     throw new Error('This attempt is not stored for the selected class.');
@@ -339,7 +333,7 @@ function categoryNames(records: GuestAttemptRecord[]): Map<string, string> {
 }
 
 /** Report built entirely from this device's submitted guest attempts. */
-export async function getGuestReport(classId: string, midtermId?: string): Promise<StudentReport> {
+export async function getGuestReport(classId: Id, midtermId?: Id): Promise<StudentReport> {
   const records = (await classRecords(classId)).filter(
     (record) => record.submittedAt && (!midtermId || record.midtermId === midtermId),
   );
@@ -355,16 +349,15 @@ export async function getGuestReport(classId: string, midtermId?: string): Promi
     sortOrder: 0,
   }));
 
-  return buildStudentReport({
-    student: guestProfile(classId),
+  return AnalyticsAggregate.from({
     categories,
     attempts,
     responses: responseFacts(records),
-  });
+  }).studentReport(guestProfile(classId));
 }
 
 /** Progress uses the public class catalog for scope and local attempts for data. */
-export async function getGuestProgress(classId: string): Promise<StudentProgress> {
+export async function getGuestProgress(classId: Id): Promise<StudentProgress> {
   const allRecords = (await classRecords(classId)).filter((record) => record.submittedAt);
   const [subjects, midterms] = await Promise.all([
     catalogService.listSubjects(classId),
@@ -385,7 +378,7 @@ export async function getGuestProgress(classId: string): Promise<StudentProgress
     ? midtermInputs.filter((midterm) => midterm.id === current.id)
     : midtermInputs;
 
-  const topics: { id: string; subjectId: string }[] = [];
+  const topics: { id: Id; subjectId: Id }[] = [];
   for (const subject of subjects) {
     try {
       const tree = await catalogService.getTree(subject.id);
@@ -399,11 +392,11 @@ export async function getGuestProgress(classId: string): Promise<StudentProgress
     }
   }
 
-  return buildStudentProgress({
+  return ProgressAggregate.from({
     attempts: records.map(guestAttemptSummary),
     responses: responseFacts(records),
     midterms: visibleMidterms,
     subjects: subjects.map((subject) => ({ id: subject.id, name: subject.name })),
     topics,
-  });
+  }).studentProgress();
 }

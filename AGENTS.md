@@ -6,6 +6,13 @@
 
 - Never try deal with main alwasy deal with test branch
 
+## Contracts policy
+
+- Do not build a contracts package. Do not create new contract type files.
+- Shared exports all types by default. `packages/shared/index.ts` uses `export *`, and `packages/shared/types/` re-exports every type file. Add new shared types under `packages/shared/types/` and export them there.
+- The old `packages/contracts` files are gone. The catalog and enrollment types now live in `packages/shared/types/responses-read-models/catalog.response-read-model.ts` and `enrollment.response-read-model.ts`.
+- Put new shared types in `packages/shared` or in the owning domain module.
+
 ## GitHub minutes / local-first builds (do not regress)
 
 - Pushes to `test` must never run the expensive GitHub Android/Gradle build. `.github/workflows/android.yml` is **main-only**: it auto-runs on mobile-path pushes to `main`, and manual dispatch only does work from `main` (`if: github.ref == 'refs/heads/main'`). Never add `test` (or PRs) to the Android workflow triggers. Android builds for testing the `test` branch run on this local PC, before publishing, via `scripts/android-build-local.sh` / `scripts/publish-test.sh`.
@@ -21,3 +28,187 @@
 - Never regenerate, replace, or commit the upload keystore, and never print its passwords. Losing it permanently breaks in-place updates. Setup/backup is documented in `docs/android-release.md`.
 - Native Google sign-in: the handoff code is one-time and is delivered by BOTH `WebBrowser.openAuthSessionAsync` and the `goquiz://auth/callback` deep link. Always go through `exchangeHandoff()` in `apps/mobile/src/features/auth/native-sign-in.ts` (single-flight, never re-exchanges a completed code) and keep `apps/mobile/src/app/auth/callback.tsx` completing the exchange instead of discarding the URL. Do not reintroduce a second exchange path or a 401 handler that clears a just-stored session — that is the login-loop bug.
 - Keep Play Protect / update failures diagnosable: verify the APK signer with `apksigner verify --print-certs` when a signing complaint appears instead of guessing.
+
+# Rule: Readability-First Code (Simplicity Over Code Density)
+
+## Objective
+
+Write code that is easy to read, understand, debug, maintain, and extend.
+
+Prioritize human readability over fewer lines, clever expressions, compact syntax, and excessive chaining.
+
+The code should be understandable without mentally executing several operations at once.
+
+## 1. One Meaningful Operation Per Step
+
+- Avoid combining multiple independent operations into one statement.
+- Use intermediate variables with descriptive names.
+- Separate data retrieval, transformation, validation, calculations, and sorting.
+- Prefer explicit conditional statements over nested ternaries or complicated boolean expressions.
+- Avoid hiding multiple decisions inside expressions.
+
+## 2. Extract Meaningful Operations
+
+Extract a helper method when:
+
+- An operation has its own meaningful responsibility.
+- A block contains multiple independent steps.
+- A calculation is difficult to understand at a glance.
+- A condition contains complicated business logic.
+- The operation deserves an independent unit test.
+- Separating it makes debugging easier.
+
+Every helper must have a meaningful, descriptive name.
+
+Do not create unnecessary one-line wrappers or methods that only make navigation harder.
+
+## 3. Avoid Dense Expressions
+
+Avoid:
+
+- Long chained `.map().filter().reduce().sort()` expressions.
+- Nested ternary operators.
+- Nullish coalescing combined with multiple side effects.
+- Complex inline callbacks.
+- Multiple assignments in one statement.
+- Large expressions containing several business rules.
+- Anonymous callbacks containing substantial logic.
+
+Prefer named functions and intermediate variables.
+
+## 4. Prefer Explicit Control Flow
+
+Instead of:
+
+`const value = condition ? a : otherCondition ? b : c;`
+
+Prefer:
+
+- Explicit `if` statements.
+- Early returns.
+- Clearly separated branches.
+
+Instead of hiding object creation and mutation inside expressions, use explicit steps.
+
+## 5. Debuggability
+
+Code must make it easy to:
+
+- Set breakpoints at individual operations.
+- Inspect intermediate values.
+- Identify which operation failed.
+- Test individual business rules.
+- Trace data from input to output.
+
+Avoid code where one statement performs several transformations that must be debugged together.
+
+## 6. Function Design
+
+- Each function should have one clear responsibility.
+- Keep functions short enough to understand without scrolling excessively.
+- Separate orchestration from implementation details.
+- Use descriptive parameter and variable names.
+- Avoid unnecessary abstractions.
+- Avoid excessive nesting.
+- Prefer early returns.
+
+A function should read like a sequence of understandable steps.
+
+## 7. Preserve Existing Architecture
+
+- Follow existing module boundaries and project conventions.
+- Reuse existing shared helpers, DTOs, schemas, and domain models.
+- Do not introduce duplicate implementations.
+- Do not create unnecessary classes, interfaces, or abstractions.
+- Do not change behavior while refactoring for readability.
+
+## 8. Strict TypeScript Standards
+
+- Never use `any`.
+- Never use non-null assertions.
+- Maintain strict type safety.
+- Avoid unnecessary type assertions.
+- Keep types explicit where they improve understanding.
+- Do not sacrifice type safety for shorter code.
+
+## 9. Important: Do Not Over-Engineer
+
+Readability does not mean extracting every line into a separate function.
+
+Do not:
+
+- Create a helper for a trivial property access.
+- Create unnecessary layers of indirection.
+- Split cohesive logic into too many files.
+- Introduce abstractions that make code harder to follow.
+- Replace straightforward loops with complicated functional pipelines.
+
+The objective is clarity, not maximum function count.
+
+## 10. Applying This Rule
+
+Apply these standards to:
+
+- New code.
+- Modified code.
+- Refactored code.
+- Existing code touched during maintenance.
+
+When modifying existing code, improve readability where practical without expanding the scope unnecessarily.
+
+Before completing work, review the modified code and ask:
+
+1. Can someone understand this function quickly?
+2. Can each meaningful operation be debugged independently?
+3. Are intermediate values easy to inspect?
+4. Are complex expressions avoidable?
+5. Are function and variable names descriptive?
+6. Is the implementation simpler without introducing unnecessary abstractions?
+
+**Final principle: Write code for the developer who will debug it six months from now, not for the developer trying to minimize today's line count.**
+
+## 11. Production Engineering: Readability + Performance
+
+Write production-quality code that balances readability, algorithmic efficiency, memory usage, and maintainability.
+
+### Algorithmic Complexity
+
+- Consider time and space complexity when implementing algorithms.
+- Avoid unnecessary nested loops and repeated searches.
+- Prefer Map and Set for efficient lookups where appropriate.
+- Avoid sorting or recalculating values unnecessarily.
+- Avoid repeated database queries and N+1 query patterns.
+- Consider input size and expected production workloads.
+- Do not optimize based on assumptions; identify actual bottlenecks.
+
+### Memory Efficiency
+
+- Avoid unnecessary intermediate arrays and objects.
+- Avoid copying large collections without a reason.
+- Avoid retaining references or data longer than necessary.
+- Prefer in-place operations when mutation is safe and appropriate.
+- Do not sacrifice clarity for insignificant allocation savings.
+
+### Readability and Performance Balance
+
+- Do not split every operation into a separate helper.
+- Do not combine unrelated operations merely to reduce function calls.
+- Keep cohesive operations together when they are easy to understand.
+- Extract complex business logic into independently understandable functions.
+- Use named callbacks when they improve readability or testability.
+- Prefer simple loops when they make execution and debugging clearer.
+
+### Engineering Decisions
+
+Before choosing an implementation, consider:
+
+1. Is its time complexity appropriate?
+2. Is its space complexity reasonable?
+3. Does it perform unnecessary work?
+4. Can developers easily debug it?
+5. Is the implementation unnecessarily abstract?
+6. Does the optimization introduce complexity without meaningful benefit?
+
+Never sacrifice maintainability for micro-optimizations. Never sacrifice algorithmic efficiency for superficial readability.
+
+**Priority: Correctness → Appropriate performance → Readability → Maintainability.**

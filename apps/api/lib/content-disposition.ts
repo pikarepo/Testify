@@ -1,3 +1,5 @@
+import type { Id } from 'app-shared';
+
 /**
  * RFC 6266/5987 Content-Disposition builder for user-authored content titles.
  *
@@ -34,10 +36,11 @@ function encodeRfc5987(value: string): string {
  * `id` is only used as the ASCII fallback when the title has no usable Latin
  * characters, so the header is always valid and never embeds raw Unicode.
  */
-export function contentDisposition(title: string, id: string, mimeType: string): string {
+export function contentDisposition(title: string, id: Id, mimeType: string): string {
   const extension = mimeType === 'application/zip' ? 'zip' : 'pdf';
   // Intentionally strip C0 control chars + DEL + header/file unsafe chars.
-  const unsafeChars = new RegExp('[\\x00-\\x1f\\x7f"\\\\/;]+', 'g');
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: strip C0 control chars intentionally
+  const unsafeChars = /[\u0000-\u001f\u007f"\\/;]+/g;
   const cleaned = title
     .replace(REPEATED_CONTENT_EXTENSION, '')
     .replace(unsafeChars, ' ')

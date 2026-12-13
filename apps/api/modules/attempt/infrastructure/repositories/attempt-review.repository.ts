@@ -1,4 +1,5 @@
 import type { AttemptSummary, GradedResponse } from 'app-domain';
+import type { Id } from 'app-shared';
 import { query, queryOne } from '../../../../lib/db';
 import { toGradedResponse, toSummary } from './attempt-mappers';
 import type { AttemptRow, ResponseRow } from './attempt-types';
@@ -7,8 +8,8 @@ import { ATTEMPT_COLUMNS, RESPONSE_COLUMNS } from './attempt-types';
 /** Instructor review of written answers on a submitted attempt. */
 export class AttemptReviewRepository {
   async updateResponseReview(input: {
-    attemptId: string;
-    questionId: string;
+    attemptId: Id;
+    questionId: Id;
     awardedMarks: number;
     feedback: string | null;
   }): Promise<GradedResponse | null> {
@@ -46,7 +47,7 @@ export class AttemptReviewRepository {
   }
 
   async updateReviewSummary(input: {
-    attemptId: string;
+    attemptId: Id;
     correctCount: number;
     wrongCount: number;
     unansweredCount: number;

@@ -1,7 +1,7 @@
 'use client';
 
 import type { QuestionTypeFilter, StartedQuestion } from 'app-frontend';
-import type { SubmitAttemptDTO } from 'app-shared';
+import type { submitAttemptType } from 'app-shared';
 import {
   ArrowLeft,
   ArrowRight,
@@ -72,7 +72,7 @@ function buildAnswers(
   answers: Answers,
   texts: Record<string, string>,
   timeSpent: Record<string, number>,
-): SubmitAttemptDTO['answers'] {
+): submitAttemptType['answers'] {
   return questions.map((question) => ({
     questionId: question.id,
     selectedOption: answers[question.id] ?? null,
@@ -131,7 +131,7 @@ export function TestPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = Number(params.get('count'));
-    const assignment = params.get('assignmentId') ?? '';
+    const assignment = params.get('quizId') ?? params.get('assignmentId') ?? '';
     const subject = params.get('subjectId') ?? '';
     const chapter = params.get('chapterId') ?? '';
     queueMicrotask(() => {
@@ -329,6 +329,7 @@ export function TestPage() {
               questionKinds: kinds.length ? kinds : undefined,
               types: questionTypes.length ? questionTypes : undefined,
               difficultyMode: difficulty,
+              quizId: assignmentId || undefined,
               assignmentId: assignmentId || undefined,
               // Set by the Assignments page after the student unlocks a
               // password-protected assignment; the server re-verifies it.
@@ -534,6 +535,21 @@ export function TestPage() {
                         className="mt-4 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
                       />
                     )}
+                    {current.attachmentUrl ? (
+                      <div className="mt-4 space-y-2">
+                        <p className="t-meta text-muted-foreground">
+                          {current.attachmentTitle || 'Question attachment'}
+                        </p>
+                        <a
+                          href={current.attachmentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-fluid-2xs font-medium text-primary"
+                        >
+                          Open attachment
+                        </a>
+                      </div>
+                    ) : null}
 
                     <div className="mt-5 space-y-2">
                       {isWritten(current) ? (

@@ -1,4 +1,4 @@
-import type { CatalogQuestion } from 'app-shared';
+import type { CatalogQuestion, Id } from 'app-shared';
 import { execute, query } from '../../../../lib/db';
 import {
   normalizeDifficultyMode,
@@ -153,9 +153,9 @@ export async function listQuestions(
 }
 
 export async function deleteQuestions(scope: {
-  subjectId?: string;
-  chapterId?: string;
-  topicId?: string;
+  subjectId?: Id;
+  chapterId?: Id;
+  topicId?: Id;
 }): Promise<number> {
   const clauses: string[] = [];
   const params: unknown[] = [];
@@ -170,7 +170,7 @@ export async function deleteQuestions(scope: {
   return execute(`delete from public.questions ${where}`, params, 'Could not delete questions.');
 }
 
-export async function countQuestionsFromRows(subjectId: string): Promise<Map<string, number>> {
+export async function countQuestionsFromRows(subjectId: Id): Promise<Map<string, number>> {
   const result = await listQuestions({ subjectId });
   const rows = Array.isArray(result) ? result : result.items;
   const counts = new Map<string, number>();

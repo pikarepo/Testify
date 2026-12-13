@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { ResponseFact } from '../modules/analytics/analytics.types';
-import type { AttemptSummary } from '../modules/attempt/attempt.types';
-import { buildStudentProgress } from '../modules/progress/progress.report';
-import type { ProgressInputs } from '../modules/progress/progress.types';
+import type { AttemptSummary, ResponseFact } from 'app-shared';
+import type { ProgressInputs } from '../modules/progress/progress.aggregate';
+import { ProgressAggregate } from '../modules/progress/progress.aggregate';
 
 const subjects = [
   { id: 'physics', name: 'Physics' },
@@ -73,9 +72,9 @@ function input(overrides: Partial<ProgressInputs> = {}): ProgressInputs {
   return { attempts: [], responses: [], midterms, subjects, topics, ...overrides };
 }
 
-describe('buildStudentProgress', () => {
+describe('ProgressAggregate.studentProgress', () => {
   test('selects the highest-position active midterm with subject scope', () => {
-    const report = buildStudentProgress(input());
+    const report = ProgressAggregate.from(input()).studentProgress();
 
     expect(report.currentMidtermId).toBe('mid-2');
     expect(report.currentMidtermName).toBe('Midterm 2');
@@ -88,34 +87,36 @@ describe('buildStudentProgress', () => {
   });
 
   test('breaks position ties by latest name and id, and falls back to an unscoped active midterm', () => {
-    const tied = buildStudentProgress(
+    const tied = ProgressAggregate.from(
       input({
         midterms: [
           { id: 'mid-a', name: 'Mid A', position: 2, isActive: true, subjectIds: ['physics'] },
           { id: 'mid-b', name: 'Mid B', position: 2, isActive: true, subjectIds: ['chemistry'] },
         ],
       }),
-    );
+    ).studentProgress();
     expect(tied.currentMidtermId).toBe('mid-b');
 
-    const unscoped = buildStudentProgress(
+    const unscoped = ProgressAggregate.from(
       input({
         midterms: [
           { id: 'mid-low', name: 'Low', position: 0, isActive: true, subjectIds: [] },
           { id: 'mid-high', name: 'High', position: 9, isActive: false, subjectIds: ['physics'] },
         ],
       }),
-    );
+    ).studentProgress();
     expect(unscoped.currentMidtermId).toBe('mid-low');
 
-    const none = buildStudentProgress(input({ midterms: [{ ...midterms[1]!, isActive: false }] }));
+    const none = ProgressAggregate.from(
+      input({ midterms: [{ ...midterms[1]!, isActive: false }] }),
+    ).studentProgress();
     expect(none.currentMidtermId).toBeNull();
     expect(none.currentMidtermName).toBeNull();
     expect(none.midterms[0]?.current).toBe(false);
   });
 
   test('reports every current-midterm subject, including zero-progress ones, with accuracy math', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       input({
         attempts: [attempt('a1', { midtermId: 'mid-2', subjectId: 'physics' })],
         responses: [
@@ -131,7 +132,7 @@ describe('buildStudentProgress', () => {
           }),
         ],
       }),
-    );
+    ).studentProgress();
 
     const current = report.midterms.find((midterm) => midterm.current)!;
     expect(current.subjects.map((row) => row.subjectId)).toEqual(['physics', 'chemistry']);
@@ -170,7 +171,7 @@ describe('buildStudentProgress', () => {
   });
 
   test('excludes voided and in-progress attempts and their responses', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       input({
         attempts: [
           attempt('active', { midtermId: 'mid-2', subjectId: 'physics' }),
@@ -187,7 +188,7 @@ describe('buildStudentProgress', () => {
           response('q3', 'draft', { isCorrect: false }),
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(report.totals).toEqual({ attempts: 1, questions: 1, accuracy: 100 });
     expect(report.subjects[0]).toMatchObject({ attempts: 1, questions: 1, correct: 1 });
@@ -196,7 +197,7 @@ describe('buildStudentProgress', () => {
   });
 
   test('maps topic ids to subjects and falls back to the attempt subject', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       input({
         attempts: [
           attempt('a1', { midtermId: 'mid-2' }),
@@ -207,7 +208,7 @@ describe('buildStudentProgress', () => {
           response('q2', 'a2', { categoryId: 'legacy-category', concept: 'energy' }),
         ],
       }),
-    );
+    ).studentProgress();
 
     const physics = report.subjects.find((row) => row.subjectId === 'physics')!;
     const chemistry = report.subjects.find((row) => row.subjectId === 'chemistry')!;
@@ -217,12 +218,12 @@ describe('buildStudentProgress', () => {
   });
 
   test('assigns attempts without a midterm id via the subjects their responses belong to', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       input({
         attempts: [attempt('a1', { subjectId: 'physics' })],
         responses: [response('q1', 'a1', { categoryId: 'topic-c1', concept: 'moles' })],
       }),
-    );
+    ).studentProgress();
 
     expect(report.midterms.find((midterm) => midterm.midtermId === 'mid-1')?.attempts).toBe(0);
     expect(report.midterms.find((midterm) => midterm.midtermId === 'mid-2')?.attempts).toBe(1);

@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
+  Sparkles,
   Target,
   X,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ const navigation: NavSection[] = [
       { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/subjects', label: 'My subjects', icon: LibraryBig },
       { href: '/assignments', label: 'Assignments', icon: GraduationCap },
+      { href: '/quizzes', label: 'Quizzes', icon: Target },
       { href: '/progress', label: 'My progress', icon: ChartNoAxesCombined },
     ],
   },
@@ -52,6 +54,7 @@ const navigation: NavSection[] = [
       { href: '/questions', label: 'Question bank', icon: BookOpen },
       { href: '/topics', label: 'Topics', icon: Layers3 },
       { href: '/content', label: 'Study content', icon: FolderDown },
+      { href: '/agent', label: 'AI drafts', icon: Sparkles },
       { href: '/results', label: 'Results', icon: ChartNoAxesCombined },
     ],
   },

@@ -1,10 +1,6 @@
-import {
-  type AttemptGrade,
-  type AttemptState,
-  type AttemptSummary,
-  BadRequestError,
-  ConflictError,
-} from 'app-domain';
+import type { AttemptGrade, AttemptState, AttemptSummary } from 'app-domain';
+import { BadRequestError, ConflictError } from 'app-domain';
+import type { Id } from 'app-shared';
 import { execute, queryOne } from '../../../../lib/db';
 import type { AttemptSubmission } from '../../application/ports/AttemptSubmission';
 import { serializeDraftAnswers, toAttemptResponseRows, toSummary } from './attempt-mappers';
@@ -69,7 +65,7 @@ export class AttemptWriteRepository implements AttemptSubmission {
     }
     const expectedDraft =
       input.expectedAnswers === undefined ? null : serializeDraftAnswers(input.expectedAnswers);
-    const row = await queryOne<{ id: string }>(
+    const row = await queryOne<{ id: Id }>(
       `update public.attempts
        set draft_answers = $3::jsonb, updated_at = $4
        where id = $1
@@ -95,7 +91,7 @@ export class AttemptWriteRepository implements AttemptSubmission {
   }
 
   async extend(input: {
-    attemptId: string;
+    attemptId: Id;
     expiresAt: Date;
     extendedSeconds: number;
   }): Promise<AttemptSummary | null> {
@@ -124,12 +120,12 @@ export class AttemptWriteRepository implements AttemptSubmission {
   }
 
   async saveSubmission(input: {
-    attemptId: string;
-    studentId: string;
+    attemptId: Id;
+    studentId: Id;
     grade: AttemptGrade;
     submittedAt: Date;
-    subjectId?: string | null;
-    midtermId?: string | null;
+    subjectId?: Id | null;
+    midtermId?: Id | null;
   }): Promise<void> {
     await this.submit(input);
   }

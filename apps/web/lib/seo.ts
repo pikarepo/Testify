@@ -10,7 +10,12 @@ import type { Metadata } from 'next';
 function siteOrigin(): URL {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const vercel = process.env.VERCEL_URL?.trim();
-  const candidate = configured ?? (vercel ? `https://${vercel}` : 'http://localhost:3000');
+  let candidate = 'http://localhost:3000';
+  if (configured) {
+    candidate = configured;
+  } else if (vercel) {
+    candidate = `https://${vercel}`;
+  }
 
   try {
     return new URL(candidate);

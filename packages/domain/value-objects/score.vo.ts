@@ -1,23 +1,33 @@
+import { coerceIntSchema, validateMinMax } from 'app-shared';
 import { BadRequestError } from '../errors/app-error';
 
-/** Immutable correct/total pair that owns percentage rounding. */
 export class Score {
   private constructor(
     readonly correct: number,
     readonly total: number,
   ) {}
 
+  static create(correct: number, total: number): Score {
+    return Score.from(correct, total);
+  }
+
   static from(correct: number, total: number): Score {
-    if (!Number.isInteger(correct) || !Number.isInteger(total)) {
+    const areWholeNumbers =
+      validateMinMax(correct, correct) &&
+      validateMinMax(total, total) &&
+      coerceIntSchema.safeParse(correct).success &&
+      coerceIntSchema.safeParse(total).success &&
+      coerceIntSchema.parse(correct) === correct &&
+      coerceIntSchema.parse(total) === total;
+    if (!areWholeNumbers) {
       throw new BadRequestError('Score values must be whole numbers.');
     }
-    if (total < 0 || correct < 0 || correct > total) {
+    if (!validateMinMax(0, correct) || !validateMinMax(correct, total)) {
       throw new BadRequestError('Score values are out of range.');
     }
     return new Score(correct, total);
   }
 
-  /** Single source of truth for percentage rounding across the domain. */
   static percentageOf(correct: number, total: number): number {
     if (total === 0) return 0;
     return Math.round((correct / total) * 10_000) / 100;
@@ -31,3 +41,5 @@ export class Score {
     return this.total - this.correct;
   }
 }
+
+export { Score as ScoreVO };

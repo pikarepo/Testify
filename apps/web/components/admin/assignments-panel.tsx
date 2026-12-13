@@ -1,5 +1,6 @@
 'use client';
 
+import { QUESTION_TYPES } from 'app-domain';
 import {
   catalogService,
   useAdminUsers,
@@ -12,16 +13,17 @@ import {
   useTopics,
 } from 'app-frontend';
 import type {
+  AssignmentType,
   CatalogChapter,
   CatalogTopic,
   DifficultyModeValue,
+  Id,
   Midterm,
   QuestionKindValue,
   QuestionTypeValue,
   QuizAssignment,
   Subject,
 } from 'app-shared';
-import { QUESTION_TYPES } from 'app-shared';
 import { Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -45,22 +47,23 @@ import { PaperReview } from './paper-review';
 interface AssignmentValues {
   title: string;
   description: string;
-  classId: string;
-  midtermId: string;
-  studentId: string;
-  subjectId: string;
-  chapterId: string;
+  classId: Id;
+  midtermId: Id;
+  studentId: Id;
+  subjectId: Id;
+  chapterId: Id;
   questionCount: string;
   dueAt: string;
   isActive: string;
-  topicIds: string[];
+  topicIds: Id[];
   questionKinds: QuestionKindValue[];
   types: QuestionTypeValue[];
   difficultyMode: DifficultyModeValue;
   isMarked: boolean;
   targetAll: boolean;
-  studentIds: string[];
+  studentIds: Id[];
   paperUploadEnabled: boolean;
+  maxAttempts: string;
   /** Write-only; left blank on edit to keep the stored password. */
   accessPassword: string;
   clearPassword: boolean;
@@ -86,6 +89,7 @@ function emptyAssignment(): AssignmentValues {
     targetAll: true,
     studentIds: [],
     paperUploadEnabled: false,
+    maxAttempts: '',
     accessPassword: '',
     clearPassword: false,
   };
@@ -118,23 +122,30 @@ function assignmentValues(assignment: QuizAssignment): AssignmentValues {
     targetAll: assignment.targetAll ?? true,
     studentIds: [...(assignment.studentIds ?? [])],
     paperUploadEnabled: assignment.paperUploadEnabled ?? false,
+    maxAttempts: assignment.maxAttempts != null ? String(assignment.maxAttempts) : '',
     accessPassword: '',
     clearPassword: false,
   };
 }
 
-function assignmentPayload(values: AssignmentValues): Record<string, unknown> {
+function assignmentPayload(
+  values: AssignmentValues,
+  kind: AssignmentType,
+): Record<string, unknown> {
+  const isFile = kind === 'file_assignment';
   return {
+    assignmentType: kind,
+    maxAttempts: isFile ? null : values.maxAttempts.trim() ? Number(values.maxAttempts) : null,
     title: values.title,
     description: values.description,
     classId: values.classId,
     midtermId: values.midtermId || null,
     studentId: values.studentId || null,
     subjectId: values.subjectId,
-    chapterId: values.chapterId || null,
-    topicIds: values.topicIds,
-    questionKinds: values.questionKinds,
-    types: values.types.map(normalizeQuestionType),
+    chapterId: isFile ? null : values.chapterId || null,
+    topicIds: isFile ? [] : values.topicIds,
+    questionKinds: isFile ? [] : values.questionKinds,
+    types: isFile ? [] : values.types.map(normalizeQuestionType),
     difficultyMode: values.difficultyMode,
     questionCount: Number(values.questionCount),
     dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : null,
@@ -142,7 +153,7 @@ function assignmentPayload(values: AssignmentValues): Record<string, unknown> {
     isMarked: values.isMarked,
     targetAll: values.targetAll,
     studentIds: values.targetAll ? [] : values.studentIds,
-    paperUploadEnabled: values.paperUploadEnabled,
+    paperUploadEnabled: isFile ? false : values.paperUploadEnabled,
     ...(values.accessPassword.trim()
       ? { accessPassword: values.accessPassword.trim() }
       : values.clearPassword
@@ -197,12 +208,15 @@ function AssignmentFields({
   value,
   onChange,
   hasPassword = false,
+  kind = 'quiz',
 }: {
   value: AssignmentValues;
   onChange: (next: AssignmentValues) => void;
   /** Editing an assignment that already has a stored access password. */
   hasPassword?: boolean;
+  kind?: AssignmentType;
 }) {
+  const isFile = kind === 'file_assignment';
   const { data: classes = [] } = useClasses();
   const { data: midterms = [] } = useMidterms();
   const { data: users = [] } = useAdminUsers();
@@ -232,11 +246,11 @@ function AssignmentFields({
   return (
     <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <span>Quiz title</span>
+        <span>{isFile ? 'Assignment title' : 'Quiz title'}</span>
         <input
           className={fieldInput}
           value={value.title}
-          placeholder="Quiz title"
+          placeholder={isFile ? 'Assignment title' : 'Quiz title'}
           onChange={(event) => onChange({ ...value, title: event.target.value })}
           required
         />
@@ -313,34 +327,52 @@ function AssignmentFields({
           ))}
         </select>
       </label>
+      {!isFile ? (
+        <>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Chapter</span>
+            <select
+              className={fieldInput}
+              value={value.chapterId}
+              onChange={(event) =>
+                onChange({ ...value, chapterId: event.target.value, topicIds: [] })
+              }
+            >
+              <option value="">Whole subject</option>
+              {availableChapters.map((chapter) => (
+                <option key={chapter.id} value={chapter.id}>
+                  {chapter.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Questions (1-100)</span>
+            <input
+              className={fieldInput}
+              type="number"
+              min="1"
+              max="200"
+              value={value.questionCount}
+              onChange={(event) => onChange({ ...value, questionCount: event.target.value })}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <span>Attempts for each student</span>
+            <input
+              className={fieldInput}
+              type="number"
+              min="1"
+              max="50"
+              value={value.maxAttempts}
+              onChange={(event) => onChange({ ...value, maxAttempts: event.target.value })}
+              placeholder="Standard limit"
+            />
+          </label>
+        </>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <span>Chapter</span>
-        <select
-          className={fieldInput}
-          value={value.chapterId}
-          onChange={(event) => onChange({ ...value, chapterId: event.target.value, topicIds: [] })}
-        >
-          <option value="">Whole subject</option>
-          {availableChapters.map((chapter) => (
-            <option key={chapter.id} value={chapter.id}>
-              {chapter.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <span>Questions (1-100)</span>
-        <input
-          className={fieldInput}
-          type="number"
-          min="1"
-          max="100"
-          value={value.questionCount}
-          onChange={(event) => onChange({ ...value, questionCount: event.target.value })}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <span>Due date</span>
+        <span>{isFile ? 'Due date and time (required)' : 'Due date'}</span>
         <input
           className={fieldInput}
           type="datetime-local"
@@ -348,22 +380,24 @@ function AssignmentFields({
           onChange={(event) => onChange({ ...value, dueAt: event.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <span>Difficulty mode</span>
-        <select
-          className={fieldInput}
-          value={value.difficultyMode}
-          onChange={(event) =>
-            onChange({ ...value, difficultyMode: event.target.value as DifficultyModeValue })
-          }
-        >
-          {DIFFICULTY_MODES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!isFile ? (
+        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <span>Difficulty mode</span>
+          <select
+            className={fieldInput}
+            value={value.difficultyMode}
+            onChange={(event) =>
+              onChange({ ...value, difficultyMode: event.target.value as DifficultyModeValue })
+            }
+          >
+            {DIFFICULTY_MODES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm text-muted-foreground">
         <span>Status</span>
         <select
@@ -384,15 +418,17 @@ function AssignmentFields({
         />
         Marked assessment
       </label>
-      <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
-        <input
-          type="checkbox"
-          className="size-4"
-          checked={value.paperUploadEnabled}
-          onChange={(event) => onChange({ ...value, paperUploadEnabled: event.target.checked })}
-        />
-        Accept paper uploads
-      </label>
+      {!isFile ? (
+        <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-border px-3 py-2.5 text-sm">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={value.paperUploadEnabled}
+            onChange={(event) => onChange({ ...value, paperUploadEnabled: event.target.checked })}
+          />
+          Accept paper uploads
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm text-muted-foreground">
         <span>Assign to</span>
         <select
@@ -428,7 +464,9 @@ function AssignmentFields({
       ) : null}
       {!value.targetAll ? (
         <div className="space-y-2 sm:col-span-2 lg:col-span-4">
-          <p className="text-sm text-muted-foreground">Students who receive this quiz</p>
+          <p className="text-sm text-muted-foreground">
+            Students who receive this {isFile ? 'assignment' : 'quiz'}
+          </p>
           <div className="flex flex-wrap gap-2">
             {students.length === 0 ? (
               <span className="text-sm text-muted-foreground">
@@ -474,108 +512,115 @@ function AssignmentFields({
           onChange={(event) => onChange({ ...value, description: event.target.value })}
         />
       </label>
-      <div className="space-y-2 sm:col-span-2">
-        <p className="text-sm text-muted-foreground">Question kinds (none selected = all kinds)</p>
-        <div className="flex flex-wrap gap-2">
-          {QUESTION_KINDS.map((kind) => {
-            const checked = value.questionKinds.includes(kind.value);
-            return (
-              <button
-                key={kind.value}
-                type="button"
-                aria-pressed={checked}
-                onClick={() =>
-                  onChange({
-                    ...value,
-                    questionKinds: checked
-                      ? value.questionKinds.filter((item) => item !== kind.value)
-                      : [...value.questionKinds, kind.value],
-                  })
-                }
-                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                  checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
-                }`}
-              >
-                {checked && <Check className="size-4" />}
-                {kind.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="space-y-2 sm:col-span-2">
-        <p className="text-sm text-muted-foreground">
-          Question styles (none selected = all styles)
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {STYLE_OPTIONS.map((style) => {
-            const checked = value.types.includes(style.value);
-            return (
-              <button
-                key={style.value}
-                type="button"
-                aria-pressed={checked}
-                onClick={() =>
-                  onChange({
-                    ...value,
-                    types: checked
-                      ? value.types.filter((item) => item !== style.value)
-                      : [...value.types, style.value],
-                  })
-                }
-                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                  checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
-                }`}
-              >
-                {checked && <Check className="size-4" />}
-                {style.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="space-y-2 sm:col-span-2 lg:col-span-4">
-        <p className="text-sm font-medium">Topics in this quiz</p>
-        <div className="flex flex-wrap gap-2">
-          {topics.length === 0 ? (
-            <span className="text-sm text-muted-foreground">
-              {value.subjectId ? 'No topics in this scope.' : 'Choose a subject to see topics.'}
-            </span>
-          ) : (
-            topics.map((topic) => {
-              const checked = value.topicIds.includes(topic.id);
-              return (
-                <label
-                  key={topic.id}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
-                    checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="size-4"
-                    checked={checked}
-                    onChange={() =>
+      {!isFile ? (
+        <>
+          <div className="space-y-2 sm:col-span-2">
+            <p className="text-sm text-muted-foreground">
+              Question kinds (none selected = all kinds)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {QUESTION_KINDS.map((kind) => {
+                const checked = value.questionKinds.includes(kind.value);
+                return (
+                  <button
+                    key={kind.value}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() =>
                       onChange({
                         ...value,
-                        topicIds: checked
-                          ? value.topicIds.filter((id) => id !== topic.id)
-                          : [...value.topicIds, topic.id],
+                        questionKinds: checked
+                          ? value.questionKinds.filter((item) => item !== kind.value)
+                          : [...value.questionKinds, kind.value],
                       })
                     }
-                  />
-                  {topic.title}
-                </label>
-              );
-            })
-          )}
-        </div>
-      </div>
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+                      checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
+                    }`}
+                  >
+                    {checked && <Check className="size-4" />}
+                    {kind.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <p className="text-sm text-muted-foreground">
+              Question styles (none selected = all styles)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {STYLE_OPTIONS.map((style) => {
+                const checked = value.types.includes(style.value);
+                return (
+                  <button
+                    key={style.value}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() =>
+                      onChange({
+                        ...value,
+                        types: checked
+                          ? value.types.filter((item) => item !== style.value)
+                          : [...value.types, style.value],
+                      })
+                    }
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+                      checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
+                    }`}
+                  >
+                    {checked && <Check className="size-4" />}
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-2 sm:col-span-2 lg:col-span-4">
+            <p className="text-sm font-medium">Topics in this quiz</p>
+            <div className="flex flex-wrap gap-2">
+              {topics.length === 0 ? (
+                <span className="text-sm text-muted-foreground">
+                  {value.subjectId ? 'No topics in this scope.' : 'Choose a subject to see topics.'}
+                </span>
+              ) : (
+                topics.map((topic) => {
+                  const checked = value.topicIds.includes(topic.id);
+                  return (
+                    <label
+                      key={topic.id}
+                      className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+                        checked ? 'border-primary bg-primary-soft text-primary' : 'border-border'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={checked}
+                        onChange={() =>
+                          onChange({
+                            ...value,
+                            topicIds: checked
+                              ? value.topicIds.filter((id) => id !== topic.id)
+                              : [...value.topicIds, topic.id],
+                          })
+                        }
+                      />
+                      {topic.title}
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
 
-function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
+function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind: AssignmentType }) {
+  const isFile = kind === 'file_assignment';
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(() => assignmentValues(assignment));
   const action = useAdminAction();
@@ -585,10 +630,14 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
     subjectId: values.subjectId || undefined,
     chapterId: values.chapterId || undefined,
   });
-  const update = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
+  const update = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
     catalogService.updateAssignment(input.id, input.patch),
   );
   const remove = useCatalogMutation(catalogService.deleteAssignment);
+  const removeInstruction = useCatalogMutation(catalogService.removeInstructionFile);
+  const uploadInstruction = useCatalogMutation((input: { id: Id; file: File }) =>
+    catalogService.uploadInstructionFile(input.id, input.file),
+  );
 
   if (editing) {
     return (
@@ -597,7 +646,51 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
           value={values}
           onChange={setValues}
           hasPassword={Boolean(assignment.requiresPassword)}
+          kind={kind}
         />
+        {isFile ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {assignment.instructionFileTitle ? (
+              <span className="text-sm text-muted-foreground">
+                Teacher file: {assignment.instructionFileTitle}
+              </span>
+            ) : (
+              <span className="text-sm text-muted-foreground">No teacher file yet.</span>
+            )}
+            <input
+              type="file"
+              accept=".pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.rtf,.mp3,.wav,.mp4,.mov,.webm,.zip"
+              aria-label="Replace teacher file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) {
+                  uploadInstruction.mutate(
+                    { id: assignment.id, file },
+                    {
+                      onError: action.fail,
+                      onSuccess: () => action.done('Teacher file uploaded.'),
+                    },
+                  );
+                }
+              }}
+            />
+            {assignment.instructionFileTitle ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  removeInstruction.mutate(assignment.id, {
+                    onError: action.fail,
+                    onSuccess: () => action.done('Teacher file removed.'),
+                  })
+                }
+              >
+                Remove file
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="flex gap-2">
           <Button
             className="min-h-11"
@@ -609,12 +702,12 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
                 return;
               }
               update.mutate(
-                { id: assignment.id, patch: assignmentPayload(values) },
+                { id: assignment.id, patch: assignmentPayload(values, kind) },
                 {
                   onError: action.fail,
                   onSuccess: () => {
                     setEditing(false);
-                    action.done('Assignment updated.');
+                    action.done(isFile ? 'Assignment updated.' : 'Quiz updated.');
                   },
                 },
               );
@@ -642,21 +735,31 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
             : assignment.targetAll
               ? 'whole class'
               : `${assignment.studentIds?.length ?? 0} selected students`}{' '}
-          · {assignment.questionCount} questions
+          {assignment.assignmentType === 'file_assignment'
+            ? assignment.instructionFileTitle
+              ? ` · File: ${assignment.instructionFileTitle}`
+              : ' · no teacher file'
+            : ` · ${assignment.questionCount} questions${assignment.maxAttempts != null ? ` · ${assignment.maxAttempts} attempts` : ''}`}
           {assignment.chapterId ? ' · chapter scoped' : ''}
           {assignment.topicIds.length ? ` · ${assignment.topicIds.length} topics` : ''}
         </p>
-        <p className="text-sm text-muted-foreground">
-          Kinds:{' '}
-          {assignment.questionKinds?.length
-            ? assignment.questionKinds.map(questionKindLabel).join(', ')
-            : 'all'}
-          {' · '}Difficulty mode: {assignment.difficultyMode ?? 'mixed'}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Styles:{' '}
-          {assignment.types?.length ? assignment.types.map(questionTypeLabel).join(', ') : 'all'}
-        </p>
+        {assignment.assignmentType !== 'file_assignment' ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Kinds:{' '}
+              {assignment.questionKinds?.length
+                ? assignment.questionKinds.map(questionKindLabel).join(', ')
+                : 'all'}
+              {' · '}Difficulty mode: {assignment.difficultyMode ?? 'mixed'}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Styles:{' '}
+              {assignment.types?.length
+                ? assignment.types.map(questionTypeLabel).join(', ')
+                : 'all'}
+            </p>
+          </>
+        ) : null}
         <p className="text-sm text-muted-foreground">
           {assignment.isMarked ? 'Marked' : 'Unmarked'} ·{' '}
           {assignment.paperUploadEnabled ? 'paper uploads on' : 'online only'} ·{' '}
@@ -687,8 +790,10 @@ function AssignmentRow({ assignment }: { assignment: QuizAssignment }) {
   );
 }
 
-export function AssignmentsPanel() {
-  const { data: assignments = [] } = useAssignments();
+export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
+  const isFile = kind === 'file_assignment';
+  const { data: allAssignments = [] } = useAssignments();
+  const assignments = allAssignments.filter((item) => (item.assignmentType ?? 'quiz') === kind);
   const [values, setValues] = useState<AssignmentValues>(emptyAssignment);
   const action = useAdminAction();
   const create = useCatalogMutation(catalogService.createAssignment);
@@ -697,28 +802,45 @@ export function AssignmentsPanel() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Create a quiz assignment</CardTitle>
+          <CardTitle>{isFile ? 'Create a file assignment' : 'Create a quiz'}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
             className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-              create.mutate(assignmentPayload(values), {
+              if (isFile && !values.dueAt) {
+                action.fail(new Error('Set a due date and time for this file assignment.'));
+                return;
+              }
+              create.mutate(assignmentPayload(values, kind), {
                 onError: action.fail,
-                onSuccess: () => {
-                  action.done('Quiz assigned.');
+                onSuccess: (created) => {
+                  if (isFile) {
+                    action.done(
+                      'File assignment created. Upload the teacher file from its row below.',
+                    );
+                  } else {
+                    action.done('Quiz created.');
+                  }
+                  void created;
                   setValues(emptyAssignment());
                 },
               });
             }}
           >
-            <AssignmentFields value={values} onChange={setValues} />
+            <AssignmentFields value={values} onChange={setValues} kind={kind} />
             <Button
               type="submit"
-              disabled={create.isPending || !values.title || !values.classId || !values.subjectId}
+              disabled={
+                create.isPending ||
+                !values.title ||
+                !values.classId ||
+                !values.subjectId ||
+                (isFile && !values.dueAt)
+              }
             >
-              <Plus /> Assign quiz
+              <Plus /> {isFile ? 'Create assignment' : 'Create quiz'}
             </Button>
           </form>
         </CardContent>
@@ -726,22 +848,25 @@ export function AssignmentsPanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Assigned quizzes</CardTitle>
+          <CardTitle>{isFile ? 'File assignments' : 'Quizzes'}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {assignments.map((assignment) => (
             <AssignmentRow
               key={`${assignment.id}:${assignment.updatedAt}`}
               assignment={assignment}
+              kind={kind}
             />
           ))}
           {assignments.length === 0 && (
-            <p className="text-sm text-muted-foreground">No quizzes assigned yet.</p>
+            <p className="text-sm text-muted-foreground">
+              {isFile ? 'No file assignments yet.' : 'No quizzes yet.'}
+            </p>
           )}
         </CardContent>
       </Card>
 
-      <PaperReview assignments={assignments} />
+      {!isFile ? <PaperReview assignments={assignments} /> : null}
     </div>
   );
 }

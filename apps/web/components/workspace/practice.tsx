@@ -478,6 +478,10 @@ export function PracticePage() {
                 const written = isWritten(question);
                 const chosen = answers[question.id];
                 const right = chosen === question.correctOption;
+                let statusLabel = '';
+                if (!written) {
+                  statusLabel = right ? 'Correct' : 'Wrong';
+                }
                 return (
                   <li key={question.id} className="list-row">
                     <div className="flex min-w-0 items-start justify-between gap-2">
@@ -504,7 +508,7 @@ export function PracticePage() {
                         ) : (
                           <X className="size-3" />
                         )}
-                        {written ? '' : right ? 'Correct' : 'Wrong'}
+                        {statusLabel}
                       </span>
                     </div>
                     <p className="t-meta mt-1 rounded-lg border border-border bg-surface-muted px-2 py-1.5 break-words">
@@ -641,6 +645,21 @@ export function PracticePage() {
                         className="mt-4 max-h-64 w-auto max-w-full rounded-xl border border-border/60 object-contain"
                       />
                     )}
+                    {current.attachmentUrl ? (
+                      <div className="mt-4 space-y-2">
+                        <p className="t-meta text-muted-foreground">
+                          {current.attachmentTitle || 'Question attachment'}
+                        </p>
+                        <a
+                          href={current.attachmentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-fluid-2xs font-medium text-primary"
+                        >
+                          Open attachment
+                        </a>
+                      </div>
+                    ) : null}
 
                     <div className="mt-5 space-y-2">
                       {written ? (

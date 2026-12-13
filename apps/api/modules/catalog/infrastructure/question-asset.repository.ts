@@ -1,3 +1,4 @@
+import type { Id } from 'app-shared';
 import { execute, query, queryOne } from '../../../lib/db';
 import {
   type AssetRow,
@@ -28,7 +29,7 @@ export class QuestionAssetRepository {
     return result;
   }
 
-  async get(questionId: string): Promise<QuestionAssetSet> {
+  async get(questionId: Id): Promise<QuestionAssetSet> {
     const row = await queryOne<AssetRow>(
       `select ${COLUMNS} from public.question_assets where question_id = $1`,
       [questionId],
@@ -43,9 +44,9 @@ export class QuestionAssetRepository {
    * look like a no-op while the cascading delete still removes live rows.
    */
   async findQuestionIds(scope: {
-    subjectId?: string;
-    chapterId?: string;
-    topicId?: string;
+    subjectId?: Id;
+    chapterId?: Id;
+    topicId?: Id;
   }): Promise<string[]> {
     const filters: string[] = [];
     const values: unknown[] = [];
@@ -58,7 +59,7 @@ export class QuestionAssetRepository {
     add('chapter_id', scope.chapterId);
     add('topic_id', scope.topicId);
 
-    const rows = await query<{ id: string }>(
+    const rows = await query<{ id: Id }>(
       `select id from public.questions
        ${filters.length > 0 ? `where ${filters.join(' and ')}` : ''}
        order by id asc`,
@@ -70,9 +71,9 @@ export class QuestionAssetRepository {
 
   /** Read-only attachment discovery for a set of question IDs. */
   async listForQuestions(
-    questionIds: string[],
-  ): Promise<Array<{ questionId: string; assets: QuestionAssetSet }>> {
-    const result: Array<{ questionId: string; assets: QuestionAssetSet }> = [];
+    questionIds: Id[],
+  ): Promise<Array<{ questionId: Id; assets: QuestionAssetSet }>> {
+    const result: Array<{ questionId: Id; assets: QuestionAssetSet }> = [];
     for (const chunk of chunks([...new Set(questionIds)], 500)) {
       const rows = await query<AssetRow>(
         `select ${COLUMNS} from public.question_assets
@@ -91,9 +92,9 @@ export class QuestionAssetRepository {
 
   /** Storage paths that would become orphaned if these questions were removed. */
   async collectPathsForScope(scope: {
-    subjectId?: string;
-    chapterId?: string;
-    topicId?: string;
+    subjectId?: Id;
+    chapterId?: Id;
+    topicId?: Id;
   }): Promise<string[]> {
     const entries = await this.listForQuestions(await this.findQuestionIds(scope));
     return entries.flatMap(({ assets }) =>
@@ -103,8 +104,8 @@ export class QuestionAssetRepository {
 
   /** Remove attachment rows only for the supplied question IDs. */
   async removeMany(
-    questionIds: string[],
-  ): Promise<Array<{ questionId: string; assets: QuestionAssetSet }>> {
+    questionIds: Id[],
+  ): Promise<Array<{ questionId: Id; assets: QuestionAssetSet }>> {
     const ids = [...new Set(questionIds)];
     if (ids.length === 0) return [];
     const removed = await this.listForQuestions(ids);
@@ -118,7 +119,7 @@ export class QuestionAssetRepository {
     return removed;
   }
 
-  async save(questionId: string, assets: QuestionAssetSet): Promise<void> {
+  async save(questionId: Id, assets: QuestionAssetSet): Promise<void> {
     if (!hasAssets(assets)) {
       await execute(
         'delete from public.question_assets where question_id = $1',
@@ -150,7 +151,7 @@ export class QuestionAssetRepository {
     );
   }
 
-  async remove(questionId: string): Promise<QuestionAssetSet | undefined> {
+  async remove(questionId: Id): Promise<QuestionAssetSet | undefined> {
     const existing = await this.get(questionId);
     if (!hasAssets(existing)) return undefined;
     await execute(

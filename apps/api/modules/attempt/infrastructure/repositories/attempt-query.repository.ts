@@ -1,4 +1,5 @@
 import type { AttemptState, AttemptSummary, GradedResponse } from 'app-domain';
+import type { Id } from 'app-shared';
 import { query, queryOne } from '../../../../lib/db';
 import { toGradedResponse, toState, toSummary } from './attempt-mappers';
 import type { AttemptRow, ResponseRow } from './attempt-types';
@@ -6,7 +7,7 @@ import { ATTEMPT_COLUMNS, RESPONSE_COLUMNS } from './attempt-types';
 
 /** Read-side queries for attempts and their graded responses. */
 export class AttemptQueryRepository {
-  async findById(id: string): Promise<AttemptState | null> {
+  async findById(id: Id): Promise<AttemptState | null> {
     const row = await queryOne<AttemptRow>(
       `select ${ATTEMPT_COLUMNS} from public.attempts where id = $1`,
       [id],
@@ -15,7 +16,7 @@ export class AttemptQueryRepository {
     return row ? toState(row) : null;
   }
 
-  async findActiveByStudent(studentId: string): Promise<AttemptState | null> {
+  async findActiveByStudent(studentId: Id): Promise<AttemptState | null> {
     const row = await queryOne<AttemptRow>(
       `select ${ATTEMPT_COLUMNS} from public.attempts
        where student_id = $1 and status = 'in_progress' and voided_at is null
@@ -27,7 +28,7 @@ export class AttemptQueryRepository {
     return row ? toState(row) : null;
   }
 
-  async countSubmitted(studentId: string): Promise<number> {
+  async countSubmitted(studentId: Id): Promise<number> {
     const row = await queryOne<{ count: number | string }>(
       `select count(*)::int as count from public.attempts
        where student_id = $1 and status = 'submitted' and voided_at is null`,
@@ -37,7 +38,7 @@ export class AttemptQueryRepository {
     return Number(row?.count ?? 0);
   }
 
-  async listByStudent(studentId: string): Promise<AttemptSummary[]> {
+  async listByStudent(studentId: Id): Promise<AttemptSummary[]> {
     const rows = await query<AttemptRow>(
       `select ${ATTEMPT_COLUMNS} from public.attempts
        where student_id = $1
@@ -57,7 +58,7 @@ export class AttemptQueryRepository {
     return rows.map(toSummary);
   }
 
-  async findSummary(id: string): Promise<AttemptSummary | null> {
+  async findSummary(id: Id): Promise<AttemptSummary | null> {
     const row = await queryOne<AttemptRow>(
       `select ${ATTEMPT_COLUMNS} from public.attempts where id = $1`,
       [id],
@@ -66,7 +67,7 @@ export class AttemptQueryRepository {
     return row ? toSummary(row) : null;
   }
 
-  async findResponses(attemptId: string): Promise<GradedResponse[]> {
+  async findResponses(attemptId: Id): Promise<GradedResponse[]> {
     const rows = await query<ResponseRow>(
       `select ${RESPONSE_COLUMNS} from public.attempt_responses
        where attempt_id = $1
@@ -77,7 +78,7 @@ export class AttemptQueryRepository {
     return rows.map(toGradedResponse);
   }
 
-  async findResponse(attemptId: string, questionId: string): Promise<GradedResponse | null> {
+  async findResponse(attemptId: Id, questionId: Id): Promise<GradedResponse | null> {
     const row = await queryOne<ResponseRow>(
       `select ${RESPONSE_COLUMNS} from public.attempt_responses
        where attempt_id = $1 and question_id = $2

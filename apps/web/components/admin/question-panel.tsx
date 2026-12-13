@@ -1,5 +1,6 @@
 'use client';
 
+import { QUESTION_TYPES } from 'app-domain';
 import {
   catalogService,
   useCatalogMutation,
@@ -13,11 +14,11 @@ import type {
   CatalogQuestion,
   CatalogTopic,
   DifficultyLevelValue,
+  Id,
   QuestionKindValue,
   QuestionTypeValue,
   Subject,
 } from 'app-shared';
-import { QUESTION_TYPES } from 'app-shared';
 import { Check, FileText, Image as ImageIcon, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -50,8 +51,8 @@ interface QuestionEditorValues {
   concept: string;
   difficulty: string;
   type: string;
-  chapterId: string;
-  topicId: string;
+  chapterId: Id;
+  topicId: Id;
   position: number;
 }
 
@@ -249,7 +250,7 @@ function QuestionRow({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const action = useAdminAction();
 
-  const update = useCatalogMutation((input: { id: string; patch: Record<string, unknown> }) =>
+  const update = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
     catalogService.updateQuestion(input.id, input.patch),
   );
   const remove = useCatalogMutation(catalogService.deleteQuestion);

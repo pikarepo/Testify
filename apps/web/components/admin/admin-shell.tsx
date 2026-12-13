@@ -18,6 +18,7 @@ import {
   School,
   Settings2,
   ShieldCheck,
+  Sparkles,
   Upload,
   UserCog,
   Users,
@@ -116,8 +117,14 @@ const navigation: AdminNavSection[] = [
       {
         href: '/admin/assignments',
         label: 'Assignments',
-        description: 'Assign scoped quizzes and follow completion.',
+        description: 'File assignments with a teacher file and a due time.',
         icon: GraduationCap,
+      },
+      {
+        href: '/admin/quizzes',
+        label: 'Quizzes',
+        description: 'Timed quizzes, question mix and attempts per student.',
+        icon: ShieldCheck,
       },
     ],
   },
@@ -135,6 +142,12 @@ const navigation: AdminNavSection[] = [
         label: 'Bulk import',
         description: 'Import a validated catalog payload in one step.',
         icon: Upload,
+      },
+      {
+        href: '/admin/agents',
+        label: 'AI generation',
+        description: 'Agent jobs, review queue and API tokens.',
+        icon: Sparkles,
       },
       {
         href: '/admin/settings',

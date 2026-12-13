@@ -1,4 +1,5 @@
 import type { ProfileSnapshot } from 'app-domain';
+import type { Id } from 'app-shared';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
@@ -8,9 +9,9 @@ export const ENROLLMENT_CODE_HEADER = 'X-Class-Enrollment-Code';
 
 /** Class access established by a verified enrollment code, never by an id. */
 export interface GuestClassAccess {
-  enrollmentCodeId: string;
-  classId: string;
-  semesterId: string;
+  enrollmentCodeId: Id;
+  classId: Id;
+  semesterId: Id;
 }
 
 type GuestClassResolver = (code: string) => Promise<GuestClassAccess | null>;

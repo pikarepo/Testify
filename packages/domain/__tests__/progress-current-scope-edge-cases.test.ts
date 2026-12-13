@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { ResponseFact } from '../modules/analytics/analytics.types';
-import type { AttemptSummary } from '../modules/attempt/attempt.types';
-import { buildStudentProgress } from '../modules/progress/progress.report';
-import type { ProgressInputs } from '../modules/progress/progress.types';
+import type { AttemptSummary, ResponseFact } from 'app-shared';
+import type { ProgressInputs } from '../modules/progress/progress.aggregate';
+import { ProgressAggregate } from '../modules/progress/progress.aggregate';
 
 const physics = { id: 'physics', name: 'Physics' };
 const chemistry = { id: 'chemistry', name: 'Chemistry' };
@@ -57,7 +56,7 @@ function inputs(overrides: Partial<ProgressInputs> = {}): ProgressInputs {
 
 describe('progress current-scope and grading edge cases', () => {
   test('no active midterm leaves the current scope null and no midterm current', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       inputs({
         midterms: [
           {
@@ -76,7 +75,7 @@ describe('progress current-scope and grading edge cases', () => {
           },
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(report.currentMidtermId).toBeNull();
     expect(report.currentMidtermName).toBeNull();
@@ -85,7 +84,7 @@ describe('progress current-scope and grading edge cases', () => {
   });
 
   test('the highest-position active midterm with subjects wins', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       inputs({
         midterms: [
           { id: 'mid-low', name: 'Low', position: 1, isActive: true, subjectIds: ['physics'] },
@@ -105,7 +104,7 @@ describe('progress current-scope and grading edge cases', () => {
           },
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(report.currentMidtermId).toBe('mid-high');
     expect(report.currentMidtermName).toBe('High');
@@ -115,54 +114,54 @@ describe('progress current-scope and grading edge cases', () => {
   });
 
   test('an active midterm with subjects is preferred over unscoped active midterms', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       inputs({
         midterms: [
           { id: 'unscoped', name: 'Unscoped', position: 20, isActive: true, subjectIds: [] },
           { id: 'scoped', name: 'Scoped', position: 2, isActive: true, subjectIds: ['physics'] },
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(report.currentMidtermId).toBe('scoped');
 
-    const onlyUnscoped = buildStudentProgress(
+    const onlyUnscoped = ProgressAggregate.from(
       inputs({
         midterms: [
           { id: 'unscoped-low', name: 'Low', position: 1, isActive: true, subjectIds: [] },
           { id: 'unscoped-high', name: 'High', position: 8, isActive: true, subjectIds: [] },
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(onlyUnscoped.currentMidtermId).toBe('unscoped-high');
   });
 
   test('position ties fall back to the latest name and then the latest id', () => {
-    const byName = buildStudentProgress(
+    const byName = ProgressAggregate.from(
       inputs({
         midterms: [
           { id: 'mid-a', name: 'Alpha', position: 3, isActive: true, subjectIds: ['physics'] },
           { id: 'mid-z', name: 'Zulu', position: 3, isActive: true, subjectIds: ['chemistry'] },
         ],
       }),
-    );
+    ).studentProgress();
     expect(byName.currentMidtermId).toBe('mid-z');
 
-    const byId = buildStudentProgress(
+    const byId = ProgressAggregate.from(
       inputs({
         midterms: [
           { id: 'id-a', name: 'Final', position: 3, isActive: true, subjectIds: ['physics'] },
           { id: 'id-z', name: 'Final', position: 3, isActive: true, subjectIds: ['chemistry'] },
         ],
       }),
-    );
+    ).studentProgress();
     expect(byId.currentMidtermId).toBe('id-z');
     expect(byId.currentMidtermName).toBe('Final');
   });
 
   test('pending-review responses stay out of denominators and reviewed marks count as correct', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       inputs({
         attempts: [attempt()],
         responses: [
@@ -183,7 +182,7 @@ describe('progress current-scope and grading edge cases', () => {
           response('q5', { isCorrect: true, awardedMarks: 75, concept: 'moles' }),
         ],
       }),
-    );
+    ).studentProgress();
 
     const physicsRow = report.subjects.find((row) => row.subjectId === physics.id)!;
     expect(physicsRow).toMatchObject({
@@ -197,7 +196,7 @@ describe('progress current-scope and grading edge cases', () => {
   });
 
   test('subject-level and totals-level accuracy use only graded responses', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       inputs({
         attempts: [attempt()],
         midterms: [
@@ -236,7 +235,7 @@ describe('progress current-scope and grading edge cases', () => {
           }),
         ],
       }),
-    );
+    ).studentProgress();
 
     expect(report.subjects.find((row) => row.subjectId === physics.id)).toMatchObject({
       attempts: 1,
@@ -259,26 +258,26 @@ describe('progress current-scope and grading edge cases', () => {
 
   test('server-resolved current semester fields pass through unchanged', () => {
     const semester = { id: '11111111-1111-4111-8111-111111111111', name: 'Spring 2026' };
-    const report = buildStudentProgress(inputs({ currentSemester: semester }));
+    const report = ProgressAggregate.from(inputs({ currentSemester: semester })).studentProgress();
 
     expect(report.currentSemesterId).toBe(semester.id);
     expect(report.currentSemesterName).toBe(semester.name);
 
-    const unnamed = buildStudentProgress(
+    const unnamed = ProgressAggregate.from(
       inputs({ currentSemester: { id: 'semester-without-name', name: null } }),
-    );
+    ).studentProgress();
     expect(unnamed.currentSemesterId).toBe('semester-without-name');
     expect(unnamed.currentSemesterName).toBeNull();
 
-    const absent = buildStudentProgress(inputs({ currentSemester: null }));
+    const absent = ProgressAggregate.from(inputs({ currentSemester: null })).studentProgress();
     expect(absent.currentSemesterId).toBeNull();
     expect(absent.currentSemesterName).toBeNull();
   });
 
   test('zero attempts yields empty collections and zeroed accuracy', () => {
-    const empty = buildStudentProgress(
+    const empty = ProgressAggregate.from(
       inputs({ attempts: [], responses: [], midterms: [], subjects: [] }),
-    );
+    ).studentProgress();
 
     expect(empty.midterms).toEqual([]);
     expect(empty.subjects).toEqual([]);
@@ -288,7 +287,7 @@ describe('progress current-scope and grading edge cases', () => {
     expect(empty.currentSemesterId).toBeNull();
     expect(empty.currentSemesterName).toBeNull();
 
-    const withCatalog = buildStudentProgress(
+    const withCatalog = ProgressAggregate.from(
       inputs({
         midterms: [
           {
@@ -300,7 +299,7 @@ describe('progress current-scope and grading edge cases', () => {
           },
         ],
       }),
-    );
+    ).studentProgress();
     expect(withCatalog.totals).toEqual({ attempts: 0, questions: 0, accuracy: 0 });
     expect(withCatalog.subjects).toHaveLength(2);
     expect(

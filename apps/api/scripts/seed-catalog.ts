@@ -23,7 +23,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CatalogImportDTOSchema } from 'app-shared';
+import { catalogImportDto } from 'app-shared';
 
 const catalogDir = join(import.meta.dir, '../data/catalog/applied-physics');
 const available = readdirSync(catalogDir)
@@ -37,7 +37,7 @@ if (!fileName || !available.includes(fileName)) {
 }
 
 const raw: unknown = JSON.parse(readFileSync(join(catalogDir, fileName), 'utf8'));
-const parsed = CatalogImportDTOSchema.safeParse(raw);
+const parsed = catalogImportDto.safeParse(raw);
 if (!parsed.success) {
   console.error(`Invalid catalog payload ${fileName}:`);
   for (const issue of parsed.error.issues) {

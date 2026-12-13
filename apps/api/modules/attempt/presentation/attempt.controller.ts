@@ -1,16 +1,11 @@
-import {
-  AttemptIdParamSchema,
-  SaveProgressDTOSchema,
-  StartAttemptDTOSchema,
-  SubmitAttemptDTOSchema,
-} from 'app-shared';
+import { attemptIdParamDto, saveProgressDto, startAttemptDto, submitAttemptDto } from 'app-shared';
 import type { Context } from 'hono';
 import { BaseController } from '../../../core/controller/base.controller';
 import type { AttemptAppService } from '../application/attempt.app.service';
 
 export class AttemptController extends BaseController<AttemptAppService> {
   start = async (c: Context) => {
-    const dto = await this.body(c, StartAttemptDTOSchema);
+    const dto = await this.body(c, startAttemptDto);
     return this.created(c, await this.service.start(c.get('profile').id, dto, c.get('profile')));
   };
 
@@ -20,19 +15,19 @@ export class AttemptController extends BaseController<AttemptAppService> {
   };
 
   saveProgress = async (c: Context) => {
-    const attemptId = this.param(c, 'id', AttemptIdParamSchema);
-    const dto = await this.body(c, SaveProgressDTOSchema);
+    const attemptId = this.param(c, 'id', attemptIdParamDto);
+    const dto = await this.body(c, saveProgressDto);
     return this.ok(c, await this.service.saveProgress(c.get('profile').id, attemptId, dto));
   };
 
   abandon = async (c: Context) => {
-    const attemptId = this.param(c, 'id', AttemptIdParamSchema);
+    const attemptId = this.param(c, 'id', attemptIdParamDto);
     return this.ok(c, await this.service.abandon(c.get('profile').id, attemptId));
   };
 
   submit = async (c: Context) => {
-    const attemptId = this.param(c, 'id', AttemptIdParamSchema);
-    const dto = await this.body(c, SubmitAttemptDTOSchema);
+    const attemptId = this.param(c, 'id', attemptIdParamDto);
+    const dto = await this.body(c, submitAttemptDto);
     return this.ok(c, await this.service.submit(c.get('profile').id, attemptId, dto));
   };
 
@@ -41,7 +36,7 @@ export class AttemptController extends BaseController<AttemptAppService> {
   };
 
   getMine = async (c: Context) => {
-    const attemptId = this.param(c, 'id', AttemptIdParamSchema);
+    const attemptId = this.param(c, 'id', attemptIdParamDto);
     return this.ok(c, await this.service.getMine(c.get('profile').id, attemptId, c.get('profile')));
   };
 }

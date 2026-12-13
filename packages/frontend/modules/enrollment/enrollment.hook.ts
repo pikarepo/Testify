@@ -2,11 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProfileSnapshot } from 'app-domain';
-import {
-  type ClassEnrollmentCode,
-  EnrollmentCodeCreateDTOSchema,
-  EnrollmentCodeUpdateDTOSchema,
-} from 'app-shared';
+import type { ClassEnrollmentCode, codeInputType, Id } from 'app-shared';
+import { enrollmentCodeCreateDto, enrollmentCodeUpdateDto } from 'app-shared';
 import { authAdapter } from '../../adapters/auth';
 import { AUTH_QUERY_KEY, clearUserScopedQueries, useAuthStatus } from '../auth/auth.hook';
 import {
@@ -14,10 +11,9 @@ import {
   type EnrollmentCodeUpdateInput,
   enrollmentService,
 } from './enrollment.service';
-
 export const ENROLLMENT_QUERY_KEY = ['enrollment'] as const;
 
-export function useEnrollmentCodes(classId?: string) {
+export function useEnrollmentCodes(classId?: Id) {
   const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...ENROLLMENT_QUERY_KEY, 'codes', classId ?? 'all'],
@@ -31,7 +27,7 @@ export function useCreateEnrollmentCode() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: EnrollmentCodeCreateInput) =>
-      enrollmentService.createCode(EnrollmentCodeCreateDTOSchema.parse(input)),
+      enrollmentService.createCode(enrollmentCodeCreateDto.parse(input)),
     onSuccess: (created: ClassEnrollmentCode) => {
       queryClient.invalidateQueries({ queryKey: [...ENROLLMENT_QUERY_KEY, 'codes'] });
       queryClient.setQueryData(
@@ -45,8 +41,8 @@ export function useCreateEnrollmentCode() {
 export function useUpdateEnrollmentCode() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { id: string; patch: EnrollmentCodeUpdateInput }) =>
-      enrollmentService.updateCode(input.id, EnrollmentCodeUpdateDTOSchema.parse(input.patch)),
+    mutationFn: (input: { id: Id; patch: EnrollmentCodeUpdateInput }) =>
+      enrollmentService.updateCode(input.id, enrollmentCodeUpdateDto.parse(input.patch)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...ENROLLMENT_QUERY_KEY, 'codes'] });
     },
@@ -56,7 +52,7 @@ export function useUpdateEnrollmentCode() {
 export function useDeleteEnrollmentCode() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => enrollmentService.deleteCode(id),
+    mutationFn: (id: Id) => enrollmentService.deleteCode(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...ENROLLMENT_QUERY_KEY, 'codes'] });
     },
@@ -66,7 +62,7 @@ export function useDeleteEnrollmentCode() {
 /** Public verification; the caller stores the returned class access locally. */
 export function useVerifyEnrollmentCode() {
   return useMutation({
-    mutationFn: (code: string) => enrollmentService.verify(code),
+    mutationFn: (code: codeInputType) => enrollmentService.verify(code),
   });
 }
 
@@ -74,7 +70,7 @@ export function useVerifyEnrollmentCode() {
 export function useJoinEnrollmentCode() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (code: string) => enrollmentService.joinClass(code),
+    mutationFn: (code: codeInputType) => enrollmentService.joinClass(code),
     onSuccess: async (verified) => {
       const current = await authAdapter.getProfile();
       if (current) {

@@ -1,17 +1,22 @@
 import type {
+  answerHintType,
   CatalogChapter,
   CatalogQuestion,
   CatalogTopic,
   ChapterContent,
   ClassRoom,
   DifficultyModeValue,
+  expectedAnswerType,
+  Id,
   Midterm,
   QuestionKindValue,
   QuestionTypeValue,
   QuizAssignment,
+  reasonType,
   Semester,
   Subject,
   SubjectTree,
+  titleType,
 } from 'app-shared';
 import { type HttpRequestOptions, http } from '../../lib';
 
@@ -20,8 +25,8 @@ type Patch = Record<string, unknown>;
 /** Question writes accept the grading fields while staying open to catalog fields. */
 type QuestionPatch = Patch & {
   questionKind?: QuestionKindValue;
-  expectedAnswer?: string | null;
-  answerHint?: string | null;
+  expectedAnswer?: expectedAnswerType | null;
+  answerHint?: answerHintType | null;
   questionKinds?: QuestionKindValue[];
   difficultyMode?: DifficultyModeValue;
 };
@@ -49,34 +54,34 @@ export class CatalogService {
   createSemester(input: Patch): Promise<Semester> {
     return http.post<Semester>('/catalog/semesters', input);
   }
-  updateSemester(id: string, input: Patch): Promise<Semester> {
+  updateSemester(id: Id, input: Patch): Promise<Semester> {
     return http.patch<Semester>(`/catalog/semesters/${id}`, input);
   }
-  deleteSemester(id: string): Promise<null> {
+  deleteSemester(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/semesters/${id}`);
   }
 
-  listClasses(semesterId?: string, options?: HttpRequestOptions): Promise<ClassRoom[]> {
+  listClasses(semesterId?: Id, options?: HttpRequestOptions): Promise<ClassRoom[]> {
     return http.get<ClassRoom[]>(`/catalog/classes${query({ semesterId })}`, options);
   }
   createClass(input: Patch): Promise<ClassRoom> {
     return http.post<ClassRoom>('/catalog/classes', input);
   }
-  updateClass(id: string, input: Patch): Promise<ClassRoom> {
+  updateClass(id: Id, input: Patch): Promise<ClassRoom> {
     return http.patch<ClassRoom>(`/catalog/classes/${id}`, input);
   }
-  deleteClass(id: string): Promise<null> {
+  deleteClass(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/classes/${id}`);
   }
   selectClassroom(input: {
-    semesterId: string;
-    classId: string;
-  }): Promise<{ semesterId: string; classId: string }> {
+    semesterId: Id;
+    classId: Id;
+  }): Promise<{ semesterId: Id; classId: Id }> {
     return http.patch('/catalog/me/classroom', input);
   }
 
   listMidterms(
-    params: { semesterId?: string; classId?: string } = {},
+    params: { semesterId?: Id; classId?: Id } = {},
     options?: HttpRequestOptions,
   ): Promise<Midterm[]> {
     return http.get<Midterm[]>(`/catalog/midterms${query(params)}`, options);
@@ -84,36 +89,36 @@ export class CatalogService {
   createMidterm(input: Patch): Promise<Midterm> {
     return http.post<Midterm>('/catalog/midterms', input);
   }
-  updateMidterm(id: string, input: Patch): Promise<Midterm> {
+  updateMidterm(id: Id, input: Patch): Promise<Midterm> {
     return http.patch<Midterm>(`/catalog/midterms/${id}`, input);
   }
-  deleteMidterm(id: string): Promise<null> {
+  deleteMidterm(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/midterms/${id}`);
   }
 
-  listSubjects(classId?: string, options?: HttpRequestOptions): Promise<Subject[]> {
+  listSubjects(classId?: Id, options?: HttpRequestOptions): Promise<Subject[]> {
     return http.get<Subject[]>(`/catalog/subjects${query({ classId })}`, options);
   }
   createSubject(input: Patch): Promise<Subject> {
     return http.post<Subject>('/catalog/subjects', input);
   }
-  updateSubject(id: string, input: Patch): Promise<Subject> {
+  updateSubject(id: Id, input: Patch): Promise<Subject> {
     return http.patch<Subject>(`/catalog/subjects/${id}`, input);
   }
-  deleteSubject(id: string): Promise<null> {
+  deleteSubject(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/subjects/${id}`);
   }
-  assignSubject(subjectId: string, classId: string): Promise<unknown> {
+  assignSubject(subjectId: Id, classId: Id): Promise<unknown> {
     return http.post(`/catalog/subjects/${subjectId}/assign`, { classId });
   }
-  unassignSubject(subjectId: string, classId: string): Promise<unknown> {
+  unassignSubject(subjectId: Id, classId: Id): Promise<unknown> {
     return http.delete(`/catalog/subjects/${subjectId}/assign/${classId}`);
   }
-  getTree(subjectId: string, options?: HttpRequestOptions): Promise<SubjectTree> {
+  getTree(subjectId: Id, options?: HttpRequestOptions): Promise<SubjectTree> {
     return http.get<SubjectTree>(`/catalog/subjects/${subjectId}/tree`, options);
   }
 
-  listChapters(subjectId: string, options?: HttpRequestOptions): Promise<CatalogChapter[]> {
+  listChapters(subjectId: Id, options?: HttpRequestOptions): Promise<CatalogChapter[]> {
     return http.get<CatalogChapter[]>(`/catalog/chapters${query({ subjectId })}`, options);
   }
   listAllChapters(options?: HttpRequestOptions): Promise<CatalogChapter[]> {
@@ -122,15 +127,15 @@ export class CatalogService {
   createChapter(input: Patch): Promise<CatalogChapter> {
     return http.post<CatalogChapter>('/catalog/chapters', input);
   }
-  updateChapter(id: string, input: Patch): Promise<CatalogChapter> {
+  updateChapter(id: Id, input: Patch): Promise<CatalogChapter> {
     return http.patch<CatalogChapter>(`/catalog/chapters/${id}`, input);
   }
-  deleteChapter(id: string): Promise<null> {
+  deleteChapter(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/chapters/${id}`);
   }
 
   listTopics(
-    params: { chapterId?: string; subjectId?: string },
+    params: { chapterId?: Id; subjectId?: Id },
     options?: HttpRequestOptions,
   ): Promise<CatalogTopic[]> {
     return http.get<CatalogTopic[]>(`/catalog/topics${query(params)}`, options);
@@ -138,18 +143,18 @@ export class CatalogService {
   createTopic(input: Patch): Promise<CatalogTopic> {
     return http.post<CatalogTopic>('/catalog/topics', input);
   }
-  updateTopic(id: string, input: Patch): Promise<CatalogTopic> {
+  updateTopic(id: Id, input: Patch): Promise<CatalogTopic> {
     return http.patch<CatalogTopic>(`/catalog/topics/${id}`, input);
   }
-  deleteTopic(id: string): Promise<null> {
+  deleteTopic(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/topics/${id}`);
   }
 
   listQuestions(
     scope: {
-      subjectId?: string;
-      chapterId?: string;
-      topicId?: string;
+      subjectId?: Id;
+      chapterId?: Id;
+      topicId?: Id;
       questionKinds?: QuestionKindValue[];
       types?: QuestionTypeValue[];
       difficultyMode?: DifficultyModeValue;
@@ -187,85 +192,89 @@ export class CatalogService {
   importCatalog(payload: Patch): Promise<Record<string, unknown>> {
     return http.post<Record<string, unknown>>('/catalog/import', payload);
   }
-  updateQuestion(id: string, input: QuestionPatch): Promise<CatalogQuestion> {
+  updateQuestion(id: Id, input: QuestionPatch): Promise<CatalogQuestion> {
     return http.patch<CatalogQuestion>(`/catalog/questions/${id}`, input);
   }
-  deleteQuestion(id: string): Promise<null> {
+  deleteQuestion(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/questions/${id}`);
   }
   deleteQuestions(scope: {
-    subjectId?: string;
-    chapterId?: string;
-    topicId?: string;
+    subjectId?: Id;
+    chapterId?: Id;
+    topicId?: Id;
     confirm: 'DELETE';
   }): Promise<{ deleted: number }> {
     return http.delete<{ deleted: number }>(`/catalog/questions${query(scope)}`);
   }
-  uploadQuestionAsset(
-    questionId: string,
-    kind: 'image' | 'pdf',
-    file: File,
-  ): Promise<CatalogQuestion> {
+  uploadQuestionAsset(questionId: Id, kind: 'image' | 'pdf', file: File): Promise<CatalogQuestion> {
     const form = new FormData();
     form.set('file', file);
     return http.upload<CatalogQuestion>(`/catalog/questions/${questionId}/${kind}`, form);
   }
-  removeQuestionAsset(questionId: string, kind: 'image' | 'pdf'): Promise<null> {
+  removeQuestionAsset(questionId: Id, kind: 'image' | 'pdf'): Promise<null> {
     return http.delete<null>(`/catalog/questions/${questionId}/assets/${kind}`);
   }
 
-  listContent(chapterId: string, options?: HttpRequestOptions): Promise<ChapterContent[]> {
+  listContent(chapterId: Id, options?: HttpRequestOptions): Promise<ChapterContent[]> {
     return http.get<ChapterContent[]>(`/catalog/chapters/${chapterId}/content`, options);
   }
-  uploadPdf(chapterId: string, title: string, file: File): Promise<ChapterContent> {
+  uploadPdf(chapterId: Id, title: titleType, file: File): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title);
     form.set('file', file);
     return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content`, form);
   }
-  uploadImage(chapterId: string, title: string, file: File): Promise<ChapterContent> {
+  uploadImage(chapterId: Id, title: titleType, file: File): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title);
     form.set('file', file);
     return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/image`, form);
   }
   /** Zip uploads accept (chapterId, file, title?) to match other file uploads. */
-  uploadZip(chapterId: string, file: File, title?: string): Promise<ChapterContent> {
+  uploadZip(chapterId: Id, file: File, title?: titleType): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title?.trim() || file.name);
     form.set('file', file);
     return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/zip`, form);
   }
-  downloadContent(contentId: string): Promise<Blob> {
+  downloadContent(contentId: Id): Promise<Blob> {
     return http.download(`/catalog/content/${contentId}/download`);
   }
-  createLinkContent(chapterId: string, input: Patch): Promise<ChapterContent> {
+  createLinkContent(chapterId: Id, input: Patch): Promise<ChapterContent> {
     return http.post<ChapterContent>(`/catalog/chapters/${chapterId}/content/link`, input);
   }
-  deleteContent(id: string): Promise<null> {
+  deleteContent(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/content/${id}`);
   }
 
   listAssignments(options?: HttpRequestOptions): Promise<QuizAssignment[]> {
     return http.get<QuizAssignment[]>('/catalog/assignments', options);
   }
-  listMyAssignments(midtermId?: string, options?: HttpRequestOptions): Promise<QuizAssignment[]> {
+  listMyAssignments(midtermId?: Id, options?: HttpRequestOptions): Promise<QuizAssignment[]> {
     return http.get<QuizAssignment[]>(`/catalog/assignments/mine${query({ midtermId })}`, options);
   }
   createAssignment(input: AssignmentPatch): Promise<QuizAssignment> {
     return http.post<QuizAssignment>('/catalog/assignments', input);
   }
-  updateAssignment(id: string, input: AssignmentPatch): Promise<QuizAssignment> {
+  updateAssignment(id: Id, input: AssignmentPatch): Promise<QuizAssignment> {
     return http.patch<QuizAssignment>(`/catalog/assignments/${id}`, input);
   }
-  deleteAssignment(id: string): Promise<null> {
+  deleteAssignment(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/assignments/${id}`);
   }
-
-  listBlocked(options?: HttpRequestOptions): Promise<string[]> {
-    return http.get<string[]>('/auth/users/blocked', options);
+  uploadInstructionFile(id: Id, file: File): Promise<QuizAssignment> {
+    const form = new FormData();
+    form.set('file', file);
+    return http.upload<QuizAssignment>(`/catalog/assignments/${id}/pdf`, form);
   }
-  setBlocked(userId: string, blocked: boolean, reason?: string): Promise<unknown> {
+  removeInstructionFile(id: Id): Promise<QuizAssignment> {
+    return http.delete<QuizAssignment>(`/catalog/assignments/${id}/pdf`);
+  }
+
+  listBlocked(options?: HttpRequestOptions): Promise<Id[]> {
+    return http.get<Id[]>('/auth/users/blocked', options);
+  }
+  setBlocked(userId: Id, blocked: boolean, reason?: reasonType): Promise<unknown> {
     return http.patch(`/auth/users/${userId}/block`, { blocked, reason });
   }
 }

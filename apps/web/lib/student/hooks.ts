@@ -20,7 +20,7 @@ import {
   useSubmitAttempt as useServerSubmitAttempt,
   useSubjects,
 } from 'app-frontend';
-import type { SubmitAttemptDTO } from 'app-shared';
+import type { Id, submitAttemptType } from 'app-shared';
 import { useStudentAccess } from './access';
 import {
   abandonGuestAttempt,
@@ -62,7 +62,7 @@ export function useStudentSubjects() {
   return useSubjects(access.classId ?? undefined, access.hasClass);
 }
 
-export function useStudentAssignments(midtermId?: string) {
+export function useStudentAssignments(midtermId?: Id) {
   const access = useStudentAccess();
   return useServerMyAssignments(access.hasClass, midtermId);
 }
@@ -102,7 +102,7 @@ export function useSaveProgress() {
   const invalidate = useInvalidateGuestData();
   const server = useServerSaveProgress();
   const guest = useMutation({
-    mutationFn: (input: { attemptId: string; dto: Parameters<typeof saveGuestProgress>[1] }) =>
+    mutationFn: (input: { attemptId: Id; dto: Parameters<typeof saveGuestProgress>[1] }) =>
       saveGuestProgress(input.attemptId, input.dto),
     onSuccess: invalidate,
   });
@@ -114,7 +114,7 @@ export function useSubmitAttempt() {
   const invalidate = useInvalidateGuestData();
   const server = useServerSubmitAttempt();
   const guest = useMutation({
-    mutationFn: (input: { attemptId: string; dto: SubmitAttemptDTO }) =>
+    mutationFn: (input: { attemptId: Id; dto: submitAttemptType }) =>
       submitGuestAttempt(input.attemptId, input.dto),
     onSuccess: invalidate,
   });
@@ -126,13 +126,13 @@ export function useAbandonAttempt() {
   const invalidate = useInvalidateGuestData();
   const server = useServerAbandonAttempt();
   const guest = useMutation({
-    mutationFn: (attemptId: string) => abandonGuestAttempt(attemptId),
+    mutationFn: (attemptId: Id) => abandonGuestAttempt(attemptId),
     onSuccess: invalidate,
   });
   return access.isGuest ? guest : server;
 }
 
-export function useMyAttempts(midtermId?: string) {
+export function useMyAttempts(midtermId?: Id) {
   const access = useStudentAccess();
   const server = useServerMyAttempts(midtermId);
   const classId = access.classId;
@@ -148,7 +148,7 @@ export function useMyAttempts(midtermId?: string) {
   return access.isGuest ? guest : server;
 }
 
-export function useAttemptDetail(attemptId: string) {
+export function useAttemptDetail(attemptId: Id) {
   const access = useStudentAccess();
   const server = useServerAttemptDetail(attemptId);
   const classId = access.classId;
@@ -163,7 +163,7 @@ export function useAttemptDetail(attemptId: string) {
 
 /* ── Reports and progress ─────────────────────────────────────────────────── */
 
-export function useMyReport(midtermId?: string) {
+export function useMyReport(midtermId?: Id) {
   const access = useStudentAccess();
   const server = useServerMyReport(midtermId);
   const classId = access.classId;

@@ -9,13 +9,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "agent-protocol": "workspace:*",
     "app-domain": "workspace:*",
     "app-shared": "workspace:*",
     "better-auth": "1.7.29",
     "hono": "^4.12.26",
     "ioredis": "^5.9.2",
     "pg": "8.23.1",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

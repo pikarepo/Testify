@@ -1,8 +1,5 @@
-import {
-  type SecuritySettings,
-  SecuritySettingsSchema,
-  type UpdateSecuritySettingsDTO,
-} from 'app-shared';
+import type { SecuritySettings, updateSecuritySettingsType } from 'app-shared';
+import { securitySettingsDto } from 'app-shared';
 import {
   defaultSecuritySettings,
   getSecuritySettings,
@@ -45,7 +42,7 @@ export class SettingsAppService {
     }
   }
 
-  async update(input: UpdateSecuritySettingsDTO, updatedBy: string): Promise<SecuritySettings> {
+  async update(input: updateSecuritySettingsType, updatedBy: string): Promise<SecuritySettings> {
     // A PATCH only changes the fields it supplies. Merge over the current
     // stored document first so omitted fields (e.g. the allowlist or rate
     // limits) keep their saved values instead of being replaced by defaults.
@@ -74,7 +71,7 @@ export class SettingsAppService {
 
     // Validate/clamp the fully merged document before it reaches the DB or the
     // in-memory cache used by the rate limiter.
-    const settings = normalizeSecuritySettings(SecuritySettingsSchema.parse(merged));
+    const settings = normalizeSecuritySettings(securitySettingsDto.parse(merged));
     await this.repository.write(settings, updatedBy, expectedUpdatedAt);
     setSecuritySettings(settings);
     return settings;
@@ -101,7 +98,7 @@ export class SettingsAppService {
 
     // Merge over defaults so a settings row written by an older release still
     // gains new fields instead of failing validation.
-    const parsed = SecuritySettingsSchema.parse({
+    const parsed = securitySettingsDto.parse({
       ...defaults,
       ...stored,
       rateLimit: {

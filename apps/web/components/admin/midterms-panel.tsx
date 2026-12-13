@@ -8,23 +8,22 @@ import {
   useSemesters,
   useSubjects,
 } from 'app-frontend';
-import type { CatalogChapter, Midterm } from 'app-shared';
+import type { CatalogChapter, Id, Midterm } from 'app-shared';
 import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/components/toast-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
 import { fieldInput, inputClass, Row, useAdminAction } from './admin-shared';
 
 interface MidtermValues {
-  semesterId: string;
+  semesterId: Id;
   code: string;
   name: string;
   position: string;
   isActive: string;
-  subjectIds: string[];
-  chapterIds: string[];
+  subjectIds: Id[];
+  chapterIds: Id[];
 }
 
 function midtermValues(midterm?: Midterm): MidtermValues {
@@ -49,8 +48,8 @@ function MidtermForm({
   onCancel,
 }: {
   initial: MidtermValues;
-  semesters: Array<{ id: string; name: string }>;
-  subjects: Array<{ id: string; name: string }>;
+  semesters: Array<{ id: Id; name: string }>;
+  subjects: Array<{ id: Id; name: string }>;
   chapters: CatalogChapter[];
   submitLabel: string;
   onSubmit: (values: MidtermValues) => void;
@@ -80,7 +79,7 @@ function MidtermForm({
     return selections;
   });
 
-  function toggleSubject(subjectId: string) {
+  function toggleSubject(subjectId: Id) {
     const has = values.subjectIds.includes(subjectId);
     const owned = (chaptersBySubject.get(subjectId) ?? []).map((chapter) => chapter.id);
     const ownedSet = new Set(owned);
@@ -102,7 +101,7 @@ function MidtermForm({
     }));
   }
 
-  function toggleChapter(chapterId: string) {
+  function toggleChapter(chapterId: Id) {
     const ownerId = chapters.find((chapter) => chapter.id === chapterId)?.subjectId;
     const selected = values.chapterIds.includes(chapterId);
     const nextSelected = selected
@@ -259,9 +258,8 @@ export function MidtermsPanel() {
   const action = useAdminAction();
 
   const createMidterm = useCatalogMutation(catalogService.createMidterm);
-  const updateMidterm = useCatalogMutation(
-    (input: { id: string; patch: Record<string, unknown> }) =>
-      catalogService.updateMidterm(input.id, input.patch),
+  const updateMidterm = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
+    catalogService.updateMidterm(input.id, input.patch),
   );
   const deleteMidterm = useCatalogMutation(catalogService.deleteMidterm);
 

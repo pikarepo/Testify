@@ -1,13 +1,10 @@
-import {
-  type IProfileRepository,
-  NotFoundError,
-  type ProfileSnapshot,
-  type Role,
-} from 'app-domain';
+import type { IProfileRepository, ProfileSnapshot, Role } from 'app-domain';
+import { NotFoundError } from 'app-domain';
+import type { Id } from 'app-shared';
 import { query, queryOne, transaction } from '../../../lib/db';
 
 interface ProfileRow {
-  id: string;
+  id: Id;
   email: string;
   full_name: string;
   role: Role;
@@ -32,7 +29,7 @@ function toProfile(row: ProfileRow): ProfileSnapshot {
 
 export class ProfileRepository implements IProfileRepository {
   async create(input: {
-    id: string;
+    id: Id;
     email: string;
     fullName: string;
     role: Role;
@@ -54,7 +51,7 @@ export class ProfileRepository implements IProfileRepository {
     return toProfile(row);
   }
 
-  async findById(id: string): Promise<ProfileSnapshot | null> {
+  async findById(id: Id): Promise<ProfileSnapshot | null> {
     const row = await queryOne<ProfileRow>(
       `select ${COLUMNS} from public.profiles where id = $1`,
       [id],
@@ -90,7 +87,7 @@ export class ProfileRepository implements IProfileRepository {
     return rows.map(toProfile);
   }
 
-  async updateRole(id: string, role: Role): Promise<ProfileSnapshot | null> {
+  async updateRole(id: Id, role: Role): Promise<ProfileSnapshot | null> {
     const row = await queryOne<ProfileRow>(
       `update public.profiles set role = $2 where id = $1 returning ${COLUMNS}`,
       [id, role],
@@ -99,8 +96,8 @@ export class ProfileRepository implements IProfileRepository {
     return row ? toProfile(row) : null;
   }
 
-  async setClassroomIfUnset(id: string, semesterId: string, classId: string): Promise<boolean> {
-    const row = await queryOne<{ id: string }>(
+  async setClassroomIfUnset(id: Id, semesterId: Id, classId: Id): Promise<boolean> {
+    const row = await queryOne<{ id: Id }>(
       `update public.profiles
        set semester_id = $2, class_id = $3
        where id = $1 and class_id is null
@@ -112,12 +109,12 @@ export class ProfileRepository implements IProfileRepository {
   }
 
   async updateProfile(
-    id: string,
+    id: Id,
     patch: {
       fullName?: string;
       role?: Role;
-      classId?: string | null;
-      semesterId?: string | null;
+      classId?: Id | null;
+      semesterId?: Id | null;
     },
   ): Promise<ProfileSnapshot | null> {
     const columns: string[] = [];
@@ -140,7 +137,7 @@ export class ProfileRepository implements IProfileRepository {
     return row ? toProfile(row) : null;
   }
 
-  async deleteById(id: string): Promise<void> {
+  async deleteById(id: Id): Promise<void> {
     // One transaction: a failed Better Auth user delete must not leave a
     // half-deleted account behind. Sessions and accounts cascade from "user".
     await transaction(async (client) => {

@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type SaveProgressDTO,
-  SaveProgressDTOSchema,
-  type SubmitAttemptDTO,
-  SubmitAttemptDTOSchema,
-} from 'app-shared';
+import type { Id, saveProgressType, submitAttemptType } from 'app-shared';
+import { saveProgressDto, submitAttemptDto } from 'app-shared';
 import { PROGRESS_QUERY_KEY } from '../analytics/analytics.hook';
 import { useAuthStatus, useViewerId, viewerQueryKey } from '../auth/auth.hook';
 import {
@@ -35,8 +31,6 @@ export function useActiveAttempt() {
     queryKey: viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'active'),
     queryFn: ({ signal }) => attemptService.getActive({ signal }),
     enabled: signedIn,
-    // Backend marks attempt routes `no-store`; keep a short client-side TTL so
-    // we stay current without hitting /attempts/active on every mount/focus.
     staleTime: 1000 * 15,
     refetchOnWindowFocus: false,
   });
@@ -46,8 +40,8 @@ export function useSaveProgress() {
   const queryClient = useQueryClient();
   const viewer = useViewerId();
   return useMutation({
-    mutationFn: (input: { attemptId: string; dto: SaveProgressDTO }) =>
-      attemptService.saveProgress(input.attemptId, SaveProgressDTOSchema.parse(input.dto)),
+    mutationFn: (input: { attemptId: Id; dto: saveProgressType }) =>
+      attemptService.saveProgress(input.attemptId, saveProgressDto.parse(input.dto)),
     onSuccess: (_result, input) => {
       // Autosave is frequent: patch the cached draft instead of refetching.
       // Written answers are part of the draft, so keep `answerText` intact.
@@ -76,7 +70,7 @@ export function useAbandonAttempt() {
   const queryClient = useQueryClient();
   const viewer = useViewerId();
   return useMutation({
-    mutationFn: (attemptId: string) => attemptService.abandon(attemptId),
+    mutationFn: (attemptId: Id) => attemptService.abandon(attemptId),
     onSuccess: () => {
       queryClient.setQueryData(viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'active'), null);
       queryClient.invalidateQueries({ queryKey: [...ATTEMPT_QUERY_KEY, 'my'] });
@@ -90,8 +84,8 @@ export function useSubmitAttempt() {
   const queryClient = useQueryClient();
   const viewer = useViewerId();
   return useMutation({
-    mutationFn: (input: { attemptId: string; dto: SubmitAttemptDTO }) =>
-      attemptService.submit(input.attemptId, SubmitAttemptDTOSchema.parse(input.dto)),
+    mutationFn: (input: { attemptId: Id; dto: submitAttemptType }) =>
+      attemptService.submit(input.attemptId, submitAttemptDto.parse(input.dto)),
     onSuccess: (_result, input) => {
       queryClient.setQueryData(viewerQueryKey(ATTEMPT_QUERY_KEY, viewer, 'active'), null);
       queryClient.invalidateQueries({
@@ -106,7 +100,7 @@ export function useSubmitAttempt() {
   });
 }
 
-export function useMyAttempts(midtermId?: string) {
+export function useMyAttempts(midtermId?: Id) {
   const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({
@@ -117,7 +111,7 @@ export function useMyAttempts(midtermId?: string) {
   });
 }
 
-export function useAttemptDetail(attemptId: string) {
+export function useAttemptDetail(attemptId: Id) {
   const signedIn = useAuthStatus();
   const viewer = useViewerId();
   return useQuery({

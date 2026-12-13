@@ -113,6 +113,7 @@ export function QuestionsPage() {
     );
   }
 
+  const activeFilterCount = kinds.length + (difficulty !== 'mixed' ? 1 : 0);
   const hasFilters = Boolean(query.trim() || kinds.length > 0 || difficulty !== 'mixed');
 
   function resetFilters() {
@@ -197,11 +198,7 @@ export function QuestionsPage() {
                 Format &amp; difficulty
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                <span>
-                  {kinds.length + (difficulty !== 'mixed' ? 1 : 0) > 0
-                    ? `${kinds.length + (difficulty !== 'mixed' ? 1 : 0)} active`
-                    : 'Any'}
-                </span>
+                <span>{activeFilterCount > 0 ? `${activeFilterCount} active` : 'Any'}</span>
                 <ChevronDown
                   className="size-3.5 transition-transform group-open:rotate-180"
                   aria-hidden

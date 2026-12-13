@@ -8,7 +8,7 @@ import {
   useSubjects,
   useSubjectTree,
 } from 'app-frontend';
-import type { CatalogChapter } from 'app-shared';
+import type { CatalogChapter, Id } from 'app-shared';
 import { FileText, FolderOpen, Image as ImageIcon, Link2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -26,15 +26,14 @@ export function ContentPanel() {
   const { data: contents = [] } = useChapterContent(chapterId || undefined);
   const action = useAdminAction();
 
-  const uploadPdf = useCatalogMutation((input: { chapterId: string; title: string; file: File }) =>
+  const uploadPdf = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
     catalogService.uploadPdf(input.chapterId, input.title, input.file),
   );
-  const uploadImage = useCatalogMutation(
-    (input: { chapterId: string; title: string; file: File }) =>
-      catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
+    catalogService.uploadImage(input.chapterId, input.title, input.file),
   );
   const addLink = useCatalogMutation(
-    (input: { chapterId: string; title: string; kind: 'link' | 'note'; url?: string }) =>
+    (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string }) =>
       catalogService.createLinkContent(input.chapterId, input),
   );
   const removeContent = useCatalogMutation(catalogService.deleteContent);

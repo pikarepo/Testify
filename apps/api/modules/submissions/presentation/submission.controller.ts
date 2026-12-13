@@ -1,10 +1,9 @@
+import { idSchema } from 'app-shared';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
 import { BadRequestError } from '../../../errors/app-error';
 import type { SubmissionAppService } from '../application/submission.app.service';
-
-const IdSchema = z.uuid();
 
 const StrokeSchema = z.object({
   color: z
@@ -31,12 +30,12 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
     this.noCache(c);
     return this.ok(
       c,
-      await this.service.getMine(this.param(c, 'assignmentId', IdSchema), c.get('profile')),
+      await this.service.getMine(this.param(c, 'assignmentId', idSchema), c.get('profile')),
     );
   };
 
   addPage = async (c: Context) => {
-    const assignmentId = this.param(c, 'assignmentId', IdSchema);
+    const assignmentId = this.param(c, 'assignmentId', idSchema);
     const form = await c.req.parseBody();
     const file = form['file'];
     if (!(file instanceof File)) {
@@ -51,11 +50,38 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
 
   deletePage = async (c: Context) => {
     await this.service.deletePage(
-      this.param(c, 'assignmentId', IdSchema),
-      this.param(c, 'pageId', IdSchema),
+      this.param(c, 'assignmentId', idSchema),
+      this.param(c, 'pageId', idSchema),
       c.get('profile'),
     );
     return this.noContent(c);
+  };
+
+  uploadFile = async (c: Context) => {
+    const assignmentId = this.param(c, 'assignmentId', idSchema);
+    const form = await c.req.parseBody();
+    const file = form['file'];
+    if (!(file instanceof File)) {
+      throw new BadRequestError('Choose a safe file to submit.');
+    }
+    const password = typeof form['password'] === 'string' ? form['password'] : undefined;
+    return this.created(
+      c,
+      await this.service.uploadFile(assignmentId, c.get('profile'), file, password),
+    );
+  };
+
+  deleteFile = async (c: Context) => {
+    const password =
+      typeof c.req.query('password') === 'string' ? c.req.query('password') : undefined;
+    return this.ok(
+      c,
+      await this.service.deleteFile(
+        this.param(c, 'assignmentId', idSchema),
+        c.get('profile'),
+        password,
+      ),
+    );
   };
 
   submit = async (c: Context) => {
@@ -63,7 +89,19 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
     return this.ok(
       c,
       await this.service.submit(
-        this.param(c, 'assignmentId', IdSchema),
+        this.param(c, 'assignmentId', idSchema),
+        c.get('profile'),
+        password,
+      ),
+    );
+  };
+
+  submitPaper = async (c: Context) => {
+    const { password } = SubmitPaperSchema.parse(await c.req.json().catch(() => ({})));
+    return this.ok(
+      c,
+      await this.service.submitPaper(
+        this.param(c, 'assignmentId', idSchema),
         c.get('profile'),
         password,
       ),
@@ -76,13 +114,13 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
     this.noCache(c);
     return this.ok(
       c,
-      await this.service.listForAssignment(this.param(c, 'assignmentId', IdSchema)),
+      await this.service.listForAssignment(this.param(c, 'assignmentId', idSchema)),
     );
   };
 
   getForAdmin = async (c: Context) => {
     this.noCache(c);
-    return this.ok(c, await this.service.getForAdmin(this.param(c, 'submissionId', IdSchema)));
+    return this.ok(c, await this.service.getForAdmin(this.param(c, 'submissionId', idSchema)));
   };
 
   saveAnnotations = async (c: Context) => {
@@ -90,7 +128,7 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
     return this.ok(
       c,
       await this.service.saveAnnotations(
-        this.param(c, 'pageId', IdSchema),
+        this.param(c, 'pageId', idSchema),
         annotations,
         c.get('userId'),
       ),

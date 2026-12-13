@@ -5,19 +5,20 @@ import type {
   GradedResponse,
   SubmittedAnswer,
 } from 'app-domain';
+import type { Id } from 'app-shared';
 
 /** Lightweight attempt metadata kept alongside the domain state. */
 export interface AttemptScopeMeta {
-  subjectId?: string | null;
-  chapterId?: string | null;
-  midtermId?: string | null;
-  assignmentId?: string | null;
+  subjectId?: Id | null;
+  chapterId?: Id | null;
+  midtermId?: Id | null;
+  assignmentId?: Id | null;
 }
 
 export type StoredAttemptState = AttemptState & AttemptScopeMeta;
 
 export interface AttemptRow {
-  id: string;
+  id: Id;
   student_id: string;
   status: AttemptStatus;
   questions: AttemptQuestionSnapshot[];
@@ -111,8 +112,8 @@ export const RESPONSE_COLUMNS = [
 ].join(', ');
 
 export interface SaveProgressInput {
-  attemptId: string;
-  studentId: string;
+  attemptId: Id;
+  studentId: Id;
   answers: SubmittedAnswer[];
   savedAt: Date;
   expectedAnswers?: SubmittedAnswer[];
@@ -120,13 +121,13 @@ export interface SaveProgressInput {
 }
 
 export interface MarkVoidedInput {
-  attemptId: string;
+  attemptId: Id;
   voidedAt: Date;
   reason: string | null;
   onlyInProgress?: boolean;
 }
 
 export interface ResponseContext {
-  subjectId?: string | null;
-  midtermId?: string | null;
+  subjectId?: Id | null;
+  midtermId?: Id | null;
 }

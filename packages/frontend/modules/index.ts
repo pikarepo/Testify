@@ -1,3 +1,4 @@
+export * from './agent';
 export * from './analytics';
 // Explicit re-exports make the progress/review contract stable at the module root.
 export {

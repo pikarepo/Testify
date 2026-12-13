@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuthStatus, useMe } from 'app-frontend';
-import type { VerifiedClassAccess } from 'app-shared';
+import type { Id, VerifiedClassAccess } from 'app-shared';
 import { useMemo, useSyncExternalStore } from 'react';
 
 const subscribeHydration = () => () => {};
@@ -14,13 +14,13 @@ const hydrationServerSnapshot = () => false;
  * the code is never trusted as an identity, only as proof of class access.
  */
 export interface GuestClass {
-  classId: string;
+  classId: Id;
   className: string;
   classCode: string;
-  semesterId: string;
+  semesterId: Id;
   semesterName: string;
   enrollmentCode: string;
-  enrollmentCodeId: string;
+  enrollmentCodeId: Id;
   verifiedAt: string;
 }
 
@@ -138,7 +138,7 @@ export interface StudentAccess {
   profile: ReturnType<typeof useMe>['data'];
   guestClass: GuestClass | null;
   /** Effective class: account class when signed in, verified local class otherwise. */
-  classId: string | null;
+  classId: Id | null;
   className: string | null;
   /** Sent to the API with every guest request; null when signed in. */
   enrollmentCode: string | null;
@@ -200,8 +200,17 @@ export function useStudentAccess(): StudentAccess {
   const isStudent = Boolean(profile);
   const loading = !profile && (isPending || isFetching || !isError);
 
+  let mode: StudentMode = 'guest';
+  if (loading) {
+    mode = 'loading';
+  } else if (isAdmin) {
+    mode = 'admin';
+  } else if (isStudent) {
+    mode = 'student';
+  }
+
   return {
-    mode: loading ? 'loading' : isAdmin ? 'admin' : isStudent ? 'student' : 'guest',
+    mode,
     signedIn: true,
     isGuest: false,
     isAdmin,

@@ -1,15 +1,10 @@
+import type { PaginationMeta } from 'app-shared';
+
 /**
- * Matches `BaseController.paginationOf` in apps/api. The HTTP client unwraps
- * `{ success, data, meta }` into `{ data, meta }`.
+ * The HTTP client unwraps `{ success, data, meta }` into `{ data, meta }`.
+ * The meta shape is the shared wire shape, not a second copy.
  */
-export interface ApiPaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-}
+export type ApiPaginationMeta = PaginationMeta;
 
 export interface PaginatedResponse<T> {
   data: T[];

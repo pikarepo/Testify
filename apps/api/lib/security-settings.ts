@@ -1,4 +1,5 @@
 import type { SecuritySettings } from 'app-shared';
+import { normalizeEmailDomain } from 'app-shared';
 import { env } from './env';
 
 /**
@@ -38,11 +39,7 @@ export function setSecuritySettings(settings: SecuritySettings): void {
 
 export function normalizeSecuritySettings(settings: SecuritySettings): SecuritySettings {
   const domains = [
-    ...new Set(
-      settings.allowedEmailDomains
-        .map((domain) => domain.trim().toLowerCase().replace(/^@/, ''))
-        .filter(Boolean),
-    ),
+    ...new Set(settings.allowedEmailDomains.map(normalizeEmailDomain).filter(Boolean)),
   ];
 
   return {

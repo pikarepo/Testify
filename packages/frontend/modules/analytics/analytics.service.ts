@@ -9,12 +9,13 @@ import type {
   StudentReport,
 } from 'app-domain';
 import type {
-  AttemptListQueryDTO,
-  ExportAttemptsQueryDTO,
-  ExtendAttemptDTO,
-  ReviewResponseDTO,
-  StudentListQueryDTO,
-  VoidAttemptDTO,
+  attemptListQueryType,
+  exportAttemptsQueryType,
+  extendAttemptType,
+  Id,
+  reviewResponseType,
+  studentListQueryType,
+  voidAttemptType,
 } from 'app-shared';
 import { type HttpRequestOptions, http, type PaginatedResponse } from '../../lib';
 
@@ -26,9 +27,9 @@ export interface AdminAttemptDetail {
 
 /** Filters shared by the student-facing and admin progress endpoints. */
 export interface ProgressQuery {
-  midtermId?: string;
+  midtermId?: Id;
   /** Either a list of ids or the CSV form accepted by the API. */
-  subjectIds?: string[] | string;
+  subjectIds?: Id[] | string;
 }
 
 /** Normalize the optional subject filter to the API's CSV representation. */
@@ -38,9 +39,9 @@ export function subjectIdsCsv(subjectIds: ProgressQuery['subjectIds']): string {
 }
 
 /** Instructor review decision for a written response awaiting grading. */
-export type ReviewAttemptBody = ReviewResponseDTO & {
+export type ReviewAttemptBody = reviewResponseType & {
   /** Optional selector when an attempt has more than one pending response. */
-  questionId?: string;
+  questionId?: Id;
 };
 
 export interface ReviewAttemptResult {
@@ -63,7 +64,7 @@ export class AnalyticsService {
   }
 
   listStudents(
-    query: StudentListQueryDTO,
+    query: studentListQueryType,
     options?: HttpRequestOptions,
   ): Promise<PaginatedResponse<StudentListItem>> {
     const params = new URLSearchParams({
@@ -78,7 +79,7 @@ export class AnalyticsService {
   }
 
   listAllAttempts(
-    query: AttemptListQueryDTO,
+    query: attemptListQueryType,
     options?: HttpRequestOptions,
   ): Promise<PaginatedResponse<AdminAttemptListItem>> {
     const params = new URLSearchParams({
@@ -95,7 +96,7 @@ export class AnalyticsService {
   }
 
   /** Authenticated CSV export as a blob; filters are forwarded as query params. */
-  exportAttemptsCsv(query: Partial<ExportAttemptsQueryDTO> = {}): Promise<Blob> {
+  exportAttemptsCsv(query: Partial<exportAttemptsQueryType> = {}): Promise<Blob> {
     const params = new URLSearchParams();
     if (query.studentId) params.set('studentId', query.studentId);
     if (query.status) params.set('status', query.status);
@@ -106,7 +107,7 @@ export class AnalyticsService {
     });
   }
 
-  getStudentReport(studentId: string, options?: HttpRequestOptions): Promise<StudentReport> {
+  getStudentReport(studentId: Id, options?: HttpRequestOptions): Promise<StudentReport> {
     return http.get<StudentReport>(
       `/analytics/students/${encodeURIComponent(studentId)}/report`,
       options,
@@ -114,7 +115,7 @@ export class AnalyticsService {
   }
 
   /** Signed-in report, optionally narrowed to one exam period. */
-  getMyReport(midtermId?: string, options?: HttpRequestOptions): Promise<StudentReport> {
+  getMyReport(midtermId?: Id, options?: HttpRequestOptions): Promise<StudentReport> {
     const query = midtermId ? `?midtermId=${encodeURIComponent(midtermId)}` : '';
     return http.get<StudentReport>(`/analytics/me/report${query}`, options);
   }
@@ -129,7 +130,7 @@ export class AnalyticsService {
 
   /** Admin view of one student's progress with the same optional filters. */
   getStudentProgress(
-    studentId: string,
+    studentId: Id,
     query: ProgressQuery = {},
     options?: HttpRequestOptions,
   ): Promise<StudentProgress> {
@@ -139,35 +140,35 @@ export class AnalyticsService {
     );
   }
 
-  listStudentAttempts(studentId: string, options?: HttpRequestOptions): Promise<AttemptSummary[]> {
+  listStudentAttempts(studentId: Id, options?: HttpRequestOptions): Promise<AttemptSummary[]> {
     return http.get<AttemptSummary[]>(
       `/analytics/students/${encodeURIComponent(studentId)}/attempts`,
       options,
     );
   }
 
-  getAttemptDetail(attemptId: string, options?: HttpRequestOptions): Promise<AdminAttemptDetail> {
+  getAttemptDetail(attemptId: Id, options?: HttpRequestOptions): Promise<AdminAttemptDetail> {
     return http.get<AdminAttemptDetail>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}`,
       options,
     );
   }
 
-  extendAttempt(attemptId: string, dto: ExtendAttemptDTO): Promise<AttemptSummary> {
+  extendAttempt(attemptId: Id, dto: extendAttemptType): Promise<AttemptSummary> {
     return http.post<AttemptSummary>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}/extend`,
       dto,
     );
   }
 
-  voidAttempt(attemptId: string, dto: VoidAttemptDTO): Promise<AttemptSummary> {
+  voidAttempt(attemptId: Id, dto: voidAttemptType): Promise<AttemptSummary> {
     return http.post<AttemptSummary>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}/void`,
       dto,
     );
   }
 
-  reviewAttemptResponse(attemptId: string, body: ReviewAttemptBody): Promise<ReviewAttemptResult> {
+  reviewAttemptResponse(attemptId: Id, body: ReviewAttemptBody): Promise<ReviewAttemptResult> {
     return http.post<ReviewAttemptResult>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}/review`,
       body,
@@ -177,6 +178,6 @@ export class AnalyticsService {
 
 /** Re-exported so progress/review contracts are reachable from the SDK root. */
 export type { StudentProgress } from 'app-domain';
-export type { ReviewResponseDTO, StudentProgressQueryDTO } from 'app-shared';
+export type { reviewResponseType, studentProgressQueryType } from 'app-shared';
 
 export const analyticsService = new AnalyticsService();

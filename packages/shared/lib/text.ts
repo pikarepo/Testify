@@ -1,9 +1,5 @@
-/**
- * Canonical key for human-authored titles/prompts: NFC composition, a single
- * space for every Unicode whitespace run (including NBSP), trimmed, and
- * lowercase. Used for duplicate detection — never for stored content.
- */
-export function canonicalTextKey(value: string): string {
+export function canonicalTextKey(value: unknown): string {
+  if (typeof value !== 'string') return '';
   return value
     .normalize('NFC')
     .replace(/[\p{Z}\s]+/gu, ' ')
@@ -11,8 +7,8 @@ export function canonicalTextKey(value: string): string {
     .toLowerCase();
 }
 
-/** Case-preserving form of the key, for content that must keep its casing. */
-export function canonicalText(value: string): string {
+export function canonicalText(value: unknown): string {
+  if (typeof value !== 'string') return '';
   return value
     .normalize('NFC')
     .replace(/[\p{Z}\s]+/gu, ' ')

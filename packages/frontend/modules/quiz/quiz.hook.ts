@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Id } from 'app-shared';
 import { useAuthStatus, useMe } from '../auth/auth.hook';
 import type { PracticeInput, QuizBlueprintScope } from './quiz.service';
 import { quizService } from './quiz.service';
@@ -53,7 +54,7 @@ export function usePractice(input: PracticeInput) {
   });
 }
 
-export function useBankStats(subjectId?: string) {
+export function useBankStats(subjectId?: Id) {
   const signedIn = useAuthStatus();
   return useQuery({
     queryKey: [...QUIZ_QUERY_KEY, 'admin', 'stats', subjectId],

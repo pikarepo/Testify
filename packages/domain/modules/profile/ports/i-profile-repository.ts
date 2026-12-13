@@ -1,33 +1,49 @@
-import type { AuthSession, ProfileSnapshot, Role } from '../profile.types';
+import type { emailType, Id, nameType, ProfileSnapshot, tokenType } from 'app-shared';
+import type { Role } from 'app-shared/literals';
+import { ROLES } from 'app-shared/literals';
+
+export type { Role };
+export { ROLES };
+
+/** Tokens handed back after sign-in or refresh. */
+export interface AuthSession {
+  accessToken: tokenType;
+  refreshToken: tokenType;
+  expiresAt: number;
+  user: {
+    id: Id;
+    email: emailType;
+  };
+}
 
 export interface IProfileRepository {
   create(input: {
-    id: string;
-    email: string;
-    fullName: string;
+    id: Id;
+    email: emailType;
+    fullName: nameType;
     role: Role;
   }): Promise<ProfileSnapshot>;
-  findById(id: string): Promise<ProfileSnapshot | null>;
-  findByEmail(email: string): Promise<ProfileSnapshot | null>;
+  findById(id: Id): Promise<ProfileSnapshot | null>;
+  findByEmail(email: emailType): Promise<ProfileSnapshot | null>;
   listStudents(): Promise<ProfileSnapshot[]>;
   listAll(): Promise<ProfileSnapshot[]>;
-  updateRole(id: string, role: Role): Promise<ProfileSnapshot | null>;
+  updateRole(id: Id, role: Role): Promise<ProfileSnapshot | null>;
   /** Compare-and-set only while class_id is NULL. Returns false if already set. */
-  setClassroomIfUnset(id: string, semesterId: string, classId: string): Promise<boolean>;
+  setClassroomIfUnset(id: Id, semesterId: Id, classId: Id): Promise<boolean>;
   updateProfile(
-    id: string,
+    id: Id,
     patch: {
-      fullName?: string;
+      fullName?: nameType;
       role?: Role;
-      classId?: string | null;
-      semesterId?: string | null;
+      classId?: Id | null;
+      semesterId?: Id | null;
     },
   ): Promise<ProfileSnapshot | null>;
-  deleteById(id: string): Promise<void>;
+  deleteById(id: Id): Promise<void>;
 }
 
 export interface IAuthProvider {
-  refresh(refreshToken: string): Promise<AuthSession>;
-  verify(accessToken: string): Promise<{ id: string; email: string }>;
-  signOut(accessToken: string): Promise<void>;
+  refresh(refreshToken: tokenType): Promise<AuthSession>;
+  verify(accessToken: tokenType): Promise<{ id: Id; email: string }>;
+  signOut(accessToken: tokenType): Promise<void>;
 }

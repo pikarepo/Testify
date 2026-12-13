@@ -1,8 +1,9 @@
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from 'app-domain';
 import type {
   ClassEnrollmentCode,
-  EnrollmentCodeCreateDTO,
-  EnrollmentCodeUpdateDTO,
+  enrollmentCodeCreateType,
+  enrollmentCodeUpdateType,
+  Id,
   VerifiedClassAccess,
 } from 'app-shared';
 import {
@@ -38,9 +39,9 @@ const INVALID_CODE_MESSAGE =
   'That class enrollment code is not valid, has expired, or has reached its usage limit.';
 
 export interface EnrollStudentInput {
-  userId: string;
-  classId: string;
-  semesterId: string;
+  userId: Id;
+  classId: Id;
+  semesterId: Id;
 }
 
 export class EnrollmentAppService {
@@ -49,7 +50,7 @@ export class EnrollmentAppService {
     private readonly enrollStudent?: (input: EnrollStudentInput) => Promise<void>,
   ) {}
 
-  async list(classId?: string): Promise<ClassEnrollmentCode[]> {
+  async list(classId?: Id): Promise<ClassEnrollmentCode[]> {
     const [rows, names] = await Promise.all([
       this.repository.list(classId),
       this.repository.contextNames(),
@@ -67,7 +68,7 @@ export class EnrollmentAppService {
     );
   }
 
-  async create(actorId: string, input: EnrollmentCodeCreateDTO): Promise<ClassEnrollmentCode> {
+  async create(actorId: Id, input: enrollmentCodeCreateType): Promise<ClassEnrollmentCode> {
     const classroom = await this.repository.findClass(input.classId);
     if (!classroom || !classroom.isActive) {
       throw new BadRequestError('Choose an active class for this enrollment code.');
@@ -107,10 +108,7 @@ export class EnrollmentAppService {
     return this.toView(row, classroom.name, semester?.name ?? '', semesterId);
   }
 
-  private async generate(
-    input: EnrollmentCodeCreateDTO,
-    actorId: string,
-  ): Promise<EnrollmentCodeRow> {
+  private async generate(input: enrollmentCodeCreateType, actorId: Id): Promise<EnrollmentCodeRow> {
     for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt += 1) {
       try {
         return await this.repository.create({
@@ -128,7 +126,7 @@ export class EnrollmentAppService {
     throw new ConflictError('Could not generate a unique code. Try again.');
   }
 
-  async update(id: string, input: EnrollmentCodeUpdateDTO): Promise<ClassEnrollmentCode> {
+  async update(id: Id, input: enrollmentCodeUpdateType): Promise<ClassEnrollmentCode> {
     const existing = await this.repository.findById(id);
     if (!existing) throw new NotFoundError('Enrollment code not found.');
     if (input.maxUses != null && input.maxUses < existing.use_count) {
@@ -150,7 +148,7 @@ export class EnrollmentAppService {
     );
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: Id): Promise<void> {
     const existing = await this.repository.findById(id);
     if (!existing) throw new NotFoundError('Enrollment code not found.');
     await this.repository.delete(id);
@@ -173,7 +171,7 @@ export class EnrollmentAppService {
    * same admin-issued code. The code is consumed once and the profile is bound
    * to its class, after which the normal account middleware takes over.
    */
-  async joinClass(userId: string, code: string): Promise<VerifiedClassAccess> {
+  async joinClass(userId: Id, code: string): Promise<VerifiedClassAccess> {
     if (!this.enrollStudent) {
       throw new Error('The class enrollment handler is not configured.');
     }
@@ -243,7 +241,7 @@ export class EnrollmentAppService {
     row: EnrollmentCodeRow,
     className: string,
     semesterName: string,
-    semesterId: string,
+    semesterId: Id,
   ): ClassEnrollmentCode {
     return {
       id: row.id,

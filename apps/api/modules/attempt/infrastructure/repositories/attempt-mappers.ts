@@ -1,10 +1,5 @@
-import {
-  type AttemptSummary,
-  BadRequestError,
-  type GradedResponse,
-  normalizeQuestionKind,
-  type SubmittedAnswer,
-} from 'app-domain';
+import type { AttemptSummary, GradedResponse, SubmittedAnswer } from 'app-domain';
+import { BadRequestError, normalizeQuestionKind } from 'app-domain';
 import type { AttemptRow, ResponseContext, ResponseRow, StoredAttemptState } from './attempt-types';
 
 function iso(value: Date | string | null): string | null {

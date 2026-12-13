@@ -9,6 +9,7 @@ import {
   useReviewAttemptResponse,
   useVoidAttempt,
 } from 'app-frontend';
+import type { Id } from 'app-shared';
 import { ChevronLeft, ChevronRight, Download, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -57,7 +58,7 @@ function WrittenResponseCard({
   number,
 }: {
   response: GradedResponse;
-  attemptId: string;
+  attemptId: Id;
   review: ReviewMutation;
   number: number;
 }) {

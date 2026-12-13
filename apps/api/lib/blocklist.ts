@@ -1,10 +1,12 @@
-let checker: ((userId: string) => boolean) | null = null;
+import type { Id } from 'app-shared';
+
+let checker: ((userId: Id) => boolean) | null = null;
 
 /** Wired once by the composition root. */
-export function configureBlocklistChecker(next: (userId: string) => boolean): void {
+export function configureBlocklistChecker(next: (userId: Id) => boolean): void {
   checker = next;
 }
 
-export function isUserBlocked(userId: string): boolean {
+export function isUserBlocked(userId: Id): boolean {
   return checker?.(userId) ?? false;
 }

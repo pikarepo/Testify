@@ -1,4 +1,5 @@
 export * from './auth-adapter.interface';
+export * from './auth-adapter.native';
 export * from './auth-adapter.registry';
 export {
   AUTH_CHANGED_EVENT,

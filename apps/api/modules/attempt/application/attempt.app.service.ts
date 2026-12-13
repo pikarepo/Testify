@@ -1,29 +1,32 @@
+import type {
+  AttemptGrade,
+  AttemptState,
+  AttemptSummary,
+  ExamPolicy,
+  GradedResponse,
+  IAttemptRepository,
+  IQuestionRepository,
+  ProfileSnapshot,
+  QuestionSnapshot,
+  QuestionType,
+  SubmittedAnswer,
+} from 'app-domain';
 import {
   Attempt,
-  type AttemptGrade,
-  type AttemptState,
-  type AttemptSummary,
   BadRequestError,
   ConflictError,
-  type ExamPolicy,
   ForbiddenError,
-  type GradedResponse,
-  type IAttemptRepository,
-  type IQuestionRepository,
   NotFoundError,
   normalizeQuestionKind,
   normalizeQuestionType,
-  type ProfileSnapshot,
-  type QuestionSnapshot,
-  type QuestionType,
-  type SubmittedAnswer,
   selectQuestions,
 } from 'app-domain';
 import type {
-  SaveProgressDTO,
-  StartAttemptDTO,
-  SubmitAttemptDTO,
-  SubmittedAnswerDTO,
+  Id,
+  saveProgressType,
+  startAttemptType,
+  submitAttemptType,
+  submittedAnswerType,
 } from 'app-shared';
 import { examPolicy, gradedTestDurationMinutes } from '../../../lib/exam-policy';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
@@ -31,7 +34,7 @@ import type { QuizAppService } from '../../quiz/application/quiz.app.service';
 
 /** An answer snapshot shown to the student. Never carries grading evidence. */
 interface StartedAnswer {
-  questionId: string;
+  questionId: Id;
   selectedOption: number | null;
   timeSpentSeconds: number;
   answerText?: string | null;
@@ -39,18 +42,21 @@ interface StartedAnswer {
 
 /** Deliberately omits grading keys from live attempts. */
 interface StartedQuestion {
-  id: string;
-  categoryId: string;
+  id: Id;
+  categoryId: Id;
   concept: string;
   difficulty: QuestionSnapshot['difficulty'];
   type: NonNullable<QuestionSnapshot['type']>;
   questionKind: QuestionSnapshot['questionKind'];
   prompt: string;
   options: string[];
+  imageUrl?: string | null;
+  attachmentUrl?: string | null;
+  attachmentTitle?: string | null;
 }
 
 export interface StartedAttempt {
-  id: string;
+  id: Id;
   startedAt: string;
   expiresAt: string;
   questionCount: number;
@@ -61,18 +67,18 @@ export interface StartedAttempt {
 
 /** Attribution stored on the attempt row but not part of the domain aggregate. */
 interface AttemptScopeMeta {
-  subjectId?: string | null;
-  chapterId?: string | null;
-  midtermId?: string | null;
-  assignmentId?: string | null;
+  subjectId?: Id | null;
+  chapterId?: Id | null;
+  midtermId?: Id | null;
+  assignmentId?: Id | null;
 }
 
 type StoredAttemptState = AttemptState & AttemptScopeMeta;
 
 /** Extra guard fields accepted by the concrete repository but not the domain port. */
 interface ProgressSaveInput {
-  attemptId: string;
-  studentId: string;
+  attemptId: Id;
+  studentId: Id;
   answers: SubmittedAnswer[];
   savedAt: Date;
   /** Draft snapshot the caller based this save on (compare-and-set). */
@@ -82,12 +88,12 @@ interface ProgressSaveInput {
 }
 
 type SaveSubmissionInput = Parameters<IAttemptRepository['saveSubmission']>[0] & {
-  subjectId?: string | null;
-  midtermId?: string | null;
+  subjectId?: Id | null;
+  midtermId?: Id | null;
 };
 
 interface ConditionalVoidInput {
-  attemptId: string;
+  attemptId: Id;
   voidedAt: Date;
   reason: string | null;
   /** Abandon/expiry must never void an attempt that has already been graded. */
@@ -96,8 +102,17 @@ interface ConditionalVoidInput {
 
 /** Resolved scope for a new attempt, plus the trusted midterm id (if any). */
 interface ResolvedAttemptScope {
-  scope: StartAttemptDTO;
-  trustedMidtermId: string | undefined;
+  scope: startAttemptType;
+  trustedMidtermId: Id | undefined;
+  /** Teacher-set attempt limit for a quiz start; null = global policy applies. */
+  quizMaxAttempts: number | null;
+  assignmentId: Id | null;
+}
+
+/** `quizId` is the same id under the quiz name; either spelling may be sent. */
+function requestedAssignmentId(dto: startAttemptType): string | undefined {
+  const withAlias = dto as startAttemptType & { quizId?: Id };
+  return dto.assignmentId ?? withAlias.quizId;
 }
 
 /**
@@ -121,7 +136,7 @@ function assignmentQuestionTypes(assignment: unknown): QuestionType[] | undefine
 }
 
 /** The shared DTO makes `selectedOption` optional for written answers. */
-function toDomainAnswers(answers: SubmittedAnswerDTO[]): SubmittedAnswer[] {
+function toDomainAnswers(answers: submittedAnswerType[]): SubmittedAnswer[] {
   return answers.map((answer) => ({
     questionId: answer.questionId,
     selectedOption: answer.selectedOption ?? null,
@@ -140,8 +155,8 @@ export class AttemptAppService {
   ) {}
 
   async start(
-    studentId: string,
-    dto: StartAttemptDTO,
+    studentId: Id,
+    dto: startAttemptType,
     profile?: ProfileSnapshot,
   ): Promise<StartedAttempt> {
     if (profile?.role === 'student' && !profile.classId) {
@@ -165,13 +180,25 @@ export class AttemptAppService {
       );
     }
 
-    if (usedAttempts >= this.policy.maxAttempts) {
+    const normalizedDto: startAttemptType = {
+      ...dto,
+      assignmentId: requestedAssignmentId(dto),
+    };
+    const { scope, trustedMidtermId, quizMaxAttempts, assignmentId } = await this.resolveStartScope(
+      normalizedDto,
+      profile,
+    );
+
+    if (quizMaxAttempts != null) {
+      const usedForQuiz = await this.countQuizAttempts(studentId, assignmentId!);
+      if (usedForQuiz >= quizMaxAttempts) {
+        throw new ConflictError(`You have used all ${quizMaxAttempts} attempts for this quiz.`);
+      }
+    } else if (usedAttempts >= this.policy.maxAttempts) {
       throw new ConflictError(
         `You have used all ${this.policy.maxAttempts} graded attempts. Ask your instructor for an extension.`,
       );
     }
-
-    const { scope, trustedMidtermId } = await this.resolveStartScope(dto, profile);
     const selectedQuestions = await this.selectStartQuestions(scope, profile, trustedMidtermId);
 
     const now = new Date();
@@ -186,26 +213,51 @@ export class AttemptAppService {
       questions: selectedQuestions.map((question) => this.toAttemptQuestion(question)),
     });
 
-    const snapshot = this.buildStoredAttempt(attempt.snapshot, selectedQuestions, scope, dto);
+    const snapshot = this.buildStoredAttempt(
+      attempt.snapshot,
+      selectedQuestions,
+      scope,
+      normalizedDto,
+    );
     await this.attempts.create(snapshot);
 
-    return this.present(snapshot, this.policy.maxAttempts - usedAttempts - 1);
+    let remaining = this.policy.maxAttempts - usedAttempts - 1;
+    if (quizMaxAttempts != null && assignmentId) {
+      const usedForQuiz = await this.countQuizAttempts(studentId, assignmentId);
+      remaining = quizMaxAttempts - usedForQuiz - 1;
+    }
+    return this.present(snapshot, remaining);
   }
 
   /** Returns the live attempt so the client can resume after a refresh/crash. */
-  async getActive(studentId: string): Promise<StartedAttempt | null> {
+  async getActive(studentId: Id): Promise<StartedAttempt | null> {
     const active = await this.attempts.findActiveByStudent(studentId);
     if (!active) return null;
     if (await this.clearExpiredActive(active)) return null;
     const usedAttempts = await this.countUsedAttempts(studentId);
     // Exclude the live attempt itself, matching start()'s remaining count.
+    const assignmentId = (active as StoredAttemptState).assignmentId ?? null;
+    const finder = (
+      this.catalog as
+        | (CatalogAppService & {
+            findAssignment?: (id: Id) => Promise<{ maxAttempts: number | null } | null>;
+          })
+        | undefined
+    )?.findAssignment;
+    if (assignmentId && finder) {
+      const quizAssignment = await finder.call(this.catalog, assignmentId);
+      if (quizAssignment?.maxAttempts != null) {
+        const usedForQuiz = await this.countQuizAttempts(studentId, assignmentId);
+        return this.present(active, quizAssignment.maxAttempts - usedForQuiz - 1);
+      }
+    }
     return this.present(active, this.policy.maxAttempts - usedAttempts - 1);
   }
 
   async saveProgress(
-    studentId: string,
-    attemptId: string,
-    dto: SaveProgressDTO,
+    studentId: Id,
+    attemptId: Id,
+    dto: saveProgressType,
   ): Promise<{ savedAt: string; answeredCount: number }> {
     const state = await this.attempts.findById(attemptId);
     if (!state) throw new NotFoundError('Attempt not found.');
@@ -239,7 +291,7 @@ export class AttemptAppService {
   }
 
   /** Quit a live attempt. The attempt stays in history as voided, not graded. */
-  async abandon(studentId: string, attemptId: string): Promise<AttemptSummary> {
+  async abandon(studentId: Id, attemptId: Id): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);
     if (!attempt) throw new NotFoundError('Attempt not found.');
     if (attempt.studentId !== studentId) {
@@ -264,10 +316,10 @@ export class AttemptAppService {
   }
 
   async submit(
-    studentId: string,
-    attemptId: string,
-    dto: SubmitAttemptDTO,
-  ): Promise<AttemptGrade & { attemptId: string }> {
+    studentId: Id,
+    attemptId: Id,
+    dto: submitAttemptType,
+  ): Promise<AttemptGrade & { attemptId: Id }> {
     const state = await this.attempts.findById(attemptId);
     if (!state) throw new NotFoundError('Attempt not found.');
     if (state.studentId !== studentId) {
@@ -295,7 +347,7 @@ export class AttemptAppService {
     return { ...grade, attemptId };
   }
 
-  async listMine(studentId: string, profile?: ProfileSnapshot): Promise<AttemptSummary[]> {
+  async listMine(studentId: Id, profile?: ProfileSnapshot): Promise<AttemptSummary[]> {
     const rows = await this.attempts.listByStudent(studentId);
     const currentMidtermId = await this.currentMidtermId(profile);
     // Students only see the period that is current for their class. Admins keep
@@ -307,8 +359,8 @@ export class AttemptAppService {
   }
 
   async getMine(
-    studentId: string,
-    attemptId: string,
+    studentId: Id,
+    attemptId: Id,
     profile?: ProfileSnapshot,
   ): Promise<{ attempt: AttemptSummary; responses: GradedResponse[] }> {
     const attempt = await this.attempts.findSummary(attemptId);
@@ -329,23 +381,33 @@ export class AttemptAppService {
   // ---------------------------------------------------------------------
 
   private async resolveStartScope(
-    dto: StartAttemptDTO,
+    dto: startAttemptType,
     profile?: ProfileSnapshot,
   ): Promise<ResolvedAttemptScope> {
-    let scope: StartAttemptDTO = dto;
-    let trustedMidtermId: string | undefined;
+    let scope: startAttemptType = dto;
+    let trustedMidtermId: Id | undefined;
+    let quizMaxAttempts: number | null = null;
+    let assignmentId: Id | null = null;
 
-    if (dto.assignmentId) {
+    const requestedId = requestedAssignmentId(dto);
+    if (requestedId) {
+      assignmentId = requestedId;
       if (!this.catalog) throw new BadRequestError('Quiz assignments are not available.');
       if (!profile) throw new ForbiddenError('Sign in to take an assigned quiz.');
       // Never pass a caller-supplied midterm into resolution: the assignment's
       // own midterm is the only authority for its scope. Legacy assignments have
       // no period, so attribute the attempt to the class's current period;
       // otherwise the new current-period history would hide it.
-      const assignment = await this.catalog.getAssignable(dto.assignmentId, profile);
+      const assignment = await this.catalog.getAssignable(requestedId, profile, undefined, {
+        expectKind: 'quiz',
+      });
+      quizMaxAttempts =
+        assignment.maxAttempts != null && assignment.assignmentType !== 'file_assignment'
+          ? assignment.maxAttempts
+          : null;
       // The password is write-only on the admin side; the stored hash is the
       // only authority here, so a client can never skip the gate by omitting it.
-      await this.catalog.verifyAssignmentPassword(assignment, dto.assignmentPassword);
+      await this.catalog.verifyAssignmentPassword(assignment, dto.assignmentPassword ?? undefined);
       const assignmentMidtermId =
         assignment.midtermId ??
         (this.quiz ? await this.quiz.resolveCurrentMidtermId(profile) : undefined);
@@ -374,13 +436,13 @@ export class AttemptAppService {
       trustedMidtermId = scope.midtermId;
     }
 
-    return { scope, trustedMidtermId };
+    return { scope, trustedMidtermId, quizMaxAttempts, assignmentId };
   }
 
   private async selectStartQuestions(
-    scope: StartAttemptDTO,
+    scope: startAttemptType,
     profile: ProfileSnapshot | undefined,
-    trustedMidtermId: string | undefined,
+    trustedMidtermId: Id | undefined,
   ): Promise<QuestionSnapshot[]> {
     // getPractice expects CSV filters, matching the public quiz API.
     const questionKindsCsv = scope.questionKinds?.length
@@ -467,8 +529,8 @@ export class AttemptAppService {
   private buildStoredAttempt(
     attemptSnapshot: AttemptState,
     selectedQuestions: QuestionSnapshot[],
-    scope: StartAttemptDTO,
-    dto: StartAttemptDTO,
+    scope: startAttemptType,
+    dto: startAttemptType,
   ): StoredAttemptState {
     return {
       ...attemptSnapshot,
@@ -478,7 +540,7 @@ export class AttemptAppService {
         null,
       chapterId: scope.chapterId ?? null,
       midtermId: scope.midtermId ?? null,
-      assignmentId: dto.assignmentId ?? null,
+      assignmentId: requestedAssignmentId(dto) ?? null,
     };
   }
 
@@ -508,10 +570,27 @@ export class AttemptAppService {
     throw new ConflictError('The attempt changed while it was expiring. Try again.');
   }
 
-  private async countUsedAttempts(studentId: string): Promise<number> {
+  private async countUsedAttempts(studentId: Id): Promise<number> {
     if (this.attempts.countSubmitted) return this.attempts.countSubmitted(studentId);
     const history = await this.attempts.listByStudent(studentId);
     return history.filter((attempt) => attempt.status === 'submitted' && !attempt.voidedAt).length;
+  }
+
+  /** Submitted plus voided attempts for one quiz: abandoning cannot bypass the teacher's limit. */
+  private async countQuizAttempts(studentId: Id, assignmentId: Id): Promise<number> {
+    const counter = (
+      this.attempts as IAttemptRepository & {
+        countForAssignment?: (studentId: Id, assignmentId: Id) => Promise<number>;
+      }
+    ).countForAssignment;
+    if (counter) return counter.call(this.attempts, studentId, assignmentId);
+    if (!this.attempts.listByStudent) return 0;
+    const history = await this.attempts.listByStudent(studentId);
+    return history.filter(
+      (attempt) =>
+        attempt.assignmentId === assignmentId &&
+        (attempt.status === 'submitted' || Boolean(attempt.voidedAt)),
+    ).length;
   }
 
   private assertWithinTime(state: AttemptState): void {
@@ -571,6 +650,9 @@ export class AttemptAppService {
         questionKind: question.questionKind,
         prompt: question.prompt,
         options: [...question.options],
+        imageUrl: question.imageUrl ?? null,
+        attachmentUrl: question.attachmentUrl ?? null,
+        attachmentTitle: question.attachmentTitle ?? null,
       })),
     };
   }

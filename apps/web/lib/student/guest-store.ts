@@ -5,6 +5,7 @@ import type {
   GradedResponse,
   SubmittedAnswer,
 } from 'app-domain';
+import type { Id } from 'app-shared';
 
 /**
  * Guest data never leaves the browser. IndexedDB is the primary store because
@@ -19,13 +20,13 @@ const DOWNLOADS = 'downloads';
 const FALLBACK_ATTEMPTS_KEY = 'go-quiz:guest-attempts';
 
 export interface GuestAttemptRecord {
-  id: string;
-  classId: string;
-  studentId: string;
-  midtermId: string | null;
-  subjectId: string | null;
-  chapterId: string | null;
-  assignmentId: string | null;
+  id: Id;
+  classId: Id;
+  studentId: Id;
+  midtermId: Id | null;
+  subjectId: Id | null;
+  chapterId: Id | null;
+  assignmentId: Id | null;
   startedAt: string;
   submittedAt: string | null;
   expiresAt: string;
@@ -39,8 +40,8 @@ export interface GuestAttemptRecord {
 }
 
 export interface GuestDownload {
-  id: string;
-  chapterId: string;
+  id: Id;
+  chapterId: Id;
   title: string;
   fileName: string;
   mimeType: string;
@@ -138,7 +139,7 @@ export async function putGuestAttempt(record: GuestAttemptRecord): Promise<void>
   }
 }
 
-export async function getGuestAttempt(id: string): Promise<GuestAttemptRecord | null> {
+export async function getGuestAttempt(id: Id): Promise<GuestAttemptRecord | null> {
   const record = await withStore<GuestAttemptRecord | undefined>(ATTEMPTS, 'readonly', (store) =>
     store.get(id),
   );
@@ -154,7 +155,7 @@ export async function listGuestAttempts(): Promise<GuestAttemptRecord[]> {
   return [...rows].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
-export async function deleteGuestAttempt(id: string): Promise<void> {
+export async function deleteGuestAttempt(id: Id): Promise<void> {
   const removed = await withStore<void>(ATTEMPTS, 'readwrite', (store) => store.delete(id));
   if (removed === null) {
     writeFallbackAttempts(readFallbackAttempts().filter((entry) => entry.id !== id));
@@ -168,7 +169,7 @@ export async function putGuestDownload(download: GuestDownload): Promise<boolean
   return stored !== null;
 }
 
-export async function getGuestDownload(id: string): Promise<GuestDownload | null> {
+export async function getGuestDownload(id: Id): Promise<GuestDownload | null> {
   const record = await withStore<GuestDownload | undefined>(DOWNLOADS, 'readonly', (store) =>
     store.get(id),
   );
@@ -182,7 +183,7 @@ export async function listGuestDownloads(): Promise<GuestDownload[]> {
   return [...(records ?? [])].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-export async function deleteGuestDownload(id: string): Promise<void> {
+export async function deleteGuestDownload(id: Id): Promise<void> {
   await withStore<void>(DOWNLOADS, 'readwrite', (store) => store.delete(id));
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BadRequestError, ConflictError, NotFoundError } from '../errors/app-error';
+import type { AttemptQuestionSnapshot } from '../modules/attempt/attempt.aggregate';
 import { Attempt, reviewResponse } from '../modules/attempt/attempt.aggregate';
-import type { AttemptQuestionSnapshot } from '../modules/attempt/attempt.types';
 
 const questions: AttemptQuestionSnapshot[] = [
   {

@@ -22,7 +22,14 @@ export function createSubmissionRoutes(controller: SubmissionController) {
     controller.addPage,
   );
   routes.delete('/assignments/:assignmentId/pages/:pageId', controller.deletePage);
+  routes.post(
+    '/assignments/:assignmentId/file',
+    uploadBodyLimit(60 * 1024 * 1024),
+    controller.uploadFile,
+  );
+  routes.delete('/assignments/:assignmentId/file', controller.deleteFile);
   routes.post('/assignments/:assignmentId/submit', controller.submit);
+  routes.post('/assignments/:assignmentId/submit-paper', controller.submitPaper);
 
   routes.get('/assignments/:assignmentId', adminMiddleware, controller.listForAssignment);
   routes.patch('/pages/:pageId/annotations', adminMiddleware, controller.saveAnnotations);

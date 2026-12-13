@@ -1,42 +1,46 @@
+import type { AttemptSummary, feedbackType, Id, reasonType } from 'app-shared';
 import type {
   AttemptGrade,
   AttemptState,
-  AttemptSummary,
   GradedResponse,
   SubmittedAnswer,
-} from '../attempt.types';
+} from '../attempt.aggregate';
 
+/**
+ * Admin and history port: void, extend, review, lists.
+ * The student write path uses `IQuizAttemptRepository`, the three-method port.
+ */
 export interface IAttemptRepository {
   create(state: AttemptState): Promise<void>;
-  findById(id: string): Promise<AttemptState | null>;
-  findActiveByStudent(studentId: string): Promise<AttemptState | null>;
+  findById(id: Id): Promise<AttemptState | null>;
+  findActiveByStudent(studentId: Id): Promise<AttemptState | null>;
   saveProgress(input: {
-    attemptId: string;
-    studentId: string;
+    attemptId: Id;
+    studentId: Id;
     answers: SubmittedAnswer[];
     savedAt: Date;
   }): Promise<void>;
   extend(input: {
-    attemptId: string;
+    attemptId: Id;
     expiresAt: Date;
     extendedSeconds: number;
   }): Promise<AttemptSummary | null>;
   markVoided(input: {
-    attemptId: string;
+    attemptId: Id;
     voidedAt: Date;
-    reason: string | null;
+    reason: reasonType | null;
   }): Promise<AttemptSummary | null>;
-  findSummary(id: string): Promise<AttemptSummary | null>;
-  findResponses(attemptId: string): Promise<GradedResponse[]>;
+  findSummary(id: Id): Promise<AttemptSummary | null>;
+  findResponses(attemptId: Id): Promise<GradedResponse[]>;
   updateResponseReview(input: {
-    attemptId: string;
-    questionId: string;
+    attemptId: Id;
+    questionId: Id;
     awardedMarks: number;
-    feedback: string | null;
+    feedback: feedbackType | null;
   }): Promise<GradedResponse | null>;
   /** Optional review-total write; older repositories/DBs may not expose it. */
   updateReviewSummary?(input: {
-    attemptId: string;
+    attemptId: Id;
     correctCount: number;
     wrongCount: number;
     unansweredCount: number;
@@ -45,13 +49,13 @@ export interface IAttemptRepository {
     pendingReviewCount: number;
   }): Promise<AttemptSummary | null>;
   saveSubmission(input: {
-    attemptId: string;
-    studentId: string;
+    attemptId: Id;
+    studentId: Id;
     grade: AttemptGrade;
     submittedAt: Date;
   }): Promise<void>;
-  listByStudent(studentId: string): Promise<AttemptSummary[]>;
+  listByStudent(studentId: Id): Promise<AttemptSummary[]>;
   listAll(): Promise<AttemptSummary[]>;
   /** Optional head-count optimisation; fall back to listByStudent when absent. */
-  countSubmitted?(studentId: string): Promise<number>;
+  countSubmitted?(studentId: Id): Promise<number>;
 }

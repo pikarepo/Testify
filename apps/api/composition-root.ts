@@ -1,7 +1,9 @@
 import { configureBlocklistChecker } from './lib/blocklist';
 import { isBootstrapAdmin } from './lib/env';
+import { configureAgentAuth } from './middleware/agent-auth';
 import { configureActorResolver } from './middleware/auth';
 import { configureGuestClassResolver } from './middleware/class-access';
+import { createAgentBridgeModule } from './modules/agent-bridge/agent-bridge.module';
 import { createAnalyticsModule } from './modules/analytics/analytics.module';
 import { CatalogCategoryRepository } from './modules/analytics/infrastructure/catalog-category.repository';
 import { createAttemptModule } from './modules/attempt/attempt.module';
@@ -36,6 +38,9 @@ export async function createApplication() {
   // Paper submissions reuse the catalog service for assignment access rules
   // (class, targeting, deadline, password) and the same content storage.
   const submissions = createSubmissionModule({ catalog: catalog.appService });
+  // Agent layer: the bridge injects only the catalog services it is allowed to
+  // touch (importBulk / createLinkContent), never repositories or the db pool.
+  const agentBridge = createAgentBridgeModule({ catalog: catalog.appService });
   const enrollment = createEnrollmentModule({
     // Signed-in students use the same admin-issued code to bind their profile
     // to the class; setClassroom keeps the one-time-choice and active-class checks.
@@ -111,9 +116,20 @@ export async function createApplication() {
     }
   });
 
+  // Per-user agent tokens resolve to the same profile rules as cookie sessions
+  // (role, blocklist, domain), so a token can never outlive a blocked account.
+  configureAgentAuth({
+    findTokenByHash: (hash) => agentBridge.repository.tokens.findByHash(hash),
+    findProfile: (userId) => profiles.findById(userId),
+  });
+
+  // Non-blocking: a missing or unreachable agent server leaves the API serving.
+  agentBridge.start();
+
   return {
     modules: {
       analytics,
+      agentBridge,
       attempt,
       auth,
       catalog,

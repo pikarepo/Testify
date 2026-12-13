@@ -1,2 +1,3 @@
-export * from './progress.report';
-export * from './progress.types';
+export * from './ports/i-progress.repository';
+export * from './progress.aggregate';
+export * from './read-models/progress.read-model';

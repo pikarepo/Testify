@@ -1,4 +1,6 @@
-import { type ProfileSnapshot, UnauthorizedError } from 'app-domain';
+import type { ProfileSnapshot } from 'app-domain';
+import { UnauthorizedError } from 'app-domain';
+import type { Id } from 'app-shared';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
@@ -8,7 +10,7 @@ import { isEmailDomainAllowed } from '../lib/security-settings';
 import { authPort } from '../modules/auth/infrastructure/better-auth.provider';
 
 export type ActorResolver = (input: {
-  userId: string;
+  userId: Id;
   email: string;
 }) => Promise<ProfileSnapshot | null>;
 

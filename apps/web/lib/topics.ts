@@ -1,5 +1,6 @@
+import type { Id } from 'app-shared';
 export interface TopicOption {
-  id: string;
+  id: Id;
   /** Full label from the API: `Chapter · Topic`. */
   name: string;
   questionCount?: number;
@@ -28,20 +29,20 @@ export type DifficultyModeFilter = (typeof DIFFICULTY_MODES)[number];
 
 export interface QuizQueryFilters {
   /** Supports repeated `subjectId` params and comma-separated values. */
-  subjectIds: string[];
-  chapterId: string;
-  midtermId: string;
-  topicIds: string[];
+  subjectIds: Id[];
+  chapterId: Id;
+  midtermId: Id;
+  topicIds: Id[];
   questionKinds: QuestionKindFilter[];
   difficultyMode: DifficultyModeFilter;
   /** Optional practice/test length from the URL; `0` means "not supplied". */
   count: number;
-  assignmentId: string;
+  assignmentId: Id;
 }
 
 export interface TopicFilter {
   /** `undefined` means no topic filter: a mixed set across every topic. */
-  ids?: string[];
+  ids?: Id[];
   isAll: boolean;
   error?: string;
 }
@@ -159,7 +160,7 @@ export function groupTopicsByChapter<T extends TopicOption>(topics: T[]): TopicG
  */
 export function resolveTopicFilter(
   selected: string[],
-  availableIds: string[],
+  availableIds: Id[],
   mode: TopicMode,
 ): TopicFilter {
   const available = new Set(availableIds);

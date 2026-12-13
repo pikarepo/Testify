@@ -1,10 +1,5 @@
 import { NotFoundError, ServiceUnavailableError, UnauthorizedError } from 'app-domain';
-import {
-  BlockUserDTOSchema,
-  SetRoleDTOSchema,
-  StudentIdParamSchema,
-  UpdateUserDTOSchema,
-} from 'app-shared';
+import { blockUserDto, setRoleDto, studentIdParamDto, updateUserDto } from 'app-shared';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { BaseController } from '../../../core/controller/base.controller';
@@ -116,19 +111,19 @@ export class AuthController extends BaseController<AuthAppService> {
   listUsers = async (c: Context) => this.ok(c, await this.service.listUsers());
 
   updateUser = async (c: Context) => {
-    const targetId = this.param(c, 'id', StudentIdParamSchema);
-    const patch = await this.body(c, UpdateUserDTOSchema);
+    const targetId = this.param(c, 'id', studentIdParamDto);
+    const patch = await this.body(c, updateUserDto);
     return this.ok(c, await this.service.updateProfile(c.get('profile').id, targetId, patch));
   };
 
   setRole = async (c: Context) => {
-    const targetId = this.param(c, 'id', StudentIdParamSchema);
-    const { role } = await this.body(c, SetRoleDTOSchema);
+    const targetId = this.param(c, 'id', studentIdParamDto);
+    const { role } = await this.body(c, setRoleDto);
     return this.ok(c, await this.service.setRole(c.get('profile').id, targetId, role));
   };
 
   deleteUser = async (c: Context) => {
-    const targetId = this.param(c, 'id', StudentIdParamSchema);
+    const targetId = this.param(c, 'id', studentIdParamDto);
     await this.service.deleteUser(c.get('profile').id, targetId);
     return this.ok(c, { deleted: true });
   };
@@ -136,8 +131,8 @@ export class AuthController extends BaseController<AuthAppService> {
   listBlocked = (c: Context) => this.ok(c, this.blocklist.list());
 
   setBlocked = async (c: Context) => {
-    const targetId = this.param(c, 'id', StudentIdParamSchema);
-    const { blocked, reason } = await this.body(c, BlockUserDTOSchema);
+    const targetId = this.param(c, 'id', studentIdParamDto);
+    const { blocked, reason } = await this.body(c, blockUserDto);
     const target = await this.service.getProfile(targetId);
     if (!target) throw new NotFoundError('User profile not found.');
     this.blocklist.assertBlockable(target.email);

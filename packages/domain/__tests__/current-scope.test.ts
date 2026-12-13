@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { ResponseFact } from '../modules/analytics/analytics.types';
-import type { AttemptSummary } from '../modules/attempt/attempt.types';
-import { buildStudentProgress } from '../modules/progress/progress.report';
-import type { ProgressInputs } from '../modules/progress/progress.types';
+import type { AttemptSummary, ResponseFact } from 'app-shared';
+import type { ProgressInputs } from '../modules/progress/progress.aggregate';
+import { ProgressAggregate } from '../modules/progress/progress.aggregate';
 
 const currentSemester = { id: '11111111-1111-4111-8111-111111111111', name: 'Spring 2026' };
 
@@ -74,14 +73,14 @@ function input(overrides: Partial<ProgressInputs> = {}): ProgressInputs {
 
 describe('current scope in the progress report', () => {
   test('passes through the server-resolved current semester', () => {
-    const report = buildStudentProgress(input());
+    const report = ProgressAggregate.from(input()).studentProgress();
 
     expect(report.currentSemesterId).toBe(currentSemester.id);
     expect(report.currentSemesterName).toBe(currentSemester.name);
   });
 
   test('the active highest-position midterm with subjects wins', () => {
-    const report = buildStudentProgress(input());
+    const report = ProgressAggregate.from(input()).studentProgress();
 
     expect(report.currentMidtermId).toBe('mid-high');
     expect(report.currentMidtermName).toBe('Midterm 2');
@@ -92,7 +91,7 @@ describe('current scope in the progress report', () => {
   });
 
   test('never emits answer values from response facts', () => {
-    const report = buildStudentProgress(
+    const report = ProgressAggregate.from(
       input({
         attempts: [attempt('a1', 'mid-high')],
         responses: [
@@ -106,7 +105,7 @@ describe('current scope in the progress report', () => {
           }),
         ],
       }),
-    );
+    ).studentProgress();
 
     const serialised = JSON.stringify(report);
     expect(serialised).not.toContain('SECRET_REFERENCE_ANSWER');

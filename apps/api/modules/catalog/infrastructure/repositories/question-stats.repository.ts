@@ -1,3 +1,4 @@
+import type { Id } from 'app-shared';
 import { query } from '../../../../lib/db';
 import { normalizeQuestionKind } from '../question-kind';
 import type { CatalogQuestionStatRow } from './catalog-shared';
@@ -11,9 +12,7 @@ interface StatsRow {
 }
 
 /** Grouped bank statistics in one SQL call; null when the RPC is not deployed. */
-export async function getQuestionStats(
-  subjectId: string,
-): Promise<CatalogQuestionStatRow[] | null> {
+export async function getQuestionStats(subjectId: Id): Promise<CatalogQuestionStatRow[] | null> {
   try {
     const rows = await query<StatsRow>(
       'select * from public.catalog_question_stats($1::uuid)',
@@ -38,9 +37,7 @@ export async function getQuestionStats(
 }
 
 /** Exact per-topic counts from SQL; null when the RPC is not deployed yet. */
-export async function countQuestionsBySubject(
-  subjectId: string,
-): Promise<Map<string, number> | null> {
+export async function countQuestionsBySubject(subjectId: Id): Promise<Map<string, number> | null> {
   try {
     const rows = await query<{ topic_id: string; question_count: number | string }>(
       'select * from public.catalog_question_counts($1::uuid)',

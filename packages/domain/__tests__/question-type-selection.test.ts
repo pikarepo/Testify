@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { filterQuestionPool, selectQuestions } from '../modules/quiz/question-selection';
 import {
   type CategorySnapshot,
   DIFFICULTY_LEVELS,
@@ -9,7 +8,8 @@ import {
   QUESTION_TYPES,
   type QuestionSnapshot,
   type QuestionType,
-} from '../modules/quiz/quiz.types';
+} from '../modules/quiz/question-bank';
+import { filterQuestionPool, selectQuestions } from '../modules/quiz/quiz.aggregate';
 
 const categories: CategorySnapshot[] = [
   { id: 'a', name: 'A', description: 'Category A', weightPercent: 50, sortOrder: 1 },

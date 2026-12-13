@@ -1,10 +1,6 @@
-import {
-  BadRequestError,
-  type IProfileRepository,
-  NotFoundError,
-  type ProfileSnapshot,
-  type Role,
-} from 'app-domain';
+import type { IProfileRepository, ProfileSnapshot, Role } from 'app-domain';
+import { BadRequestError, NotFoundError } from 'app-domain';
+import type { Id } from 'app-shared';
 import { isBootstrapAdmin } from '../../../lib/env';
 
 export class AuthAppService {
@@ -14,11 +10,11 @@ export class AuthAppService {
     return profile;
   }
 
-  getProfile(id: string): Promise<ProfileSnapshot | null> {
+  getProfile(id: Id): Promise<ProfileSnapshot | null> {
     return this.profiles.findById(id);
   }
 
-  getProfileById(id: string): Promise<ProfileSnapshot | null> {
+  getProfileById(id: Id): Promise<ProfileSnapshot | null> {
     return this.profiles.findById(id);
   }
 
@@ -29,7 +25,7 @@ export class AuthAppService {
    * (or a race beats it) the mobile exchange must not 401 a valid Google
    * sign-in — that was the "log in, crash back to login, log in again" loop.
    */
-  async ensureProfile(userId: string, email: string): Promise<ProfileSnapshot | null> {
+  async ensureProfile(userId: Id, email: string): Promise<ProfileSnapshot | null> {
     const existing = await this.profiles.findById(userId);
     if (existing) {
       if (existing.role !== 'admin' && isBootstrapAdmin(existing.email)) {
@@ -56,13 +52,13 @@ export class AuthAppService {
   }
 
   async updateProfile(
-    actorId: string,
-    targetId: string,
+    actorId: Id,
+    targetId: Id,
     patch: {
       fullName?: string;
       role?: Role;
-      classId?: string | null;
-      semesterId?: string | null;
+      classId?: Id | null;
+      semesterId?: Id | null;
     },
   ): Promise<ProfileSnapshot> {
     const target = await this.profiles.findById(targetId);
@@ -73,7 +69,7 @@ export class AuthAppService {
     return updated;
   }
 
-  async setRole(actorId: string, targetId: string, role: Role): Promise<ProfileSnapshot> {
+  async setRole(actorId: Id, targetId: Id, role: Role): Promise<ProfileSnapshot> {
     if (actorId === targetId && role !== 'admin') {
       throw new BadRequestError('You cannot remove your own administrator role.');
     }
@@ -89,8 +85,8 @@ export class AuthAppService {
 
   /** Guard against self-demotion and demoting bootstrap admins. */
   private assertRoleChangeAllowed(
-    actorId: string,
-    targetId: string,
+    actorId: Id,
+    targetId: Id,
     targetEmail: string,
     nextRole: Role | undefined,
   ): void {
@@ -103,7 +99,7 @@ export class AuthAppService {
     }
   }
 
-  async deleteUser(actorId: string, targetId: string): Promise<void> {
+  async deleteUser(actorId: Id, targetId: Id): Promise<void> {
     if (actorId === targetId) throw new BadRequestError('You cannot delete your own account.');
     const target = await this.profiles.findById(targetId);
     if (!target) throw new NotFoundError('User profile not found.');

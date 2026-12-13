@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BadRequestError } from '../errors/app-error';
 import {
-  allocateQuestionsByWeight,
-  filterQuestionPool,
-  selectQuestions,
-} from '../modules/quiz/question-selection';
-import {
   type CategorySnapshot,
   DIFFICULTIES,
   DIFFICULTY_LEVELS,
@@ -16,7 +11,12 @@ import {
   QUESTION_KINDS,
   type QuestionKind,
   type QuestionSnapshot,
-} from '../modules/quiz/quiz.types';
+} from '../modules/quiz/question-bank';
+import {
+  allocateQuestionsByWeight,
+  filterQuestionPool,
+  selectQuestions,
+} from '../modules/quiz/quiz.aggregate';
 
 const categories: CategorySnapshot[] = [
   { id: 'a', name: 'A', description: 'Category A description', weightPercent: 50, sortOrder: 1 },

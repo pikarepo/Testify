@@ -15,8 +15,7 @@ export interface PaginationMeta {
 }
 
 export type SafeResult<T> =
-  | { success: true; data: T }
-  | { success: false; errors: Record<string, string[]> };
+  { success: true; data: T } | { success: false; errors: Record<string, string[]> };
 
 export type HttpErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500;
 
