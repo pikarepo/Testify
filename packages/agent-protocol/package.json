@@ -1,0 +1,14 @@
+{
+  "name": "agent-protocol",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "types": "index.ts",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "zod": "^4.6.6"
+  }
+}
