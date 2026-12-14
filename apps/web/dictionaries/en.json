@@ -117,7 +117,6 @@
     "installStep5": "Confirm the installation.",
     "installNote": "Because this app is distributed outside Google Play, Android may show a security confirmation. Do not turn off Play Protect and do not weaken Android security settings for all apps.",
     "securityTitle": "Security and verification",
-    "securityText": "Before the file is saved, this page checks its size and its SHA-256 checksum against the published release. Android then checks the app signature itself during installation, and blocks apps whose signature does not match previous versions.",
     "releaseTitle": "Release information",
     "releaseNote": "The current version, version code, APK size, release date and minimum supported version code are shown in the download panel above. They update automatically when a new APK is published, with no website redeploy.",
     "developerLabel": "Developer",
