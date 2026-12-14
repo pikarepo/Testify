@@ -1167,7 +1167,6 @@ Achieve this through parameterized queries, strict identifier allowlists, correc
 
 **Do not stop after fixing the first vulnerability. Audit the entire application and verify every identified database entry point.**
 
-
 # Task: Production-Grade React Frontend Reliability, Data Synchronization & State Management Refactoring
 
 ## Objective
@@ -1428,17 +1427,17 @@ Inspect existing shared packages before introducing new abstractions.
 
 Define clear ownership boundaries:
 
-| Responsibility | Authoritative owner |
-|---|---|
-| Authentication lifecycle | Shared authentication service |
-| Server data | TanStack Query |
-| API communication | Shared API client |
-| Local UI state | React state or existing UI-state solution |
-| Mutation lifecycle | Shared mutation conventions |
-| Cache synchronization | Query cache |
-| Network status | Shared network service |
-| Offline mutation queue | Dedicated offline infrastructure |
-| Runtime validation | Existing shared validation schemas |
+| Responsibility           | Authoritative owner                       |
+| ------------------------ | ----------------------------------------- |
+| Authentication lifecycle | Shared authentication service             |
+| Server data              | TanStack Query                            |
+| API communication        | Shared API client                         |
+| Local UI state           | React state or existing UI-state solution |
+| Mutation lifecycle       | Shared mutation conventions               |
+| Cache synchronization    | Query cache                               |
+| Network status           | Shared network service                    |
+| Offline mutation queue   | Dedicated offline infrastructure          |
+| Runtime validation       | Existing shared validation schemas        |
 
 Avoid having multiple packages independently implement the same responsibility.
 
@@ -1685,8 +1684,6 @@ Verify that the actual applications use it and that the intended behavior works 
 Do not claim success without test evidence.
 
 Prioritize data correctness, user trust, mutation integrity, and backend stability over superficial UI improvements.
-
-
 
 # Task: Implement Production-Grade Android Version Control and Self-Hosted OTA Updates
 

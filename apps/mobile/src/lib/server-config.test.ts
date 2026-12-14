@@ -20,7 +20,9 @@ describe('defaultsFromApiBaseUrl', () => {
   });
 
   test('accepts a missing scheme', () => {
-    expect(defaultsFromApiBaseUrl('localhost:8000/api').apiBaseUrl).toBe('http://localhost:8000/api');
+    expect(defaultsFromApiBaseUrl('localhost:8000/api').apiBaseUrl).toBe(
+      'http://localhost:8000/api',
+    );
   });
 
   test('throws for a relative URL', () => {

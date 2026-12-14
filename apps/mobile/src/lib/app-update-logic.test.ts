@@ -58,9 +58,7 @@ describe('parseReleaseMetadata', () => {
     expect(parseReleaseMetadata({ ...metadata, versionCode: 0 })).toBeNull();
     expect(parseReleaseMetadata({ ...metadata, versionCode: 1.5 })).toBeNull();
     expect(parseReleaseMetadata({ ...metadata, apk: { size: 0, sha256: SHA } })).toBeNull();
-    expect(
-      parseReleaseMetadata({ ...metadata, apk: { size: 100, sha256: 'short' } }),
-    ).toBeNull();
+    expect(parseReleaseMetadata({ ...metadata, apk: { size: 100, sha256: 'short' } })).toBeNull();
   });
 });
 
