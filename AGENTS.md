@@ -248,21 +248,17 @@ Audit the entire codebase for the following problems.
 ### N+1 Queries
 
 Bad:
+
 ```ts
 for (const student of students) {
-  const result = await db
-    .select()
-    .from(results)
-    .where(eq(results.studentId, student.id));
+  const result = await db.select().from(results).where(eq(results.studentId, student.id));
 }
 ```
 
 Preferred:
+
 ```ts
-const results = await db
-  .select()
-  .from(results)
-  .where(inArray(results.studentId, studentIds));
+const results = await db.select().from(results).where(inArray(results.studentId, studentIds));
 ```
 
 Use appropriate joins or aggregation when the data can be retrieved more efficiently in a single query.
@@ -272,6 +268,7 @@ Use appropriate joins or aggregation when the data can be retrieved more efficie
 Avoid retrieving related records separately and manually matching them using JavaScript loops or repeated searches.
 
 Prefer:
+
 - INNER JOIN
 - LEFT JOIN
 - EXISTS
@@ -285,6 +282,7 @@ Choose the correct technique based on the relationship and expected execution pl
 ### Row-by-Row Database Operations
 
 Avoid:
+
 ```ts
 for (const item of items) {
   await db.insert(table).values(item);
@@ -292,11 +290,13 @@ for (const item of items) {
 ```
 
 Prefer:
+
 ```ts
 await db.insert(table).values(items);
 ```
 
 For more complex operations, consider:
+
 - INSERT ... SELECT
 - UPDATE ... FROM
 - DELETE ... USING
@@ -309,6 +309,7 @@ Do not replace a simple operation with unnecessarily complex SQL.
 ### Repeated Queries
 
 Identify queries that:
+
 - Fetch the same record multiple times.
 - Retrieve data already available from another query.
 - Recalculate the same aggregates repeatedly.
@@ -347,6 +348,7 @@ Do not introduce database features merely because they exist. Every optimization
 Audit all frequently executed queries and their access patterns.
 
 Identify:
+
 - Missing indexes.
 - Unnecessary indexes.
 - Duplicate indexes.
@@ -359,6 +361,7 @@ Identify:
 Use EXPLAIN (ANALYZE, BUFFERS) on representative queries where safe.
 
 Important:
+
 - Do not blindly index every column.
 - Consider selectivity and cardinality.
 - Match composite indexes to actual filtering, joining, and ordering patterns.
@@ -370,6 +373,7 @@ Important:
 Review the complete relational schema.
 
 Check:
+
 - Incorrect or missing foreign keys.
 - Missing uniqueness constraints.
 - Incorrect relationship cardinality.
@@ -391,6 +395,7 @@ Do not denormalize simply to avoid writing joins. Denormalization must have a me
 Move suitable aggregation work into PostgreSQL.
 
 Avoid loading thousands of records into JavaScript merely to calculate:
+
 - COUNT
 - SUM
 - AVG
@@ -410,6 +415,7 @@ Only return the aggregated data required by the application.
 Audit all list and search endpoints.
 
 Prefer:
+
 - Cursor-based pagination for large or frequently changing datasets.
 - Keyset pagination for stable ordering.
 - LIMIT and OFFSET for smaller datasets when appropriate.
@@ -426,6 +432,7 @@ Ensure pagination uses deterministic ordering, including a unique tie-breaker.
 Audit multi-step database operations.
 
 Identify:
+
 - Race conditions.
 - Check-then-insert patterns.
 - Lost updates.
@@ -436,6 +443,7 @@ Identify:
 - Missing concurrency protection.
 
 Use:
+
 - Atomic SQL statements.
 - UNIQUE constraints.
 - ON CONFLICT.
@@ -450,6 +458,7 @@ Never sacrifice correctness for fewer queries.
 Inspect the existing ORM and query builder usage.
 
 Requirements:
+
 - Use the existing database stack.
 - Prefer native relational operations supported by the ORM.
 - Use parameterized SQL for raw queries.
@@ -505,6 +514,7 @@ Do not rewrite unrelated application code.
 Work in these stages:
 
 ### Stage 1: Database Audit
+
 - Inspect the complete schema and migrations.
 - Identify all database access patterns.
 - Find N+1 queries.
@@ -525,6 +535,7 @@ Classify findings:
 Provide evidence for each finding.
 
 ### Stage 3: Implement Fixes
+
 - Fix the underlying SQL or relational design.
 - Prefer set-based database operations.
 - Add or modify indexes when justified.
@@ -534,6 +545,7 @@ Provide evidence for each finding.
 - Add migrations for schema changes.
 
 ### Stage 4: Testing
+
 - Run existing unit and integration tests.
 - Add regression tests for changed queries.
 - Test empty datasets and large datasets.
@@ -542,6 +554,7 @@ Provide evidence for each finding.
 - Verify referential integrity.
 
 ### Stage 5: Verification
+
 - Run type checking.
 - Run linting.
 - Run migration verification.
@@ -552,6 +565,7 @@ Provide evidence for each finding.
 ## 13. Strict Restrictions
 
 **Do not:**
+
 - Replace database loops with more complicated application loops.
 - Hide N+1 queries inside repository helpers.
 - Fetch everything and process it in memory.
@@ -633,6 +647,7 @@ If a page is inaccessible, do not pretend to have inspected it.
 Identify and document the reference website's visual characteristics.
 
 ### Colors
+
 - Primary and secondary colors.
 - Background and surface colors.
 - Text hierarchy and muted text.
@@ -641,6 +656,7 @@ Identify and document the reference website's visual characteristics.
 - Light and dark themes, if available.
 
 ### Typography
+
 - Font families and fallback fonts.
 - Heading hierarchy.
 - Body text sizes.
@@ -649,6 +665,7 @@ Identify and document the reference website's visual characteristics.
 - Letter spacing.
 
 ### Layout
+
 - Maximum content width.
 - Page margins and padding.
 - Grid systems.
@@ -658,6 +675,7 @@ Identify and document the reference website's visual characteristics.
 - Responsive breakpoints.
 
 ### Components
+
 - Header and navigation.
 - Sidebar.
 - Cards and panels.
@@ -670,6 +688,7 @@ Identify and document the reference website's visual characteristics.
 - Badges and status indicators.
 
 ### Visual Effects
+
 - Border radius.
 - Shadows.
 - Borders.
@@ -715,16 +734,16 @@ Map the reference website's design language to the existing application's compon
 
 For example:
 
-| Reference Design | Existing Application |
-|---|---|
-| Navigation | Application header |
-| Sidebar | Application navigation |
-| Content cards | Existing content panels |
-| Data tables | Existing data tables |
-| Form controls | Existing form components |
-| Dialogs | Existing modal components |
-| Typography | Global typography |
-| Color palette | Design tokens |
+| Reference Design | Existing Application      |
+| ---------------- | ------------------------- |
+| Navigation       | Application header        |
+| Sidebar          | Application navigation    |
+| Content cards    | Existing content panels   |
+| Data tables      | Existing data tables      |
+| Form controls    | Existing form components  |
+| Dialogs          | Existing modal components |
+| Typography       | Global typography         |
+| Color palette    | Design tokens             |
 
 When the reference website contains a component that does not exist in the application, introduce it only when it improves the existing user experience.
 
@@ -807,6 +826,7 @@ Provide:
 - Prioritize visual consistency over unnecessary complexity.
 
 The final result should feel like the reference website's design language was naturally applied to the existing application, rather than a collection of copied UI elements.
+
 # Task: Comprehensive SQL Injection Security Audit and Protection
 
 ## Objective
@@ -826,11 +846,13 @@ All user-controlled values must be passed through parameterized queries.
 Never construct SQL using string concatenation, interpolation, or dynamically generated SQL containing untrusted values.
 
 Bad:
+
 ```ts
 const query = `SELECT * FROM users WHERE email = '${email}'`;
 ```
 
 Good:
+
 ```ts
 const result = await db.execute(sql`
   SELECT *
@@ -840,6 +862,7 @@ const result = await db.execute(sql`
 ```
 
 Requirements:
+
 - Use Drizzle's parameterized query mechanisms.
 - Use prepared statements where appropriate.
 - Ensure parameters remain separate from SQL instructions.
@@ -849,6 +872,7 @@ Requirements:
 ## 2. Raw SQL Security Audit
 
 Search the entire codebase for:
+
 - SQL template literals.
 - String concatenation used to construct queries.
 - Dynamic SQL execution.
@@ -889,7 +913,7 @@ const sortableColumns = {
 const column = sortableColumns[input.sortBy];
 
 if (!column) {
-  throw new Error("Invalid sort field");
+  throw new Error('Invalid sort field');
 }
 ```
 
@@ -900,6 +924,7 @@ Use the ORM's supported ordering methods rather than interpolating identifiers.
 Audit every endpoint that accepts database-related input.
 
 Validate:
+
 - IDs and UUIDs.
 - Search terms.
 - Pagination values.
@@ -913,6 +938,7 @@ Validate:
 - Bulk import data.
 
 Requirements:
+
 - Reuse existing shared Zod schemas.
 - Do not recreate UUID validation independently.
 - Reject malformed input.
@@ -923,6 +949,7 @@ Requirements:
 ## 5. Search and Filtering Security
 
 Pay particular attention to:
+
 - LIKE and ILIKE queries.
 - Full-text search.
 - JSONB filtering.
@@ -932,6 +959,7 @@ Pay particular attention to:
 - User-defined filter combinations.
 
 Requirements:
+
 - Parameterize search values.
 - Escape LIKE wildcard characters when literal matching is intended.
 - Do not allow users to supply raw SQL operators.
@@ -945,6 +973,7 @@ Remember that parameterized LIKE patterns may still contain `%` and `_` wildcard
 Inspect all Drizzle ORM usage.
 
 Verify:
+
 - `db.select()`
 - `db.insert()`
 - `db.update()`
@@ -977,6 +1006,7 @@ Inspect PostgreSQL-side code:
 - Dynamic identifiers inside PL/pgSQL.
 
 Requirements:
+
 - Use `EXECUTE ... USING` for dynamic SQL values.
 - Use `format('%I', identifier)` for properly quoted identifiers when dynamic identifiers are necessary.
 - Use `format('%L', value)` only where appropriate; parameter binding is preferred for values.
@@ -989,6 +1019,7 @@ Requirements:
 Review PostgreSQL permissions.
 
 Ensure:
+
 - Application database roles follow least privilege.
 - Application roles do not have superuser privileges.
 - Runtime roles cannot modify schemas unnecessarily.
@@ -1005,6 +1036,7 @@ If Row Level Security is used, verify policies independently. RLS is an addition
 Create security regression tests that verify actual database behavior.
 
 Test:
+
 - Single quotes.
 - SQL comment sequences.
 - Boolean-based injection attempts.
@@ -1022,6 +1054,7 @@ Test:
 Test both valid and malicious inputs.
 
 Important:
+
 - Do not rely exclusively on string-matching tests.
 - Execute tests against an isolated PostgreSQL test database.
 - Verify that malicious input is treated as data, not executable SQL.
@@ -1033,6 +1066,7 @@ Important:
 Add suitable automated checks to prevent regressions.
 
 Consider:
+
 - Static searches for unsafe raw SQL.
 - Code review checks for `sql.raw()`.
 - SQL-related security linting.
@@ -1045,7 +1079,9 @@ Do not introduce noisy rules that flag every legitimate SQL template. Focus on a
 ## 11. Execution Strategy
 
 ### Stage 1: Discovery
+
 Inspect the complete repository, including:
+
 - API routes.
 - Services.
 - Repositories.
@@ -1094,6 +1130,7 @@ For each finding, provide the affected file, function, attack surface, and evide
 ### Stage 5: Reporting
 
 Produce a security report with:
+
 1. Total database entry points audited.
 2. Vulnerabilities discovered.
 3. Severity classification.
@@ -1106,6 +1143,7 @@ Produce a security report with:
 ## 12. Strict Restrictions
 
 NEVER:
+
 - Trust client-side validation.
 - Treat escaping as a replacement for parameterized queries.
 - Pass user input into `sql.raw()`.
