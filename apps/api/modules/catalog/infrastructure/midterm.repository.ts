@@ -1,6 +1,6 @@
 import type { Id, Midterm } from 'app-shared';
 import type { PoolClient } from 'pg';
-import { query, queryOne, transaction } from '../../../lib/db';
+import { query, queryOne, requireRow, transaction } from '../../../lib/db';
 
 interface MidtermRow {
   id: Id;
@@ -40,6 +40,9 @@ function toMidterm(row: MidtermRow): Midterm {
     updatedAt: new Date(row.updated_at).toISOString(),
   };
 }
+
+/** The only columns `update` may write. No other identifier compiles. */
+type MidtermColumn = 'semester_id' | 'code' | 'name' | 'position' | 'is_active' | 'updated_at';
 
 async function replaceScope(
   client: PoolClient,
@@ -116,14 +119,16 @@ export class MidtermRepository {
       await replaceScope(client, 'midterm_subjects', 'subject_id', midterm.id, midterm.subjectIds);
       await replaceScope(client, 'midterm_chapters', 'chapter_id', midterm.id, midterm.chapterIds);
     }, 'Could not create the midterm.');
-    return (await this.findById(midterm.id))!;
+    const created = await this.findById(midterm.id);
+    return requireRow(created, 'Could not create the midterm.');
   }
 
   async update(id: Id, patch: Partial<MidtermInput>): Promise<Midterm> {
     await transaction(async (client) => {
       const columns: string[] = [];
       const values: unknown[] = [];
-      const set = (column: string, value: unknown) => {
+      // The column type is the allowlist: no other identifier compiles.
+      const set = (column: MidtermColumn, value: unknown) => {
         values.push(value);
         columns.push(`${column} = $${values.length}`);
       };

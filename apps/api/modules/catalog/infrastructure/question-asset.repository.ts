@@ -14,6 +14,9 @@ import {
 export type { QuestionAssetSet, StoredQuestionAsset } from './question-asset-shared';
 
 /** Question media lives in public.question_assets with cascading ownership. */
+/** The only columns `findQuestionIds` may filter on. */
+type ScopeColumn = 'subject_id' | 'chapter_id' | 'topic_id';
+
 export class QuestionAssetRepository {
   async list(): Promise<Record<string, QuestionAssetSet>> {
     const rows = await query<AssetRow>(
@@ -50,7 +53,7 @@ export class QuestionAssetRepository {
   }): Promise<string[]> {
     const filters: string[] = [];
     const values: unknown[] = [];
-    const add = (column: string, value: string | undefined) => {
+    const add = (column: ScopeColumn, value: string | undefined) => {
       if (!value) return;
       values.push(value);
       filters.push(`${column} = $${values.length}`);

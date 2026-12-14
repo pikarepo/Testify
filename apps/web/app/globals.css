@@ -18,49 +18,65 @@
   --breakpoint-3xl: 100rem;
   --breakpoint-4xl: 130rem;
 
-  /* Palette copied from the project's c6f889c workspace theme (OKLCH). */
-  --color-background: oklch(98.4% 0.004 260);
-  --color-foreground: oklch(20% 0.035 265);
-  --color-surface: oklch(100% 0 0);
-  --color-surface-muted: oklch(96.4% 0.008 262);
-  --color-card: oklch(100% 0 0);
-  --color-card-foreground: oklch(20% 0.035 265);
-  --color-muted: oklch(95.6% 0.008 262);
-  --color-muted-foreground: oklch(51% 0.022 262);
+  /*
+   * Palette follows the ThemeForest reference design language: a neutral
+   * grey-and-white field, a single teal brand hue, and small confetti
+   * accents (orange, green, red). The reference brand teal (#1abc9c) and
+   * CTA green (#82b441) do not clear WCAG AA with white text, so the brand
+   * hue is darkened to #0d7c67 (4.9:1 on white) and the raw hues are kept
+   * only for soft tints.
+   */
+  --color-background: #f9f9fb; /* grey-25 */
+  --color-foreground: #191919; /* grey-1000 */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f5f5; /* grey-96 */
+  --color-card: #ffffff;
+  --color-card-foreground: #191919;
+  --color-muted: #f2f2f2; /* grey-95 */
+  --color-muted-foreground: #707070; /* grey-500, 4.9:1 on white */
+  --color-subtle-foreground: #949494; /* grey-300, decorative only */
 
-  --color-primary: oklch(52% 0.19 276);
-  --color-primary-foreground: oklch(99% 0.008 276);
-  --color-primary-soft: oklch(94.5% 0.038 276);
-  --color-secondary: oklch(92% 0.045 210);
-  --color-secondary-foreground: oklch(28% 0.08 230);
-  --color-accent: oklch(93% 0.06 82);
-  --color-accent-foreground: oklch(31% 0.09 70);
+  --color-primary: #0d7c67;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #e6fbf6;
+  /* The reference buttons carry a hard 2px bottom edge; this is its colour. */
+  --color-primary-edge: #096050;
+  --color-secondary: #ececee; /* grey-50 */
+  --color-secondary-foreground: #191919;
+  --color-accent: #fff5ed; /* jaffa-25 */
+  --color-accent-foreground: #c24100; /* jaffa-700, 4.6:1 on the tint */
 
-  /* Darkened from 59%/75%/56% lightness so status text and white-on-fill
-     buttons clear WCAG AA contrast (4.5:1) on their soft tints and on white. */
-  --color-success: oklch(48% 0.15 155);
-  --color-success-soft: oklch(94% 0.04 155);
-  --color-warning: oklch(52% 0.17 75);
-  --color-warning-soft: oklch(95% 0.045 80);
-  --color-destructive: oklch(52% 0.21 25);
-  --color-destructive-foreground: oklch(99% 0.01 25);
-  --color-destructive-soft: oklch(94% 0.04 25);
+  /* Semantic colours are the reference hues, darkened until status text and
+     white-on-fill buttons clear WCAG AA (4.5:1). */
+  --color-success: #2e7400;
+  --color-success-soft: #eaffdc;
+  --color-warning: #9e5f00;
+  --color-warning-soft: #fefaea;
+  --color-destructive: #c24242;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-soft: #ffecf2;
 
-  --color-border: oklch(89.5% 0.012 262);
-  --color-input: oklch(89.5% 0.012 262);
-  --color-ring: oklch(52% 0.19 276);
+  --color-border: #e6e6e6; /* grey-90 hairline */
+  --color-input: #cccccc; /* grey-100 */
+  --color-ring: #0d7c67;
 
-  /* Radii — crisp productivity scale, not bubbly */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
+  /* Footer bar in the reference is a near-black band, not a surface tint. */
+  --color-footer: #191919;
+  --color-footer-foreground: #ececee;
+  --color-footer-muted: #949494;
 
-  /* Elevation — soft; the UI leans on hairlines, not shadows. */
-  --shadow-card: 0 1px 2px rgb(14 22 38 / 0.05), 0 8px 24px -16px rgb(14 22 38 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(14 22 38 / 0.06), 0 18px 40px -22px rgb(14 22 38 / 0.28);
+  /* Radii — the reference is crisp: 4px controls, 8px panels, 16px max. */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+
+  /* Elevation — flat panels on hairlines; one soft shadow for floating UI. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-lift: 0 2px 12px rgb(0 0 0 / 0.15);
+  --shadow-button: 0 2px 0 0 var(--color-primary-edge);
 
   /* ------------------------------------------------------------------
      Fluid type scale (usable as `text-fluid-*`).
@@ -140,37 +156,43 @@
 }
 
 .dark {
-  --color-background: oklch(16.5% 0.025 265);
-  --color-foreground: oklch(96% 0.01 265);
-  --color-surface: oklch(20.5% 0.028 265);
-  --color-surface-muted: oklch(23.5% 0.03 265);
-  --color-card: oklch(20.5% 0.028 265);
-  --color-card-foreground: oklch(96% 0.01 265);
-  --color-muted: oklch(25% 0.03 265);
-  --color-muted-foreground: oklch(68% 0.025 265);
+  --color-background: #191919;
+  --color-foreground: #f5f5f5;
+  --color-surface: #262626;
+  --color-surface-muted: #2b2b2b;
+  --color-card: #262626;
+  --color-card-foreground: #f5f5f5;
+  --color-muted: #333333;
+  --color-muted-foreground: #b3b3b3;
+  --color-subtle-foreground: #999999;
 
-  --color-primary: oklch(70% 0.16 276);
-  --color-primary-foreground: oklch(16% 0.04 276);
-  --color-primary-soft: oklch(29% 0.07 276);
-  --color-secondary: oklch(28% 0.05 210);
-  --color-secondary-foreground: oklch(90% 0.03 220);
-  --color-accent: oklch(30% 0.06 82);
-  --color-accent-foreground: oklch(94% 0.04 82);
+  --color-primary: #2ec4a6;
+  --color-primary-foreground: #0d1a16;
+  --color-primary-soft: #10352d;
+  --color-primary-edge: #17836f;
+  --color-secondary: #333333;
+  --color-secondary-foreground: #e6e6e6;
+  --color-accent: #33261a;
+  --color-accent-foreground: #ffc800;
 
-  --color-success: oklch(70% 0.14 155);
-  --color-success-soft: oklch(27% 0.06 155);
-  --color-warning: oklch(78% 0.14 75);
-  --color-warning-soft: oklch(29% 0.06 75);
-  --color-destructive: oklch(68% 0.18 25);
-  --color-destructive-foreground: oklch(16% 0.03 25);
-  --color-destructive-soft: oklch(29% 0.07 25);
+  --color-success: #9fd45e;
+  --color-success-soft: #1e3313;
+  --color-warning: #ffc800;
+  --color-warning-soft: #33290a;
+  --color-destructive: #f65286;
+  --color-destructive-foreground: #191919;
+  --color-destructive-soft: #3d1524;
 
-  --color-border: oklch(30% 0.03 265);
-  --color-input: oklch(32% 0.03 265);
-  --color-ring: oklch(70% 0.16 276);
+  --color-border: #383838;
+  --color-input: #454545;
+  --color-ring: #2ec4a6;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -16px rgb(0 0 0 / 0.5);
-  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 18px 40px -22px rgb(0 0 0 / 0.6);
+  --color-footer: #0f0f0f;
+  --color-footer-foreground: #ececee;
+  --color-footer-muted: #949494;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 2px 12px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -385,7 +407,7 @@
      use a 3-step scale. Pages compose these instead of ad-hoc values.
      ------------------------------------------------------------------ */
   .surface {
-    @apply rounded-2xl border border-border/60 bg-card;
+    @apply rounded-lg border border-border bg-card;
   }
 
   .card-head {
@@ -450,7 +472,7 @@
   .t-page {
     font-size: clamp(1.25rem, 1rem + 0.7vw, 1.875rem);
     line-height: 1.2;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     font-weight: 600;
   }
 
@@ -473,9 +495,9 @@
   .t-label {
     font-size: clamp(0.6875rem, 0.66rem + 0.1vw, 0.8125rem);
     line-height: 1.4;
-    font-weight: 500;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.02em;
     color: var(--color-muted-foreground);
   }
 
@@ -542,24 +564,19 @@
 
   .grid-dots {
     background-image: radial-gradient(
-      color-mix(in oklab, var(--color-foreground) 14%, transparent) 1px,
+      color-mix(in oklab, var(--color-foreground) 8%, transparent) 1px,
       transparent 1px
     );
     background-size: 22px 22px;
   }
 
+  /* Flat neutral wash: the reference never tints whole pages with brand hues. */
   .page-wash {
-    background-image:
-      radial-gradient(
-        60rem 22rem at 8% -30%,
-        color-mix(in oklab, var(--color-primary) 14%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        45rem 18rem at 95% -60%,
-        color-mix(in oklab, var(--color-secondary) 45%, transparent),
-        transparent 70%
-      );
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-surface-muted) 70%, var(--color-background)),
+      var(--color-background) 24rem
+    );
   }
 
   /* Safe-area helpers for sticky/fixed UI. */
@@ -745,18 +762,4 @@
 
 [dir="rtl"] .t-page {
   letter-spacing: 0;
-}
-
-[dir="rtl"] .page-wash {
-  background-image:
-    radial-gradient(
-      60rem 22rem at 92% -30%,
-      color-mix(in oklab, var(--color-primary) 14%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      45rem 18rem at 5% -60%,
-      color-mix(in oklab, var(--color-secondary) 45%, transparent),
-      transparent 70%
-    );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useAuthStatus, useMe } from 'app-frontend';
+import type { ProfileSnapshot } from 'app-domain';
+import { useAuthState } from 'app-frontend';
 import type { Id, VerifiedClassAccess } from 'app-shared';
 import { useMemo, useSyncExternalStore } from 'react';
 
@@ -135,7 +136,7 @@ export interface StudentAccess {
   isAdmin: boolean;
   /** True while auth/profile bootstrap is unresolved; do not show class-code gates. */
   loading: boolean;
-  profile: ReturnType<typeof useMe>['data'];
+  profile: ProfileSnapshot | undefined;
   guestClass: GuestClass | null;
   /** Effective class: account class when signed in, verified local class otherwise. */
   classId: Id | null;
@@ -156,30 +157,32 @@ export function useStudentAccess(): StudentAccess {
     hydrationSnapshot,
     hydrationServerSnapshot,
   );
-  const signedIn = useAuthStatus();
-  const { data: profile, isPending, isFetching, isError } = useMe();
+  const { status: authStatus, profile } = useAuthState();
   const guestClass = useGuestClass();
 
-  // First client paint must match server snapshot and avoid confusing guest UI
-  // while auth/profile adapters bootstrap from local storage.
-  if (!hydrated) {
-    return {
-      mode: 'loading',
-      signedIn: false,
-      isGuest: false,
-      isAdmin: false,
-      loading: true,
-      profile: undefined,
-      guestClass: null,
-      classId: null,
-      className: null,
-      enrollmentCode: null,
-      hasClass: false,
-      needsClass: false,
-    };
+  const unresolved: StudentAccess = {
+    mode: 'loading',
+    signedIn: false,
+    isGuest: false,
+    isAdmin: false,
+    loading: true,
+    profile: undefined,
+    guestClass: null,
+    classId: null,
+    className: null,
+    enrollmentCode: null,
+    hasClass: false,
+    needsClass: false,
+  };
+
+  // First client paint must match the server snapshot. A session that is still
+  // unresolved (or whose check failed) is not a guest: showing the class gate
+  // there would claim the viewer is signed out when we simply do not know yet.
+  if (!hydrated || authStatus === 'initializing' || authStatus === 'error') {
+    return unresolved;
   }
 
-  if (!signedIn) {
+  if (authStatus === 'unauthenticated') {
     return {
       mode: 'guest',
       signedIn: false,
@@ -196,31 +199,25 @@ export function useStudentAccess(): StudentAccess {
     };
   }
 
-  const isAdmin = profile?.role === 'admin';
-  const isStudent = Boolean(profile);
-  const loading = !profile && (isPending || isFetching || !isError);
+  // `authenticated` means the server returned a profile; guard defensively so
+  // a missing profile is a loading state, never a fake signed-in user.
+  if (!profile) return unresolved;
 
-  let mode: StudentMode = 'guest';
-  if (loading) {
-    mode = 'loading';
-  } else if (isAdmin) {
-    mode = 'admin';
-  } else if (isStudent) {
-    mode = 'student';
-  }
+  const isAdmin = profile.role === 'admin';
+  const mode: StudentMode = isAdmin ? 'admin' : 'student';
 
   return {
     mode,
     signedIn: true,
     isGuest: false,
     isAdmin,
-    loading,
+    loading: false,
     profile,
     guestClass,
-    classId: profile?.classId ?? null,
+    classId: profile.classId ?? null,
     className: null,
     enrollmentCode: null,
-    hasClass: isAdmin || Boolean(profile?.classId),
-    needsClass: !isAdmin && !loading && Boolean(profile) && !profile?.classId,
+    hasClass: isAdmin || Boolean(profile.classId),
+    needsClass: !isAdmin && !profile.classId,
   };
 }

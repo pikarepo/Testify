@@ -1,5 +1,5 @@
 import type { ClassRoom, Id, Semester } from 'app-shared';
-import { execute, query, queryOne } from '../../../../lib/db';
+import { execute, query, queryOne, requireRow } from '../../../../lib/db';
 import { type ClassRow, type SemesterRow, softRead, toClass, toSemester } from './catalog-shared';
 
 /** Dates are returned as text so the DTO keeps the original `YYYY-MM-DD` form. */
@@ -31,8 +31,11 @@ export async function createSemester(input: {
     [input.code, input.name, input.startsOn ?? null, input.endsOn ?? null],
     'Could not create the semester.',
   );
-  return toSemester(row!);
+  return toSemester(requireRow(row, 'Could not create the semester.'));
 }
+
+/** The only columns this file may write. No other identifier compiles. */
+type WritableColumn = 'code' | 'name' | 'starts_on' | 'ends_on' | 'is_active' | 'semester_id';
 
 export async function updateSemester(
   id: Id,
@@ -46,7 +49,7 @@ export async function updateSemester(
 ): Promise<Semester> {
   const columns: string[] = [];
   const values: unknown[] = [];
-  const set = (column: string, value: unknown) => {
+  const set = (column: WritableColumn, value: unknown) => {
     values.push(value);
     columns.push(`${column} = $${values.length}`);
   };
@@ -61,7 +64,7 @@ export async function updateSemester(
       [id],
       'Could not update the semester.',
     );
-    return toSemester(existing!);
+    return toSemester(requireRow(existing, 'Could not update the semester.'));
   }
   values.push(id);
   const row = await queryOne<SemesterRow>(
@@ -71,7 +74,7 @@ export async function updateSemester(
     values,
     'Could not update the semester.',
   );
-  return toSemester(row!);
+  return toSemester(requireRow(row, 'Could not update the semester.'));
 }
 
 export async function deleteSemester(id: Id): Promise<void> {
@@ -111,7 +114,7 @@ export async function createClass(input: {
     [input.code, input.name, input.semesterId],
     'Could not create the class.',
   );
-  return toClass(row!);
+  return toClass(requireRow(row, 'Could not create the class.'));
 }
 
 export async function updateClass(
@@ -125,7 +128,7 @@ export async function updateClass(
 ): Promise<ClassRoom> {
   const columns: string[] = [];
   const values: unknown[] = [];
-  const set = (column: string, value: unknown) => {
+  const set = (column: WritableColumn, value: unknown) => {
     values.push(value);
     columns.push(`${column} = $${values.length}`);
   };
@@ -139,7 +142,7 @@ export async function updateClass(
       [id],
       'Could not update the class.',
     );
-    return toClass(existing!);
+    return toClass(requireRow(existing, 'Could not update the class.'));
   }
   values.push(id);
   const row = await queryOne<ClassRow>(
@@ -149,7 +152,7 @@ export async function updateClass(
     values,
     'Could not update the class.',
   );
-  return toClass(row!);
+  return toClass(requireRow(row, 'Could not update the class.'));
 }
 
 export async function deleteClass(id: Id): Promise<void> {

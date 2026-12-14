@@ -473,7 +473,8 @@ export class LocalContentStorage implements ContentStorage {
     }
     const safe = SAFE_ASSIGNMENT_TYPES[fileExtension(file.name)];
     if (!safe) throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
-    const declaredType = (file.type || '').split(';')[0]!.trim().toLowerCase();
+    const [declaredMediaType = ''] = (file.type || '').split(';');
+    const declaredType = declaredMediaType.trim().toLowerCase();
     if (declaredType && !safe.mimeTypes.has(declaredType)) {
       throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
     }

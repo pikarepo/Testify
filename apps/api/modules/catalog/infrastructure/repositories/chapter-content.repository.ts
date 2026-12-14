@@ -1,5 +1,5 @@
 import type { ChapterContent, Id } from 'app-shared';
-import { query, queryOne } from '../../../../lib/db';
+import { query, queryOne, requireRow } from '../../../../lib/db';
 import { CONTENT_COLUMNS, type ContentRow, softRead, toContent } from './catalog-shared';
 
 type Content = ChapterContent & { storagePath: string | null; uploadedBy: string | null };
@@ -37,6 +37,13 @@ export function listContentsInChapters(chapterIds: readonly string[]): Promise<C
   }, 'chapter contents');
 }
 
+/** The DB check allows pdf|link|note only; images and ZIPs ride on those kinds. */
+function toStoredContentKind(kind: ChapterContent['kind']): 'pdf' | 'link' | 'note' {
+  if (kind === 'image') return 'link';
+  if (kind === 'zip') return 'pdf';
+  return kind;
+}
+
 export async function createContent(input: {
   chapterId: Id;
   title: string;
@@ -55,9 +62,8 @@ export async function createContent(input: {
     [
       input.chapterId,
       input.title,
-      // The DB check only allows pdf|link|note: images are stored as links
-      // and ZIPs as pdfs, with mime_type marking them for re-mapping.
-      input.kind === 'image' ? 'link' : input.kind === 'zip' ? 'pdf' : input.kind,
+      // mime_type marks images and ZIPs for re-mapping on read.
+      toStoredContentKind(input.kind),
       input.storagePath ?? null,
       input.url ?? null,
       input.mimeType ?? null,
@@ -66,7 +72,7 @@ export async function createContent(input: {
     ],
     'Could not save chapter content.',
   );
-  return toContent(row!);
+  return toContent(requireRow(row, 'Could not save chapter content.'));
 }
 
 /**

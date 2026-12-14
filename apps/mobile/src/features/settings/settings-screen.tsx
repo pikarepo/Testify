@@ -12,6 +12,7 @@ import { useStudentAccess } from '@/hooks/use-student-access';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { initialsOf } from '@/lib/format';
 import { clearGuestClass } from '@/lib/guest-class';
+import { AppUpdatesCard } from './app-updates-card';
 
 function Row({
   icon,
@@ -130,6 +131,8 @@ export function SettingsScreen() {
         </Card>
 
         <AppearanceCard />
+
+        <AppUpdatesCard />
 
         <Card className="px-4">
           <View className="pt-1">

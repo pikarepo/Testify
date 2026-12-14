@@ -27,6 +27,8 @@ export interface IProfileRepository {
   findByEmail(email: emailType): Promise<ProfileSnapshot | null>;
   listStudents(): Promise<ProfileSnapshot[]>;
   listAll(): Promise<ProfileSnapshot[]>;
+  /** Optional scoped read for pages that only need their own rows. */
+  listByIds?(ids: Id[]): Promise<ProfileSnapshot[]>;
   updateRole(id: Id, role: Role): Promise<ProfileSnapshot | null>;
   /** Compare-and-set only while class_id is NULL. Returns false if already set. */
   setClassroomIfUnset(id: Id, semesterId: Id, classId: Id): Promise<boolean>;

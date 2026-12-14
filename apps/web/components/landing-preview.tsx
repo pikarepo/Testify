@@ -15,8 +15,7 @@ const preview = {
 export function LandingPreview() {
   return (
     <div className="relative">
-      <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-primary/10 via-transparent to-accent/20 blur-2xl" />
-      <Card className="relative overflow-hidden shadow-xl">
+      <Card className="relative overflow-hidden shadow-lift">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2 text-sm font-medium">
             <span className="size-2 rounded-full bg-destructive/70" />
@@ -37,7 +36,7 @@ export function LandingPreview() {
               <div
                 key={option}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm',
+                  'flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm',
                   index === preview.correctOption
                     ? 'border-success/40 bg-success-soft text-success'
                     : 'border-border bg-surface',
@@ -51,7 +50,7 @@ export function LandingPreview() {
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-md bg-muted p-3 text-xs text-muted-foreground">
             <CircleHelp className="size-4 shrink-0" />
             Every answer comes with context, not just a mark.
           </div>

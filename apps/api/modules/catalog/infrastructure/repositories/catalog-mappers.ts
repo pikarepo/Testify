@@ -100,16 +100,21 @@ export function toQuestion(row: QuestionRow): CatalogQuestion {
   } as CatalogQuestion;
 }
 
+/** Images are stored as links and ZIPs as pdfs; the mime type marks them. */
+function resolveContentKind(row: ContentRow): ChapterContent['kind'] {
+  if (row.kind === 'pdf' && row.mime_type === 'application/zip') return 'zip';
+  if (row.kind === 'link' && row.mime_type?.startsWith('image/')) return 'image';
+  return row.kind;
+}
+
 export function toContent(
   row: ContentRow,
 ): ChapterContent & { storagePath: string | null; uploadedBy: string | null } {
-  const isImage = row.kind === 'link' && Boolean(row.mime_type?.startsWith('image/'));
-  const isZip = row.kind === 'pdf' && row.mime_type === 'application/zip';
   return {
     id: row.id,
     chapterId: row.chapter_id,
     title: row.title,
-    kind: isZip ? 'zip' : isImage ? 'image' : row.kind,
+    kind: resolveContentKind(row),
     storagePath: row.storage_path,
     url: row.url,
     mimeType: row.mime_type,

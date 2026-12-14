@@ -3,6 +3,12 @@ import { canonicalText } from 'app-shared';
 import { execute, query, queryOne } from '../../../../lib/db';
 import { normalizeQuestionKind, nullableText } from '../question-kind';
 
+/**
+ * The only columns the extras fallback may write. Payload keys are mapped onto
+ * these names above and never used as SQL identifiers.
+ */
+const IMPORT_PATCH_COLUMNS = ['question_kind', 'expected_answer', 'answer_hint'] as const;
+
 interface ImportQuestionExtraPatch {
   prompt: string;
   patch: Record<string, unknown>;
@@ -141,7 +147,7 @@ async function persistImportQuestionExtras(payload: unknown): Promise<void> {
     }
   }
   for (const group of groups.values()) {
-    const keys = Object.keys(group.patch);
+    const keys = IMPORT_PATCH_COLUMNS.filter((key) => group.patch[key] !== undefined);
     const sets = keys.map((key, index) => `${key} = $${index + 1}::text`).join(', ');
     for (let i = 0; i < group.ids.length; i += 100) {
       await execute(

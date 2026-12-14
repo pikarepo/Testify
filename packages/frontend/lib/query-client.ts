@@ -20,8 +20,13 @@ export function createQueryClient(): QueryClient {
         // Mobile connections drop and recover constantly. Back off with a
         // little jitter so every cached query does not retry in lockstep the
         // moment the radio comes back.
-        retryDelay: (attemptIndex) =>
-          Math.min(1000 * 2 ** attemptIndex, 15_000) + Math.round(Math.random() * 250),
+        retryDelay: (attemptIndex, error) => {
+          // A server that tells us when to retry knows better than the backoff.
+          if (error instanceof HttpError && typeof error.retryAfterMs === 'number') {
+            return Math.min(error.retryAfterMs, 30_000);
+          }
+          return Math.min(1000 * 2 ** attemptIndex, 15_000) + Math.round(Math.random() * 250);
+        },
       },
       mutations: {
         retry: false,

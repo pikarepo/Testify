@@ -1,19 +1,13 @@
 'use client';
 
-import { useAuthStatus, useLogout, useMe } from 'app-frontend/auth';
+import { useAuthState, useLogout } from 'app-frontend/auth';
 
 /**
- * Server-safe signed-in flag. Hydration uses the server snapshot (false), then
- * the browser session is applied on the first post-hydration render.
+ * Auth state for nav bars. `status` is explicit so an unresolved session is
+ * never painted as a signed-out user.
  */
-export function useSignedIn(): boolean {
-  return useAuthStatus();
-}
-
-/** Reactive auth state for nav bars: stays in sync after OAuth and sign-out. */
 export function useAuthView() {
-  const signedIn = useSignedIn();
-  const { data: profile } = useMe();
+  const { status, profile } = useAuthState();
   const logout = useLogout();
 
   // Stay on the current page: the nav and client views update from the auth
@@ -21,9 +15,16 @@ export function useAuthView() {
   const signOut = () => logout.mutate();
 
   return {
-    signedIn,
-    profile,
+    status,
+    signedIn: status === 'authenticated',
+    initializing: status === 'initializing',
+    profile: profile ?? undefined,
     signOut,
     signingOut: logout.isPending,
   };
+}
+
+/** True only after the server confirms a session; false while unresolved. */
+export function useSignedIn(): boolean {
+  return useAuthState().status === 'authenticated';
 }

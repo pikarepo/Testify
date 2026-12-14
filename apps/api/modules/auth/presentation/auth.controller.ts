@@ -10,6 +10,20 @@ import { auth, authPort } from '../infrastructure/better-auth.provider';
 import { consumeMobileHandoffCode } from '../infrastructure/mobile-handoff';
 
 const GOOGLE_RETURN_PATHS = new Set(['/', '/admin']);
+const NATIVE_CALLBACK_PATTERN = /^goquiz:\/\/[^\s]+$/;
+const EXPO_CALLBACK_PATTERN = /^exp:\/\/[^\s]+$/;
+
+/** Only the app's own deep links may receive the handed-off session code. */
+function isTrustedNativeCallback(callback: string | undefined): callback is string {
+  if (!callback) return false;
+  if (NATIVE_CALLBACK_PATTERN.test(callback)) return true;
+  return env.nodeEnv !== 'production' && EXPO_CALLBACK_PATTERN.test(callback);
+}
+
+function withAuthErrorFlag(callback: string): string {
+  const separator = callback.includes('?') ? '&' : '?';
+  return `${callback}${separator}auth=error`;
+}
 
 export class AuthController extends BaseController<AuthAppService> {
   constructor(
@@ -32,16 +46,12 @@ export class AuthController extends BaseController<AuthAppService> {
     // Native apps pass an explicit deep-link callback (e.g. goquiz://auth/callback).
     // It must match a trusted origin/scheme so we never redirect to an arbitrary URL.
     const requestedCallback = c.req.query('callbackURL')?.trim();
-    const isAllowedNative =
-      Boolean(requestedCallback) &&
-      (/^goquiz:\/\/[^\s]+$/.test(requestedCallback!) ||
-        (env.nodeEnv !== 'production' && /^exp:\/\/[^\s]+$/.test(requestedCallback!)));
-    const allowedNativeCallback = isAllowedNative ? requestedCallback! : null;
+    const allowedNativeCallback = isTrustedNativeCallback(requestedCallback)
+      ? requestedCallback
+      : null;
     const origin = (env.betterAuthUrl || new URL(c.req.url).origin).replace(/\/$/, '');
     const callbackURL = allowedNativeCallback ?? `${origin}${next}?auth=google`;
-    const errorCallbackURL = allowedNativeCallback
-      ? `${allowedNativeCallback}${allowedNativeCallback.includes('?') ? '&' : '?'}auth=error`
-      : `${origin}${next}?auth=error`;
+    const errorCallbackURL = withAuthErrorFlag(allowedNativeCallback ?? `${origin}${next}`);
 
     const signInUrl = new URL('/api/auth/sign-in/social', c.req.url);
 

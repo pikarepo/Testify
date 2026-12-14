@@ -10,10 +10,10 @@ function retry(): RetryFn {
   return retryOption as RetryFn;
 }
 
-function delay(): (attemptIndex: number) => number {
+function delay(): (attemptIndex: number, error: unknown) => number {
   const delayOption = createQueryClient().getDefaultOptions().queries?.retryDelay;
   if (typeof delayOption !== 'function') throw new Error('query retryDelay is not a function');
-  return delayOption as (attemptIndex: number) => number;
+  return delayOption as (attemptIndex: number, error: unknown) => number;
 }
 
 describe('query client defaults', () => {
@@ -50,11 +50,26 @@ describe('query client defaults', () => {
     const retryDelay = delay();
 
     for (const attempt of [0, 1, 2, 3, 4, 10]) {
-      const value = retryDelay(attempt);
+      const value = retryDelay(attempt, new Error('anything'));
       const base = Math.min(1000 * 2 ** attempt, 15_000);
       expect(value).toBeGreaterThanOrEqual(base);
       expect(value).toBeLessThanOrEqual(base + 250);
     }
+  });
+
+  test('does not retry a rate-limited request', () => {
+    const shouldRetry = retry();
+    expect(shouldRetry(0, new HttpError(429, 'RATE_LIMITED', 'slow down'))).toBe(false);
+  });
+
+  test('waits for the server-provided Retry-After delay', () => {
+    const retryDelay = delay();
+
+    expect(retryDelay(0, new HttpError(503, 'SERVER_ERROR', 'busy', undefined, 5_000))).toBe(5_000);
+    // A server cannot make the client wait longer than the bounded maximum.
+    expect(retryDelay(0, new HttpError(503, 'SERVER_ERROR', 'busy', undefined, 600_000))).toBe(
+      30_000,
+    );
   });
 
   test('each client is independent', () => {

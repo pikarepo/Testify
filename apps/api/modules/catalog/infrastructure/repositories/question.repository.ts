@@ -29,15 +29,19 @@ interface QuestionPageRow extends QuestionRow {
   __total?: string | number;
 }
 
+/** Columns the shared WHERE clause may compare. */
+type FilterColumn =
+  'subject_id' | 'chapter_id' | 'topic_id' | 'question_kind' | 'type' | 'difficulty';
+
 /** Builds the shared WHERE clause; every fragment is a fixed SQL string. */
 function questionFilter(scope: QuestionListScope): QuestionFilter {
   const clauses: string[] = [];
   const params: unknown[] = [];
-  const eq = (column: string, value: unknown) => {
+  const eq = (column: FilterColumn, value: unknown) => {
     params.push(value);
     clauses.push(`${column} = $${params.length}`);
   };
-  const any = (column: string, values: unknown[], cast: 'uuid' | 'text') => {
+  const any = (column: FilterColumn, values: unknown[], cast: 'uuid' | 'text') => {
     params.push(values);
     clauses.push(`${column} = any($${params.length}::${cast}[])`);
   };
@@ -73,12 +77,21 @@ async function fetchQuestionPage(
   limit: number,
   includeTotal: boolean,
 ): Promise<{ rows: QuestionPageRow[]; count: number | null }> {
-  const params = [...filter.params, limit, offset];
+  const params = [...filter.params];
+  const clauses: string[] = [];
+  if (limit !== Number.MAX_SAFE_INTEGER) {
+    params.push(limit);
+    clauses.push(`limit $${params.length}`);
+  }
+  if (offset > 0) {
+    params.push(offset);
+    clauses.push(`offset $${params.length}`);
+  }
   const rows = await query<QuestionPageRow>(
     `select ${QUESTION_COLUMNS}${includeTotal ? ', count(*) over() as __total' : ''}
        from public.questions ${filter.where}
       order by position asc, id asc
-      limit $${params.length - 1} offset $${params.length}`,
+      ${clauses.join(' ')}`,
     params,
     'Could not load questions.',
   );
@@ -105,20 +118,26 @@ export async function listQuestions(
       return scope.includeTotal ? { items: [], total: 0, limit: scope.limit ?? 0, offset } : [];
     }
 
-    // Page in 500-row windows, including when an explicit limit is supplied.
-    const PAGE_SIZE = 500;
+    const includeTotal = Boolean(scope.includeTotal);
     const requestedLimit = scope.limit ?? Number.MAX_SAFE_INTEGER;
+
+    // A modern schema filters and counts in SQL, so one round trip returns the
+    // whole page. `count(*) over()` gives the total without a second query.
+    if (!inMemoryOnlyFilter) {
+      const { rows, count } = await fetchQuestionPage(filter, offset, requestedLimit, includeTotal);
+      const items = rows.map(toQuestion);
+      if (!includeTotal) return items;
+      return { items, total: count ?? items.length, limit: scope.limit ?? items.length, offset };
+    }
+
+    // Legacy schema without the filter columns: filter rows as they arrive.
+    const PAGE_SIZE = 500;
     const items: CatalogQuestion[] = [];
     let total = 0;
     let pageOffset = offset;
     while (items.length < requestedLimit) {
       const pageLimit = Math.min(PAGE_SIZE, requestedLimit - items.length);
-      const { rows, count } = await fetchQuestionPage(
-        filter,
-        pageOffset,
-        pageLimit,
-        Boolean(scope.includeTotal),
-      );
+      const { rows, count } = await fetchQuestionPage(filter, pageOffset, pageLimit, includeTotal);
       const mapped = rows.map(toQuestion).filter((question) => {
         const kind = (question as { questionKind?: QuestionKindValue }).questionKind;
         const style = normalizeQuestionType(question.type);
@@ -129,15 +148,14 @@ export async function listQuestions(
         );
       });
       items.push(...mapped);
-      if (count !== null && !inMemoryOnlyFilter) total = count;
+      if (count !== null) total = count;
       if (rows.length < pageLimit) break;
-      if (scope.includeTotal && total > 0 && offset + items.length >= total) break;
+      if (total > 0 && offset + items.length >= total) break;
       pageOffset += pageLimit;
     }
     const limit = scope.limit ?? items.length;
-    if (scope.includeTotal) {
-      const effectiveTotal = inMemoryOnlyFilter ? items.length : total || items.length;
-      return { items, total: effectiveTotal, limit, offset };
+    if (includeTotal) {
+      return { items, total: total || items.length, limit, offset };
     }
     return items;
   } catch (error) {
@@ -180,7 +198,11 @@ export async function countQuestionsFromRows(subjectId: Id): Promise<Map<string,
   return counts;
 }
 
-export { countQuestionsBySubject, getQuestionStats } from './question-stats.repository';
+export {
+  countQuestionsBySubject,
+  getQuestionStats,
+  getQuestionStatsForSubjects,
+} from './question-stats.repository';
 export {
   createQuestion,
   createQuestions,

@@ -72,10 +72,8 @@ function fakeRepository(initial: EnrollmentCodeRow = row()) {
       return {
         classes: new Map([[CLASS_ID, classroom.name]]),
         semesters: new Map([[SEMESTER_ID, semester.name]]),
+        classSemesters: new Map([[CLASS_ID, SEMESTER_ID]]),
       };
-    },
-    async findClassSemesterId() {
-      return SEMESTER_ID;
     },
     async findClass(id: string) {
       return id === CLASS_ID ? classroom : null;

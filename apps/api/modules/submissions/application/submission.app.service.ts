@@ -16,6 +16,11 @@ function iso(value: Date | string | null): string | null {
   return value === null ? null : new Date(value).toISOString();
 }
 
+/** Timestamps the schema requires, so callers get a string back. */
+function isoRequired(value: Date | string): string {
+  return new Date(value).toISOString();
+}
+
 /**
  * Non-MCQ paper submissions. Everything written here is student-owned; the
  * assignment rules (class, targeting, deadline, password) are resolved through
@@ -235,8 +240,8 @@ export class SubmissionAppService {
       studentId: row.student_id,
       status: row.status,
       submittedAt: iso(row.submitted_at),
-      createdAt: iso(row.created_at)!,
-      updatedAt: iso(row.updated_at)!,
+      createdAt: isoRequired(row.created_at),
+      updatedAt: isoRequired(row.updated_at),
       ...(row.page_count === undefined ? {} : { pageCount: row.page_count }),
       ...(row.file_path
         ? {
@@ -276,7 +281,7 @@ export class SubmissionAppService {
       pageIndex: page.page_index,
       annotations: page.annotations ?? { strokes: [] },
       annotatedAt: iso(page.annotated_at),
-      createdAt: iso(page.created_at)!,
+      createdAt: isoRequired(page.created_at),
       url: await contentStorage.signedUrl(page.storage_path),
     };
   }

@@ -29,6 +29,7 @@
     "android": {
       "package": "com.goquiz.app",
       "versionCode": 1,
+      "permissions": ["android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b1020"

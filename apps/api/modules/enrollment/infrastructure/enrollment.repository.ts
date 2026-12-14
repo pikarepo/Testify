@@ -21,6 +21,9 @@ export {
   type ResolvedEnrollmentCode,
 } from './enrollment-shared';
 
+/** The only columns `update` may write. No other identifier compiles. */
+type CodeColumn = 'label' | 'is_active' | 'expires_at' | 'max_uses';
+
 export class EnrollmentRepository {
   async list(classId?: Id): Promise<EnrollmentCodeRow[]> {
     const rows = await query<EnrollmentCodeRow>(
@@ -77,10 +80,11 @@ export class EnrollmentRepository {
     return row ? toSemester(row) : null;
   }
 
-  /** Class and semester names for admin listings, keyed by id. */
+  /** Class and semester names for admin listings, plus each class's semester. */
   async contextNames(): Promise<{
     classes: Map<string, string>;
     semesters: Map<string, string>;
+    classSemesters: Map<string, string>;
   }> {
     const [classes, semesters] = await Promise.all([
       query<ClassRow>(`select ${CLASS_COLUMNS} from public.classes`, [], 'Could not load classes.'),
@@ -93,16 +97,8 @@ export class EnrollmentRepository {
     return {
       classes: new Map(classes.map((row) => [row.id, row.name])),
       semesters: new Map(semesters.map((row) => [row.id, row.name])),
+      classSemesters: new Map(classes.map((row) => [row.id, row.semester_id])),
     };
-  }
-
-  async findClassSemesterId(classId: Id): Promise<string | null> {
-    const row = await queryOne<{ semester_id: string }>(
-      'select semester_id from public.classes where id = $1',
-      [classId],
-      'Could not load the class.',
-    );
-    return row?.semester_id ?? null;
   }
 
   async create(input: {
@@ -143,7 +139,7 @@ export class EnrollmentRepository {
   ): Promise<EnrollmentCodeRow> {
     const columns: string[] = [];
     const values: unknown[] = [id];
-    const set = (column: string, value: unknown) => {
+    const set = (column: CodeColumn, value: unknown) => {
       values.push(value);
       columns.push(`${column} = $${values.length}`);
     };

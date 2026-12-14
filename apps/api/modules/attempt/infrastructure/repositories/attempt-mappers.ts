@@ -6,6 +6,11 @@ function iso(value: Date | string | null): string | null {
   return value === null ? null : new Date(value).toISOString();
 }
 
+/** Timestamps the schema requires, so callers get a string back. */
+function isoRequired(value: Date | string): string {
+  return new Date(value).toISOString();
+}
+
 export function serializeDraftAnswers(answers: SubmittedAnswer[]): string {
   if (!Array.isArray(answers)) {
     throw new BadRequestError('Draft answers must be a list.');
@@ -57,7 +62,7 @@ export function toSummary(row: AttemptRow): AttemptSummary {
     wrongCount: row.wrong_count,
     unansweredCount: row.unanswered_count,
     percentage: Number(row.percentage),
-    startedAt: iso(row.started_at)!,
+    startedAt: isoRequired(row.started_at),
     submittedAt: iso(row.submitted_at),
     durationSeconds: row.duration_seconds,
     expiresAt: iso(row.expires_at),

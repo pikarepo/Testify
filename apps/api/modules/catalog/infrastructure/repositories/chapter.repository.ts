@@ -1,5 +1,5 @@
 import type { CatalogChapter, Id } from 'app-shared';
-import { execute, query, queryOne } from '../../../../lib/db';
+import { execute, query, queryOne, requireRow } from '../../../../lib/db';
 import { MAX_LIST_ROWS } from '../../../../lib/pagination';
 import { type ChapterRow, softRead, toChapter } from './catalog-shared';
 
@@ -56,6 +56,18 @@ export async function findChapter(chapterId: Id): Promise<CatalogChapter | null>
   return row ? toChapter(row) : null;
 }
 
+/** Chapters for many ids in one round trip (write-scope validation). */
+export async function findChaptersByIds(chapterIds: readonly string[]): Promise<CatalogChapter[]> {
+  const ids = [...new Set(chapterIds)];
+  if (ids.length === 0) return [];
+  const rows = await query<ChapterRow>(
+    `select ${CHAPTER_SELECT} from public.chapters where id = any($1::uuid[])`,
+    [ids],
+    'Could not load the chapters.',
+  );
+  return rows.map(toChapter);
+}
+
 export async function createChapter(input: {
   subjectId: Id;
   title: string;
@@ -70,8 +82,11 @@ export async function createChapter(input: {
     [input.subjectId, input.title, input.description, input.position, input.weightPercent],
     'Could not create the chapter.',
   );
-  return toChapter(row!);
+  return toChapter(requireRow(row, 'Could not create the chapter.'));
 }
+
+/** The only columns `updateChapter` may write. No other identifier compiles. */
+type ChapterColumn = 'title' | 'description' | 'position' | 'weight_percent';
 
 export async function updateChapter(
   id: Id,
@@ -79,7 +94,7 @@ export async function updateChapter(
 ): Promise<CatalogChapter> {
   const columns: string[] = [];
   const values: unknown[] = [];
-  const set = (column: string, value: unknown) => {
+  const set = (column: ChapterColumn, value: unknown) => {
     values.push(value);
     columns.push(`${column} = $${values.length}`);
   };
@@ -93,7 +108,7 @@ export async function updateChapter(
       [id],
       'Could not update the chapter.',
     );
-    return toChapter(existing!);
+    return toChapter(requireRow(existing, 'Could not update the chapter.'));
   }
   values.push(id);
   const row = await queryOne<ChapterRow>(
@@ -103,7 +118,7 @@ export async function updateChapter(
     values,
     'Could not update the chapter.',
   );
-  return toChapter(row!);
+  return toChapter(requireRow(row, 'Could not update the chapter.'));
 }
 
 export async function deleteChapter(id: Id): Promise<void> {

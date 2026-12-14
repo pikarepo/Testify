@@ -32,6 +32,10 @@ env:
   # ANDROID_VERSION_CODE is resolved per-run in the "Resolve version code"
   # step below from vars.ANDROID_VERSION_CODE (falling back to run_number).
   HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+  # Same mapping trick: the publish step's `if:` tests env, not secrets.*.
+  # Without the token secret the publish step is skipped; the artifact upload
+  # still runs, so distribution never hard-fails on a missing update server.
+  HAS_RELEASE_TOKEN: ${{ secrets.ANDROID_RELEASE_TOKEN != '' }}
 jobs:
   build-apk:
     name: Build Android APK
@@ -237,6 +241,61 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         working-directory: .
+      # Publish the verified APK to the self-hosted update server (apps/api
+      # /app/version/publish). Runs only when the publish token secret is set;
+      # without it the step is skipped and the artifact upload below is the
+      # only distribution. The token is passed via env (never in the URL) and
+      # the raw APK body streams with its metadata in headers, matching the
+      # server contract in apps/api/modules/app-release. A 409 from the server
+      # (duplicate/older versionCode, e.g. a re-run of an older commit) fails
+      # the job loudly instead of silently replacing a newer release.
+      - name: Publish APK to update server
+        if: env.HAS_RELEASE_TOKEN == 'true'
+        env:
+          ANDROID_RELEASE_TOKEN: ${{ secrets.ANDROID_RELEASE_TOKEN }}
+          # Repository variable with the public API origin (no /api suffix is
+          # stripped here; the path is appended). Set it to the same host as
+          # EXPO_PUBLIC_API_URL. Header-only fallback: apps installed from
+          # older builds use their own baked-in server config.
+          ANDROID_UPDATE_BASE_URL: ${{ vars.ANDROID_UPDATE_BASE_URL }}
+        run: |
+          APK=$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
+          if [ -z "$AAPT" ]; then echo "::error::aapt/aapt2 not found in the Android SDK build-tools."; exit 1; fi
+          BADGING=$("$AAPT" dump badging "$APK")
+          PACKAGE_LINE=$(echo "$BADGING" | grep '^package:')
+          VERSION_NAME=$(echo "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          VERSION_CODE=$(echo "$PACKAGE_LINE" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
+            echo "::error::Could not read versionName/versionCode from APK badging."; exit 1;
+          fi
+          SHA256=$(sha256sum "$APK" | awk '{print $1}')
+          BASE="${ANDROID_UPDATE_BASE_URL:-${EXPO_PUBLIC_API_URL%/api}}"
+          BASE="${BASE%/}"
+          URL="$BASE/api/app/version/publish"
+          echo "Publishing $APK (versionName=$VERSION_NAME versionCode=$VERSION_CODE sha256=$SHA256) to $URL"
+          HTTP=$(curl -sS -o "$RUNNER_TEMP/publish-response.json" -w '%{http_code}' \
+            -X POST "$URL" \
+            -H "Authorization: Bearer $ANDROID_RELEASE_TOKEN" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "X-Release-Version: $VERSION_NAME" \
+            -H "X-Release-Code: $VERSION_CODE" \
+            -H "X-Release-Sha256: $SHA256" \
+            --data-binary "@$APK")
+          echo "Publish HTTP $HTTP"
+          cat "$RUNNER_TEMP/publish-response.json" || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "## APK published to update server" >> "$GITHUB_STEP_SUMMARY"
+          echo "- versionName: \`$VERSION_NAME\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- versionCode: \`$VERSION_CODE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256: \`$SHA256\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HTTP" != "201" ]; then
+            echo "::error::APK publish failed with HTTP $HTTP (see response above). If this is a duplicate/older versionCode, bump ANDROID_VERSION_CODE."
+            exit 1
+          fi
+          echo "APK published successfully."
+        working-directory: .
+
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
