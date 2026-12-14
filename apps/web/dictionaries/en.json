@@ -73,6 +73,14 @@
     "howTitle": "A better loop for revision.",
     "howText": "A simple routine that turns mistakes into progress instead of frustration."
   },
+  "appHome": {
+    "badge": "Android app",
+    "titleStart": "Take your practice",
+    "titleEnd": "anywhere.",
+    "description": "Install the Go Quiz Android app on your phone or tablet. Practice with instant feedback, sit timed graded tests, and check your topic-wise progress — the same workspace, in your pocket.",
+    "button": "Get the Android app",
+    "note": "Direct download from this site. Latest version, file size and checksum are shown before you download."
+  },
   "android": {
     "badge": "Android app",
     "downloadTitle": "Download the app",

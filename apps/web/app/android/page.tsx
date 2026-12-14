@@ -9,7 +9,6 @@ import {
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { AndroidDownloadCard } from '@/components/android-download';
-import { AndroidPreview } from '@/components/android-preview';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { Badge } from '@/components/ui/badge';
@@ -136,7 +135,7 @@ export default async function AndroidPage() {
           aria-labelledby="android-download-heading"
           className="container-page py-10 sm:py-14"
         >
-          <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+          <div className="grid items-start gap-8">
             <div className="space-y-4">
               <h2
                 id="android-download-heading"
@@ -152,13 +151,6 @@ export default async function AndroidPage() {
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 <span>{t('android.securityText')}</span>
               </p>
-            </div>
-
-            <div className="space-y-3">
-              <h2 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
-                {t('android.previewTitle')}
-              </h2>
-              <AndroidPreview />
             </div>
           </div>
         </section>
