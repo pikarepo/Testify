@@ -130,7 +130,9 @@ export function createAppReleaseRoutes(store: AndroidReleaseStore) {
   });
 
   routes.post('/publish', async (c) => {
-    const token = env.androidReleaseToken.trim();
+    // Read live so a rotated token takes effect without a restart (and so
+    // tests that set the variable after import are honoured).
+    const token = (process.env.ANDROID_RELEASE_TOKEN ?? env.androidReleaseToken).trim();
     if (!token) {
       return c.json(
         {
