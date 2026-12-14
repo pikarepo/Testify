@@ -1,4 +1,4 @@
-# Android release signing & updates
+# Android release signing, publishing, and in-app updates
 
 ## Why updates used to require uninstalling the old app
 
@@ -34,7 +34,9 @@ certificate.
 Generate the key:
 
 ```bash
-keytool -genkeypair -v -keystore release.keystore -alias goquiz \
+keytool -genkeypair -v \
+  -keystore release.keystore \
+  -alias goquiz \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
@@ -140,3 +142,120 @@ uses the same persistent keystore env as CI — put `ANDROID_KEYSTORE_PATH`,
 APK is debug-signed (test-only, not updatable).
 Merging `test` → `main` (explicit user request only) is what triggers the paid
 GitHub Android build.
+
+## Self-hosted update server (in-app OTA-style updates)
+
+The API hosts the active Android release so installed apps can update
+themselves without the Play Store. Comparisons use `versionCode` (the integer
+build number); `versionName` is display text only.
+
+### Endpoints (mounted at `/api/app/version`)
+
+| Method | Path        | Auth   | Purpose                                                                                                                                   |
+| ------ | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/check`    | none   | `?versionCode=<n>` → `{ available, ..., forceUpdate }` for the active release, or `{ available: false }` when nothing is published        |
+| GET    | `/download` | none   | Streams the active APK (`application/vnd.android.package-archive`) with `X-Release-Version`, `X-Release-Code`, `X-Release-Sha256` headers |
+| POST   | `/publish`  | Bearer | CI only. Raw APK body + `X-Release-Version`, `X-Release-Code`, `X-Release-Sha256` headers                                                 |
+
+Server config (environment):
+
+| Variable                           | Default                           | Meaning                                                                                         |
+| ---------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ANDROID_RELEASE_DIR`              | `apps/api/.local/android-release` | Where the APK and `release.json` live. Production: durable storage that survives deploys.       |
+| `ANDROID_RELEASE_TOKEN`            | empty                             | Bearer token for `POST /publish`. Empty disables publishing (503); check/download keep working. |
+| `ANDROID_RELEASE_MIN_VERSION_CODE` | `1`                               | Lowest versionCode clients may stay on (`forceUpdate` below it).                                |
+| `ANDROID_RELEASE_MAX_BYTES`        | `150000000`                       | Hard cap for one uploaded APK.                                                                  |
+
+Publish guarantees (enforced in `apps/api/modules/app-release/release-store.ts`):
+the APK's SHA-256 must match the header, the file must be a ZIP/APK with an
+`AndroidManifest.xml`, `versionCode` must be strictly greater than the active
+release (duplicates/regressions get 409), the file is stored under a
+server-generated name, metadata commits atomically (`release.json` rename),
+only the active APK is kept, one publish runs at a time (lock file), and
+expired temp uploads are cleaned up. No filesystem path is ever returned to
+a client; the publish endpoint is exempt from the generic 1 MB JSON body cap
+and enforces its own byte cap while streaming to disk.
+
+### CI publishing
+
+`.github/workflows/android.yml` gained a **Publish APK to update server**
+step right after signer verification. It runs only when the
+`ANDROID_RELEASE_TOKEN` secret is set (`HAS_RELEASE_TOKEN` env guard, the
+same pattern as the keystore guard — `if:` cannot read `secrets.*`).
+The step reads `versionName`/`versionCode` from the built APK with `aapt`,
+hashes it with `sha256sum`, and POSTs it to
+`$ANDROID_UPDATE_BASE_URL/api/app/version/publish` (falling back to the
+origin of `EXPO_PUBLIC_API_URL`). A non-201 answer **fails the job** — for a
+duplicate/older code, bump `ANDROID_VERSION_CODE`. Without the secret the
+step is skipped and the artifact upload remains the only distribution.
+
+One-time setup:
+
+1. Generate a long random token and add it as the `ANDROID_RELEASE_TOKEN`
+   repository secret. Set the same value as `ANDROID_RELEASE_TOKEN` in the
+   API's production environment.
+2. Optionally set the `ANDROID_UPDATE_BASE_URL` repository variable (public
+   origin, e.g. `https://api.example.com`). Without it, CI uses the origin
+   of `EXPO_PUBLIC_API_URL`.
+3. Make sure `ANDROID_RELEASE_DIR` points at durable storage in production
+   (the default under `apps/api/.local/` is wiped by ephemeral deploys and
+   would lose the published release).
+
+### On-device behaviour
+
+- **Automatic App Updates** (Settings) defaults to **OFF**. Off means zero
+  version requests — no polling, no background checks. On means exactly one
+  check at app startup, never repeating while the app runs.
+- Manual check/download/install from Settings works regardless of the switch.
+- The client compares `versionCode` only, downloads to the cache, verifies
+  byte size **and** SHA-256 against server metadata (mismatch deletes the
+  file and refuses), then hands the APK to Android's system installer via a
+  FileProvider content URI. Android itself re-verifies package id and
+  signing certificate — a signature mismatch is rejected by the OS and is
+  never bypassed. Nothing installs silently.
+- A banner appears when a newer release exists; `Later` hides it for the
+  run, and the update stays available in Settings. When the running build
+  is below the release's `minimumSupportedVersionCode`, the prompt is marked
+  required and cannot be dismissed.
+
+Setup values the user can change on-device (Settings → Server): the API URL
+(includes `/api`), Auth URL, and Update URL origins. They persist on the
+device (`go-quiz:server-config`), apply immediately, and survive restarts —
+a domain change needs no rebuild. Auto-detection: changing the API URL moves
+Auth/Update with it unless they were set separately. Reset returns to the
+URLs baked into the installed build (`EXPO_PUBLIC_API_URL`).
+
+### Android permissions
+
+`apps/mobile/app.json` declares:
+
+- `android.permission.INTERNET` — API and update traffic.
+- `android.permission.REQUEST_INSTALL_PACKAGES` — required to open the
+  system installer for a downloaded APK. Android asks the user to allow
+  installs from this app the first time; Settings offers a shortcut to that
+  system screen when the installer refuses.
+
+No other new permissions. The FileProvider used for the installer hand-off
+comes from the `expo-file-system` library manifest and exposes only the
+cache file being installed.
+
+### Known limits (honest)
+
+- The server validates ZIP/APK structure and checksum, but cannot verify
+  the APK's signing identity (that needs `apksigner`-grade parsing, which
+  the API deliberately avoids). Signing identity is enforced where it
+  matters: CI verifies the signer against your keystore before publishing,
+  and Android's installer rejects any re-signed package on the device.
+- The device hashes the downloaded APK in memory (base64 decode + pure-TS
+  SHA-256). Fine for normal APK sizes; a 150 MB APK needs substantial RAM
+  headroom on low-end devices.
+- `authBaseUrl` is stored and used as part of the effective config, but the
+  Google sign-in browser URL is built from the API base URL by the shared
+  frontend package, so in practice auth stays on the API origin. Splitting
+  auth onto a different origin needs a frontend auth-URL override.
+- Releases are anonymous: anyone who knows the URL can download the APK.
+  That matches sideload distribution, but do not treat the download endpoint
+  as access-controlled.
+- One API instance/modules in a single filesystem directory: multi-replica
+  deploys need shared storage for `ANDROID_RELEASE_DIR`, or publishing and
+  downloading can disagree between replicas.

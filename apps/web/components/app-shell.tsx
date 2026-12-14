@@ -320,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200 lg:ps-[var(--sidebar-w)]">
         {/* Mobile top bar with the drawer hamburger. */}
-        <header className="sticky top-0 z-30 border-b border-border bg-surface/90 pt-safe-top backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-border bg-surface pt-safe-top lg:hidden">
           <div className="flex h-14 items-center gap-2 px-4 sm:h-16 sm:px-6">
             <button
               ref={menuButtonRef}
@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-controls="app-navigation"
               onClick={() => setOpen(true)}
               className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                'grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                 focusRing,
               )}
             >
@@ -381,7 +381,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Close navigation"
             onClick={() => setOpen(false)}
             className={cn(
-              'grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+              'grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
               focusRing,
             )}
           >

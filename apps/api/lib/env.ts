@@ -79,6 +79,24 @@ export const env = {
   agentMaxPayloadChars: positiveInt(process.env.AGENT_MAX_PAYLOAD_CHARS, 8_000_000),
   /** How long a submitted result may wait for verification + import. */
   agentJobTimeoutMs: positiveInt(process.env.AGENT_JOB_TIMEOUT_MS, 900_000),
+
+  // ── Android self-hosted release (app update server) ───────────────────────
+  /**
+   * Directory that stores the active APK and `release.json`. Defaults to
+   * `apps/api/.local/android-release` so local runs work with no config.
+   * Production must point at durable storage that survives deploys.
+   */
+  androidReleaseDir: process.env.ANDROID_RELEASE_DIR ?? '',
+  /**
+   * Bearer token the CI publish step must present. Empty means publishing is
+   * disabled (every publish is rejected); the public check/download routes
+   * keep working so value is never taken down by a missing token.
+   */
+  androidReleaseToken: process.env.ANDROID_RELEASE_TOKEN ?? '',
+  /** Lowest versionCode a client may stay on. Sent to clients, not enforced here. */
+  androidReleaseMinVersionCode: positiveInt(process.env.ANDROID_RELEASE_MIN_VERSION_CODE, 1),
+  /** Hard cap for one uploaded APK. Defaults to 150 MB. */
+  androidReleaseMaxBytes: positiveInt(process.env.ANDROID_RELEASE_MAX_BYTES, 150_000_000),
 };
 
 /** Dev-only fallback; deployments should set CORS_ORIGIN explicitly. */

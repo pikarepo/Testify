@@ -85,6 +85,22 @@ export function getEnrollmentCode(): string | null {
   }
 }
 
+/**
+ * `Retry-After` may be a number of seconds or an HTTP date. Returns a bounded
+ * wait in milliseconds, or undefined when the header is absent or unusable.
+ */
+function parseRetryAfter(response: Response): number | undefined {
+  const header = response.headers?.get?.('retry-after')?.trim();
+  if (!header) return undefined;
+
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
+
+  const date = Date.parse(header);
+  if (Number.isNaN(date)) return undefined;
+  return Math.max(0, date - Date.now());
+}
+
 /** Shared fetch: cookies provide auth and the timeout guards stalled requests. */
 async function executeRequest(
   endpoint: string,
@@ -248,6 +264,7 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
       error.code ?? 'INTERNAL_ERROR',
       error.message ?? 'An unexpected error occurred',
       error.issues,
+      parseRetryAfter(response),
     );
   }
 
@@ -275,6 +292,8 @@ async function requestBlob(endpoint: string, options: HttpRequestOptions = {}): 
       response.status,
       error.code ?? 'INTERNAL_ERROR',
       error.message ?? `HTTP Error ${response.status}`,
+      undefined,
+      parseRetryAfter(response),
     );
   }
   return response.blob();

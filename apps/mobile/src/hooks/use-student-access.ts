@@ -1,5 +1,5 @@
 import type { ProfileSnapshot } from 'app-domain';
-import { useAuthStatus, useMe } from 'app-frontend';
+import { useAuthState } from 'app-frontend';
 import type { Id } from 'app-shared';
 import { useMemo, useSyncExternalStore } from 'react';
 import { type GuestClass, getGuestClassSnapshot, subscribeGuestClass } from '@/lib/guest-class';
@@ -28,8 +28,7 @@ export interface StudentAccess {
  * except while `/auth/me` is still in flight for an existing session.
  */
 export function useStudentAccess(): StudentAccess {
-  const signedIn = useAuthStatus();
-  const { data: profile, isPending, isFetching, isError } = useMe();
+  const { status, profile } = useAuthState();
   const guestClass = useSyncExternalStore(
     subscribeGuestClass,
     getGuestClassSnapshot,
@@ -37,7 +36,26 @@ export function useStudentAccess(): StudentAccess {
   );
 
   return useMemo(() => {
-    if (!signedIn) {
+    const unresolved: StudentAccess = {
+      mode: 'loading',
+      signedIn: false,
+      isGuest: false,
+      isAdmin: false,
+      loading: true,
+      profile: undefined,
+      guestClass: null,
+      classId: null,
+      className: null,
+      hasClass: false,
+      needsClass: false,
+    };
+
+    // The session is unresolved (still checking or the check failed). Do not
+    // present this as a guest: the class gate would claim the user is signed
+    // out before the server has answered.
+    if (status === 'initializing' || status === 'error') return unresolved;
+
+    if (status === 'unauthenticated') {
       return {
         mode: 'guest',
         signedIn: false,
@@ -53,21 +71,22 @@ export function useStudentAccess(): StudentAccess {
       };
     }
 
-    const loading = !profile && (isPending || isFetching || !isError);
-    const isAdmin = profile?.role === 'admin';
+    if (!profile) return unresolved;
+
+    const isAdmin = profile.role === 'admin';
 
     return {
-      mode: loading ? 'loading' : isAdmin ? 'admin' : 'student',
+      mode: isAdmin ? 'admin' : 'student',
       signedIn: true,
       isGuest: false,
       isAdmin,
-      loading,
+      loading: false,
       profile,
       guestClass,
-      classId: profile?.classId ?? null,
+      classId: profile.classId ?? null,
       className: null,
-      hasClass: isAdmin || Boolean(profile?.classId),
-      needsClass: !isAdmin && !loading && Boolean(profile) && !profile?.classId,
+      hasClass: isAdmin || Boolean(profile.classId),
+      needsClass: !isAdmin && !profile.classId,
     };
-  }, [signedIn, profile, isPending, isFetching, isError, guestClass]);
+  }, [status, profile, guestClass]);
 }

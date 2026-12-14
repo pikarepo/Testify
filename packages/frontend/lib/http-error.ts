@@ -11,6 +11,8 @@ export class HttpError extends Error {
     public readonly code: string,
     message: string,
     public readonly issues?: ApiIssue[],
+    /** Server-provided wait before another attempt, from `Retry-After`. */
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = 'HttpError';
@@ -34,5 +36,10 @@ export class HttpError extends Error {
   /** True when the session is missing or expired. */
   get isAuthError(): boolean {
     return this.status === 401 || this.code === 'UNAUTHORIZED';
+  }
+
+  /** True when the server asked the caller to slow down. */
+  get isRateLimitError(): boolean {
+    return this.status === 429 || this.code === 'RATE_LIMITED';
   }
 }

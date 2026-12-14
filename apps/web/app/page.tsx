@@ -82,32 +82,29 @@ export default async function Home() {
 
       <main className="flex-1 ">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-border">
-          <div className="grid-dots pointer-events-none absolute inset-0 opacity-60" />
-          <div className="pointer-events-none absolute -top-40 right-0 size-[32rem] max-w-full rounded-full bg-primary/10 blur-3xl" />
-          <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-28">
+        <section className="relative overflow-hidden border-b border-border bg-surface">
+          <div className="grid-dots pointer-events-none absolute inset-0 opacity-40" />
+          <div className="container-page relative grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-24">
             <div className="animate-fade-up space-y-7">
-              <Badge variant="primary" className="w-fit px-3 py-1">
+              <Badge variant="primary" className="w-fit px-2.5 py-1 uppercase tracking-[0.02em]">
                 <Sparkles className="size-3.5" />
                 {t('landing.badge')}
               </Badge>
-              <h1 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="text-balance text-[2rem] font-bold leading-[1.08] tracking-[-0.02em] min-[400px]:text-4xl sm:text-5xl sm:leading-[1.05] lg:text-6xl">
                 {t('landing.titleStart')}{' '}
-                <span className="bg-gradient-to-r from-primary to-secondary-foreground bg-clip-text text-transparent">
-                  {t('landing.titleEnd')}
-                </span>
+                <span className="text-primary">{t('landing.titleEnd')}</span>
               </h1>
               <p className="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {t('landing.description')}
               </p>
               <div className="space-y-2">
-                <div className="grid max-w-md grid-cols-2 gap-2 sm:flex sm:max-w-none sm:gap-3">
+                <div className="grid max-w-md gap-2 min-[400px]:grid-cols-2 sm:flex sm:max-w-none sm:gap-3">
                   <Link href="/practice" className={cn(buttonVariants(), 'w-full')}>
                     <Target /> {t('common.practice')}
                   </Link>
                   <Link
                     href="/content"
-                    className={cn(buttonVariants({ variant: 'success' }), 'w-full')}
+                    className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}
                   >
                     <BookOpen /> {t('common.studyContent')}
                   </Link>
@@ -135,17 +132,22 @@ export default async function Home() {
         <LandingStats />
 
         {/* Features */}
-        <section id="platform" className="container-page py-14 sm:py-24">
+        <section id="platform" className="container-page py-12 sm:py-20">
           <div className="max-w-2xl space-y-3">
-            <Badge variant="primary">{t('landing.whyBadge')}</Badge>
-            <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+            <Badge variant="outline" className="uppercase tracking-[0.02em]">
+              {t('landing.whyBadge')}
+            </Badge>
+            <h2 className="text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
               {t('landing.whyTitle')}
             </h2>
             <p className="text-pretty text-muted-foreground">{t('landing.whyText')}</p>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {features.map((feature) => (
-              <Card key={feature.titleKey} className="transition-shadow hover:shadow-md">
+              <Card
+                key={feature.titleKey}
+                className="transition-colors duration-150 hover:border-primary/40"
+              >
                 <CardContent className="space-y-4 pt-5">
                   <div className={cn('grid size-11 place-items-center rounded-lg', feature.accent)}>
                     <feature.icon className="size-5" />
@@ -161,11 +163,13 @@ export default async function Home() {
         </section>
 
         {/* How it works */}
-        <section className="container-page py-14 sm:py-24">
+        <section className="container-page py-12 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12">
             <div className="space-y-3">
-              <Badge variant="primary">{t('landing.howBadge')}</Badge>
-              <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+              <Badge variant="outline" className="uppercase tracking-[0.02em]">
+                {t('landing.howBadge')}
+              </Badge>
+              <h2 className="text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
                 {t('landing.howTitle')}
               </h2>
               <p className="text-pretty text-muted-foreground">{t('landing.howText')}</p>
@@ -174,9 +178,9 @@ export default async function Home() {
               {steps.map((step) => (
                 <div
                   key={step.number}
-                  className="flex gap-4 rounded-xl border border-border bg-card p-4 sm:gap-5 sm:p-5"
+                  className="flex gap-4 rounded-lg border border-border bg-card p-4 sm:gap-5 sm:p-5"
                 >
-                  <span className="text-2xl font-semibold tabular-nums text-primary/90">
+                  <span className="text-2xl font-bold tabular-nums text-primary">
                     {step.number}
                   </span>
                   <div>

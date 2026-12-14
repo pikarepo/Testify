@@ -1166,3 +1166,1117 @@ User-controlled input must always remain data, never executable SQL.
 Achieve this through parameterized queries, strict identifier allowlists, correct validation, least-privilege database permissions, PostgreSQL security controls, and executable regression tests.
 
 **Do not stop after fixing the first vulnerability. Audit the entire application and verify every identified database entry point.**
+
+
+# Task: Production-Grade React Frontend Reliability, Data Synchronization & State Management Refactoring
+
+## Objective
+
+Perform a comprehensive production-level audit and refactoring of all shared frontend packages responsible for:
+
+- React rendering and lifecycle management.
+- Shared React hooks.
+- TanStack React Query (server-state management).
+- API clients and request orchestration.
+- Authentication state synchronization.
+- Mutations and optimistic updates.
+- Query caching and invalidation.
+- Offline support and network recovery.
+- Error handling and loading states.
+- Shared frontend services and state management.
+
+The primary objective is to eliminate frontend behaviors that display incorrect information to users, generate unnecessary API requests, lose mutations, or present inconsistent application states.
+
+**The application must never confidently display incorrect information simply because the frontend implementation appears technically successful.**
+
+Do not assume the existing architecture is correct. Investigate actual runtime behavior, identify root causes, and implement durable fixes.
+
+---
+
+# 1. Critical Problems to Investigate
+
+### A. Incorrect Authentication State
+
+Investigate situations such as:
+
+- A user is already authenticated, but the application initially displays them as logged out.
+- Refreshing or reopening the application suddenly fixes authentication.
+- Different components report different authentication states.
+- Protected queries execute before authentication initialization finishes.
+- API requests are sent without the required authentication credentials.
+- Authentication state becomes stale after token refresh.
+- Logout and login transitions leave old user data in the cache.
+- Multiple components independently initialize authentication.
+
+Requirements:
+
+- Establish a single authoritative authentication state.
+- Implement an explicit authentication initialization lifecycle.
+- Distinguish `initializing`, `authenticated`, `unauthenticated`, and `error`.
+- Never treat an unresolved authentication check as an unauthenticated user.
+- Ensure protected queries wait until authentication is ready.
+- Handle token expiration and refresh without unnecessary concurrent refresh requests.
+- Synchronize authentication changes across all relevant application components.
+- Clear or isolate user-specific cached data during account transitions.
+- Prevent previous users' data from appearing after another user logs in.
+
+### B. Incorrect or Fake Data Display
+
+Investigate cases where:
+
+- UI displays old data after the server has changed.
+- Empty data is displayed while a request is still loading.
+- Failed API requests silently produce empty arrays or default values.
+- Components display fabricated fallback values as actual server data.
+- Cached data is presented as fresh data without verification.
+- API errors are swallowed and the UI reports success.
+- Multiple queries return inconsistent versions of the same resource.
+
+Requirements:
+
+- Never convert API failures into successful empty responses.
+- Keep loading, empty, success, stale, and error states distinct.
+- Preserve previous data only when its stale status is explicitly understood.
+- Never present placeholder or fallback values as authoritative server data.
+- Validate API response structures.
+- Ensure the UI reflects the actual request and synchronization state.
+- Avoid unnecessary component-level copies of server state.
+
+### C. Mutation Reliability
+
+Investigate all mutation workflows, including:
+
+- Create.
+- Update.
+- Delete.
+- Bulk operations.
+- Status changes.
+- Relationship changes.
+- Nested resource updates.
+
+Identify:
+
+- Mutations that appear successful before the server confirms them.
+- Incorrect optimistic updates.
+- Cache updates that modify the wrong query.
+- Missing query invalidation.
+- Race conditions between concurrent mutations.
+- Duplicate submissions.
+- Repeated requests caused by component rerenders.
+- Mutations that disappear after navigation or refresh.
+- Rollback failures after unsuccessful mutations.
+- Partial success incorrectly represented as complete success.
+
+Requirements:
+
+1. Define a consistent mutation lifecycle.
+2. Prevent accidental duplicate submissions.
+3. Handle concurrent mutations deliberately.
+4. Apply optimistic updates only when their behavior is safe and reversible.
+5. Store the previous cache state when optimistic rollback is necessary.
+6. Restore the previous state after mutation failure.
+7. Reconcile optimistic state with the authoritative server response.
+8. Invalidate or update all affected queries.
+9. Prevent stale requests from overwriting newer mutation results.
+10. Ensure success notifications only occur after confirmed success.
+11. Handle partial failures in bulk operations explicitly.
+12. Ensure mutation state remains consistent across component unmounts and navigation.
+
+Do not disable optimistic updates globally. Choose the correct strategy based on the mutation's business behavior.
+
+### D. Excessive API Requests and Server Overload
+
+Investigate why the frontend may overload the backend with unnecessary requests.
+
+Look for:
+
+- Queries triggered on every component render.
+- Unstable query keys.
+- Unstable query functions.
+- Duplicate queries across components.
+- Missing request deduplication.
+- Incorrect `staleTime` and `gcTime`.
+- Excessive polling.
+- Aggressive automatic retries.
+- Focus and reconnect refetch storms.
+- Multiple authentication refresh requests.
+- Cascading query invalidations.
+- Waterfall requests that could be consolidated.
+- Requests triggered by unnecessary effect dependencies.
+- Repeated API calls during navigation.
+- Queries that run before required parameters are available.
+
+Requirements:
+
+- Establish consistent query-key conventions.
+- Reuse shared queries instead of duplicating requests.
+- Configure sensible cache policies based on data volatility.
+- Avoid unnecessary refetching.
+- Prevent uncontrolled polling.
+- Implement bounded retry policies.
+- Do not retry non-retryable errors.
+- Use exponential backoff with jitter where appropriate.
+- Respect server-provided rate-limit and retry information.
+- Deduplicate concurrent requests where appropriate.
+- Cancel obsolete requests using AbortSignal.
+- Avoid invalidating entire query namespaces when only one resource changed.
+- Prevent unnecessary network requests caused by React lifecycle behavior.
+
+**The goal is to reduce backend load without sacrificing data correctness.**
+
+### E. Caching Architecture
+
+Audit the entire caching implementation.
+
+Requirements:
+
+- Establish a consistent caching strategy.
+- Separate user-specific and public data.
+- Define cache lifetimes based on resource behavior.
+- Ensure mutations correctly synchronize affected caches.
+- Prevent stale cache data from overwriting fresh server responses.
+- Prevent cross-user cache leakage.
+- Support pagination and infinite queries correctly.
+- Avoid duplicated cache entries for equivalent resources.
+- Handle application startup and navigation correctly.
+- Ensure cache persistence, if present, is versioned and validated.
+- Never persist sensitive authentication information in an unsafe manner.
+
+Use TanStack Query capabilities properly instead of introducing unnecessary custom caching systems.
+
+### F. Offline Support and Network Recovery
+
+The current application must not assume that the network is always available.
+
+Investigate:
+
+- What happens when the user loses connectivity.
+- What happens when an API request times out.
+- What happens when the network reconnects.
+- Whether pending mutations are lost.
+- Whether requests are repeatedly executed during disconnection.
+- Whether cached data remains available.
+- Whether the application incorrectly displays successful synchronization.
+
+Implement an appropriate offline strategy:
+
+1. Detect online/offline transitions.
+2. Display the network state accurately.
+3. Allow supported screens to display previously cached data.
+4. Clearly distinguish cached data from fresh server data.
+5. Prevent unnecessary requests while offline.
+6. Handle reconnect without triggering request storms.
+7. Support safe mutation queuing where business requirements permit it.
+8. Persist queued mutations when necessary.
+9. Process queued mutations in a controlled manner.
+10. Handle retries, conflicts, expiration, and permanent failures.
+11. Ensure the user can understand whether a change is pending, synchronized, or failed.
+
+Important:
+
+Do not assume every mutation can safely be replayed.
+
+For queued mutations, consider:
+
+- Idempotency.
+- Duplicate execution.
+- Authentication expiration.
+- Resource deletion.
+- Concurrent updates.
+- Server-side validation.
+- Conflict resolution.
+- Mutation ordering.
+- User account changes.
+
+Use server-supported idempotency keys where appropriate. Do not pretend frontend-only mechanisms guarantee exactly-once execution.
+
+### G. React Rendering and Lifecycle Reliability
+
+Audit shared React hooks and rendering services.
+
+Investigate:
+
+- Incorrect useEffect dependencies.
+- Infinite render loops.
+- State updates after unmount.
+- Unnecessary rerenders.
+- Stale closures.
+- Incorrect useMemo and useCallback usage.
+- Duplicate subscriptions.
+- Missing cleanup functions.
+- Race conditions between asynchronous operations.
+- Multiple sources of truth.
+- Derived state that becomes inconsistent.
+- Hooks that conceal API failures.
+
+Requirements:
+
+- Keep hooks predictable and composable.
+- Avoid unnecessary local copies of server state.
+- Use React Query for server state.
+- Use local React state only for genuinely local UI state.
+- Ensure subscriptions and event listeners have correct cleanup.
+- Use stable dependencies.
+- Prevent stale asynchronous operations from updating current UI state.
+- Avoid overengineering memoization.
+
+---
+
+# 2. Establish a Shared Frontend Architecture
+
+Inspect existing shared packages before introducing new abstractions.
+
+Define clear ownership boundaries:
+
+| Responsibility | Authoritative owner |
+|---|---|
+| Authentication lifecycle | Shared authentication service |
+| Server data | TanStack Query |
+| API communication | Shared API client |
+| Local UI state | React state or existing UI-state solution |
+| Mutation lifecycle | Shared mutation conventions |
+| Cache synchronization | Query cache |
+| Network status | Shared network service |
+| Offline mutation queue | Dedicated offline infrastructure |
+| Runtime validation | Existing shared validation schemas |
+
+Avoid having multiple packages independently implement the same responsibility.
+
+Create or improve reusable abstractions only when multiple consumers genuinely need them.
+
+Do not introduce another state-management library simply to solve problems already supported by the existing architecture.
+
+---
+
+# 3. API Client and Request Reliability
+
+Audit the shared API client.
+
+Requirements:
+
+- Consistent request and response handling.
+- Correct authentication header handling.
+- Centralized token refresh coordination.
+- Request cancellation.
+- Timeout handling.
+- Structured error types.
+- Correct distinction between network, authentication, validation, authorization, rate-limit, and server errors.
+- No silently swallowed exceptions.
+- No automatic retries of unsafe mutations.
+- Correct handling of HTTP status codes.
+- Proper handling of empty responses and non-JSON responses.
+- Prevent requests from using stale credentials.
+- Prevent obsolete responses from overwriting current application state.
+
+Avoid unnecessary wrapper layers.
+
+---
+
+# 4. Testing Requirements
+
+Do not consider this task complete because TypeScript compiles or existing tests pass.
+
+Create production-focused tests that reproduce actual user-visible failures.
+
+## Authentication tests
+
+- Existing authenticated session during initial application startup.
+- Authentication initialization delay.
+- Expired access token.
+- Concurrent token refresh attempts.
+- Failed token refresh.
+- Login after logout.
+- Switching between user accounts.
+- Protected query execution before authentication initialization.
+- Cached user data isolation.
+
+## Query and caching tests
+
+- Multiple components requesting the same resource.
+- Cache reuse.
+- Stale data behavior.
+- Background refetch failure.
+- Network disconnection during a request.
+- Reconnection.
+- Request cancellation.
+- Query invalidation.
+- Pagination consistency.
+- Rapid navigation between resources.
+
+## Mutation tests
+
+- Successful mutation.
+- Failed mutation.
+- Duplicate submission.
+- Concurrent updates.
+- Optimistic update rollback.
+- Server response reconciliation.
+- Mutation during navigation.
+- Mutation while offline.
+- Reconnection and queued mutation execution.
+- Duplicate replay prevention.
+- Partial bulk-operation failure.
+
+## Rendering tests
+
+- Loading-to-success transitions.
+- Loading-to-error transitions.
+- Empty-state correctness.
+- Stale-data indicators.
+- Authentication state transitions.
+- Component unmount during asynchronous operations.
+- Rapid state changes.
+- Multiple consumers of shared hooks.
+
+Use deterministic tests with controlled network responses and realistic timing.
+
+Test observable behavior rather than merely checking implementation details.
+
+---
+
+# 5. Performance and Backend Load Validation
+
+Measure the existing implementation before and after refactoring.
+
+Evaluate:
+
+- Total API request count.
+- Duplicate request count.
+- Requests per navigation.
+- Requests per mutation.
+- Authentication refresh frequency.
+- Retry frequency.
+- Cache hit behavior.
+- Unnecessary refetches.
+- Request cancellation.
+- Time to display usable cached data.
+- Network recovery behavior.
+
+Do not optimize by simply increasing cache duration or disabling refetching.
+
+The application must maintain correctness while reducing unnecessary network traffic.
+
+---
+
+# 6. Mandatory Engineering Rules
+
+Follow these rules throughout the task:
+
+- Inspect the entire monorepo before modifying shared packages.
+- Identify every consumer of affected hooks and services.
+- Check existing package boundaries and dependencies.
+- Prefer fixing shared root causes over adding component-specific workarounds.
+- Avoid duplicated implementations.
+- Avoid unnecessary abstractions.
+- No `any`.
+- No non-null assertions.
+- No ignored TypeScript errors.
+- No lint suppression to hide problems.
+- No swallowed errors.
+- No fabricated API data.
+- No silent mutation failures.
+- No unnecessary dependencies.
+- No breaking public APIs without migrating all consumers.
+- Preserve backward compatibility where practical.
+- Use descriptive names and small, focused functions.
+- Keep responsibilities separated.
+- Follow the existing monorepo conventions.
+
+Do not refactor unrelated application features.
+
+---
+
+# 7. Execution Strategy
+
+Work in these phases:
+
+### Phase 1: Discovery
+
+- Inspect all shared frontend packages.
+- Identify authentication, API, query, mutation, cache, and offline implementations.
+- Trace their consumers across applications.
+- Identify duplicated logic and conflicting sources of truth.
+- Document actual defects with reproduction steps.
+
+### Phase 2: Root-Cause Analysis
+
+For every identified problem, document:
+
+- Affected package and file.
+- Actual root cause.
+- User-visible consequences.
+- Backend consequences.
+- Reproduction scenario.
+- Proposed correction.
+- Required regression tests.
+
+Do not confuse symptoms with root causes.
+
+### Phase 3: Architecture Correction
+
+Establish consistent ownership for authentication, server state, requests, mutations, caching, and offline behavior.
+
+### Phase 4: Implementation
+
+Fix shared packages first.
+
+Then migrate every affected consumer application.
+
+Do not leave old and new implementations running in parallel.
+
+### Phase 5: Regression Testing
+
+Run relevant unit tests, integration tests, application tests, type checks, linting, and production builds.
+
+Test real application workflows, not just isolated helper functions.
+
+### Phase 6: Performance Validation
+
+Compare before-and-after network behavior and verify that the backend receives fewer unnecessary requests without sacrificing correctness.
+
+---
+
+# 8. Definition of Done
+
+The task is complete only when:
+
+- Authentication never incorrectly reports logged-out status during initialization.
+- Protected requests wait for authentication readiness.
+- User-specific cache data cannot leak across accounts.
+- Failed requests cannot masquerade as successful empty responses.
+- Mutations reliably update and reconcile affected data.
+- Failed optimistic mutations restore the correct state.
+- Duplicate mutations are appropriately prevented.
+- Query caching behaves consistently.
+- Duplicate and unnecessary API requests are reduced.
+- Retries cannot create uncontrolled server load.
+- Obsolete requests cannot overwrite newer data.
+- Offline state is represented accurately.
+- Supported offline mutations survive application lifecycle changes.
+- Reconnection does not cause request storms.
+- All affected shared-package consumers are migrated.
+- Regression tests cover the identified production bugs.
+- TypeScript, linting, tests, and production builds pass.
+
+# 9. Final Engineering Report
+
+At completion, provide:
+
+1. Shared packages audited.
+2. Root causes identified.
+3. Critical bugs fixed.
+4. Architecture changes.
+5. Files created, modified, and removed.
+6. Applications migrated.
+7. Authentication improvements.
+8. Mutation reliability improvements.
+9. Cache and API request improvements.
+10. Offline support implemented.
+11. Tests added and their results.
+12. Before-and-after performance measurements.
+13. Remaining limitations and known risks.
+
+**Important final instruction:**
+
+Do not report a feature as implemented merely because a helper, hook, interface, or configuration was created.
+
+Verify that the actual applications use it and that the intended behavior works through real application workflows.
+
+Do not claim success without test evidence.
+
+Prioritize data correctness, user trust, mutation integrity, and backend stability over superficial UI improvements.
+
+
+
+# Task: Implement Production-Grade Android Version Control and Self-Hosted OTA Updates
+
+## Objective
+
+Implement a complete, production-ready Android application version-management and update-distribution system.
+
+The architecture must allow:
+
+1. GitHub Actions to automatically publish every new Android release to our main server.
+2. The main server to maintain the latest Android APK.
+3. The Android application to check for updates once when starting, but only when automatic updates are enabled.
+4. Users to download and install updates using Android's native package installer.
+5. Users to configure application server URLs from application settings, including support for legacy installations and changing server domains.
+
+**Important:** The existing Android build workflow already exists. Do not redesign or replace it. Integrate version publishing into the existing workflow.
+
+---
+
+# 1. Repository and Architecture Investigation
+
+Before implementing anything:
+
+- Inspect the existing monorepo structure.
+- Identify the Android application framework and native Android configuration.
+- Inspect the existing Android GitHub Actions build workflow.
+- Identify the main backend API and its deployment architecture.
+- Identify existing environment-variable management.
+- Inspect current authentication and API URL configuration.
+- Identify how application settings are persisted.
+- Inspect the existing Android application version configuration.
+- Identify whether the application already has a download manager or file-provider implementation.
+
+Do not duplicate existing infrastructure.
+
+Follow existing architectural conventions and reuse existing shared packages where appropriate.
+
+Do not introduce another database or unnecessary infrastructure.
+
+---
+
+# 2. Centralized Android Release Storage
+
+The main server must maintain a dedicated directory for Android application releases.
+
+Suggested structure:
+
+`/var/lib/<application>/android/releases/`
+
+The directory should contain:
+
+- Latest production APK.
+- Latest release metadata.
+- APK checksum.
+- Release version information.
+
+The server must maintain one active production release.
+
+Example metadata:
+
+```json
+{
+  "version": "1.5.0",
+  "versionCode": 15,
+  "minimumSupportedVersionCode": 10,
+  "releaseDate": "2026-12-14T12:00:00Z",
+  "apk": {
+    "filename": "application.apk",
+    "size": 25000000,
+    "sha256": "CHECKSUM"
+  }
+}
+```
+
+Requirements:
+
+- Never trust the APK filename to determine its version.
+- Use Android `versionCode` for version comparisons.
+- Use semantic `versionName` for display.
+- Validate APK metadata before publishing.
+- Validate SHA-256 checksums.
+- Ensure the uploaded APK is a valid Android application.
+- Prevent incomplete uploads from becoming active releases.
+- Publish metadata atomically.
+- Do not expose arbitrary filesystem paths through API responses.
+- Store APKs outside publicly writable directories.
+- Restrict write permissions to the deployment process.
+
+---
+
+# 3. GitHub Actions Integration
+
+Extend the existing Android build workflow.
+
+Do not recreate the existing build process.
+
+After a successful production Android build:
+
+1. Obtain the generated APK.
+2. Read its actual `versionName` and `versionCode`.
+3. Calculate its SHA-256 checksum.
+4. Validate the APK.
+5. Upload it to the main server using an authenticated deployment mechanism.
+6. Validate the server's upload response.
+7. Atomically activate the new release.
+8. Remove the previous APK after successful activation.
+
+### Release rules
+
+- Only successful production builds can publish releases.
+- Failed builds must never replace the existing production APK.
+- Prevent concurrent release deployments from corrupting release state.
+- Do not publish builds from untrusted pull requests.
+- Use GitHub Actions secrets for deployment credentials.
+- Never hardcode credentials.
+- Prevent versionCode regressions.
+- Do not publish duplicate versionCodes.
+- Keep deployment logs useful but never expose secrets.
+
+### Automatic cleanup
+
+The main server should retain only the currently active production APK.
+
+After a successful new release:
+
+- Activate the new APK.
+- Verify the active metadata.
+- Delete obsolete APK files.
+- Remove incomplete temporary uploads.
+- Never delete the active APK before the replacement is successfully published.
+
+The existing build workflow must continue working independently of the release-upload step.
+
+---
+
+# 4. Backend Version Management API
+
+Implement a minimal, optimized API using the existing backend architecture.
+
+Suggested endpoints:
+
+### GET `/api/app/version/latest`
+
+Returns public release metadata.
+
+Example:
+
+```json
+{
+  "version": "1.5.0",
+  "versionCode": 15,
+  "minimumSupportedVersionCode": 10,
+  "downloadUrl": "/api/app/version/download",
+  "sha256": "CHECKSUM",
+  "size": 25000000
+}
+```
+
+### GET `/api/app/version/download`
+
+Downloads the currently active APK.
+
+Requirements:
+
+- Stream the APK instead of loading the entire file into memory.
+- Return the correct content type.
+- Return appropriate download headers.
+- Support large APK downloads.
+- Handle interrupted connections.
+- Never expose internal filesystem paths.
+
+### POST `/api/app/version/publish`
+
+Authenticated deployment endpoint for GitHub Actions.
+
+Requirements:
+
+- Strong deployment authentication.
+- Validate uploaded APK metadata.
+- Validate versionCode.
+- Validate checksum.
+- Reject invalid or duplicate releases.
+- Use temporary storage during upload.
+- Atomically activate validated releases.
+- Clean up temporary files.
+- Never allow unauthenticated release publishing.
+
+Avoid unnecessary endpoints and database tables.
+
+Use filesystem-based release storage if it is sufficient for this architecture.
+
+---
+
+# 5. Android Automatic Update Manager
+
+Implement a dedicated, maintainable Android update-management service.
+
+The update manager must execute once per application startup.
+
+It must not execute on every screen render, navigation event, component mount, or API request.
+
+### Startup behavior
+
+When the application starts:
+
+1. Read the persisted automatic-update setting.
+2. If disabled, immediately stop.
+3. Do not make any version API requests.
+4. If enabled, perform one version-check request.
+5. Compare remote `versionCode` with the installed `versionCode`.
+6. If the remote version is newer, make the update available.
+7. If the installed version is already current, do nothing.
+8. If the version endpoint fails, continue normal application startup.
+
+### Critical requirements
+
+- No repeated startup requests.
+- No polling.
+- No unnecessary background services.
+- No update checks when automatic updates are disabled.
+- No blocking the main application startup.
+- No blocking the login screen.
+- No duplicate update dialogs.
+- No automatic download unless the user's update settings explicitly permit it.
+- Handle offline startup gracefully.
+
+Use a proper application-level lifecycle mechanism rather than screen-level effects.
+
+---
+
+# 6. Automatic Update Settings
+
+Add a dedicated setting to the application settings screen.
+
+Setting:
+
+**Automatic App Updates**
+
+Default value: OFF.
+
+When disabled:
+
+- Do not contact the version API.
+- Do not download APKs.
+- Do not schedule update checks.
+- Do not execute update-related network requests.
+
+When enabled:
+
+- Check for updates once on the next application startup.
+- Download a newer release when available.
+- Notify the user when the update is ready.
+- Offer installation through Android's native installer.
+
+Persist this setting locally.
+
+The setting must survive:
+
+- Application restarts.
+- User logout.
+- Application navigation.
+- Process recreation.
+
+Changing the setting must immediately update the behavior of the update manager.
+
+Do not confuse automatic update checking with permission to silently install applications.
+
+---
+
+# 7. Native Android APK Download and Installation
+
+Use the native Android installation mechanism.
+
+The intended experience:
+
+1. Application detects a newer version.
+2. Application downloads the APK.
+3. Download is stored in an appropriate application-managed location.
+4. Verify the downloaded file's SHA-256 checksum.
+5. Verify that the APK is valid.
+6. Verify that the package identifier matches the currently installed application.
+7. Verify that the APK signing certificate matches the installed application's signing identity.
+8. Open the Android native package installer.
+9. Android displays the installation confirmation.
+10. User confirms installation.
+11. Android installs the update.
+
+### Installation requirements
+
+- Use Android's native `PackageInstaller` or an appropriate secure installation intent.
+- Configure `FileProvider` correctly if using file-based installation intents.
+- Handle Android package-installation permission requirements.
+- Handle users who have disabled installation from the application's source.
+- Never attempt to bypass Android installation security.
+- Never silently install APKs.
+- Do not request unnecessary permissions.
+- Handle download progress.
+- Handle insufficient storage.
+- Handle interrupted downloads.
+- Handle invalid APKs.
+- Handle installation cancellation.
+- Handle signature mismatches.
+- Handle installation failure.
+- Clean up obsolete downloaded APK files.
+
+### Important
+
+An update must use the same Android application ID and compatible signing certificate as the installed application.
+
+Never generate a new signing identity for production updates.
+
+The existing Android signing configuration must remain unchanged.
+
+---
+
+# 8. Legacy Application and Server Configuration
+
+Add a dedicated settings section for server configuration.
+
+The goal is to support older installations and allow users to migrate when the backend domain changes.
+
+Users must be able to configure the public server URLs without rebuilding the application.
+
+### Required settings
+
+- Main API Base URL.
+- Authentication Server Base URL.
+- Application Update Server Base URL, if separate.
+
+Do not assume all URLs must use the same domain.
+
+Some installations may use a single server for everything; others may use separate API, authentication, and update servers.
+
+### Example
+
+```text
+Main API:
+https://api.example.com
+
+Authentication Server:
+https://auth.example.com
+
+Update Server:
+https://updates.example.com
+```
+
+### Configuration behavior
+
+- Provide a settings screen to edit these URLs.
+- Persist the configuration locally.
+- Validate URLs before saving.
+- Require HTTPS in production.
+- Support custom ports where appropriate.
+- Normalize trailing slashes.
+- Reject malformed URLs.
+- Prevent insecure HTTP configurations in production.
+- Provide a connection-test action.
+- Provide a reset-to-default action.
+- Show clear errors when a server is unreachable.
+
+### Single source of truth
+
+All network clients must use the current persisted configuration.
+
+Do not independently hardcode base URLs in:
+
+- API clients.
+- Authentication clients.
+- React Query services.
+- Update services.
+- Shared frontend packages.
+- Individual screens.
+
+Implement a centralized configuration provider.
+
+When configuration changes:
+
+- Update the relevant API clients.
+- Update authentication requests.
+- Update update-server requests.
+- Invalidate obsolete cached configuration-dependent data.
+- Avoid continuing to send requests to an old domain.
+- Handle authentication sessions appropriately when the authentication server changes.
+
+Do not require an application rebuild simply because a public server domain changes.
+
+---
+
+# 9. Default Configuration and Legacy Compatibility
+
+Maintain sensible production defaults using the existing public environment configuration.
+
+The application should work normally on a fresh installation without requiring manual server configuration.
+
+However, users must be able to override these defaults through settings.
+
+Support:
+
+1. Fresh installation using compiled public defaults.
+2. Existing installation using previously configured URLs.
+3. Legacy installations requiring a new API URL.
+4. Migration from an old server domain to a new domain.
+5. Separate API and authentication domains.
+6. Updating configuration without reinstalling the application.
+
+Do not overwrite a user's saved configuration during normal application upgrades.
+
+Provide a safe configuration migration strategy for older application versions.
+
+Do not store private API secrets or deployment credentials inside the Android application.
+
+---
+
+# 10. Security Requirements
+
+Treat the APK distribution system as a security-sensitive production component.
+
+Implement:
+
+- HTTPS-only production communication.
+- Authenticated release publishing.
+- SHA-256 APK integrity verification.
+- Android package identity verification.
+- Signing certificate verification.
+- Strict versionCode validation.
+- Safe temporary-file handling.
+- Path traversal protection.
+- Upload size limits.
+- Download error handling.
+- No arbitrary APK installation from untrusted URLs.
+- No execution of downloaded files.
+- No exposed server filesystem paths.
+- No sensitive information in logs.
+
+A checksum verifies file integrity, not publisher authenticity. The Android signing identity must also be verified.
+
+Never weaken Android's existing signing or installation security.
+
+---
+
+# 11. Performance and Resource Optimization
+
+This system must remain lightweight.
+
+Avoid:
+
+- Polling.
+- Continuous background services.
+- Unnecessary database storage.
+- Repeated metadata requests.
+- Loading APKs entirely into memory.
+- Multiple update managers.
+- Multiple startup listeners.
+- Repeated configuration initialization.
+- Unnecessary application dependencies.
+
+Prefer:
+
+- One startup check.
+- Small JSON metadata responses.
+- Streaming downloads.
+- Local persistent settings.
+- Native Android installation facilities.
+- Centralized API configuration.
+- Atomic release publication.
+
+The application must remain fully functional when the update server is offline.
+
+---
+
+# 12. Testing Requirements
+
+Write tests for actual production behavior.
+
+### Backend tests
+
+- Latest-version metadata.
+- APK download.
+- Invalid APK rejection.
+- Invalid checksum rejection.
+- Invalid versionCode rejection.
+- Duplicate release rejection.
+- Unauthenticated publishing.
+- Interrupted upload.
+- Atomic release activation.
+- Cleanup after successful publishing.
+- Previous release preservation after failed publishing.
+
+### Android tests
+
+- Automatic updates disabled: zero update API requests.
+- Automatic updates enabled: exactly one startup check.
+- Application startup remains non-blocking.
+- Current version: no download.
+- Newer version: download begins.
+- Older remote version: no downgrade.
+- Invalid checksum: installation blocked.
+- Signing mismatch: installation blocked.
+- Package mismatch: installation blocked.
+- Installation cancellation.
+- Installation failure.
+- Offline startup.
+- Application restart.
+- Logout and login.
+- Configuration persistence.
+- API domain migration.
+- Authentication domain migration.
+- Update server domain migration.
+- Legacy configuration migration.
+
+### CI tests
+
+Verify that:
+
+- A successful Android build publishes the APK.
+- A failed build does not replace the active release.
+- Concurrent publishing cannot corrupt release metadata.
+- Old APKs are cleaned up after successful activation.
+- The existing Android build workflow continues to work.
+
+---
+
+# 13. Implementation Boundaries
+
+Do not unnecessarily modify unrelated application features.
+
+Do not redesign the existing CI pipeline.
+
+Do not introduce another backend framework.
+
+Do not introduce a new database.
+
+Do not duplicate API clients or configuration providers.
+
+Do not create a separate update architecture for individual screens.
+
+Do not introduce abstractions that do not provide actual architectural value.
+
+Use the existing project conventions, strict TypeScript rules, and existing dependency versions.
+
+No `any`, no non-null assertions, no ignored lint errors, and no fake implementations.
+
+---
+
+# 14. Final Deliverables
+
+Implement the complete working system, not just documentation or placeholder code.
+
+Provide:
+
+1. Centralized Android version-management API.
+2. Secure APK storage and release publication.
+3. Integration with the existing GitHub Actions Android build workflow.
+4. Automatic update manager.
+5. Default-disabled automatic-update setting.
+6. Native Android APK download and installation.
+7. Configurable API URL settings.
+8. Configurable authentication server URL settings.
+9. Configurable update server URL.
+10. Legacy application configuration migration.
+11. Backend and Android tests.
+12. Required server deployment configuration.
+13. Updated environment-variable documentation.
+14. Release publishing documentation.
+15. Android installation and permission documentation.
+
+## Final Verification
+
+After implementation:
+
+- Run relevant tests.
+- Run type checking.
+- Run linting.
+- Run the existing Android build.
+- Verify the existing CI workflow.
+- Verify the server release process.
+- Verify that disabling automatic updates produces zero update API requests.
+- Verify a complete new-version publication and installation lifecycle.
+
+Do not claim completion based on files being created.
+
+Report:
+
+- Files created.
+- Files modified.
+- API endpoints implemented.
+- Android components implemented.
+- Existing CI workflow changes.
+- Tests actually executed and their results.
+- Remaining limitations.
+- Exact manual steps required for production deployment.
+
+**Definition of Done:** A new Android build produced by the existing GitHub Actions workflow is automatically published to the main server, the installed application checks for that release once at startup when automatic updates are enabled, downloads and verifies the new APK, and opens Android's native installer for user-confirmed installation. Users can also change their API and authentication server URLs without rebuilding the application.

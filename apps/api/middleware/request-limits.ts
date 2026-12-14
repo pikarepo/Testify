@@ -11,6 +11,13 @@ const MAX_QUERY_STRING_LENGTH = 2_048;
 const MAX_PARAM_LENGTH = 512;
 const MAX_PARAM_COUNT = 50;
 const MAX_QUERY_PARAM_COUNT = 100;
+// The Android release publish endpoint uploads a raw APK (see
+// modules/app-release). It carries the release token, streams the body to
+// disk, and enforces its own byte cap and checksum, so the generic 1 MB JSON
+// cap must not reject it. Matched on a path suffix so the exemption survives
+// a different mount prefix.
+const RELEASE_PUBLISH_SUFFIX = '/app/version/publish';
+const APK_CONTENT_TYPE = 'application/vnd.android.package-archive';
 
 function tooLarge(c: Context<AppEnv>, message: string) {
   return c.json(
@@ -92,6 +99,15 @@ export function jsonBodyLimit(maxSize = DEFAULT_MAX_BODY_BYTES) {
 
   return createMiddleware<AppEnv>(async (c, next) => {
     const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
+    const isApkPublish =
+      new URL(c.req.url).pathname.endsWith(RELEASE_PUBLISH_SUFFIX) &&
+      (contentType.startsWith(APK_CONTENT_TYPE) ||
+        contentType.startsWith('application/octet-stream'));
+    if (isApkPublish) {
+      // The publish route reads the stream itself and caps bytes while
+      // writing; no generic body limit is applied here.
+      return next();
+    }
     if (contentType.startsWith('multipart/form-data')) {
       return multipartCeiling(c, next);
     }

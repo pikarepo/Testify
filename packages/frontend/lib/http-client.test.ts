@@ -125,6 +125,39 @@ describe('errors', () => {
     expect(error.isAuthError).toBe(false);
   });
 
+  test('surfaces Retry-After on a rate-limited response', async () => {
+    mockFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: 'RATE_LIMITED', message: 'Too many requests' },
+          }),
+          { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '2' } },
+        ),
+    );
+
+    const error = (await http.get('/catalog/semesters').catch((cause) => cause)) as HttpError;
+
+    expect(error.status).toBe(429);
+    expect(error.isRateLimitError).toBe(true);
+    expect(error.retryAfterMs).toBe(2_000);
+  });
+
+  test('ignores an unparseable Retry-After header', async () => {
+    mockFetch(
+      () =>
+        new Response(JSON.stringify({ success: false, error: { code: 'SERVER_ERROR' } }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': 'soon' },
+        }),
+    );
+
+    const error = (await http.get('/catalog/semesters').catch((cause) => cause)) as HttpError;
+    expect(error.status).toBe(503);
+    expect(error.retryAfterMs).toBeUndefined();
+  });
+
   test('honours success:false even when the transport status is 200', async () => {
     mockFetch(() => json({ success: false, error: { code: 'FORBIDDEN', message: 'No access' } }));
 

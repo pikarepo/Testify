@@ -11,13 +11,13 @@ import { useAuthView } from '@/lib/use-auth-view';
 
 /** Minimal top bar: brand on the left, page title and account on the right. */
 export function SiteHeader() {
-  const { signedIn, profile, signOut, signingOut } = useAuthView();
+  const { signedIn, initializing, profile, signOut, signingOut } = useAuthView();
   const firstName = profile?.fullName?.trim().split(/\s+/)[0];
   const t = useT();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="container-page flex h-14 items-center justify-between gap-2 sm:h-12 sm:gap-4">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-surface">
+      <div className="container-page flex h-14 items-center justify-between gap-2 sm:gap-4">
         <Brand />
 
         <div className="flex items-center gap-1 sm:gap-2">
@@ -33,7 +33,11 @@ export function SiteHeader() {
             <LayoutDashboard />
             <span className="hidden sm:inline">{t('common.dashboard')}</span>
           </Link>
-          {signedIn ? (
+          {initializing ? (
+            // The session is still being checked. Reserve the space instead of
+            // showing a "Sign in" prompt that may be wrong.
+            <span className="size-10" aria-hidden />
+          ) : signedIn ? (
             <>
               <span className="hidden max-w-28 truncate text-xs font-medium sm:inline">
                 {firstName ?? t('common.account')}
@@ -57,7 +61,7 @@ export function SiteHeader() {
               aria-label={t('common.signIn')}
             >
               <LogIn />
-              <span className="hidden sm:inline">{t('common.signIn')}</span>
+              <span className="hidden min-[380px]:inline">{t('common.signIn')}</span>
             </Button>
           )}
         </div>

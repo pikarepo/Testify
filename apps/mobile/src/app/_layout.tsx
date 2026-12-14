@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AccessRuntime } from '@/features/access/access-runtime';
 import { ClassGate } from '@/features/access/class-gate';
+import { AppUpdateBanner } from '@/features/app-update/app-update-banner';
 import { AppProviders } from '@/providers/app-providers';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -25,6 +26,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <AccessRuntime />
+      <AppUpdateBanner />
       <ClassGate>
         <Stack screenOptions={{ headerShown: false }} />
       </ClassGate>
