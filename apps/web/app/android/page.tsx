@@ -1,10 +1,4 @@
-import {
-  BadgeCheck,
-  ChartNoAxesCombined,
-  ChevronDown,
-  CircleHelp,
-  Smartphone,
-} from 'lucide-react';
+import { BadgeCheck, ChartNoAxesCombined, ChevronDown, CircleHelp, Smartphone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { AndroidDownloadCard } from '@/components/android-download';
