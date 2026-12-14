@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChartNoAxesCombined,
   CircleHelp,
+  Smartphone,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -130,6 +131,38 @@ export default async function Home() {
         </section>
 
         <LandingStats />
+
+        {/* Android app */}
+        <section
+          aria-labelledby="android-home-heading"
+          className="border-b border-border bg-surface"
+        >
+          <div className="container-page py-12 sm:py-20">
+            <div className="max-w-2xl space-y-5">
+              <Badge variant="primary" className="w-fit px-2.5 py-1 uppercase tracking-[0.02em]">
+                <Smartphone className="size-3.5" aria-hidden />
+                {t('appHome.badge')}
+              </Badge>
+              <h2
+                id="android-home-heading"
+                className="text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl"
+              >
+                {t('appHome.titleStart')}{' '}
+                <span className="text-primary">{t('appHome.titleEnd')}</span>
+              </h2>
+              <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
+                {t('appHome.description')}
+              </p>
+              <Link
+                href="/android"
+                className={cn(buttonVariants({ size: 'lg' }), 'w-full min-[400px]:w-auto')}
+              >
+                <Smartphone /> {t('appHome.button')}
+              </Link>
+              <p className="text-xs text-muted-foreground">{t('appHome.note')}</p>
+            </div>
+          </div>
+        </section>
 
         {/* Features */}
         <section id="platform" className="container-page py-12 sm:py-20">

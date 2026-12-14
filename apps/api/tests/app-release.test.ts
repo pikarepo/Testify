@@ -308,6 +308,42 @@ describe('app version routes', () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array(bytes));
   });
 
+  test('latest returns the active release, or 404 before any publish', async () => {
+    const app = await makeApp();
+    const missing = await app.request('/api/app/version/latest');
+    expect(missing.status).toBe(404);
+    expect(((await missing.json()) as { error: { code: string } }).error.code).toBe('NO_RELEASE');
+
+    const bytes = makeApk();
+    const digest = sha256Hex(bytes);
+    await store.publish({
+      versionName: '2.0.0',
+      versionCode: 5,
+      sha256: digest,
+      minimumSupportedVersionCode: 3,
+      body: bodyOf(bytes),
+    });
+
+    const res = await app.request('/api/app/version/latest');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      success: boolean;
+      data: Record<string, unknown>;
+    };
+    expect(body.success).toBe(true);
+    expect(body.data).toEqual({
+      version: '2.0.0',
+      versionCode: 5,
+      minimumSupportedVersionCode: 3,
+      releaseDate: '2026-01-01T00:00:00.000Z',
+      downloadUrl: '/api/app/version/download',
+      apk: { size: bytes.length, sha256: digest },
+    });
+    // The stored filename (a server path fragment) is never exposed.
+    expect(JSON.stringify(body)).not.toContain('.apk');
+    expect(JSON.stringify(body)).not.toContain(root);
+  });
+
   test('download is 404 before any release exists', async () => {
     const app = await makeApp();
     const res = await app.request('/api/app/version/download');

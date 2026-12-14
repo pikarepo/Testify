@@ -17,6 +17,7 @@ const MAX_VERSION_CODE = 2_100_000_000;
  * Self-hosted Android release endpoints, mounted at `/api/app/version`:
  *
  *   GET  /check?versionCode=<n>  public; tells a client whether an update exists
+ *   GET  /latest                 public; active release for the website download page
  *   GET  /download               public; streams the active APK
  *   POST /publish                CI only; Bearer ANDROID_RELEASE_TOKEN, raw APK body
  *
@@ -84,6 +85,46 @@ export function createAppReleaseRoutes(store: AndroidReleaseStore) {
           available: updateAvailable,
           ...metadata,
           forceUpdate: current < metadata.minimumSupportedVersionCode && updateAvailable,
+        },
+      },
+      200,
+    );
+  });
+
+  routes.get('/latest', async (c) => {
+    let metadata: AndroidReleaseMetadata | null;
+    try {
+      metadata = await store.readActive();
+    } catch {
+      return c.json(
+        {
+          success: false,
+          error: { code: 'STORAGE_FAILURE', message: 'The active release could not be read.' },
+        },
+        500,
+      );
+    }
+
+    if (!metadata) {
+      return c.json(
+        {
+          success: false,
+          error: { code: 'NO_RELEASE', message: 'No Android release has been published yet.' },
+        },
+        404,
+      );
+    }
+
+    return c.json(
+      {
+        success: true,
+        data: {
+          version: metadata.version,
+          versionCode: metadata.versionCode,
+          minimumSupportedVersionCode: metadata.minimumSupportedVersionCode,
+          releaseDate: metadata.releaseDate,
+          downloadUrl: '/api/app/version/download',
+          apk: { size: metadata.apk.size, sha256: metadata.apk.sha256 },
         },
       },
       200,

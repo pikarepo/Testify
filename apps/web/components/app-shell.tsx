@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Brand } from '@/components/brand';
+import { FullscreenToggle } from '@/components/fullscreen-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/workspace/primitives';
@@ -341,6 +342,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="min-w-0 flex-1 truncate text-fluid-2xs font-medium text-muted-foreground">
               {activeItem?.label ?? 'Workspace'}
             </span>
+            <FullscreenToggle />
             <ThemeToggle />
           </div>
         </header>

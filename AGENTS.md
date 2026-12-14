@@ -2277,3 +2277,349 @@ Report:
 - Exact manual steps required for production deployment.
 
 **Definition of Done:** A new Android build produced by the existing GitHub Actions workflow is automatically published to the main server, the installed application checks for that release once at startup when automatic updates are enabled, downloads and verifies the new APK, and opens Android's native installer for user-confirmed installation. Users can also change their API and authentication server URLs without rebuilding the application.
+
+# Task: Build a Production-Quality Android Application Download Page
+
+## Objective
+
+Create a dedicated public Android application download experience on the main website.
+
+The page should provide a Google Play Store-like application listing experience while following our existing website's design system, components, typography, themes, spacing, and responsive layout.
+
+Users must be able to visit the page, view application information, see the latest available version, and download the Android APK directly from our main server.
+
+This page must integrate with the previously implemented centralized Android version-management API.
+
+**Important:** This is a public application-download page, not an application inside the existing workspace.
+
+---
+
+# 1. Route and Application Architecture
+
+Create a dedicated public route:
+
+`/android`
+
+This route must:
+
+- Exist outside the workspace route hierarchy.
+- Not appear in workspace navigation.
+- Not appear in workspace sidebar menus.
+- Not require workspace authentication.
+- Be accessible to logged-out visitors.
+- Work independently of workspace initialization.
+- Follow the existing application routing conventions.
+- Avoid modifying unrelated workspace routes.
+
+The page should be part of the existing main web application rather than a separate application or deployment.
+
+Use the appropriate existing public-layout architecture.
+
+Do not introduce a new frontend framework or duplicate the existing application shell.
+
+---
+
+# 2. Application Listing Design
+
+Build a polished application listing page inspired by the information hierarchy of Google Play Store.
+
+Do not copy Google's branding or interface exactly.
+
+Use our application's actual branding and design system.
+
+### Application header
+
+Display:
+
+- Application icon.
+- Application name.
+- Short application description.
+- Developer or publisher name.
+- Current release version.
+- Android platform indicator.
+- Application category.
+
+### Primary download section
+
+Provide a prominent:
+
+**Download APK**
+
+Display:
+
+- Latest version.
+- APK file size.
+- Release date.
+- Android compatibility information, if available.
+- Download button.
+- Download progress when downloading.
+
+The download button must retrieve the currently active production APK through the version-management API.
+
+Never hardcode APK filenames or versions.
+
+### Additional information
+
+Include sections for:
+
+- About this application.
+- Key application features.
+- Latest release information.
+- Minimum supported Android version.
+- Installation instructions.
+- Security and APK verification information.
+
+Only display information that is actually supported by the project.
+
+Do not invent application ratings, review counts, downloads, awards, or testimonials.
+
+---
+
+# 3. Application Screenshots and Preview
+
+Create an attractive screenshot gallery using actual application screenshots.
+
+Requirements:
+
+- Reuse existing project screenshots or assets when available.
+- Do not fabricate application screenshots.
+- Support responsive image presentation.
+- Support viewing screenshots at larger sizes.
+- Optimize image loading.
+- Avoid large layout shifts.
+
+If screenshots are not available, implement the gallery structure without fake content.
+
+---
+
+# 4. Download Integration
+
+Integrate directly with the centralized version API.
+
+Use:
+
+`GET /api/app/version/latest`
+
+Retrieve:
+
+- Version name.
+- Version code.
+- APK download URL.
+- APK file size.
+- SHA-256 checksum.
+- Release date.
+- Minimum supported version.
+
+Use:
+
+`GET /api/app/version/download`
+
+to download the active APK.
+
+Requirements:
+
+- Never hardcode version information.
+- Never link to obsolete APK files.
+- Never expose server filesystem paths.
+- Handle unavailable releases.
+- Handle server errors.
+- Handle interrupted downloads.
+- Display meaningful download feedback.
+- Use appropriate download headers.
+- Verify the API response before initiating the download.
+
+The server remains the source of truth for the active release.
+
+---
+
+# 5. Browser and Android Download Behavior
+
+The page must work on both desktop and mobile.
+
+### Android devices
+
+When a visitor opens `/android` on Android:
+
+1. Load the latest release information.
+2. Display the application download interface.
+3. Allow the visitor to download the APK.
+4. Let Android handle the downloaded APK.
+5. Explain how to allow installation from the browser if Android requests it.
+6. Let Android's native package installer handle installation confirmation.
+
+Do not attempt to silently install APKs from a browser.
+
+Do not bypass Android security restrictions.
+
+### Desktop devices
+
+When opened on desktop:
+
+- Display the same application listing.
+- Allow downloading the APK.
+- Explain that installation requires a compatible Android device.
+- Keep the download experience functional.
+
+Do not redirect desktop users to an unrelated page.
+
+---
+
+# 6. Download Page Installation Guide
+
+Include a simple, collapsible installation guide.
+
+Suggested steps:
+
+1. Download the latest APK.
+2. Open the downloaded APK.
+3. If Android requests permission, allow installation from the browser or file manager used to download it.
+4. Review the Android installation prompt.
+5. Confirm installation.
+
+Explain that Android may show a security confirmation because the application is distributed outside Google Play.
+
+Never instruct users to disable Play Protect or globally weaken Android security.
+
+---
+
+# 7. Release Information
+
+Provide a release-information section.
+
+Display:
+
+- Current version.
+- Release date.
+- Version code.
+- APK size.
+- Release notes, when available.
+- Minimum supported version.
+
+Use metadata returned by the backend.
+
+If release notes are unavailable, omit them rather than inventing content.
+
+Keep the page updated automatically when a new APK is published.
+
+Do not require frontend deployment whenever the Android application receives a new version.
+
+---
+
+# 8. SEO and Public Accessibility
+
+The `/android` page must be publicly accessible and discoverable.
+
+Implement:
+
+- Appropriate page title.
+- Meta description.
+- Application-specific metadata.
+- Open Graph metadata.
+- Canonical URL.
+- Appropriate indexing configuration.
+- Semantic HTML.
+- Accessible buttons and labels.
+
+Use actual public application information.
+
+Do not expose internal deployment information or private API configuration.
+
+---
+
+# 9. Design and User Experience
+
+Follow our existing design system.
+
+Requirements:
+
+- Fully responsive.
+- Mobile-first layout.
+- Dark and light theme support.
+- Consistent spacing and typography.
+- Existing shared components wherever appropriate.
+- Accessible contrast.
+- Keyboard accessibility.
+- Clear loading states.
+- Clear error states.
+- No unnecessary animations.
+- No layout shifts.
+
+The visual quality should feel like a polished application-store listing.
+
+Avoid creating an entirely different design language from the main website.
+
+Do not introduce unnecessary UI dependencies.
+
+---
+
+# 10. Backend and Security
+
+Reuse the existing public version API.
+
+Do not create a second APK storage system.
+
+Do not duplicate release metadata.
+
+Ensure:
+
+- APK download endpoint is publicly accessible as intended.
+- Release publishing remains authenticated.
+- No server filesystem paths are exposed.
+- No upload functionality is exposed to website visitors.
+- Download responses have correct MIME types.
+- Appropriate cache headers are configured.
+- Only the currently active production APK is downloadable.
+
+The website must never be able to publish or replace application releases.
+
+---
+
+# 11. Testing
+
+Verify:
+
+- `/android` works without authentication.
+- `/android` is outside workspace navigation.
+- Version information comes from the backend.
+- Download button retrieves the active APK.
+- No APK URL is hardcoded.
+- Desktop downloading works.
+- Android downloading works.
+- Missing release metadata is handled.
+- Backend errors are handled.
+- Loading states work.
+- Dark and light themes work.
+- Responsive layouts work.
+- Existing workspace routes remain unchanged.
+- Existing application authentication remains unaffected.
+
+---
+
+# 12. Final Deliverables
+
+Implement the complete working page.
+
+Deliver:
+
+1. Public `/android` route.
+2. Application-store-style listing interface.
+3. Application icon and information.
+4. APK download functionality.
+5. Dynamic release information.
+6. Responsive screenshot gallery.
+7. Installation instructions.
+8. SEO metadata.
+9. Loading, empty, and error states.
+10. Tests and documentation where necessary.
+
+## Definition of Done
+
+A visitor can open:
+
+`https://your-domain.com/android`
+
+without logging in, see the latest Android application version, understand what the application does, and download the latest production APK directly from the main server.
+
+When GitHub Actions publishes a newer APK, this page automatically displays the new version without requiring another frontend deployment.
+
+The download page must remain completely independent of workspace navigation while sharing the existing website's design system.

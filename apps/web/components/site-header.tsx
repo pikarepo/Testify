@@ -4,6 +4,7 @@ import { beginGoogleSignIn } from 'app-frontend/auth';
 import { LayoutDashboard, LogIn, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { Brand } from '@/components/brand';
+import { FullscreenToggle } from '@/components/fullscreen-toggle';
 import { useT } from '@/components/locale-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -24,6 +25,7 @@ export function SiteHeader() {
           <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
             {t('common.workspace')}
           </span>
+          <FullscreenToggle />
           <ThemeToggle />
           <Link
             href="/dashboard"
