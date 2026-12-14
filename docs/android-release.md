@@ -154,6 +154,7 @@ build number); `versionName` is display text only.
 | Method | Path        | Auth   | Purpose                                                                                                                                   |
 | ------ | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/check`    | none   | `?versionCode=<n>` → `{ available, ..., forceUpdate }` for the active release, or `{ available: false }` when nothing is published        |
+| GET    | `/latest`   | none   | Active release (`version`, `versionCode`, size, SHA-256, dates) for the public `/android` download page, or 404 before any publish        |
 | GET    | `/download` | none   | Streams the active APK (`application/vnd.android.package-archive`) with `X-Release-Version`, `X-Release-Code`, `X-Release-Sha256` headers |
 | POST   | `/publish`  | Bearer | CI only. Raw APK body + `X-Release-Version`, `X-Release-Code`, `X-Release-Sha256` headers                                                 |
 

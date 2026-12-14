@@ -27,6 +27,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { FullscreenToggle } from '@/components/fullscreen-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -383,6 +384,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <span className="hidden max-w-xs truncate text-xs text-muted-foreground xl:block">
               {activeItem?.description}
             </span>
+            <FullscreenToggle />
           </div>
         </header>
 
@@ -405,6 +407,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {activeItem?.label ?? 'Admin'}
             </span>
+            <FullscreenToggle />
             <ThemeToggle />
           </div>
         </header>

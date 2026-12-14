@@ -21,6 +21,12 @@ export function SiteFooter() {
             >
               Terms
             </Link>
+            <Link
+              href="/android"
+              className="inline-flex min-h-11 items-center rounded-sm px-2 transition-colors hover:text-footer-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-footer lg:min-h-8"
+            >
+              Android app
+            </Link>
           </nav>
         </div>
         <span className="rounded-sm border border-footer-muted/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.02em]">
