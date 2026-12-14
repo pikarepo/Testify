@@ -166,33 +166,58 @@ export class AnalyticsAppService {
     page: number;
     limit: number;
   }> {
-    const [students, attempts] = await Promise.all([
-      this.profiles.listStudents(),
-      this.attempts.listAll(),
-    ]);
-    const studentById = new Map(students.map((student) => [student.id, student]));
-
-    const items = this.scopedAttempts(attempts, query);
-    const total = items.length;
-    const start = (query.page - 1) * query.limit;
+    const offset = (query.page - 1) * query.limit;
+    // The ledger is a read model: filter, order, count and page in the database.
+    const pageData = this.attempts.listPage
+      ? await this.attempts.listPage({
+          studentId: query.studentId,
+          status: query.status,
+          includeVoided: query.includeVoided,
+          limit: query.limit,
+          offset,
+        })
+      : await this.pageAttemptsInMemory(query, offset);
+    const studentById = await this.studentsById(pageData.items);
     return {
-      items: items.slice(start, start + query.limit).map((attempt) => ({
+      items: pageData.items.map((attempt) => ({
         ...attempt,
         student: studentById.get(attempt.studentId) ?? null,
       })),
-      total,
+      total: pageData.total,
       page: query.page,
       limit: query.limit,
     };
   }
 
+  /** Fallback for repositories without a SQL page query. */
+  private async pageAttemptsInMemory(
+    query: attemptListQueryType,
+    offset: number,
+  ): Promise<{ items: AttemptSummary[]; total: number }> {
+    const attempts = await this.attempts.listAll();
+    const items = this.scopedAttempts(attempts, query);
+    return { items: items.slice(offset, offset + query.limit), total: items.length };
+  }
+
+  /** Display names for the page's students only, never the whole table. */
+  private async studentsById(attempts: AttemptSummary[]): Promise<Map<Id, ProfileSnapshot>> {
+    const ids = [...new Set(attempts.map((attempt) => attempt.studentId))];
+    if (ids.length === 0) return new Map();
+    const students = this.profiles.listByIds
+      ? await this.profiles.listByIds(ids)
+      : await this.profiles.listStudents();
+    return new Map(students.map((student) => [student.id, student]));
+  }
+
   /** One CSV row per attempt, using the same filters as the admin ledger. */
   async exportAttemptsCsv(query: exportAttemptsQueryType): Promise<string> {
-    const [students, attempts, allResponses] = await Promise.all([
+    const [students, attempts] = await Promise.all([
       this.profiles.listStudents(),
       this.attempts.listAll(),
-      this.responses.listAll(),
     ]);
+    const scoped = this.scopedAttempts(attempts, query);
+    // The export only needs responses for the attempts it writes.
+    const allResponses = await this.responsesForAttempts(scoped);
     const studentById = new Map(students.map((student) => [student.id, student]));
     const responsesByAttempt = new Map<string, ResponseFact[]>();
     for (const response of allResponses) {
@@ -223,7 +248,7 @@ export class AnalyticsAppService {
       'awarded_marks',
     ];
 
-    const rows = this.scopedAttempts(attempts, query).map((attempt) => {
+    const rows = scoped.map((attempt) => {
       const student = studentById.get(attempt.studentId);
       // Response-level grading only exists on newer rows; legacy attempts get
       // empty cells rather than a broken export or synthetic values.
@@ -252,7 +277,8 @@ export class AnalyticsAppService {
       ];
     });
 
-    return [header, ...rows].map((row) => row.map((cell) => csvCell(cell)).join(',')).join('\r\n');
+    const lines = [header, ...rows].map((row) => row.map((cell) => csvCell(cell)).join(','));
+    return lines.join('\r\n');
   }
 
   async getStudentReport(studentId: Id, midtermId?: Id): Promise<StudentReport> {
@@ -529,7 +555,10 @@ export class AnalyticsAppService {
       dto.awardedMarks,
       dto.feedback ?? null,
     );
-    const grade = reviewed.grade!;
+    const grade = reviewed.grade;
+    if (!grade) {
+      throw new ConflictError('The attempt grade could not be rebuilt. Reload and try again.');
+    }
 
     const persisted = await this.attempts.updateResponseReview({
       attemptId,
@@ -569,13 +598,14 @@ export class AnalyticsAppService {
       return questionId;
     }
     const pending = responses.filter((response) => response.gradingStatus === 'pending_review');
-    if (pending.length === 0) {
+    const [onlyPending, ...others] = pending;
+    if (!onlyPending) {
       throw new ConflictError('No response in this attempt is awaiting review.');
     }
-    if (pending.length > 1) {
+    if (others.length > 0) {
       throw new BadRequestError('Specify questionId when several responses await review.');
     }
-    return pending[0]!.questionId;
+    return onlyPending.questionId;
   }
 
   /** Older stored attempts have no materialised grade; rebuild it from rows. */
@@ -658,6 +688,12 @@ export class AnalyticsAppService {
       items = items.filter((attempt) => !attempt.voidedAt);
     }
     return items;
+  }
+
+  /** Responses for known attempts only, when the repository can scope them. */
+  private async responsesForAttempts(attempts: AttemptSummary[]): Promise<ResponseFact[]> {
+    if (!this.responses.listByAttempts) return this.responses.listAll();
+    return this.responses.listByAttempts(attempts.map((attempt) => attempt.id));
   }
 
   private usableResponses(attempts: AttemptSummary[], responses: ResponseFact[]): ResponseFact[] {

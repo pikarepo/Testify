@@ -100,6 +100,12 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.reads.listAll();
   }
 
+  listPage(
+    query: Parameters<NonNullable<IAttemptRepository['listPage']>>[0],
+  ): Promise<{ items: AttemptSummary[]; total: number }> {
+    return this.reads.listPage(query);
+  }
+
   countSubmitted(studentId: Id): Promise<number> {
     return this.reads.countSubmitted(studentId);
   }

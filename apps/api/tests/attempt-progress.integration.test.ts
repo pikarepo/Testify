@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { AttemptGrade, SubmittedAnswer } from 'app-domain';
 import { BadRequestError, ConflictError } from 'app-domain';
 
@@ -37,11 +37,21 @@ mock.module('../lib/db', () => ({
   },
   transaction: async (work: (client: unknown) => Promise<unknown>) =>
     work({ query: async () => ({ rows: [], rowCount: 0 }) }),
+  // The partial mock must cover every export other test files import from
+  // `lib/db`; bun keeps module mocks for the rest of the run.
+  requireRow: <T>(row: T | null | undefined, fallback: string): T => {
+    if (row === null || row === undefined) throw new Error(fallback);
+    return row;
+  },
 }));
 
 const { AttemptRepository, serializeDraftAnswers } = await import(
   '../modules/attempt/infrastructure/repositories/attempt.repository'
 );
+
+// Drop the mock when this file ends, so later files in the same bun run get the
+// real database helpers instead of the fake ones.
+afterAll(() => mock.restore());
 
 const mcqDraft: SubmittedAnswer[] = [
   { questionId: 'mcq-1', selectedOption: 2, timeSpentSeconds: 4 },

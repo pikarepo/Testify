@@ -1,3 +1,4 @@
+import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
@@ -11,7 +12,7 @@ const MAX_PARAM_LENGTH = 512;
 const MAX_PARAM_COUNT = 50;
 const MAX_QUERY_PARAM_COUNT = 100;
 
-function tooLarge(c: any, message: string) {
+function tooLarge(c: Context<AppEnv>, message: string) {
   return c.json(
     {
       success: false,
@@ -24,7 +25,7 @@ function tooLarge(c: any, message: string) {
   );
 }
 
-function badRequest(c: any, message: string) {
+function badRequest(c: Context<AppEnv>, message: string) {
   return c.json(
     {
       success: false,

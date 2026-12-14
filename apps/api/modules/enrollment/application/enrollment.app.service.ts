@@ -55,17 +55,16 @@ export class EnrollmentAppService {
       this.repository.list(classId),
       this.repository.contextNames(),
     ]);
-    return Promise.all(
-      rows.map(async (row) => {
-        const semesterId = await this.repository.findClassSemesterId(row.class_id);
-        return this.toView(
-          row,
-          names.classes.get(row.class_id) ?? 'Class',
-          semesterId ? (names.semesters.get(semesterId) ?? '') : '',
-          semesterId ?? '',
-        );
-      }),
-    );
+    // The listing already carries every class's semester, so no per-row read.
+    return rows.map((row) => {
+      const semesterId = names.classSemesters.get(row.class_id) ?? '';
+      return this.toView(
+        row,
+        names.classes.get(row.class_id) ?? 'Class',
+        semesterId ? (names.semesters.get(semesterId) ?? '') : '',
+        semesterId,
+      );
+    });
   }
 
   async create(actorId: Id, input: enrollmentCodeCreateType): Promise<ClassEnrollmentCode> {

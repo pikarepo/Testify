@@ -190,7 +190,10 @@ export class AttemptAppService {
     );
 
     if (quizMaxAttempts != null) {
-      const usedForQuiz = await this.countQuizAttempts(studentId, assignmentId!);
+      if (!assignmentId) {
+        throw new BadRequestError('The quiz assignment could not be resolved.');
+      }
+      const usedForQuiz = await this.countQuizAttempts(studentId, assignmentId);
       if (usedForQuiz >= quizMaxAttempts) {
         throw new ConflictError(`You have used all ${quizMaxAttempts} attempts for this quiz.`);
       }

@@ -1,5 +1,5 @@
 import type { CatalogQuestion, Id } from 'app-shared';
-import { execute, query, queryOne } from '../../../../lib/db';
+import { execute, query, queryOne, requireRow } from '../../../../lib/db';
 import { normalizeQuestionKind, nullableText } from '../question-kind';
 import {
   QUESTION_COLUMNS,
@@ -59,18 +59,34 @@ async function insertQuestions(
   return questions;
 }
 
-export function createQuestion(input: QuestionWriteInput): Promise<CatalogQuestion> {
-  return insertQuestions([input], 'Could not create the question.').then((rows) => rows[0]!);
+export async function createQuestion(input: QuestionWriteInput): Promise<CatalogQuestion> {
+  const rows = await insertQuestions([input], 'Could not create the question.');
+  return requireRow(rows[0], 'Could not create the question.');
 }
 
 export function createQuestions(inputs: QuestionWriteInput[]): Promise<CatalogQuestion[]> {
   return insertQuestions(inputs, 'Could not upload the questions.');
 }
 
+/** The only columns `updateQuestion` may write. No other identifier compiles. */
+type QuestionColumn =
+  | 'chapter_id'
+  | 'topic_id'
+  | 'prompt'
+  | 'concept'
+  | 'difficulty'
+  | 'type'
+  | 'options'
+  | 'correct_option'
+  | 'position'
+  | 'question_kind'
+  | 'expected_answer'
+  | 'answer_hint';
+
 export async function updateQuestion(id: Id, input: QuestionUpdateInput): Promise<CatalogQuestion> {
   const columns: string[] = [];
   const values: unknown[] = [];
-  const set = (column: string, value: unknown) => {
+  const set = (column: QuestionColumn, value: unknown) => {
     values.push(value);
     columns.push(`${column} = $${values.length}`);
   };
@@ -93,7 +109,10 @@ export async function updateQuestion(id: Id, input: QuestionUpdateInput): Promis
     set('expected_answer', nullableText(input.expectedAnswer));
   }
   if (input.answerHint !== undefined) set('answer_hint', nullableText(input.answerHint));
-  if (columns.length === 0) return (await findQuestion(id))!;
+  if (columns.length === 0) {
+    const existing = await findQuestion(id);
+    return requireRow(existing, 'Could not update the question.');
+  }
   values.push(id);
   const row = await queryOne<QuestionRow>(
     `update public.questions set ${columns.join(', ')}
@@ -102,7 +121,7 @@ export async function updateQuestion(id: Id, input: QuestionUpdateInput): Promis
     values,
     'Could not update the question.',
   );
-  return toQuestion(row!);
+  return toQuestion(requireRow(row, 'Could not update the question.'));
 }
 
 export async function findQuestion(id: Id): Promise<CatalogQuestion | null> {

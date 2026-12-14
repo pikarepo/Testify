@@ -35,7 +35,7 @@ function listService(role: string) {
     repository as never,
     {} as never,
     {} as never,
-    { list: async () => ({}) } as never,
+    { list: async () => ({}), listForQuestions: async () => [] } as never,
     {} as never,
   );
   const service = {
@@ -115,6 +115,8 @@ describe('catalog question type filters (offline)', () => {
       listUserNames: async () => [],
       findChapter: async () => null,
       findUserClass: async () => ({ classId: 'class-1', semesterId: 'sem-1' }),
+      findUserClasses: async (ids: readonly string[]) =>
+        new Map(ids.map((id) => [id, { classId: 'class-1', semesterId: 'sem-1' }])),
     };
     const midterms = { list: async () => [], findById: async () => null };
     const service = new CatalogAppService(

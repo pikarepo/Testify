@@ -61,6 +61,17 @@ function assignmentDifficultyMode(value: unknown): DifficultyModeValue {
   return normalizeDifficultyMode(value) ?? 'mixed';
 }
 
+/** A quiz keeps its requested attempt limit; file assignments never store one. */
+function resolveAssignmentMaxAttempts(
+  assignmentType: 'quiz' | 'file_assignment',
+  requested: unknown,
+  stored: number | null | undefined,
+): number | null {
+  if (assignmentType !== 'quiz') return null;
+  if (requested === undefined) return stored ?? null;
+  return (requested as number | null | undefined) ?? null;
+}
+
 /** Empty/unknown style lists mean every style, matching migration 0020's default. */
 function assignmentTypes(value: unknown): QuestionTypeValue[] {
   const types = normalizeQuestionTypes(value);
@@ -221,9 +232,9 @@ export class CatalogAppService {
       if (subjectId) this.assertStudentSubject(scope, subjectId);
       const ids = subjectId ? [subjectId] : [...scope.subjectIds];
       const chapters = await this.repository.listChaptersInSubjects(ids, limit, offset);
-      return scope.chapterIds
-        ? chapters.filter((chapter) => scope.chapterIds!.has(chapter.id))
-        : chapters;
+      const chapterIds = scope.chapterIds;
+      if (!chapterIds) return chapters;
+      return chapters.filter((chapter) => chapterIds.has(chapter.id));
     }
     if (!subjectId) return this.repository.listAllChapters(limit, offset);
     return this.repository.listChapters(subjectId, limit, offset);
@@ -266,14 +277,17 @@ export class CatalogAppService {
           throw new NotFoundError('Topic not found.');
         }
       }
-      const rows = chapterId
-        ? await this.repository.listTopics(chapterId, undefined, limit, offset)
-        : subjectId
-          ? await this.repository.listTopics(undefined, subjectId, limit, offset)
-          : await this.repository.listTopicsInChapters([...byId.keys()], limit, offset);
-      return scope.chapterIds
-        ? rows.filter((topic) => scope.chapterIds!.has(topic.chapterId))
-        : rows;
+      let rows: CatalogTopic[];
+      if (chapterId) {
+        rows = await this.repository.listTopics(chapterId, undefined, limit, offset);
+      } else if (subjectId) {
+        rows = await this.repository.listTopics(undefined, subjectId, limit, offset);
+      } else {
+        rows = await this.repository.listTopicsInChapters([...byId.keys()], limit, offset);
+      }
+      const chapterIds = scope.chapterIds;
+      if (!chapterIds) return rows;
+      return rows.filter((topic) => chapterIds.has(topic.chapterId));
     }
     return this.repository.listTopics(chapterId, subjectId, limit, offset);
   }
@@ -334,6 +348,11 @@ export class CatalogAppService {
 
   async getQuestionStats(subjectId: Id) {
     return this.repository.getQuestionStats(subjectId);
+  }
+
+  /** One grouped statistics query for every subject. */
+  async getQuestionStatsForSubjects(subjectIds: readonly string[]) {
+    return this.repository.getQuestionStatsForSubjects(subjectIds);
   }
 
   async deleteQuestions(scope: { subjectId?: Id; chapterId?: Id; topicId?: Id }) {
@@ -407,8 +426,8 @@ export class CatalogAppService {
     await this.questionAssets.save(questionId, next);
     if (previous?.path) await contentStorage.remove(previous.path);
 
-    const [decorated] = await this.decorateQuestions([question]);
-    return decorated!;
+    const decorated = await this.decorateQuestions([question]);
+    return assertFound(decorated[0], 'Question not found.');
   }
 
   async removeQuestionAsset(questionId: Id, kind: 'image' | 'pdf'): Promise<void> {
@@ -579,8 +598,12 @@ export class CatalogAppService {
       );
     }
     let tree = assertFound(await this.repository.getSubjectTree(subjectId), 'Subject not found.');
-    if (visible) {
-      tree = { ...tree, chapters: tree.chapters.filter((chapter) => visible!.has(chapter.id)) };
+    const visibleChapterIds = visible;
+    if (visibleChapterIds) {
+      tree = {
+        ...tree,
+        chapters: tree.chapters.filter((chapter) => visibleChapterIds.has(chapter.id)),
+      };
     }
     if (!topicSummaries) return tree;
     const allowed = new Set(
@@ -599,18 +622,7 @@ export class CatalogAppService {
 
   /** Topic -> subject lookups for progress without adding a new HTTP route. */
   async listTopicSummaries(subjectIds?: Id[]): Promise<Array<{ id: Id; subjectId: Id }>> {
-    const subjects =
-      subjectIds ?? (await this.repository.listSubjects()).map((subject) => subject.id);
-    const summaries: Array<{ id: Id; subjectId: Id }> = [];
-    for (const subjectId of new Set(subjects)) {
-      const tree = await this.getSubjectTree(subjectId);
-      for (const chapter of tree.chapters) {
-        for (const topic of chapter.topics) {
-          summaries.push({ id: topic.id, subjectId });
-        }
-      }
-    }
-    return summaries;
+    return this.repository.listTopicSubjects(subjectIds);
   }
 
   /** Choose the subject available to the signed-in student's class. */
@@ -766,14 +778,13 @@ export class CatalogAppService {
       throw new BadRequestError('One of the selected subjects does not exist.');
     }
 
-    const chapters = await Promise.all(
-      midterm.chapterIds.map((id) => this.repository.findChapter(id)),
-    );
-    if (chapters.some((chapter) => !chapter)) {
+    const chapters = await this.repository.findChaptersByIds(midterm.chapterIds);
+    const requestedChapters = new Set(midterm.chapterIds);
+    if (chapters.length !== requestedChapters.size) {
       throw new BadRequestError('One of the selected chapters does not exist.');
     }
     const subjectSet = new Set(midterm.subjectIds);
-    if (chapters.some((chapter) => chapter && !subjectSet.has(chapter.subjectId))) {
+    if (chapters.some((chapter) => !subjectSet.has(chapter.subjectId))) {
       throw new BadRequestError('Add a chapter’s subject to this midterm before the chapter.');
     }
   }
@@ -944,26 +955,32 @@ export class CatalogAppService {
     const rows = await this.assignments.list();
     rows.push(assignment);
     await this.assignments.save(rows);
-    return (await this.decorateAssignments([assignment]))[0]!;
+    return this.decorateSingleAssignment(assignment);
   }
 
   async updateAssignment(id: Id, patch: quizAssignmentUpdateType): Promise<QuizAssignment> {
     const rows = await this.assignments.list();
     const index = rows.findIndex((item) => item.id === id);
-    if (index < 0) throw new NotFoundError('Quiz assignment not found.');
-    const existing = rows[index]!;
+    const existing = rows[index];
+    if (!existing) throw new NotFoundError('Quiz assignment not found.');
     const { accessPassword, ...rest } = patch as quizAssignmentUpdateType & {
       accessPassword?: string | null;
     };
     const source = rest as unknown as Record<string, unknown>;
     const previous = existing as unknown as Record<string, unknown>;
     // Omitting accessPassword keeps the stored hash; null or '' clears it.
-    const accessPasswordHash =
-      accessPassword === undefined
-        ? (existing.accessPasswordHash ?? null)
-        : accessPassword
-          ? await Bun.password.hash(accessPassword)
-          : null;
+    const accessPasswordHash = await this.resolveAccessPasswordHash(
+      accessPassword,
+      existing.accessPasswordHash,
+    );
+    const assignmentType = assignmentKind(
+      source.assignmentType === undefined ? previous.assignmentType : source.assignmentType,
+    );
+    const maxAttempts = resolveAssignmentMaxAttempts(
+      assignmentType,
+      source.maxAttempts,
+      existing.maxAttempts,
+    );
     const updated = {
       ...existing,
       ...rest,
@@ -981,17 +998,8 @@ export class CatalogAppService {
       ),
       // Omitting `types` leaves the saved scope alone; null/[] means all styles.
       types: assignmentTypes(source.types === undefined ? previous.types : source.types),
-      assignmentType: assignmentKind(
-        source.assignmentType === undefined ? previous.assignmentType : source.assignmentType,
-      ),
-      maxAttempts:
-        assignmentKind(
-          source.assignmentType === undefined ? previous.assignmentType : source.assignmentType,
-        ) === 'quiz'
-          ? source.maxAttempts === undefined
-            ? (existing.maxAttempts ?? null)
-            : ((source.maxAttempts as number | null | undefined) ?? null)
-          : null,
+      assignmentType,
+      maxAttempts,
       paperUploadEnabled:
         patch.paperUploadEnabled === undefined
           ? existing.paperUploadEnabled
@@ -1001,7 +1009,7 @@ export class CatalogAppService {
     await this.assertValidAssignment(updated);
     rows[index] = updated;
     await this.assignments.save(rows);
-    return (await this.decorateAssignments([updated]))[0]!;
+    return this.decorateSingleAssignment(updated);
   }
 
   async deleteAssignment(id: Id): Promise<void> {
@@ -1024,8 +1032,8 @@ export class CatalogAppService {
   async uploadInstructionFile(id: Id, file: File): Promise<QuizAssignment> {
     const rows = await this.assignments.list();
     const index = rows.findIndex((item) => item.id === id);
-    if (index < 0) throw new NotFoundError('Assignment not found.');
-    const existing = rows[index]!;
+    const existing = rows[index];
+    if (!existing) throw new NotFoundError('Assignment not found.');
     if (assignmentKind(existing.assignmentType) !== 'file_assignment') {
       throw new BadRequestError('Only file assignments hold a teacher file.');
     }
@@ -1046,14 +1054,14 @@ export class CatalogAppService {
       throw error;
     }
     await contentStorage.remove(existing.instructionFilePath);
-    return (await this.decorateAssignments([updated]))[0]!;
+    return this.decorateSingleAssignment(updated);
   }
 
   async removeInstructionFile(id: Id): Promise<QuizAssignment> {
     const rows = await this.assignments.list();
     const index = rows.findIndex((item) => item.id === id);
-    if (index < 0) throw new NotFoundError('Assignment not found.');
-    const existing = rows[index]!;
+    const existing = rows[index];
+    if (!existing) throw new NotFoundError('Assignment not found.');
     const previousPath = existing.instructionFilePath;
     if (!previousPath) throw new NotFoundError('This assignment has no teacher file.');
     const updated: QuizAssignment = {
@@ -1067,7 +1075,22 @@ export class CatalogAppService {
     rows[index] = updated;
     await this.assignments.save(rows);
     await contentStorage.remove(previousPath);
-    return (await this.decorateAssignments([updated]))[0]!;
+    return this.decorateSingleAssignment(updated);
+  }
+
+  private async decorateSingleAssignment(assignment: QuizAssignment): Promise<QuizAssignment> {
+    const decorated = await this.decorateAssignments([assignment]);
+    return assertFound(decorated[0], 'Quiz assignment not found.');
+  }
+
+  /** Omitting accessPassword keeps the stored hash; null or '' clears it. */
+  private async resolveAccessPasswordHash(
+    requested: string | null | undefined,
+    storedHash: string | null | undefined,
+  ): Promise<string | null> {
+    if (requested === undefined) return storedHash ?? null;
+    if (!requested) return null;
+    return Bun.password.hash(requested);
   }
 
   private async assertValidAssignment(assignment: QuizAssignment): Promise<void> {
@@ -1138,9 +1161,10 @@ export class CatalogAppService {
         );
       }
     }
+    const studentClasses = await this.repository.findUserClasses([...studentTargets]);
     for (const studentId of studentTargets) {
-      const student = await this.repository.findUserClass(studentId);
-      if (student.classId !== assignment.classId) {
+      const student = studentClasses.get(studentId);
+      if (!student || student.classId !== assignment.classId) {
         throw new BadRequestError('Every targeted student must belong to the selected class.');
       }
     }
@@ -1170,10 +1194,13 @@ export class CatalogAppService {
 
   private async decorateQuestions(questions: CatalogQuestion[]): Promise<CatalogQuestion[]> {
     if (questions.length === 0) return [];
-    const assets = await this.questionAssets.list();
+    const attachments = await this.questionAssets.listForQuestions(
+      questions.map((item) => item.id),
+    );
+    const assetsById = new Map(attachments.map((entry) => [entry.questionId, entry.assets]));
     return Promise.all(
       questions.map(async (question) => {
-        const attached = assets[question.id];
+        const attached = assetsById.get(question.id);
         return {
           ...question,
           imageUrl: attached?.image ? await contentStorage.signedUrl(attached.image.path) : null,
@@ -1189,10 +1216,12 @@ export class CatalogAppService {
     options: { studentView?: boolean } = {},
   ): Promise<QuizAssignment[]> {
     if (rows.length === 0) return [];
+    const targetedStudentIds = rows.flatMap((row) => (row.studentId ? [row.studentId] : []));
     const [classes, subjects, users, midterms] = await Promise.all([
       this.repository.listClasses(),
       this.repository.listSubjects(),
-      this.repository.listUserNames(),
+      // Only the targeted students are needed; never read the whole profile table.
+      this.repository.listUserNames(targetedStudentIds),
       this.midterms.list(),
     ]);
     const classNames = new Map(classes.map((item) => [item.id, item.name]));
@@ -1271,9 +1300,9 @@ export class CatalogAppService {
 
   private async allowedChapters(scope: StudentCatalogScope): Promise<CatalogChapter[]> {
     const chapters = await this.repository.listChaptersInSubjects([...scope.subjectIds]);
-    return scope.chapterIds
-      ? chapters.filter((chapter) => scope.chapterIds!.has(chapter.id))
-      : chapters;
+    const chapterIds = scope.chapterIds;
+    if (!chapterIds) return chapters;
+    return chapters.filter((chapter) => chapterIds.has(chapter.id));
   }
 
   /** Generic 404 for every out-of-scope id, so existence is never revealed. */
@@ -1295,45 +1324,35 @@ export class CatalogAppService {
   private async assertQuestionScopes(
     inputs: Array<{ subjectId: Id; chapterId: Id; topicId: Id }>,
   ): Promise<void> {
-    const chapters = new Map<string, Awaited<ReturnType<CatalogRepository['findChapter']>>>();
-    const topics = new Map<string, Awaited<ReturnType<CatalogRepository['listTopics']>>>();
+    if (inputs.length === 0) return;
+    const chapterIds = [...new Set(inputs.map((input) => input.chapterId))];
+    // Two set-based reads for the whole batch instead of one pair per question.
+    const [chapters, topics] = await Promise.all([
+      this.repository.findChaptersByIds(chapterIds),
+      this.repository.listTopicsInChapters(chapterIds),
+    ]);
+    const subjectByChapter = new Map(chapters.map((chapter) => [chapter.id, chapter.subjectId]));
+    const topicIdsByChapter = new Map<string, Set<string>>();
+    for (const topic of topics) {
+      const ids = topicIdsByChapter.get(topic.chapterId) ?? new Set<string>();
+      ids.add(topic.id);
+      topicIdsByChapter.set(topic.chapterId, ids);
+    }
     for (const input of inputs) {
-      if (!chapters.has(input.chapterId)) {
-        chapters.set(input.chapterId, await this.repository.findChapter(input.chapterId));
-      }
-      const chapter = chapters.get(input.chapterId);
-      if (!chapter || chapter.subjectId !== input.subjectId) {
+      const subjectId = subjectByChapter.get(input.chapterId);
+      if (!subjectId || subjectId !== input.subjectId) {
         throw new BadRequestError('That chapter does not belong to the selected subject.');
       }
-      if (!topics.has(input.chapterId)) {
-        // Page explicitly: a single listTopics() call can be capped by
-        // PostgREST and hide a valid topic in a very large chapter.
-        const inChapter: Awaited<ReturnType<CatalogRepository['listTopics']>> = [];
-        let offset = 0;
-        while (true) {
-          const page = await this.repository.listTopics(input.chapterId, undefined, 500, offset);
-          inChapter.push(...page);
-          if (page.length < 500) break;
-          offset += 500;
-        }
-        topics.set(input.chapterId, inChapter);
-      }
-      const inChapter = topics.get(input.chapterId) ?? [];
-      if (!inChapter.some((topic) => topic.id === input.topicId)) {
+      const topicIds = topicIdsByChapter.get(input.chapterId);
+      if (!topicIds?.has(input.topicId)) {
         throw new BadRequestError('That topic does not belong to the selected chapter.');
       }
     }
   }
 
   private async collectContentPaths(chapterIds: Id[]): Promise<string[]> {
-    const paths: string[] = [];
-    for (const chapterId of new Set(chapterIds)) {
-      const contents = await this.repository.listContents(chapterId);
-      paths.push(
-        ...contents.flatMap((content) => (content.storagePath ? [content.storagePath] : [])),
-      );
-    }
-    return paths;
+    const contents = await this.repository.listContentsInChapters([...new Set(chapterIds)]);
+    return contents.flatMap((content) => (content.storagePath ? [content.storagePath] : []));
   }
 
   private async removeStoragePaths(paths: Array<string | null | undefined>): Promise<void> {

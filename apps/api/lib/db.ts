@@ -26,6 +26,15 @@ export async function queryOne<T extends QueryResultRow>(
   return rows[0] ?? null;
 }
 
+/**
+ * Assert that a statement which must return its row actually returned one.
+ * A missing row here is a database fault, not a 404.
+ */
+export function requireRow<T>(row: T | null | undefined, fallback: string): T {
+  if (row === null || row === undefined) throw toDatabaseError(new Error(fallback), fallback);
+  return row;
+}
+
 /** Run a write and return the affected row count. */
 export async function execute(text: string, params: unknown[], fallback: string): Promise<number> {
   try {

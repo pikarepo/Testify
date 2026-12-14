@@ -78,6 +78,11 @@ function iso(value: Date | string | null): string | null {
   return value === null ? null : new Date(value).toISOString();
 }
 
+/** Timestamps the schema requires, so callers get a string back. */
+function isoRequired(value: Date | string): string {
+  return new Date(value).toISOString();
+}
+
 export function toAssignment(row: AssignmentRow): QuizAssignment {
   return {
     id: row.id,
@@ -92,8 +97,8 @@ export function toAssignment(row: AssignmentRow): QuizAssignment {
     questionCount: row.question_count,
     dueAt: iso(row.due_at),
     isActive: row.is_active,
-    createdAt: iso(row.created_at)!,
-    updatedAt: iso(row.updated_at)!,
+    createdAt: isoRequired(row.created_at),
+    updatedAt: isoRequired(row.updated_at),
     createdBy: row.created_by,
     questionKinds: toKinds(row.question_kinds),
     difficultyMode: toMode(row.difficulty_mode),

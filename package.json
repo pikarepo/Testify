@@ -43,6 +43,7 @@
     "catalog:status": "bun scripts/bank-status.ts",
     "catalog:build": "bun scripts/build-catalog-bank.ts",
     "migrations:verify": "bun scripts/verify-migrations.ts",
+    "security:sql": "bun apps/api/scripts/check-sql-safety.ts",
     "migrations:apply": "bun --env-file=apps/api/.env scripts/apply-migrations.ts",
     "db:preflight": "bun --env-file=apps/api/.env apps/api/scripts/preflight-db.ts",
     "load:typecheck": "tsc -p loadtests/k6/tsconfig.json --noEmit",

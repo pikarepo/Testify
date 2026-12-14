@@ -23,6 +23,7 @@ import {
   QUESTION_KINDS,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
+  ServiceUnavailableError,
   selectCurrentMidterm,
   selectQuestions,
 } from 'app-domain';
@@ -502,13 +503,21 @@ export class QuizAppService {
     };
   }
 
+  /** Catalog-backed paths only run when a catalog is wired in. */
+  private requireCatalog(): CatalogAppService {
+    if (!this.catalog) {
+      throw new ServiceUnavailableError('The question catalog is not available.');
+    }
+    return this.catalog;
+  }
+
   /** Only rows belonging to the blueprint's chapters/topics feed its filters. */
   private async scopedCatalogQuestions(
     subjectId: Id,
     topicIds: Set<string>,
   ): Promise<FilterableQuestion[]> {
     if (topicIds.size === 0) return [];
-    const result = await this.catalog!.listQuestions({ subjectId });
+    const result = await this.requireCatalog().listQuestions({ subjectId });
     const rows = Array.isArray(result) ? result : result.items;
     return rows.filter((question) => topicIds.has(question.topicId));
   }
@@ -672,17 +681,21 @@ export class QuizAppService {
   }
 
   private async allCatalogQuestionStats(): Promise<QuestionStatRow[] | null> {
-    const catalog = this.catalog!;
+    const catalog = this.requireCatalog();
     const subjects = await catalog.listSubjects();
-    const grouped: QuestionStatRow[] = [];
+    if (subjects.length === 0) return [];
+
+    // One grouped query for every subject, not one statistics call per subject.
+    const grouped = await catalog.getQuestionStatsForSubjects(
+      subjects.map((subject) => subject.id),
+    );
+    if (grouped) return grouped;
+
+    // Fallback for a pre-0018 schema whose statistics columns are missing.
+    const rows: QuestionStatRow[] = [];
     for (const subject of subjects) {
-      const rows = await catalog.getQuestionStats(subject.id);
-      if (rows) {
-        grouped.push(...rows);
-        continue;
-      }
       const questions = await this.catalogQuestionRows(subject.id);
-      grouped.push(
+      rows.push(
         ...questions.map((question) => ({
           topicId: question.categoryId,
           difficulty: question.difficulty,
@@ -692,11 +705,11 @@ export class QuizAppService {
         })),
       );
     }
-    return grouped;
+    return rows;
   }
 
   private async catalogQuestionRows(subjectId?: Id): Promise<BankTallyRow[]> {
-    const result = await this.catalog!.listQuestions(subjectId ? { subjectId } : {});
+    const result = await this.requireCatalog().listQuestions(subjectId ? { subjectId } : {});
     const rows = Array.isArray(result) ? result : result.items;
     return rows.map((question) =>
       toBankTallyRow({

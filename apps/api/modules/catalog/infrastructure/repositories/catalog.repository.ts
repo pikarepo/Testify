@@ -60,8 +60,11 @@ export class CatalogRepository {
   isSubjectAssigned(classId: Id, subjectId: Id) {
     return subjects.isSubjectAssigned(classId, subjectId);
   }
-  listUserNames() {
-    return subjects.listUserNames();
+  listUserNames(ids?: readonly string[]) {
+    return subjects.listUserNames(ids);
+  }
+  findUserClasses(userIds: readonly string[]) {
+    return subjects.findUserClasses(userIds);
   }
   findUserClass(userId: Id) {
     return subjects.findUserClass(userId);
@@ -110,6 +113,9 @@ export class CatalogRepository {
   listTopics(chapterId?: Id, subjectId?: Id, limit = 1_000, offset = 0) {
     return topics.listTopics(chapterId, subjectId, limit, offset);
   }
+  listTopicSubjects(subjectIds?: readonly string[]) {
+    return topics.listTopicSubjects(subjectIds);
+  }
   listTopicsInChapters(chapterIds: readonly string[], limit = 1_000, offset = 0) {
     return topics.listTopicsInChapters(chapterIds, limit, offset);
   }
@@ -147,9 +153,18 @@ export class CatalogRepository {
   getQuestionStats(subjectId: Id) {
     return questions.getQuestionStats(subjectId);
   }
+  getQuestionStatsForSubjects(subjectIds: readonly string[]) {
+    return questions.getQuestionStatsForSubjects(subjectIds);
+  }
 
   listContents(chapterId: Id, allowedChapterIds?: readonly string[]) {
     return contents.listContents(chapterId, allowedChapterIds);
+  }
+  listContentsInChapters(chapterIds: readonly string[]) {
+    return contents.listContentsInChapters(chapterIds);
+  }
+  findChaptersByIds(chapterIds: readonly string[]) {
+    return chapters.findChaptersByIds(chapterIds);
   }
   createContent(input: Parameters<typeof contents.createContent>[0]) {
     return contents.createContent(input);
@@ -212,7 +227,7 @@ export class NotConfiguredError extends BadRequestError {
   }
 }
 
-export function assertFound<T>(value: T | null, message = 'Resource not found.'): T {
-  if (!value) throw new NotFoundError(message);
+export function assertFound<T>(value: T | null | undefined, message = 'Resource not found.'): T {
+  if (value === null || value === undefined) throw new NotFoundError(message);
   return value;
 }

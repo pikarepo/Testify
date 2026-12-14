@@ -1,5 +1,6 @@
 import type { ClassRoom, Id, Semester } from 'app-shared';
-import { toDatabaseError } from '../../../lib/db-errors';
+
+export { requireRow } from '../../../lib/db';
 
 export interface EnrollmentCodeRow {
   id: Id;
@@ -53,17 +54,22 @@ function isoDate(value: string | null): string | null {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-function isoTime(value: string | null): string | null {
-  if (value === null) return null;
+/** Timestamps the schema requires, so callers get a string back. */
+function isoTime(value: string): string {
   return new Date(value).toISOString();
+}
+
+function isoTimeOrNull(value: string | null): string | null {
+  if (value === null) return null;
+  return isoTime(value);
 }
 
 export function toCodeRow(row: EnrollmentCodeRow): EnrollmentCodeRow {
   return {
     ...row,
-    created_at: isoTime(row.created_at)!,
-    expires_at: isoTime(row.expires_at),
-    last_used_at: isoTime(row.last_used_at),
+    created_at: isoTime(row.created_at),
+    expires_at: isoTimeOrNull(row.expires_at),
+    last_used_at: isoTimeOrNull(row.last_used_at),
   };
 }
 
@@ -87,9 +93,4 @@ export interface ResolvedEnrollmentCode {
   row: EnrollmentCodeRow;
   classroom: ClassRoom;
   semester: Semester | null;
-}
-
-export function requireRow<T>(row: T | null, message: string): T {
-  if (!row) throw toDatabaseError(new Error(message), message);
-  return row;
 }

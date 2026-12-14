@@ -134,6 +134,12 @@ mock.module('../lib/db', () => ({
     return 1;
   },
   transaction: async (work: (value: typeof client) => Promise<unknown>) => work(client),
+  // The partial mock must cover every export other test files import from
+  // `lib/db`; bun keeps module mocks for the rest of the run.
+  requireRow: <T>(row: T | null | undefined, fallback: string): T => {
+    if (row === null || row === undefined) throw new Error(fallback);
+    return row;
+  },
 }));
 
 const { CatalogRepository } = await import(

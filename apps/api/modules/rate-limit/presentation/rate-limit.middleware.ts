@@ -49,6 +49,11 @@ function resolve<T>(value: T | (() => T) | undefined, fallback: T): T {
  * and must never key a rate-limit bucket, or one client could rotate its own
  * address and bypass every per-IP quota.
  */
+function isIpAddress(value: string | undefined): value is string {
+  if (!value) return false;
+  return isIP(value) !== 0;
+}
+
 export function forwardedClientIp(
   headers: { forwardedFor?: string; realIp?: string },
   hops: number,
@@ -58,9 +63,10 @@ export function forwardedClientIp(
       ?.split(',')
       .map((entry) => entry.trim())
       .filter(Boolean) ?? [];
-  const hop = chain[chain.length - Math.max(1, Math.trunc(hops))];
-  const candidate = hop && isIP(hop) !== 0 ? hop : headers.realIp?.trim();
-  return candidate && isIP(candidate) !== 0 ? candidate : null;
+  const trustedHop = chain[chain.length - Math.max(1, Math.trunc(hops))];
+  const forwarded = isIpAddress(trustedHop) ? trustedHop : null;
+  const candidate = forwarded ?? headers.realIp?.trim();
+  return isIpAddress(candidate) ? candidate : null;
 }
 
 export function clientIp(c: Context<AppEnv>): string {

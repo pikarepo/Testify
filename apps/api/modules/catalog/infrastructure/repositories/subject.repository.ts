@@ -1,5 +1,5 @@
 import type { Id, Subject } from 'app-shared';
-import { execute, query, queryOne } from '../../../../lib/db';
+import { execute, query, queryOne, requireRow } from '../../../../lib/db';
 import { type SubjectRow, softRead, toSubject } from './catalog-shared';
 
 const SUBJECT_SELECT = 'id, slug, name, description, is_active';
@@ -45,13 +45,38 @@ export async function isSubjectAssigned(classId: Id, subjectId: Id): Promise<boo
   return Boolean(row);
 }
 
-export async function listUserNames(): Promise<Array<{ id: Id; fullName: string }>> {
+/** Display names for the given users, or for every user when ids are omitted. */
+export async function listUserNames(
+  ids?: readonly string[],
+): Promise<Array<{ id: Id; fullName: string }>> {
+  const scope = ids ? [...new Set(ids)] : null;
+  if (scope?.length === 0) return [];
+  const filter = scope ? ' where id = any($1::uuid[])' : '';
+  const params = scope ? [scope] : [];
   const rows = await query<{ id: Id; full_name: string }>(
-    'select id, full_name from public.profiles',
-    [],
+    `select id, full_name from public.profiles${filter}`,
+    params,
     'Could not load user names.',
   );
   return rows.map((row) => ({ id: row.id, fullName: row.full_name }));
+}
+
+/** Class and semester for many users in one round trip, keyed by user id. */
+export async function findUserClasses(
+  userIds: readonly string[],
+): Promise<Map<Id, { classId: Id | null; semesterId: Id | null }>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await query<{ id: Id; class_id: string | null; semester_id: string | null }>(
+    'select id, class_id, semester_id from public.profiles where id = any($1::uuid[])',
+    [ids],
+    'Could not load the users classrooms.',
+  );
+  const classes = rows.map(
+    (row) =>
+      [row.id, { classId: row.class_id ?? null, semesterId: row.semester_id ?? null }] as const,
+  );
+  return new Map(classes);
 }
 
 export async function findUserClass(
@@ -77,7 +102,7 @@ export async function createSubject(input: {
     [input.slug, input.name, input.description],
     'Could not create the subject.',
   );
-  return toSubject(row!);
+  return toSubject(requireRow(row, 'Could not create the subject.'));
 }
 
 export async function updateSubject(
@@ -100,7 +125,7 @@ export async function updateSubject(
       [id],
       'Could not update the subject.',
     );
-    return toSubject(existing!);
+    return toSubject(requireRow(existing, 'Could not update the subject.'));
   }
   values.push(id);
   const row = await queryOne<SubjectRow>(
@@ -110,7 +135,7 @@ export async function updateSubject(
     values,
     'Could not update the subject.',
   );
-  return toSubject(row!);
+  return toSubject(requireRow(row, 'Could not update the subject.'));
 }
 
 export async function deleteSubject(id: Id): Promise<void> {

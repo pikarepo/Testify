@@ -56,6 +56,18 @@ export interface IAttemptRepository {
   }): Promise<void>;
   listByStudent(studentId: Id): Promise<AttemptSummary[]>;
   listAll(): Promise<AttemptSummary[]>;
+  /**
+   * Optional read-side page for the admin ledger. Filters, ordering, counting
+   * and paging run in the database. Repositories without it fall back to
+   * `listAll()` plus in-memory paging in the application service.
+   */
+  listPage?(query: {
+    studentId?: Id;
+    status?: AttemptSummary['status'];
+    includeVoided: boolean;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: AttemptSummary[]; total: number }>;
   /** Optional head-count optimisation; fall back to listByStudent when absent. */
   countSubmitted?(studentId: Id): Promise<number>;
 }

@@ -212,3 +212,919 @@ Before choosing an implementation, consider:
 Never sacrifice maintainability for micro-optimizations. Never sacrifice algorithmic efficiency for superficial readability.
 
 **Priority: Correctness → Appropriate performance → Readability → Maintainability.**
+
+# Task: Production-Grade Relational Database Optimization
+
+## Objective
+
+Perform a comprehensive audit and optimization of the application's relational database architecture, SQL queries, ORM usage, and data-access layer.
+
+The goal is to use PostgreSQL efficiently through proper relational database techniques rather than inefficient application-level workarounds.
+
+**Do not simply refactor code or introduce abstractions. Fix the underlying database design and query inefficiencies.**
+
+## 1. Core Principles
+
+Follow these principles throughout the application:
+
+- Prefer database-level operations over application-level processing.
+- Use relational database capabilities instead of manually recreating them in application code.
+- Avoid unnecessary database round trips.
+- Avoid N+1 queries.
+- Avoid fetching entire tables or unnecessary columns.
+- Avoid sequential queries when they can safely be combined.
+- Avoid unnecessary loops that execute individual database queries.
+- Avoid application-level joins when PostgreSQL can perform the join.
+- Avoid redundant queries and repeated database lookups.
+- Preserve data integrity through database constraints.
+- Prefer set-based SQL operations over row-by-row processing.
+- Use transactions for operations that must succeed or fail together.
+- Optimize based on actual query execution plans, not assumptions.
+
+## 2. Eliminate Inefficient Query Patterns
+
+Audit the entire codebase for the following problems.
+
+### N+1 Queries
+
+Bad:
+```ts
+for (const student of students) {
+  const result = await db
+    .select()
+    .from(results)
+    .where(eq(results.studentId, student.id));
+}
+```
+
+Preferred:
+```ts
+const results = await db
+  .select()
+  .from(results)
+  .where(inArray(results.studentId, studentIds));
+```
+
+Use appropriate joins or aggregation when the data can be retrieved more efficiently in a single query.
+
+### Application-Level Joins
+
+Avoid retrieving related records separately and manually matching them using JavaScript loops or repeated searches.
+
+Prefer:
+- INNER JOIN
+- LEFT JOIN
+- EXISTS
+- NOT EXISTS
+- Subqueries
+- Common Table Expressions (CTEs)
+- LATERAL joins when appropriate
+
+Choose the correct technique based on the relationship and expected execution plan.
+
+### Row-by-Row Database Operations
+
+Avoid:
+```ts
+for (const item of items) {
+  await db.insert(table).values(item);
+}
+```
+
+Prefer:
+```ts
+await db.insert(table).values(items);
+```
+
+For more complex operations, consider:
+- INSERT ... SELECT
+- UPDATE ... FROM
+- DELETE ... USING
+- UPSERT with ON CONFLICT
+- Bulk operations
+- PostgreSQL array and JSON operations when appropriate
+
+Do not replace a simple operation with unnecessarily complex SQL.
+
+### Repeated Queries
+
+Identify queries that:
+- Fetch the same record multiple times.
+- Retrieve data already available from another query.
+- Recalculate the same aggregates repeatedly.
+- Perform existence checks before inserts when a unique constraint and ON CONFLICT can handle the operation safely.
+- Execute separate count and data queries unnecessarily.
+
+Combine operations where doing so improves efficiency without compromising correctness.
+
+## 3. Use PostgreSQL Relational Features Properly
+
+Prefer native PostgreSQL capabilities when they solve the problem more efficiently.
+
+Evaluate appropriate use of:
+
+- Primary keys and foreign keys.
+- UNIQUE and CHECK constraints.
+- Composite indexes.
+- Partial indexes.
+- Covering indexes using INCLUDE.
+- Multi-column indexes.
+- JOINs and relational aggregation.
+- Window functions.
+- CTEs.
+- EXISTS and NOT EXISTS.
+- RETURNING.
+- ON CONFLICT.
+- Transactions.
+- Row-level locking where necessary.
+- JSONB operations only when relational modeling is not more appropriate.
+- Materialized views for genuinely expensive, repeatedly requested aggregations.
+
+Do not introduce database features merely because they exist. Every optimization must have a concrete use case.
+
+## 4. Index Optimization
+
+Audit all frequently executed queries and their access patterns.
+
+Identify:
+- Missing indexes.
+- Unnecessary indexes.
+- Duplicate indexes.
+- Incorrect column ordering in composite indexes.
+- Foreign-key columns that need indexes for application workloads.
+- Queries performing sequential scans unnecessarily.
+- Indexes that are not being used.
+- Indexes that increase write costs without sufficient benefit.
+
+Use EXPLAIN (ANALYZE, BUFFERS) on representative queries where safe.
+
+Important:
+- Do not blindly index every column.
+- Consider selectivity and cardinality.
+- Match composite indexes to actual filtering, joining, and ordering patterns.
+- Do not remove an index without checking its dependencies and workload impact.
+- Consider write amplification and storage costs.
+
+## 5. Data Modeling and Relationships
+
+Review the complete relational schema.
+
+Check:
+- Incorrect or missing foreign keys.
+- Missing uniqueness constraints.
+- Incorrect relationship cardinality.
+- Redundant columns and duplicated data.
+- Inconsistent nullable relationships.
+- Missing cascade or restrict behavior.
+- Incorrect data types.
+- Unnecessary JSON storage for relational entities.
+- Poorly designed many-to-many relationships.
+- Missing junction-table constraints.
+- Unnecessary denormalization.
+
+Maintain appropriate normalization.
+
+Do not denormalize simply to avoid writing joins. Denormalization must have a measured performance justification and a reliable consistency strategy.
+
+## 6. Aggregation and Reporting
+
+Move suitable aggregation work into PostgreSQL.
+
+Avoid loading thousands of records into JavaScript merely to calculate:
+- COUNT
+- SUM
+- AVG
+- MIN
+- MAX
+- GROUP BY
+- DISTINCT
+- Conditional counts
+- Grouped statistics
+
+Prefer SQL aggregation, FILTER clauses, conditional expressions, and window functions where appropriate.
+
+Only return the aggregated data required by the application.
+
+## 7. Pagination and Data Retrieval
+
+Audit all list and search endpoints.
+
+Prefer:
+- Cursor-based pagination for large or frequently changing datasets.
+- Keyset pagination for stable ordering.
+- LIMIT and OFFSET for smaller datasets when appropriate.
+- Explicit column selection.
+- Database-level filtering and sorting.
+- Appropriate query limits.
+
+Avoid fetching all records and filtering or paginating in JavaScript.
+
+Ensure pagination uses deterministic ordering, including a unique tie-breaker.
+
+## 8. Transactions and Concurrency
+
+Audit multi-step database operations.
+
+Identify:
+- Race conditions.
+- Check-then-insert patterns.
+- Lost updates.
+- Duplicate record creation.
+- Partial writes.
+- Incorrect transaction boundaries.
+- Unnecessary locks.
+- Missing concurrency protection.
+
+Use:
+- Atomic SQL statements.
+- UNIQUE constraints.
+- ON CONFLICT.
+- Appropriate transaction isolation.
+- SELECT FOR UPDATE only when necessary.
+- Optimistic concurrency control where appropriate.
+
+Never sacrifice correctness for fewer queries.
+
+## 9. ORM and Query Builder Usage
+
+Inspect the existing ORM and query builder usage.
+
+Requirements:
+- Use the existing database stack.
+- Prefer native relational operations supported by the ORM.
+- Use parameterized SQL for raw queries.
+- Avoid unnecessary ORM abstractions.
+- Avoid loading relationships through repeated application-level queries.
+- Avoid selecting complete entities when only a few columns are needed.
+- Avoid unnecessary object mapping and serialization.
+- Use raw SQL only when it provides a meaningful advantage or the ORM cannot express the required operation cleanly.
+
+Do not introduce another ORM or database.
+
+## 10. Performance Verification
+
+Do not claim that something is optimized merely because the code looks cleaner.
+
+For important queries, evaluate:
+
+- Number of database round trips.
+- Rows scanned.
+- Rows returned.
+- Execution time.
+- Buffer reads and hits.
+- Query plan.
+- Index usage.
+- Lock contention where relevant.
+- Memory and temporary disk usage for expensive operations.
+
+Use representative data volumes whenever possible.
+
+Compare before-and-after performance.
+
+Do not run destructive benchmarks against production data.
+
+## 11. Code Quality Requirements
+
+Maintain existing project conventions:
+
+- Strict TypeScript.
+- No `any`.
+- No non-null assertions.
+- No duplicated validation schemas.
+- No unnecessary helper abstractions.
+- No oversized functions.
+- Keep responsibilities clear.
+- Preserve existing module boundaries.
+- Use descriptive names.
+- Keep SQL readable and maintainable.
+
+Do not rewrite unrelated application code.
+
+## 12. Execution Strategy
+
+Work in these stages:
+
+### Stage 1: Database Audit
+- Inspect the complete schema and migrations.
+- Identify all database access patterns.
+- Find N+1 queries.
+- Find loops containing database operations.
+- Identify repeated queries and application-level joins.
+- Review indexes and constraints.
+- Identify expensive aggregation and pagination patterns.
+
+### Stage 2: Prioritize Problems
+
+Classify findings:
+
+- CRITICAL: Data integrity, concurrency, or severe performance problems.
+- HIGH: N+1 queries, excessive round trips, missing critical indexes.
+- MEDIUM: Inefficient joins, aggregation, pagination, and redundant queries.
+- LOW: Minor query improvements.
+
+Provide evidence for each finding.
+
+### Stage 3: Implement Fixes
+- Fix the underlying SQL or relational design.
+- Prefer set-based database operations.
+- Add or modify indexes when justified.
+- Introduce missing constraints.
+- Remove unnecessary queries.
+- Preserve API contracts and business logic.
+- Add migrations for schema changes.
+
+### Stage 4: Testing
+- Run existing unit and integration tests.
+- Add regression tests for changed queries.
+- Test empty datasets and large datasets.
+- Test duplicate requests and concurrent operations.
+- Verify transaction rollback behavior.
+- Verify referential integrity.
+
+### Stage 5: Verification
+- Run type checking.
+- Run linting.
+- Run migration verification.
+- Run relevant builds.
+- Compare query counts and execution plans.
+- Document measurable improvements.
+
+## 13. Strict Restrictions
+
+**Do not:**
+- Replace database loops with more complicated application loops.
+- Hide N+1 queries inside repository helpers.
+- Fetch everything and process it in memory.
+- Use Promise.all to disguise excessive database round trips.
+- Introduce caching to hide poorly designed queries.
+- Add indexes without understanding query patterns.
+- Introduce unnecessary materialized views.
+- Denormalize without evidence.
+- Replace relational operations with JSON manipulation.
+- Change business behavior to improve benchmark results.
+- Claim optimization without verification.
+- Make speculative schema changes.
+
+## 14. Final Deliverable
+
+Provide a report containing:
+
+1. Database architecture findings.
+2. Every identified inefficient query pattern.
+3. Files and modules affected.
+4. Before-and-after query examples.
+5. Schema and migration changes.
+6. Index changes and their justification.
+7. Query count improvements.
+8. Execution-plan comparisons where available.
+9. Tests executed and their results.
+10. Remaining performance bottlenecks.
+
+For each major optimization, explain:
+
+- What was wrong?
+- Why was it inefficient?
+- Which PostgreSQL technique replaced it?
+- Why is the replacement better?
+- How was the improvement verified?
+
+## Final Goal
+
+Build a production-grade relational database implementation that uses PostgreSQL as the database engine it is designed to be.
+
+**The database should perform relational work. The application should coordinate business logic, not manually reproduce database functionality through loops, repeated queries, or unnecessary in-memory processing.**
+
+Prioritize correctness, maintainability, scalability, and measurable performance over clever code or premature optimization.
+
+# Task: Analyze and Replicate a Website's Design System from a Public URL
+
+## Objective
+
+Given a publicly accessible website URL, analyze its visual design and use it as a design reference to improve the UI/UX of the existing project.
+
+The goal is to reproduce the website's design language, not copy its source code.
+
+The reference website is the source of visual inspiration. The existing project remains the source of truth for functionality, business logic, routes, data, and application architecture.
+
+## 1. Inspect the Reference Website
+
+Open and inspect the provided public URL.
+
+Explore as much of the website as reasonably possible, including:
+
+- Homepage and important internal pages.
+- Navigation bars, headers, and footers.
+- Sidebar and navigation patterns.
+- Cards, tables, forms, dialogs, and dropdowns.
+- Buttons, inputs, tabs, and interactive components.
+- Responsive layouts.
+- Mobile and desktop experiences.
+- Hover, focus, active, selected, and disabled states.
+- Loading, empty, and error states when accessible.
+
+Do not judge the design from a single screenshot.
+
+If browser interaction is available, interact with the website to understand its actual behavior.
+
+If a page is inaccessible, do not pretend to have inspected it.
+
+## 2. Extract the Design System
+
+Identify and document the reference website's visual characteristics.
+
+### Colors
+- Primary and secondary colors.
+- Background and surface colors.
+- Text hierarchy and muted text.
+- Borders and dividers.
+- Semantic colors (success, warning, error, information).
+- Light and dark themes, if available.
+
+### Typography
+- Font families and fallback fonts.
+- Heading hierarchy.
+- Body text sizes.
+- Font weights.
+- Line heights.
+- Letter spacing.
+
+### Layout
+- Maximum content width.
+- Page margins and padding.
+- Grid systems.
+- Column proportions.
+- Section spacing.
+- Alignment patterns.
+- Responsive breakpoints.
+
+### Components
+- Header and navigation.
+- Sidebar.
+- Cards and panels.
+- Buttons and variants.
+- Input fields.
+- Tables.
+- Dropdowns and menus.
+- Modals and dialogs.
+- Tabs and navigation elements.
+- Badges and status indicators.
+
+### Visual Effects
+- Border radius.
+- Shadows.
+- Borders.
+- Gradients.
+- Transitions.
+- Hover effects.
+- Focus indicators.
+- Animations.
+
+## 3. Understand the Design Language
+
+Do not merely collect individual CSS properties.
+
+Understand the design principles behind the website:
+
+- Is the design minimal, modern, editorial, professional, or playful?
+- Does it use dense or spacious layouts?
+- Are components flat, bordered, or elevated?
+- How does it establish visual hierarchy?
+- How does it distinguish primary actions from secondary actions?
+- How does it maintain consistency across different pages?
+- How does it handle complex information?
+
+Extract reusable design rules rather than creating isolated styles.
+
+## 4. Inspect the Existing Project
+
+Before modifying anything:
+
+1. Inspect the existing project structure.
+2. Identify the frontend framework and styling solution.
+3. Identify existing shared components.
+4. Inspect existing design tokens and global styles.
+5. Identify the application's current routes and page structure.
+6. Understand existing functionality and interactions.
+7. Identify duplicated or inconsistent styling.
+
+Do not replace the existing architecture simply to match the reference website.
+
+## 5. Create a Design Mapping
+
+Map the reference website's design language to the existing application's components.
+
+For example:
+
+| Reference Design | Existing Application |
+|---|---|
+| Navigation | Application header |
+| Sidebar | Application navigation |
+| Content cards | Existing content panels |
+| Data tables | Existing data tables |
+| Form controls | Existing form components |
+| Dialogs | Existing modal components |
+| Typography | Global typography |
+| Color palette | Design tokens |
+
+When the reference website contains a component that does not exist in the application, introduce it only when it improves the existing user experience.
+
+## 6. Implementation Rules
+
+- Use the existing framework and styling architecture.
+- Prefer existing shared components over duplicated implementations.
+- Establish a consistent design-token system.
+- Use reusable component variants.
+- Keep styles maintainable and predictable.
+- Avoid unnecessary dependencies.
+- Avoid inline styles when the project has an established styling system.
+- Avoid arbitrary values when reusable design tokens are appropriate.
+- Maintain responsive behavior.
+- Support keyboard navigation and accessibility.
+- Maintain visible focus states.
+- Avoid unnecessary animations.
+- Respect reduced-motion preferences.
+
+Do not introduce unnecessary abstractions or overengineer simple components.
+
+## 7. Preserve Existing Functionality
+
+This is a design-focused task, not a functionality rewrite.
+
+Never break or remove:
+
+- Existing routes.
+- API integrations.
+- Authentication.
+- Authorization.
+- Form validation.
+- Data fetching.
+- Business logic.
+- State management.
+- User interactions.
+- Responsive functionality.
+
+Do not replace real application data with hardcoded reference content.
+
+Do not introduce fake buttons or nonfunctional interactions.
+
+## 8. Visual Quality Verification
+
+After implementation:
+
+1. Run the application.
+2. Compare the result against the reference website.
+3. Inspect important pages at desktop and mobile widths.
+4. Check spacing, typography, colors, alignment, and component consistency.
+5. Verify hover, focus, active, and disabled states.
+6. Check for overflow and broken responsive layouts.
+7. Verify existing application functionality.
+8. Fix visual inconsistencies before declaring completion.
+
+Do not claim visual verification if screenshots or browser inspection were not performed.
+
+## 9. Final Deliverables
+
+Provide:
+
+1. Reference website design analysis.
+2. Extracted design tokens and visual rules.
+3. Existing components selected for reuse.
+4. Components or styles modified.
+5. New components introduced, with justification.
+6. Pages updated.
+7. Responsive and accessibility improvements.
+8. Verification results.
+9. Remaining visual differences or limitations.
+
+## Important Rules
+
+- Reference website = visual design inspiration.
+- Existing project = functionality and architecture source of truth.
+- Do not copy proprietary source code, branding, logos, or unique assets.
+- Do not blindly reproduce screenshots.
+- Do not redesign unrelated functionality.
+- Do not make assumptions about inaccessible pages.
+- Prioritize visual consistency over unnecessary complexity.
+
+The final result should feel like the reference website's design language was naturally applied to the existing application, rather than a collection of copied UI elements.
+# Task: Comprehensive SQL Injection Security Audit and Protection
+
+## Objective
+
+Perform a complete security audit of the application to identify, eliminate, and prevent SQL injection vulnerabilities across every database interaction.
+
+The objective is to ensure that all database queries are safely constructed, user-controlled input cannot alter SQL execution, and PostgreSQL access follows production-grade security practices.
+
+**Do not simply replace obvious string concatenation. Audit the entire database access layer, raw SQL, query builders, repositories, search functionality, filters, sorting, pagination, and database functions.**
+
+Prioritize security without breaking existing business logic or API contracts.
+
+## 1. Parameterized Queries (Mandatory)
+
+All user-controlled values must be passed through parameterized queries.
+
+Never construct SQL using string concatenation, interpolation, or dynamically generated SQL containing untrusted values.
+
+Bad:
+```ts
+const query = `SELECT * FROM users WHERE email = '${email}'`;
+```
+
+Good:
+```ts
+const result = await db.execute(sql`
+  SELECT *
+  FROM users
+  WHERE email = ${email}
+`);
+```
+
+Requirements:
+- Use Drizzle's parameterized query mechanisms.
+- Use prepared statements where appropriate.
+- Ensure parameters remain separate from SQL instructions.
+- Never manually escape user input as a replacement for parameterization.
+- Audit every raw SQL statement.
+
+## 2. Raw SQL Security Audit
+
+Search the entire codebase for:
+- SQL template literals.
+- String concatenation used to construct queries.
+- Dynamic SQL execution.
+- Raw query execution methods.
+- Unsafe SQL fragments.
+- Dynamic WHERE clauses.
+- Dynamic JOIN conditions.
+- Dynamic ORDER BY clauses.
+- Dynamic table or column names.
+- User-controlled SQL operators.
+- SQL constructed inside loops or helper functions.
+
+Inspect every occurrence individually.
+
+Do not assume a query is safe merely because it uses an ORM.
+
+## 3. Dynamic Queries and Identifiers
+
+SQL parameters generally cannot represent table names, column names, SQL keywords, or sort directions.
+
+For dynamic identifiers:
+
+- Use strict allowlists.
+- Map public API field names to predefined database columns.
+- Validate sort direction against ASC and DESC.
+- Never accept raw SQL expressions from API requests.
+- Never insert user-provided identifiers directly into SQL.
+
+Example:
+
+```ts
+const sortableColumns = {
+  name: users.name,
+  email: users.email,
+  createdAt: users.createdAt,
+} as const;
+
+const column = sortableColumns[input.sortBy];
+
+if (!column) {
+  throw new Error("Invalid sort field");
+}
+```
+
+Use the ORM's supported ordering methods rather than interpolating identifiers.
+
+## 4. Input Validation
+
+Audit every endpoint that accepts database-related input.
+
+Validate:
+- IDs and UUIDs.
+- Search terms.
+- Pagination values.
+- Sorting fields.
+- Filtering conditions.
+- Enum values.
+- Date ranges.
+- Numeric ranges.
+- Array inputs.
+- Nested filters.
+- Bulk import data.
+
+Requirements:
+- Reuse existing shared Zod schemas.
+- Do not recreate UUID validation independently.
+- Reject malformed input.
+- Enforce maximum lengths and reasonable limits.
+- Validate types before database access.
+- Never treat validation as a replacement for SQL parameterization.
+
+## 5. Search and Filtering Security
+
+Pay particular attention to:
+- LIKE and ILIKE queries.
+- Full-text search.
+- JSONB filtering.
+- Array operations.
+- Dynamic filters.
+- Complex search conditions.
+- User-defined filter combinations.
+
+Requirements:
+- Parameterize search values.
+- Escape LIKE wildcard characters when literal matching is intended.
+- Do not allow users to supply raw SQL operators.
+- Build filters using predefined, validated conditions.
+- Apply reasonable query complexity and result limits.
+
+Remember that parameterized LIKE patterns may still contain `%` and `_` wildcard behavior. Handle that separately when necessary.
+
+## 6. ORM and Query Builder Security
+
+Inspect all Drizzle ORM usage.
+
+Verify:
+- `db.select()`
+- `db.insert()`
+- `db.update()`
+- `db.delete()`
+- `db.execute()`
+- `sql` template expressions.
+- `sql.raw()`
+- Dynamic SQL fragments.
+- Prepared statements.
+- Joins and subqueries.
+
+Strict requirements:
+
+- Never pass untrusted strings into `sql.raw()`.
+- Never assume ORM usage automatically makes every query safe.
+- Avoid bypassing the query builder without a justified reason.
+- Use parameterized raw SQL when native SQL is necessary.
+- Keep dynamic identifiers restricted to trusted allowlists.
+
+## 7. Database Functions, Procedures and Triggers
+
+Inspect PostgreSQL-side code:
+
+- Functions.
+- Stored procedures.
+- Triggers.
+- Dynamic EXECUTE statements.
+- SECURITY DEFINER functions.
+- Search paths.
+- Dynamic identifiers inside PL/pgSQL.
+
+Requirements:
+- Use `EXECUTE ... USING` for dynamic SQL values.
+- Use `format('%I', identifier)` for properly quoted identifiers when dynamic identifiers are necessary.
+- Use `format('%L', value)` only where appropriate; parameter binding is preferred for values.
+- Restrict SECURITY DEFINER privileges.
+- Set a safe search_path for SECURITY DEFINER functions.
+- Audit function ownership and execution permissions.
+
+## 8. Database Permissions and Defense in Depth
+
+Review PostgreSQL permissions.
+
+Ensure:
+- Application database roles follow least privilege.
+- Application roles do not have superuser privileges.
+- Runtime roles cannot modify schemas unnecessarily.
+- Migration privileges are separated from runtime privileges where practical.
+- Sensitive tables have appropriate access restrictions.
+- Public access is not granted unnecessarily.
+- Database credentials are not exposed to clients.
+- Connection strings and secrets are not logged.
+
+If Row Level Security is used, verify policies independently. RLS is an additional security layer, not a replacement for parameterized SQL.
+
+## 9. SQL Injection Testing
+
+Create security regression tests that verify actual database behavior.
+
+Test:
+- Single quotes.
+- SQL comment sequences.
+- Boolean-based injection attempts.
+- UNION-based injection attempts.
+- Stacked statement attempts.
+- Malformed UUIDs.
+- Unexpected SQL operators.
+- Malicious sort fields.
+- Malicious filter keys.
+- LIKE wildcard abuse.
+- Nested JSON input.
+- Bulk request payloads.
+- Dynamic identifier manipulation.
+
+Test both valid and malicious inputs.
+
+Important:
+- Do not rely exclusively on string-matching tests.
+- Execute tests against an isolated PostgreSQL test database.
+- Verify that malicious input is treated as data, not executable SQL.
+- Verify that database records remain unchanged after rejected requests.
+- Verify that legitimate search and filtering continue to work.
+
+## 10. Automated Security Checks
+
+Add suitable automated checks to prevent regressions.
+
+Consider:
+- Static searches for unsafe raw SQL.
+- Code review checks for `sql.raw()`.
+- SQL-related security linting.
+- Integration tests for injection attempts.
+- Dependency security auditing.
+- CI enforcement for security regression tests.
+
+Do not introduce noisy rules that flag every legitimate SQL template. Focus on actual unsafe patterns.
+
+## 11. Execution Strategy
+
+### Stage 1: Discovery
+Inspect the complete repository, including:
+- API routes.
+- Services.
+- Repositories.
+- DTOs and validation schemas.
+- Database modules.
+- Migrations.
+- SQL files.
+- PostgreSQL functions and triggers.
+- Background jobs.
+- Import/export functionality.
+
+Identify every database entry point.
+
+### Stage 2: Vulnerability Classification
+
+Classify findings:
+
+- CRITICAL: Exploitable SQL injection or unauthorized SQL execution.
+- HIGH: Untrusted dynamic SQL identifiers or unsafe SQL fragments.
+- MEDIUM: Missing input validation or excessive query complexity.
+- LOW: Defense-in-depth improvements.
+
+For each finding, provide the affected file, function, attack surface, and evidence.
+
+### Stage 3: Remediation
+
+- Fix unsafe query construction.
+- Replace string concatenation with parameterized queries.
+- Replace dynamic identifiers with allowlists.
+- Correct unsafe raw SQL.
+- Fix vulnerable PostgreSQL functions.
+- Apply appropriate database permissions.
+- Preserve business behavior.
+
+### Stage 4: Verification
+
+- Run existing unit tests.
+- Run integration tests.
+- Run SQL injection regression tests.
+- Run TypeScript checks.
+- Run linting.
+- Run migration verification.
+- Verify all affected API endpoints.
+- Verify legitimate queries still work.
+
+### Stage 5: Reporting
+
+Produce a security report with:
+1. Total database entry points audited.
+2. Vulnerabilities discovered.
+3. Severity classification.
+4. Files and functions affected.
+5. Before-and-after code examples.
+6. Remediation details.
+7. Tests executed.
+8. Remaining risks.
+
+## 12. Strict Restrictions
+
+NEVER:
+- Trust client-side validation.
+- Treat escaping as a replacement for parameterized queries.
+- Pass user input into `sql.raw()`.
+- Construct SQL using untrusted string interpolation.
+- Allow arbitrary column names or sort expressions.
+- Allow users to submit raw SQL filters.
+- Expose database credentials.
+- Give the runtime database role unnecessary privileges.
+- Disable security checks to make tests pass.
+- Claim that the application is SQL-injection-safe without testing.
+
+Do not rewrite unrelated modules or introduce unnecessary abstractions.
+
+## Final Security Objective
+
+Every database interaction must be safe by construction.
+
+User-controlled input must always remain data, never executable SQL.
+
+Achieve this through parameterized queries, strict identifier allowlists, correct validation, least-privilege database permissions, PostgreSQL security controls, and executable regression tests.
+
+**Do not stop after fixing the first vulnerability. Audit the entire application and verify every identified database entry point.**

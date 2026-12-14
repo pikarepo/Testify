@@ -15,6 +15,9 @@ interface ProfileRow {
 
 const COLUMNS = 'id, email, full_name, role, created_at, class_id, semester_id';
 
+/** The only columns `updateProfile` may write. No other identifier compiles. */
+type ProfileColumn = 'full_name' | 'role' | 'class_id' | 'semester_id';
+
 function toProfile(row: ProfileRow): ProfileSnapshot {
   return {
     id: row.id,
@@ -78,6 +81,18 @@ export class ProfileRepository implements IProfileRepository {
     return rows.map(toProfile);
   }
 
+  /** Scoped read for callers that already know the ids they need. */
+  async listByIds(ids: Id[]): Promise<ProfileSnapshot[]> {
+    const scope = [...new Set(ids)];
+    if (scope.length === 0) return [];
+    const rows = await query<ProfileRow>(
+      `select ${COLUMNS} from public.profiles where id = any($1::uuid[]) order by full_name asc`,
+      [scope],
+      'Could not load users.',
+    );
+    return rows.map(toProfile);
+  }
+
   async listAll(): Promise<ProfileSnapshot[]> {
     const rows = await query<ProfileRow>(
       `select ${COLUMNS} from public.profiles order by full_name asc`,
@@ -119,7 +134,7 @@ export class ProfileRepository implements IProfileRepository {
   ): Promise<ProfileSnapshot | null> {
     const columns: string[] = [];
     const values: unknown[] = [id];
-    const set = (column: string, value: unknown) => {
+    const set = (column: ProfileColumn, value: unknown) => {
       values.push(value);
       columns.push(`${column} = $${values.length}`);
     };

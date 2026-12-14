@@ -1,5 +1,5 @@
 import type { CatalogTopic, Id } from 'app-shared';
-import { execute, query, queryOne } from '../../../../lib/db';
+import { execute, query, queryOne, requireRow } from '../../../../lib/db';
 import { MAX_LIST_ROWS } from '../../../../lib/pagination';
 import { softRead, type TopicRow, toTopic } from './catalog-shared';
 import { listChapters } from './chapter.repository';
@@ -59,6 +59,26 @@ export function listTopicsInChapters(
   );
 }
 
+/** Topic ids paired with their subject id, for progress reads in one query. */
+export async function listTopicSubjects(
+  subjectIds?: readonly string[],
+): Promise<Array<{ id: Id; subjectId: Id }>> {
+  const scope = subjectIds ? [...new Set(subjectIds)] : null;
+  if (scope?.length === 0) return [];
+  const filter = scope ? 'where c.subject_id = any($1::uuid[])' : '';
+  const params = scope ? [scope] : [];
+  const rows = await query<{ id: Id; subject_id: string }>(
+    `select t.id, c.subject_id
+       from public.topics t
+       join public.chapters c on c.id = t.chapter_id
+       ${filter}
+      order by c.subject_id asc, t.position asc, t.id asc`,
+    params,
+    'Could not load topic summaries.',
+  );
+  return rows.map((row) => ({ id: row.id, subjectId: row.subject_id }));
+}
+
 export async function createTopic(input: {
   chapterId: Id;
   title: string;
@@ -73,8 +93,11 @@ export async function createTopic(input: {
     [input.chapterId, input.title, input.description, input.position, input.weightPercent],
     'Could not create the topic.',
   );
-  return toTopic(row!);
+  return toTopic(requireRow(row, 'Could not create the topic.'));
 }
+
+/** The only columns `updateTopic` may write. No other identifier compiles. */
+type TopicColumn = 'title' | 'description' | 'position' | 'weight_percent';
 
 export async function updateTopic(
   id: Id,
@@ -82,7 +105,7 @@ export async function updateTopic(
 ): Promise<CatalogTopic> {
   const columns: string[] = [];
   const values: unknown[] = [];
-  const set = (column: string, value: unknown) => {
+  const set = (column: TopicColumn, value: unknown) => {
     values.push(value);
     columns.push(`${column} = $${values.length}`);
   };
@@ -96,7 +119,7 @@ export async function updateTopic(
       [id],
       'Could not update the topic.',
     );
-    return toTopic(existing!);
+    return toTopic(requireRow(existing, 'Could not update the topic.'));
   }
   values.push(id);
   const row = await queryOne<TopicRow>(
@@ -106,7 +129,7 @@ export async function updateTopic(
     values,
     'Could not update the topic.',
   );
-  return toTopic(row!);
+  return toTopic(requireRow(row, 'Could not update the topic.'));
 }
 
 export async function deleteTopic(id: Id): Promise<void> {

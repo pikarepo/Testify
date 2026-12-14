@@ -312,8 +312,11 @@ export class CatalogController extends BaseController<CatalogAppService> {
     const rawKinds = c.req.query('questionKinds');
     const rawTypes = c.req.query('types');
     const rawMode = c.req.query('difficultyMode');
-    const difficultyMode =
-      typeof extra.difficultyMode === 'string' ? extra.difficultyMode : (rawMode ?? undefined);
+    const parsedDifficultyMode = extra.difficultyMode;
+    let difficultyMode = rawMode ?? undefined;
+    if (typeof parsedDifficultyMode === 'string') {
+      difficultyMode = parsedDifficultyMode;
+    }
     const profile = c.get('profile') as { role?: string } | undefined;
     return this.ok(
       c,

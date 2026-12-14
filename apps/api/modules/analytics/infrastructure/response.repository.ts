@@ -78,6 +78,25 @@ export class ResponseRepository implements IResponseRepository {
     return rows.map(toFact);
   }
 
+  /** Responses for known attempts only, in bounded chunks. */
+  async listByAttempts(attemptIds: Id[]): Promise<ResponseFact[]> {
+    const ids = [...new Set(attemptIds)];
+    if (ids.length === 0) return [];
+    const facts: ResponseFact[] = [];
+    const CHUNK = 500;
+    for (let start = 0; start < ids.length; start += CHUNK) {
+      const rows = await query<ResponseFactRow>(
+        `select ${COLUMNS} from public.attempt_responses
+         where attempt_id = any($1::uuid[])
+         order by submitted_at desc`,
+        [ids.slice(start, start + CHUNK)],
+        'Could not load responses.',
+      );
+      facts.push(...rows.map(toFact));
+    }
+    return facts;
+  }
+
   async listAll(): Promise<ResponseFact[]> {
     const rows = await query<ResponseFactRow>(
       `select ${COLUMNS} from public.attempt_responses order by submitted_at desc`,
