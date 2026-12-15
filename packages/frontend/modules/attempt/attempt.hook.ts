@@ -53,6 +53,7 @@ export function useSaveProgress() {
                 ...current,
                 // Keep written answers in the cached draft; `answerText` must
                 // survive autosave so resuming does not lose a response.
+                currentIndex: input.dto.currentIndex ?? current.currentIndex ?? 0,
                 draftAnswers: input.dto.answers.map((answer) => ({
                   questionId: answer.questionId,
                   selectedOption: answer.selectedOption ?? null,

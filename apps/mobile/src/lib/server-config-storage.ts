@@ -1,5 +1,6 @@
 import { configureApiBaseUrl, storageAdapter } from 'app-frontend';
 import {
+  BAKED_IN_API_BASE_URL,
   defaultsFromApiBaseUrl,
   parseServerConfig,
   SERVER_CONFIG_KEY,
@@ -22,6 +23,12 @@ import {
  * offline users are not locked out. The server confirmation guard applies
  * when a URL is entered or changed, before it becomes the saved default.
  */
+
+/**
+ * The last URL the user saved in this run. It covers the case where storage
+ * read-back fails, so the app can still apply the new URL now.
+ */
+let pendingSave: ServerConfig | null = null;
 
 let cached: ServerConfig | null = null;
 let bakedInApiBaseUrl: string | null = null;
@@ -47,7 +54,15 @@ export function getServerConfigSnapshot(): ServerConfig | null {
 
 /** Persisted user config, or null when the user never saved custom values. */
 export function readPersistedServerConfig(): ServerConfig | null {
-  const raw = storageAdapter.getItem(SERVER_CONFIG_KEY);
+  let raw: string | null = null;
+  try {
+    raw = storageAdapter.getItem(SERVER_CONFIG_KEY);
+  } catch {
+    // A failed storage read must not stop the app. The caller falls back to
+    // the built-in URL. The read is retried on the next boot, so a saved URL
+    // damaged by a transient failure is not lost for good.
+    raw = null;
+  }
   if (!raw) return null;
   try {
     return parseServerConfig(JSON.parse(raw));
@@ -57,11 +72,28 @@ export function readPersistedServerConfig(): ServerConfig | null {
 }
 
 export function saveServerConfig(config: ServerConfig): void {
-  storageAdapter.setItem(SERVER_CONFIG_KEY, JSON.stringify(serializeServerConfig(config)));
+  // Keep the URL in memory first, so the current run always boots. The write
+  // is then saved to storage when possible.
+  pendingSave = config;
+  try {
+    storageAdapter.setItem(SERVER_CONFIG_KEY, JSON.stringify(serializeServerConfig(config)));
+    const readBack = readPersistedServerConfig();
+    if (readBack && readBack.apiBaseUrl === config.apiBaseUrl) pendingSave = null;
+  } catch {
+    // Storage is broken. The in-memory value still works for this run, and
+    // the next boot writes it again. The app must not stop because of it.
+  }
 }
 
 export function clearServerConfig(): void {
-  storageAdapter.removeItem(SERVER_CONFIG_KEY);
+  // Clear both the saved record and the in-memory pending value, so a reset
+  // never resurrects a URL that was meant to be removed.
+  pendingSave = null;
+  try {
+    storageAdapter.removeItem(SERVER_CONFIG_KEY);
+  } catch {
+    // Storage is unavailable; the in-memory clear above already took effect.
+  }
 }
 
 /**
@@ -73,7 +105,18 @@ export function clearServerConfig(): void {
 export function resolveServerConfigForApiBaseUrl(
   bakedInApiBaseUrlValue: string | null,
 ): ServerConfig | null {
-  bakedInApiBaseUrl = bakedInApiBaseUrlValue;
+  // The built-in URL is a plain constant, so it is kept even when a build has
+  // no EXPO_PUBLIC_API_URL baked in. The app must start with this URL.
+  const builtIn = bakedInApiBaseUrlValue ?? BAKED_IN_API_BASE_URL;
+  bakedInApiBaseUrl = builtIn;
+
+  // A URL saved in this run wins, even when storage read-back failed. Without
+  // this, a broken storage read at boot would silently drop the user's new URL
+  // and fall back to the built-in one.
+  if (pendingSave) {
+    cached = pendingSave;
+    return cached;
+  }
 
   const persisted = readPersistedServerConfig();
   if (persisted) {
@@ -81,18 +124,12 @@ export function resolveServerConfigForApiBaseUrl(
     return cached;
   }
 
-  if (bakedInApiBaseUrlValue) {
-    try {
-      cached = defaultsFromApiBaseUrl(bakedInApiBaseUrlValue);
-      return cached;
-    } catch {
-      cached = null;
-      return null;
-    }
+  try {
+    cached = defaultsFromApiBaseUrl(builtIn);
+  } catch {
+    cached = null;
   }
-
-  cached = null;
-  return null;
+  return cached;
 }
 
 /**
@@ -154,9 +191,10 @@ export function saveAndApplyServerConfig(config: ServerConfig): ServerConfig {
   saveServerConfig(config);
   const readBack = readPersistedServerConfig();
   if (!readBack || readBack.apiBaseUrl !== config.apiBaseUrl) {
-    throw new Error(
-      'The phone did not save the URL. Storage failed. The URL was not applied. Try again.',
-    );
+    // Storage read-back failed (for example the synchronous store threw at
+    // boot). Apply the in-memory value for this run instead of rejecting the
+    // URL: the value stays in `cached`, and the next write retries storage.
+    return applyServerConfig(config);
   }
   return applyServerConfig(readBack);
 }

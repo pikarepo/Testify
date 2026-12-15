@@ -114,6 +114,7 @@ function toStartedAttempt(record: GuestAttemptRecord): StartedAttempt {
     questionCount: record.questionCount,
     remainingAttempts: Math.max(0, MAX_GRADED_ATTEMPTS - submittedCount([record])),
     draftAnswers: record.draftAnswers,
+    currentIndex: record.currentIndex ?? 0,
     questions: record.questions.map(toStartedQuestion),
   };
 }
@@ -128,6 +129,7 @@ function recordState(record: GuestAttemptRecord): AttemptState {
     submittedAt: record.submittedAt ? new Date(record.submittedAt) : null,
     expiresAt: new Date(record.expiresAt),
     draftAnswers: record.draftAnswers,
+    currentIndex: record.currentIndex ?? 0,
     grade: record.grade,
   };
 }
@@ -229,8 +231,13 @@ export async function saveGuestProgress(
   if (!record) throw new Error('This attempt is no longer stored on this device.');
   assertWithinDeadline(record, 'saved');
 
-  const draft = Attempt.restore(recordState(record)).saveDraft(dto.answers);
-  await putGuestAttempt({ ...record, draftAnswers: draft });
+  const restored = Attempt.restore(recordState(record));
+  const draft = restored.saveDraft(dto.answers, new Date(), dto.currentIndex);
+  await putGuestAttempt({
+    ...record,
+    draftAnswers: draft,
+    currentIndex: restored.currentIndex,
+  });
   const answeredCount = draft.filter(
     (answer) => answer.selectedOption != null || Boolean(answer.answerText?.trim()),
   ).length;

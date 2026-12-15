@@ -86,6 +86,7 @@ export function toState(row: AttemptRow): StoredAttemptState {
     submittedAt: row.submitted_at ? new Date(row.submitted_at) : null,
     expiresAt: row.expires_at ? new Date(row.expires_at) : null,
     draftAnswers: row.draft_answers ?? [],
+    currentIndex: row.current_index ?? 0,
     voidedAt: row.voided_at ? new Date(row.voided_at) : null,
     grade: null,
     subjectId: row.subject_id ?? null,

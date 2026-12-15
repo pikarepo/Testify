@@ -17,7 +17,7 @@ import { beginNativeGoogleSignIn } from './native-sign-in';
 
 /**
  * Student sign-in. Guests keep practising with a class code; a signed-in
- * account unlocks graded tests and assignments, which are recorded
+ * account unlocks local tests and assignments, which are recorded
  * server-side against the account.
  */
 export function SignInScreen() {
@@ -99,7 +99,7 @@ export function SignInScreen() {
                 Continue with Google
               </AppText>
               <AppText variant="caption" className="mt-1.5 leading-5">
-                Graded tests, assignments and your progress are tied to your account. Practice stays
+                Local tests, assignments and your progress are tied to your account. Practice stays
                 open without one — you can keep studying with your class code.
               </AppText>
               <Button

@@ -11,7 +11,7 @@ import { getDictionary, getLocale } from '@/lib/i18n';
 import { absoluteUrl, publicPageMetadata, siteDescription, siteName } from '@/lib/seo';
 
 const description =
-  'Download the Go Quiz Android app for phones and tablets. Practice MCQs, take timed graded tests, and see topic-wise feedback.';
+  'Download the Go Quiz Android app for phones and tablets. Practice MCQs, take timed local tests, and see topic-wise feedback.';
 
 export const metadata: Metadata = {
   ...publicPageMetadata({

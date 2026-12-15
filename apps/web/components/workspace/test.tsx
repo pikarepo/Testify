@@ -127,6 +127,10 @@ export function TestPage() {
   const questionStart = useRef(0);
   const dirtyRef = useRef(false);
   const submittedRef = useRef(false);
+  const positionRef = useRef(0);
+  const answersRef = useRef<Answers>({});
+  const textsRef = useRef<Record<string, string>>({});
+  const timeSpentRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -152,6 +156,19 @@ export function TestPage() {
 
   // Autosave: patch the draft a few seconds after the last change. The mutate
   // function lives in a ref so the 1s countdown re-render cannot reset the timer.
+  useEffect(() => {
+    positionRef.current = position;
+  }, [position]);
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  useEffect(() => {
+    textsRef.current = texts;
+  }, [texts]);
+  useEffect(() => {
+    timeSpentRef.current = timeSpent;
+  }, [timeSpent]);
+
   const saveMutateRef = useRef(saveProgress.mutate);
   useEffect(() => {
     saveMutateRef.current = saveProgress.mutate;
@@ -171,7 +188,7 @@ export function TestPage() {
       saveMutateRef.current(
         {
           attemptId,
-          dto: { answers: answersPayload },
+          dto: { answers: answersPayload, currentIndex: positionRef.current },
         },
         { onSuccess: (saved) => setSavedAt(saved.savedAt) },
       );
@@ -208,17 +225,44 @@ export function TestPage() {
 
   function goTo(index: number) {
     const clamped = Math.max(0, Math.min(questions.length - 1, index));
+    const startedAt = questionStart.current || Date.now();
+    const spent = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+    const nextTimeSpent = current
+      ? {
+          ...timeSpentRef.current,
+          [current.id]: (timeSpentRef.current[current.id] ?? 0) + spent,
+        }
+      : timeSpentRef.current;
     if (current) {
-      const started = questionStart.current || Date.now();
-      const spent = Math.round((Date.now() - started) / 1000);
-      setTimeSpent((prev) => ({
-        ...prev,
-        [current.id]: (prev[current.id] ?? 0) + Math.max(0, spent),
-      }));
+      setTimeSpent(nextTimeSpent);
     }
     questionStart.current = Date.now();
+    positionRef.current = clamped;
     setPosition(clamped);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Sync right away on Next/Previous so the saved answers and the question
+    // left on are already on the server if the student switches device.
+    // A failed sync is shown but never blocks the navigation.
+    if (attempt) {
+      saveMutateRef.current(
+        {
+          attemptId: attempt.id,
+          dto: {
+            answers: buildAnswers(questions, answersRef.current, textsRef.current, nextTimeSpent),
+            currentIndex: clamped,
+          },
+        },
+        {
+          onSuccess: (saved) => setSavedAt(saved.savedAt),
+          onError: (cause) =>
+            setError(
+              cause instanceof Error
+                ? `Could not sync: ${cause.message}`
+                : 'Could not sync your progress.',
+            ),
+        },
+      );
+    }
   }
 
   function resume(source: NonNullable<typeof activeAttempt>) {
@@ -228,11 +272,16 @@ export function TestPage() {
       draftAnswers[draft.questionId] = draft.selectedOption ?? null;
       if (draft.answerText) draftTexts[draft.questionId] = draft.answerText;
     }
+    const savedIndex = Math.max(0, Math.min(source.questions.length - 1, source.currentIndex ?? 0));
     setAttempt(source);
     setAnswers(draftAnswers);
     setTexts(draftTexts);
     setTimeSpent({});
-    setPosition(0);
+    answersRef.current = draftAnswers;
+    textsRef.current = draftTexts;
+    timeSpentRef.current = {};
+    positionRef.current = savedIndex;
+    setPosition(savedIndex);
     setStep('quiz');
     questionStart.current = Date.now();
     submittedRef.current = false;
@@ -371,7 +420,7 @@ export function TestPage() {
 
   if (!attempt || !current) {
     return (
-      <WorkspacePage icon={ShieldCheck} title="Graded test">
+      <WorkspacePage icon={ShieldCheck} title="Local Test">
         <Panel title="Nothing to answer">
           <Empty
             icon={Inbox}
@@ -432,7 +481,7 @@ export function TestPage() {
     <WorkspacePage
       icon={ShieldCheck}
       title={`Question ${position + 1} of ${questions.length}`}
-      description="Graded test · answers save automatically."
+      description="Local Test · answers save automatically."
       meta={
         <>
           <span
@@ -471,7 +520,7 @@ export function TestPage() {
                     <span className="size-2 rounded-full bg-destructive/70" />
                     <span className="size-2 rounded-full bg-warning" />
                     <span className="size-2 rounded-full bg-success" />
-                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">Graded test</span>
+                    <span className="ml-2 truncate text-muted-foreground sm:ml-3">Local Test</span>
                   </div>
                   <Badge variant={lowTime ? 'destructive' : 'success'}>
                     {lowTime ? 'Time low' : 'Autosaving'}

@@ -80,6 +80,14 @@ describe('submitAttemptDto and saveProgressDto', () => {
     expect(submitAttemptDto.safeParse({ answers: answers.slice(0, 200) }).success).toBe(true);
   });
 
+  test('saveProgressDto accepts a valid currentIndex and rejects an invalid one', () => {
+    expect(saveProgressDto.parse({ answers: [], currentIndex: 4 }).currentIndex).toBe(4);
+    expect(saveProgressDto.parse({ answers: [] }).currentIndex).toBeUndefined();
+    expect(saveProgressDto.safeParse({ answers: [], currentIndex: -1 }).success).toBe(false);
+    expect(saveProgressDto.safeParse({ answers: [], currentIndex: 1.5 }).success).toBe(false);
+    expect(saveProgressDto.safeParse({ answers: [], currentIndex: '2' }).success).toBe(false);
+  });
+
   test('saveProgressDto accepts a valid savedAt and rejects an invalid one', () => {
     expect(
       saveProgressDto.parse({ answers: [], savedAt: '2026-01-01T10:00:00.000Z' }).savedAt,

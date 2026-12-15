@@ -31,8 +31,8 @@ export class AttemptWriteRepository implements AttemptSubmission {
         `insert into public.attempts (
            id, student_id, status, questions, question_count, started_at,
            expires_at, draft_answers, subject_id, chapter_id, midterm_id,
-           assignment_id, pending_review_count
-         ) values ($1, $2, $3, $4::jsonb, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, 0)`,
+           assignment_id, pending_review_count, current_index
+         ) values ($1, $2, $3, $4::jsonb, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, 0, $13)`,
         [
           state.id,
           state.studentId,
@@ -46,6 +46,7 @@ export class AttemptWriteRepository implements AttemptSubmission {
           meta.chapterId ?? null,
           meta.midtermId ?? null,
           meta.assignmentId ?? null,
+          state.currentIndex ?? 0,
         ],
         'Could not create the attempt.',
       );
@@ -67,7 +68,8 @@ export class AttemptWriteRepository implements AttemptSubmission {
       input.expectedAnswers === undefined ? null : serializeDraftAnswers(input.expectedAnswers);
     const row = await queryOne<{ id: Id }>(
       `update public.attempts
-       set draft_answers = $3::jsonb, updated_at = $4
+       set draft_answers = $3::jsonb, updated_at = $4,
+           current_index = coalesce($7::int, current_index)
        where id = $1
          and student_id = $2
          and status = 'in_progress'
@@ -82,6 +84,7 @@ export class AttemptWriteRepository implements AttemptSubmission {
         input.savedAt.toISOString(),
         expectedDraft,
         input.expectedSavedAt?.toISOString() ?? null,
+        input.currentIndex ?? null,
       ],
       'Could not save your progress.',
     );

@@ -52,7 +52,7 @@ export function ResultsPage() {
       }
       actions={
         <Link href="/test" className={cn(buttonVariants({ size: 'sm' }), 'min-h-10 sm:min-h-8.5')}>
-          Take a graded test
+          Take a local test
         </Link>
       }
     >

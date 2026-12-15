@@ -169,6 +169,35 @@ describe('Attempt', () => {
     ).toThrow(BadRequestError);
   });
 
+  test('saves and clamps the question position with the draft', () => {
+    const attempt = started();
+    attempt.saveDraft(
+      [{ questionId: 'q001', selectedOption: 1, timeSpentSeconds: 3 }],
+      new Date('2026-01-01T10:01:00.000Z'),
+      2,
+    );
+    expect(attempt.currentIndex).toBe(2);
+
+    // A stale index past the last question is clamped, and omitting it keeps
+    // the last saved position.
+    attempt.saveDraft(
+      [{ questionId: 'q001', selectedOption: 1, timeSpentSeconds: 3 }],
+      new Date('2026-01-01T10:02:00.000Z'),
+      99,
+    );
+    expect(attempt.currentIndex).toBe(2);
+    attempt.saveDraft([{ questionId: 'q001', selectedOption: 0, timeSpentSeconds: 1 }]);
+    expect(attempt.currentIndex).toBe(2);
+
+    expect(() =>
+      attempt.saveDraft(
+        [{ questionId: 'q001', selectedOption: 0, timeSpentSeconds: 1 }],
+        new Date('2026-01-01T10:03:00.000Z'),
+        -1,
+      ),
+    ).toThrow(BadRequestError);
+  });
+
   test('refuses to submit a voided attempt', () => {
     const attempt = Attempt.restore({
       ...started().snapshot,

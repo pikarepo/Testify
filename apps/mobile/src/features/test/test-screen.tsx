@@ -132,7 +132,7 @@ function Setup({
 
   return (
     <Screen>
-      <ScreenHeader title="Graded test" subtitle={`Timed · autosaved · ${currentMidtermName}`} />
+      <ScreenHeader title="Local Test" subtitle={`Timed · autosaved · ${currentMidtermName}`} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerClassName="gap-3 px-4 pb-36 pt-1"
@@ -271,7 +271,7 @@ function Setup({
 
       <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-background/95 px-4 pb-6 pt-3">
         <Button
-          label={start.isPending ? 'Starting…' : 'Start graded test'}
+          label={start.isPending ? 'Starting…' : 'Start local test'}
           size="lg"
           fullWidth
           loading={start.isPending}

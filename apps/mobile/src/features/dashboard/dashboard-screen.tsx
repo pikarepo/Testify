@@ -200,7 +200,7 @@ export function DashboardScreen() {
               onPress={() => router.push('/test')}
               suppressHighlighting
             >
-              Graded test
+              Local Test
             </AppText>
           </View>
         </Card>
@@ -303,7 +303,7 @@ export function DashboardScreen() {
                 <Ionicons name="stats-chart-outline" size={22} color={colors.mutedForeground} />
               }
               title="No attempts yet"
-              description="Take a graded test to see scores and study time here."
+              description="Take a local test to see scores and study time here."
             />
           ) : (
             <View className="p-2">

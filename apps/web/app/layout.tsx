@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   keywords: [
     'practice tests',
     'MCQ practice',
-    'graded tests',
+    'local tests',
     'online quiz',
     'topic-wise progress',
     'student revision',

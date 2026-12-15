@@ -51,7 +51,7 @@ const navigation: NavSection[] = [
     label: 'Study',
     items: [
       { href: '/practice', label: 'Practice', icon: Target },
-      { href: '/test', label: 'Graded test', icon: ShieldCheck },
+      { href: '/test', label: 'Local Test', icon: ShieldCheck },
       { href: '/questions', label: 'Question bank', icon: BookOpen },
       { href: '/topics', label: 'Topics', icon: Layers3 },
       { href: '/content', label: 'Study content', icon: FolderDown },

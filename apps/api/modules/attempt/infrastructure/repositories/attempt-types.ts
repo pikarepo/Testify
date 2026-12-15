@@ -32,6 +32,7 @@ export interface AttemptRow {
   submitted_at: Date | string | null;
   expires_at: Date | string | null;
   draft_answers: SubmittedAnswer[];
+  current_index: number;
   voided_at: Date | string | null;
   void_reason: string | null;
   extended_seconds: number;
@@ -79,6 +80,7 @@ export const ATTEMPT_COLUMNS = [
   'submitted_at',
   'expires_at',
   'draft_answers',
+  'current_index',
   'voided_at',
   'void_reason',
   'extended_seconds',
@@ -116,6 +118,8 @@ export interface SaveProgressInput {
   studentId: Id;
   answers: SubmittedAnswer[];
   savedAt: Date;
+  /** Saved question position; null/undefined leaves the stored position untouched. */
+  currentIndex?: number | null;
   expectedAnswers?: SubmittedAnswer[];
   expectedSavedAt?: Date;
 }

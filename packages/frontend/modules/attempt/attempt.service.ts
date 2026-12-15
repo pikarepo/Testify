@@ -25,6 +25,8 @@ export interface StartedAttempt {
   questionCount: number;
   remainingAttempts: number;
   draftAnswers: SubmittedAnswer[];
+  /** Saved question position (0-based); absent on attempts saved by older clients. */
+  currentIndex?: number;
   questions: StartedQuestion[];
 }
 

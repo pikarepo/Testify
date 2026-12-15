@@ -77,6 +77,7 @@ function save(
     savedAt: new Date('2026-11-30T12:00:00.000Z'),
     expectedAnswers: writtenDraft,
     expectedSavedAt: new Date('2026-11-30T11:59:00.000Z'),
+    currentIndex: 2,
     ...overrides,
   });
 }
@@ -129,6 +130,7 @@ describe('attempt progress draft guard', () => {
     expect(call.text).toContain('voided_at is null');
     expect(call.text).toContain('draft_answers = $5::jsonb');
     expect(call.text).toContain('updated_at = $6');
+    expect(call.text).toContain('current_index = coalesce($7::int, current_index)');
 
     expect(call.params).toEqual([
       'attempt-1',
@@ -137,6 +139,7 @@ describe('attempt progress draft guard', () => {
       '2026-11-30T12:00:00.000Z',
       serializeDraftAnswers(writtenDraft),
       '2026-11-30T11:59:00.000Z',
+      2,
     ]);
   });
 
@@ -152,9 +155,11 @@ describe('attempt progress draft guard', () => {
 
     expect(queryOneCalls).toHaveLength(1);
     const params = queryOneCalls[0]!.params;
-    expect(params).toHaveLength(6);
+    expect(params).toHaveLength(7);
     expect(params[4]).toBeNull();
     expect(params[5]).toBeNull();
+    // No position supplied: the stored position is left untouched.
+    expect(params[6]).toBeNull();
   });
 
   test('a stale draft is a 409, never a silent 200', async () => {

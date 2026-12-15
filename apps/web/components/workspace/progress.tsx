@@ -212,7 +212,7 @@ export function ProgressPage() {
                 <Empty
                   icon={Target}
                   title="Not enough data yet."
-                  description="Finish a graded test to see concepts ranked by accuracy."
+                  description="Finish a local test to see concepts ranked by accuracy."
                 />
               </div>
             ) : (

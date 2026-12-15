@@ -94,7 +94,7 @@ export function TestSetup({
   return (
     <WorkspacePage
       icon={ShieldCheck}
-      title="Graded test"
+      title="Local Test"
       description="Timed and saved as you go. Your score is recorded once you submit."
       meta={
         <StatusPill tone="warning">
@@ -373,7 +373,7 @@ export function TestSetup({
             disabled={!hasScope || startPending || loadingBlueprint || Boolean(activeAttempt)}
             onClick={onStart}
           >
-            {startPending ? 'Starting…' : 'Start graded test'}
+            {startPending ? 'Starting…' : 'Start local test'}
             <ArrowRight aria-hidden />
           </Button>
           {activeAttempt && (
