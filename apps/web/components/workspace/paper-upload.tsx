@@ -152,7 +152,7 @@ export function PaperUpload({ assignment }: { assignment: QuizAssignment }) {
               <li key={page.id} className="space-y-2 rounded-xl border border-border p-2.5">
                 <div className="relative overflow-hidden rounded-lg border border-border bg-surface-muted">
                   {page.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- signed local storage URL
+                    // biome-ignore lint/performance/noImgElement: signed local storage URL
                     <img
                       src={page.url}
                       alt={`Your page ${page.pageIndex + 1}`}

@@ -27,6 +27,35 @@
   },
   "overrides": [
     {
+      "includes": [
+        "**/*.test.{ts,tsx}",
+        "**/*.integration.test.{ts,tsx}",
+        "**/__tests__/**",
+        "apps/api/tests/helpers/**",
+        "scripts/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          },
+          "suspicious": {
+            "noExplicitAny": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/app/globals.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/mobile/global.css"],
       "linter": {
         "rules": {

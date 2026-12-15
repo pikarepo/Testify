@@ -11,6 +11,7 @@ export function LocaleSwitcher({ compact = false }: { compact?: boolean }) {
 
   function changeLocale(value: string) {
     if (!LOCALES.some((item) => item === value)) return;
+    // biome-ignore lint/suspicious/noDocumentCookie: locale preference only, no sensitive data
     document.cookie = `${LOCALE_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = value === 'ur' ? 'ur' : 'en';
     document.documentElement.dir = value === 'ur' ? 'rtl' : 'ltr';

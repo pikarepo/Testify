@@ -154,7 +154,7 @@ describe('attempt progress draft guard', () => {
     });
 
     expect(queryOneCalls).toHaveLength(1);
-    const params = queryOneCalls[0]!.params;
+    const params = queryOneCalls[0]?.params;
     expect(params).toHaveLength(7);
     expect(params[4]).toBeNull();
     expect(params[5]).toBeNull();

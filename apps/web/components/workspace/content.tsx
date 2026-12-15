@@ -21,9 +21,7 @@ import { useMemo, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { SearchInput } from '@/components/ui/input';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
-import { useStudentAccess } from '@/lib/student/access';
 import { useOfflineDownloads } from '@/lib/student/hooks';
 import { downloadContent, openOfflineDownload, removeOfflineDownload } from '@/lib/student/offline';
 import { cn } from '@/lib/utils';

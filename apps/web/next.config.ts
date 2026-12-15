@@ -15,8 +15,11 @@ function devOrigins(): string[] {
     .filter(Boolean);
   const localAddresses = Object.values(os.networkInterfaces())
     .flat()
-    .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
-    .map((entry) => entry!.address);
+    .filter(
+      (entry): entry is NonNullable<typeof entry> =>
+        entry !== undefined && entry.family === 'IPv4' && !entry.internal,
+    )
+    .map((entry) => entry.address);
 
   return [...new Set([...fromEnv, ...localAddresses])];
 }

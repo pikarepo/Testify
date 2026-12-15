@@ -11,12 +11,12 @@ import {
   useSemesters,
   useUpdateUser,
 } from 'app-frontend';
-import type { ClassRoom, Id } from 'app-shared';
-import { Pencil, Save, Trash2 } from 'lucide-react';
+import type { Id } from 'app-shared';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
+import { InlineEditor, Row, useAdminAction } from './admin-shared';
 
 export function UsersPanel() {
   const queryClient = useQueryClient();

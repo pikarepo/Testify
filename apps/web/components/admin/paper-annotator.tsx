@@ -155,7 +155,7 @@ export function PaperAnnotator({ page }: { page: PaperSubmissionPage }) {
         className="relative touch-none overflow-hidden rounded-xl border border-border bg-surface-muted select-none"
       >
         {page.url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- signed local storage URL, not a next/image loader
+          // biome-ignore lint/performance/noImgElement: signed local storage URL, not a next/image loader
           <img
             src={page.url}
             alt={`Submitted page ${page.pageIndex + 1}`}

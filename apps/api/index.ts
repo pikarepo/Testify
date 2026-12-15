@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { serveStatic } from 'hono/bun';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { createApplication } from './composition-root';
@@ -47,7 +46,6 @@ if (!application.modules.settings.appService) {
 }
 
 const app = new Hono();
-const webRoot = new URL('../../web/', import.meta.url).pathname;
 
 // Path-only request log. Query strings carry signed-content tokens and OAuth
 // codes, which must never be written to access logs.

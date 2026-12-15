@@ -11,10 +11,9 @@ import {
 import type { CatalogChapter, Id, Midterm } from 'app-shared';
 import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { useToast } from '@/components/toast-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, inputClass, Row, useAdminAction } from './admin-shared';
+import { fieldInput, Row, useAdminAction } from './admin-shared';
 
 interface MidtermValues {
   semesterId: Id;

@@ -581,7 +581,7 @@ export class AttemptAppService {
     // Another request may have voided/submitted it first; that is fine as long
     // as it no longer occupies the active slot.
     const current = await this.attempts.findById(state.id);
-    if (!current || current.status !== 'in_progress' || current.voidedAt) return true;
+    if (current?.status !== 'in_progress' || current.voidedAt) return true;
     throw new ConflictError('The attempt changed while it was expiring. Try again.');
   }
 

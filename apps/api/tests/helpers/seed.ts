@@ -19,7 +19,7 @@ export async function seedCatalog(): Promise<void> {
      values ('dev-2026', 'Dev Semester', true)
      on conflict (code) do update set name = excluded.name
      returning id::text`,
-  ).then((rows) => rows[0]!.id);
+  ).then((rows) => rows[0]?.id);
 
   const classId = await dbQuery<{ id: string }>(
     `insert into public.classes (code, name, semester_id, is_active)
@@ -27,14 +27,14 @@ export async function seedCatalog(): Promise<void> {
      on conflict (code) do update set name = excluded.name
      returning id::text`,
     [semesterId],
-  ).then((rows) => rows[0]!.id);
+  ).then((rows) => rows[0]?.id);
 
   const subjectId = await dbQuery<{ id: string }>(
     `insert into public.subjects (slug, name, description, is_active)
      values ('physics', 'Physics', 'Physics', true)
      on conflict (slug) do update set name = excluded.name
      returning id::text`,
-  ).then((rows) => rows[0]!.id);
+  ).then((rows) => rows[0]?.id);
 
   await dbExec(
     `insert into public.class_subjects (class_id, subject_id)
@@ -49,7 +49,7 @@ export async function seedCatalog(): Promise<void> {
      on conflict (semester_id, code) do update set is_active = true
      returning id::text`,
     [semesterId],
-  ).then((rows) => rows[0]!.id);
+  ).then((rows) => rows[0]?.id);
   await dbExec(
     `insert into public.midterm_subjects (midterm_id, subject_id)
      values ($1::uuid, $2::uuid) on conflict do nothing`,
@@ -67,7 +67,7 @@ export async function seedCatalog(): Promise<void> {
        values ($1::uuid, 'Mechanics', 'Mechanics', 0)
        returning id::text`,
       [subjectId],
-    ).then((rows) => rows[0]!.id));
+    ).then((rows) => rows[0]?.id));
 
   await dbExec('update public.chapters set weight_percent = 100 where id = $1::uuid', [chapterId]);
 
@@ -82,7 +82,7 @@ export async function seedCatalog(): Promise<void> {
        values ($1::uuid, 'Kinematics', 'Kinematics', 0)
        returning id::text`,
       [chapterId],
-    ).then((rows) => rows[0]!.id));
+    ).then((rows) => rows[0]?.id));
 
   await dbExec('update public.topics set weight_percent = 100 where id = $1::uuid', [topicId]);
 

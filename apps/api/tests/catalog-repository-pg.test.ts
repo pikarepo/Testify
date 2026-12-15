@@ -154,7 +154,7 @@ afterAll(() => mock.restore());
 function typeFilterParam(call: DbCall): string[] {
   const match = call.text.match(/type = any\(\$(\d+)::text\[\]\)/);
   expect(match).not.toBeNull();
-  return call.params[Number(match![1]) - 1] as string[];
+  return call.params[Number(match?.[1]) - 1] as string[];
 }
 
 describe('catalog repositories (pg boundary)', () => {
@@ -212,7 +212,7 @@ describe('catalog repositories (pg boundary)', () => {
     const emptyPayload = JSON.parse(emptyUpsert.params[0] as string) as Array<
       Record<string, unknown>
     >;
-    expect(emptyPayload[0]!.question_types).toEqual(allStyles);
+    expect(emptyPayload[0]?.question_types).toEqual(allStyles);
 
     await repository.save([{ ...stored, types: ['diect'] } as never]);
     const upsert = calls

@@ -1,13 +1,11 @@
 'use client';
 
 import { Check, Clock3, Inbox, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import type { ComponentType } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { focusRing, StatusPill } from '@/components/workspace/primitives';
+import { StatusPill } from '@/components/workspace/primitives';
 import { Empty, Kpi, KpiRow, Panel, WorkspacePage } from '@/components/workspace/ui';
-import { formatDate, formatDuration, formatPercent } from '@/lib/format';
+import { formatDuration, formatPercent } from '@/lib/format';
 import type { useSubmitAttempt } from '@/lib/student/hooks';
 import { QUESTION_KIND_LABELS } from '@/lib/topics';
 import { cn } from '@/lib/utils';

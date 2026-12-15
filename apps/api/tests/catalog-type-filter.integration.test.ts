@@ -66,8 +66,8 @@ describe('catalog question type filters (offline)', () => {
     expect(captured.scope?.difficultyMode).toBe('easy');
     expect(captured.options?.includeAnswers).toBe(false);
     const body = (await response.json()) as { data: Array<Record<string, unknown>> };
-    expect(body.data[0]!.type).toBe('direct');
-    expect(body.data[0]!.prompt).toBe('Prompt?');
+    expect(body.data[0]?.type).toBe('direct');
+    expect(body.data[0]?.prompt).toBe('Prompt?');
     for (const key of ['correctOption', 'expectedAnswer', 'answerHint']) {
       expect(body.data[0]).not.toHaveProperty(key);
     }
@@ -79,9 +79,9 @@ describe('catalog question type filters (offline)', () => {
     expect(captured.scope?.types).toEqual(['direct']);
     expect(captured.options?.includeAnswers).toBe(true);
     const body = (await response.json()) as { data: Array<Record<string, unknown>> };
-    expect(body.data[0]!.type).toBe('direct');
-    expect(body.data[0]!.correctOption).toBe(2);
-    expect(body.data[0]!.expectedAnswer).toBe('secret');
+    expect(body.data[0]?.type).toBe('direct');
+    expect(body.data[0]?.correctOption).toBe(2);
+    expect(body.data[0]?.expectedAnswer).toBe('secret');
   });
 
   test('the normalizers include five styles and map diect to direct', () => {
@@ -134,7 +134,7 @@ describe('catalog question type filters (offline)', () => {
       types: ['diect', 'scenario'],
     } as never)) as unknown as { id: string; types?: string[] };
     expect(created.types).toEqual(['direct', 'scenario']);
-    expect(stored[0]!.types).toEqual(['direct', 'scenario']);
+    expect(stored[0]?.types).toEqual(['direct', 'scenario']);
 
     const renamed = await service.updateAssignment(created.id, { title: 'Renamed' } as never);
     expect((renamed as { types?: string[] }).types).toEqual(['direct', 'scenario']);
@@ -150,7 +150,7 @@ describe('catalog question type filters (offline)', () => {
       questionCount: 5,
     } as never);
     expect((createdWithoutTypes as { types?: string[] }).types).toEqual(allStyles);
-    expect(stored[1]!.types).toEqual(allStyles);
+    expect(stored[1]?.types).toEqual(allStyles);
     const listed = await service.listAssignments();
     expect((listed[0] as { types?: string[] }).types).toEqual(allStyles);
   });

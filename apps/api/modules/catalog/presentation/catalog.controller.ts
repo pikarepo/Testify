@@ -384,7 +384,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   uploadQuestionImage = async (c: Context) => {
     const questionId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) throw new BadRequestError('Choose an image to upload.');
     return this.created(c, await this.service.uploadQuestionAsset(questionId, 'image', file));
   };
@@ -392,7 +392,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
   uploadQuestionPdf = async (c: Context) => {
     const questionId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) throw new BadRequestError('Choose a PDF to upload.');
     return this.created(c, await this.service.uploadQuestionAsset(questionId, 'pdf', file));
   };
@@ -410,12 +410,12 @@ export class CatalogController extends BaseController<CatalogAppService> {
   uploadContent = async (c: Context) => {
     const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose a PDF file to upload.');
     }
     const chosenTitle =
-      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
+      typeof form.title === 'string' && form.title.trim() ? form.title.trim() : file.name;
     return this.created(
       c,
       await this.service.createPdfContent(
@@ -430,12 +430,12 @@ export class CatalogController extends BaseController<CatalogAppService> {
   uploadZip = async (c: Context) => {
     const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose a ZIP file to upload.');
     }
     const chosenTitle =
-      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
+      typeof form.title === 'string' && form.title.trim() ? form.title.trim() : file.name;
     return this.created(
       c,
       await this.service.createZipContent(
@@ -531,7 +531,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
 
   uploadInstructionFile = async (c: Context) => {
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) throw new BadRequestError('Choose the teacher file to upload.');
     return this.created(
       c,
@@ -545,12 +545,12 @@ export class CatalogController extends BaseController<CatalogAppService> {
   uploadImage = async (c: Context) => {
     const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose an image to upload.');
     }
     const title =
-      typeof form['title'] === 'string' && form['title'].trim() ? form['title'].trim() : file.name;
+      typeof form.title === 'string' && form.title.trim() ? form.title.trim() : file.name;
     return this.created(
       c,
       await this.service.createImageContent(chapterId, title, file, c.get('userId')),

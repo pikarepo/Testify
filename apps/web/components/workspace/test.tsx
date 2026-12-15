@@ -10,18 +10,13 @@ import {
   Clock3,
   Flag,
   Inbox,
-  Play,
-  RotateCcw,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { focusRing, StatusPill } from '@/components/workspace/primitives';
-import { formatDate, formatDuration, formatPercent } from '@/lib/format';
 import {
   useAbandonAttempt,
   useActiveAttempt,
@@ -30,14 +25,13 @@ import {
   useStudentBlueprint,
   useSubmitAttempt,
 } from '@/lib/student/hooks';
-import { groupTopicsByChapter, QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
+import { QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
 import { cn } from '@/lib/utils';
-import { QuestionFilters } from './question-filters';
 import { useWorkspaceScope } from './scope';
-import { ALL_CHAPTERS, resolveChapterId, SubjectChapterPicker } from './subject-chapter-picker';
+import { resolveChapterId } from './subject-chapter-picker';
 import { TestResult } from './test-result';
 import { TestSetup } from './test-setup';
-import { AccessGate, CollapsiblePanel, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
+import { AccessGate, Empty, Panel, WorkspacePage } from './ui';
 import { useCountdown } from './use-countdown';
 
 type Step = 'setup' | 'quiz' | 'result';
@@ -577,7 +571,7 @@ export function TestPage() {
                     </div>
 
                     {current.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // biome-ignore lint/performance/noImgElement: question illustration, signed URL
                       <img
                         src={current.imageUrl}
                         alt="Question illustration"

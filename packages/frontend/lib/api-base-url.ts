@@ -12,7 +12,7 @@ export function normalizeApiBaseUrl(value: string): string {
 
 /** Normalised base URL, or a clear error when none was configured. */
 export function resolveApiBaseUrl(configured: string | undefined): string {
-  if (!configured || !configured.trim()) {
+  if (!configured?.trim()) {
     throw new Error(
       'EXPO_PUBLIC_API_URL is not set. Create apps/mobile/.env with the API base URL ' +
         '(including the /api suffix) and rebuild; Expo inlines it at build time.',
