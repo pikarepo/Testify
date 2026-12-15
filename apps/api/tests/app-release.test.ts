@@ -294,6 +294,34 @@ describe('app version routes', () => {
     expect(duplicate.status).toBe(409);
   });
 
+  test('publish allows a >1 MB APK from CI token but keeps users on the 1 MB cap', async () => {
+    const app = await makeApp();
+    // >1 MB: the generic JSON cap (1,000,000 bytes) would drop this build.
+    const large = makeApk('AndroidManifest.xml', 1_200_000);
+    const headers = {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'X-Release-Version': '3.0.0',
+      'X-Release-Code': '20',
+      'X-Release-Sha256': sha256Hex(large),
+    };
+
+    const noToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers,
+      body: large,
+    });
+    expect(noToken.status).toBe(413);
+
+    const ok = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...headers, Authorization: 'Bearer route-test-token' },
+      body: large,
+    });
+    expect(ok.status).toBe(201);
+    expect(((await ok.json()) as { data: { versionCode: number } }).data.versionCode).toBe(20);
+    expect((await store.readActive())?.apk.size).toBe(large.length);
+  });
+
   test('download streams the APK with checksum headers', async () => {
     const app = await makeApp();
     const bytes = makeApk();

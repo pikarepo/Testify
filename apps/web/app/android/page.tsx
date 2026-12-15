@@ -1,11 +1,4 @@
-import {
-  BadgeCheck,
-  ChartNoAxesCombined,
-  ChevronDown,
-  CircleHelp,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
+import { BadgeCheck, ChartNoAxesCombined, ChevronDown, CircleHelp, Smartphone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { AndroidDownloadCard } from '@/components/android-download';
@@ -147,10 +140,6 @@ export default async function AndroidPage() {
                 {t('android.downloadText')}
               </p>
               <AndroidDownloadCard />
-              <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                <span>{t('android.securityText')}</span>
-              </p>
             </div>
           </div>
         </section>
@@ -220,10 +209,6 @@ export default async function AndroidPage() {
               </h2>
               <Card>
                 <CardContent className="space-y-3 pt-5 text-sm leading-relaxed text-muted-foreground">
-                  <p className="flex items-start gap-2">
-                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                    <span>{t('android.securityText')}</span>
-                  </p>
                   <p>{t('android.installNote')}</p>
                 </CardContent>
               </Card>

@@ -25,19 +25,33 @@ let registered = false;
  * before any query or request is issued, so it is called from the root layout
  * module body.
  *
- * The API base URL comes only from `EXPO_PUBLIC_API_URL` (set in
- * `apps/mobile/.env` or the Android CI workflow). There is deliberately no
- * hard-coded fallback: a release APK that silently points at a dev machine or
- * at a stale host makes Google sign-in look broken when the server was never
- * reached. The parsing rule lives in `app-frontend`.
+ * The API base URL comes from a saved user value first, then from
+ * `EXPO_PUBLIC_API_URL` (set in `apps/mobile/.env` or the Android CI
+ * workflow). Registration must never throw: a missing or invalid built-in
+ * URL leaves the config null and the root layout shows the server setup
+ * screen, where the user can type the correct URL. The parsing rule lives
+ * in `app-frontend`.
  */
 export function registerMobileAdapters(): void {
   if (registered) return;
   registered = true;
 
-  const baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  // A missing or invalid built-in URL must not crash boot. The saved user
+  // URL (read below) or the setup screen handle this case.
+  let baseUrl: string | null = null;
+  try {
+    baseUrl = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(
+        `[api] Built-in EXPO_PUBLIC_API_URL is not usable (${error instanceof Error ? error.message : 'unknown error'}). ` +
+          'The app will use a saved URL, or show server setup.',
+      );
+    }
+    baseUrl = null;
+  }
 
-  if (__DEV__ && isLoopbackBaseUrl(baseUrl)) {
+  if (__DEV__ && baseUrl && isLoopbackBaseUrl(baseUrl)) {
     // A loopback host only works when the device forwards the port
     // (`adb reverse`) or goes through the Next.js proxy. Say it out loud so a
     // failing sign-in points at the config, not at Google.
@@ -49,13 +63,15 @@ export function registerMobileAdapters(): void {
 
   configureStorageAdapter(mobileStorage);
 
-  // Effective server config: the user's saved Settings values win over the
-  // baked-in EXPO_PUBLIC_API_URL, so a domain change needs no rebuild. The
-  // baked-in value still resolves first (and throws when unset), keeping the
-  // "no silent dev fallback" behaviour; storage must be registered before
-  // the persisted record can be read.
+  // Effective server config: the user's saved Settings value wins over the
+  // baked-in EXPO_PUBLIC_API_URL, so a domain change needs no rebuild.
+  // Storage must be registered before the persisted record can be read.
+  // When neither exists, resolve returns null and no base URL is configured;
+  // the root layout then shows the setup screen and no request can fire.
   const effectiveConfig = resolveServerConfigForApiBaseUrl(baseUrl);
-  applyServerConfig(effectiveConfig);
+  if (effectiveConfig) {
+    applyServerConfig(effectiveConfig);
+  }
 
   configureAuthAdapter(createMobileAuthAdapter(mobileStorage));
   setServerConfigLoader(() => getEffectiveServerConfig() ?? readPersistedServerConfig());

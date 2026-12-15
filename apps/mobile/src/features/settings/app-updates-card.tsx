@@ -1,5 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AppText } from '@/components/ui/text';
@@ -12,38 +13,33 @@ import {
 import { useAppUpdate } from '@/features/app-update/use-app-update';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { formatBytes } from '@/lib/app-update-logic';
-import { type ServerConfig, validateServerConfig } from '@/lib/server-config';
 import {
-  applyServerConfig,
   getEffectiveServerConfig,
-  readPersistedServerConfig,
   readUpdatesEnabled,
-  resetServerConfigToDefaults,
-  saveServerConfig,
   saveUpdatesEnabled,
 } from '@/lib/server-config-storage';
+import { ServerUrlForm } from './server-url-form';
 
 /**
- * Settings card for app updates and server URLs.
+ * Settings card for app updates and the server URL.
  *
  * - "Automatic App Updates" switch, default OFF. When ON, the app makes
  *   exactly one update check per startup and never polls.
  * - Manual "Check for updates" always works, regardless of the switch.
- * - Server URL fields (API, auth, update origins) are persisted on the
- *   device, so a server domain change needs no rebuild.
+ * - One server URL only (API, login, and updates share it). The form in
+ *   server-url-form.tsx tests the new URL directly and saves it only after
+ *   the new server confirms it. On a URL change here, cached server data
+ *   is dropped so old-server rows can never show as new-server data.
  */
 export function AppUpdatesCard() {
   const colors = useThemeColors();
   const update = useAppUpdate();
+  const queryClient = useQueryClient();
   const [autoEnabled, setAutoEnabled] = useState<boolean>(readUpdatesEnabled());
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);
 
-  const effective: ServerConfig | null = getEffectiveServerConfig() ?? readPersistedServerConfig();
-  const [apiUrl, setApiUrl] = useState(effective?.apiBaseUrl ?? '');
-  const [authUrl, setAuthUrl] = useState(effective?.authBaseUrl ?? '');
-  const [updateUrl, setUpdateUrl] = useState(effective?.updateBaseUrl ?? '');
-  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const currentUrl = getEffectiveServerConfig()?.apiBaseUrl ?? '';
 
   const onToggleAuto = (value: boolean) => {
     setAutoEnabled(value);
@@ -54,34 +50,12 @@ export function AppUpdatesCard() {
     }
   };
 
-  const onSaveUrls = () => {
-    const result = validateServerConfig({
-      apiBaseUrl: apiUrl,
-      authBaseUrl: authUrl,
-      updateBaseUrl: updateUrl,
-    });
-    if (!result.ok || !result.value) {
-      Alert.alert('Server URLs', result.message ?? 'The server URLs are not valid.');
-      return;
-    }
-    saveServerConfig(result.value);
-    applyServerConfig(result.value);
-    setSavedNote('Saved. New requests use these URLs right away.');
-  };
-
-  const onResetUrls = () => {
-    try {
-      const defaults = resetServerConfigToDefaults();
-      setApiUrl(defaults.apiBaseUrl);
-      setAuthUrl(defaults.authBaseUrl);
-      setUpdateUrl(defaults.updateBaseUrl);
-      setSavedNote('Reset to the URLs built into this app version.');
-    } catch (error) {
-      Alert.alert(
-        'Server URLs',
-        error instanceof Error ? error.message : 'The server URLs could not be reset.',
-      );
-    }
+  const onServerUrlChanged = () => {
+    // The http client now points at the new server. Drop every cached
+    // server row (old-server data must not bleed into the new server view),
+    // then refetch against the new URL.
+    queryClient.removeQueries();
+    void queryClient.invalidateQueries();
   };
 
   const onCheckNow = async () => {
@@ -136,9 +110,6 @@ export function AppUpdatesCard() {
         return 'Not checked yet.';
     }
   })();
-
-  const inputClassName =
-    'h-12 rounded-xl border border-border bg-surface-muted px-3 text-sm text-foreground';
 
   return (
     <Card className="p-4">
@@ -201,50 +172,10 @@ export function AppUpdatesCard() {
       <View className="mt-4 gap-2">
         <AppText variant="label">Server</AppText>
         <AppText variant="caption">
-          These URLs are saved on this device. Changing them takes effect right away, with no
-          rebuild. Leave Auth and Update empty to use the API host.
+          One URL for login, data, and updates. It is saved on this device, so a changed server
+          address needs no rebuild.
         </AppText>
-
-        <TextInput
-          value={apiUrl}
-          onChangeText={setApiUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          placeholder="https://your-server.example/api"
-          placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel="API URL"
-          className={inputClassName}
-        />
-        <TextInput
-          value={authUrl}
-          onChangeText={setAuthUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          placeholder="Auth URL (optional)"
-          placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel="Auth URL"
-          className={inputClassName}
-        />
-        <TextInput
-          value={updateUrl}
-          onChangeText={setUpdateUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          placeholder="Update URL (optional)"
-          placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel="Update URL"
-          className={inputClassName}
-        />
-
-        {savedNote ? <AppText variant="caption">{savedNote}</AppText> : null}
-
-        <View className="flex-row gap-2">
-          <Button label="Save server URLs" className="flex-1" onPress={onSaveUrls} />
-          <Button label="Reset" variant="secondary" className="flex-1" onPress={onResetUrls} />
-        </View>
+        <ServerUrlForm initialUrl={currentUrl} onChanged={onServerUrlChanged} />
       </View>
     </Card>
   );

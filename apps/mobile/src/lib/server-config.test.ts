@@ -9,12 +9,10 @@ import {
 } from './server-config';
 
 describe('defaultsFromApiBaseUrl', () => {
-  test('derives auth and update origins from the API URL', () => {
+  test('keeps the one API URL only', () => {
     const config = defaultsFromApiBaseUrl('https://api.example.com/api/');
     expect(config).toEqual({
       apiBaseUrl: 'https://api.example.com/api',
-      authBaseUrl: 'https://api.example.com',
-      updateBaseUrl: 'https://api.example.com',
       custom: false,
     });
   });
@@ -25,29 +23,66 @@ describe('defaultsFromApiBaseUrl', () => {
     );
   });
 
+  test('adds /api when only the host is given', () => {
+    expect(defaultsFromApiBaseUrl('https://api.example.com').apiBaseUrl).toBe(
+      'https://api.example.com/api',
+    );
+  });
+
   test('throws for a relative URL', () => {
     expect(() => defaultsFromApiBaseUrl('/api')).toThrow();
   });
 });
 
 describe('parseServerConfig', () => {
-  test('round-trips a saved config', () => {
+  test('round-trips a saved v2 config', () => {
     const saved = {
       apiBaseUrl: 'https://new.example.com/api',
-      authBaseUrl: 'https://new.example.com',
-      updateBaseUrl: 'https://files.example.com',
       custom: true,
     };
     expect(parseServerConfig(serializeServerConfig(saved))).toEqual(saved);
+  });
+
+  test('migrates a v1 record: keeps only the API URL, drops auth and update', () => {
+    const migrated = parseServerConfig({
+      v: 1,
+      custom: true,
+      apiBaseUrl: 'https://new.example.com/api',
+      authBaseUrl: 'https://auth.example.com',
+      updateBaseUrl: 'https://files.example.com',
+    });
+    expect(migrated).toEqual({
+      apiBaseUrl: 'https://new.example.com/api',
+      custom: true,
+    });
+  });
+
+  test('migrates a v1 record without the /api suffix', () => {
+    const migrated = parseServerConfig({
+      v: 1,
+      custom: false,
+      apiBaseUrl: 'https://old.example.com',
+      authBaseUrl: 'https://old.example.com',
+      updateBaseUrl: 'https://old.example.com',
+    });
+    expect(migrated).toEqual({
+      apiBaseUrl: 'https://old.example.com/api',
+      custom: false,
+    });
   });
 
   test('rejects unknown versions and malformed records', () => {
     expect(parseServerConfig(null)).toBeNull();
     expect(parseServerConfig('text')).toBeNull();
     expect(parseServerConfig({ v: 999, custom: true })).toBeNull();
-    expect(parseServerConfig({ v: 1, custom: 'yes' })).toBeNull();
+    expect(parseServerConfig({ v: 2, custom: 'yes' })).toBeNull();
+    expect(parseServerConfig({ v: 2, custom: true })).toBeNull();
     expect(
-      parseServerConfig({ v: 1, custom: true, apiBaseUrl: 'https://x.example/api' }),
+      parseServerConfig({
+        v: 2,
+        custom: false,
+        apiBaseUrl: 'ftp://x.example/api',
+      }),
     ).toBeNull();
     expect(
       parseServerConfig({
@@ -62,42 +97,30 @@ describe('parseServerConfig', () => {
 });
 
 describe('validateServerConfig', () => {
-  test('accepts a full custom set', () => {
-    const result = validateServerConfig({
-      apiBaseUrl: 'https://new.example.com/api',
-      authBaseUrl: 'https://auth.example.com',
-      updateBaseUrl: 'https://files.example.com',
-    });
+  test('accepts the one custom URL', () => {
+    const result = validateServerConfig('https://new.example.com/api');
     expect(result.ok).toBe(true);
     expect(result.value).toEqual({
       apiBaseUrl: 'https://new.example.com/api',
-      authBaseUrl: 'https://auth.example.com',
-      updateBaseUrl: 'https://files.example.com',
       custom: true,
     });
   });
 
-  test('empty auth/update fall back to the API origin', () => {
-    const result = validateServerConfig({ apiBaseUrl: 'example.com/api' });
+  test('adds the scheme and /api suffix when missing', () => {
+    const result = validateServerConfig('example.com');
     expect(result.ok).toBe(true);
     expect(result.value?.apiBaseUrl).toBe('http://example.com/api');
-    expect(result.value?.authBaseUrl).toBe('http://example.com');
-    expect(result.value?.updateBaseUrl).toBe('http://example.com');
   });
 
-  test('rejects a missing /api suffix and bad URLs', () => {
-    expect(validateServerConfig({ apiBaseUrl: '' }).ok).toBe(false);
-    expect(validateServerConfig({ apiBaseUrl: 'https://example.com' }).ok).toBe(false);
-    expect(validateServerConfig({ apiBaseUrl: 'ftp://example.com/api' }).ok).toBe(false);
-    expect(
-      validateServerConfig({ apiBaseUrl: 'https://example.com/api', authBaseUrl: 'not a url::' })
-        .ok,
-    ).toBe(false);
+  test('rejects bad URLs', () => {
+    expect(validateServerConfig('').ok).toBe(false);
+    expect(validateServerConfig('ftp://example.com/api').ok).toBe(false);
+    expect(validateServerConfig('https:///api').ok).toBe(false);
   });
 });
 
 describe('update URLs', () => {
-  test('build check and download URLs on the update origin', () => {
+  test('derive check and download URLs from the same API URL', () => {
     const config = defaultsFromApiBaseUrl('https://api.example.com/api');
     expect(updateCheckUrl(config, 42)).toBe(
       'https://api.example.com/api/app/version/check?versionCode=42',
