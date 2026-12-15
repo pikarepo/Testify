@@ -234,8 +234,27 @@ Keep the existing `https://go-quiz.duckdns.org` vhost that already serves the
 Supabase build. It must:
 
 - proxy `/` to `http://127.0.0.1:3000`
-- proxy `/api/*` to `http://127.0.0.1:8000` (the Next rewrite also works)
-- allow upload bodies (PDFs), e.g. `client_max_body_size 30m;`
+- proxy `/api/*` to `http://127.0.0.1:8000` (the Next rewrite also works), with
+  a general body limit of `client_max_body_size 64m;` for uploads overall
+- the Android CI publish path needs a higher limit, because the APK is
+  uploaded by GitHub Actions to `POST /api/app/version/publish`. Real app
+  users never call that route. On the VPS vhost, add a dedicated location
+  before the general `/api/*` proxy:
+
+  ```nginx
+  location /api/app/version/publish {
+      client_max_body_size 200m;
+      proxy_pass http://127.0.0.1:8000;
+      proxy_request_buffering off;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+  }
+  ```
+
+  Then run `sudo nginx -t && sudo systemctl reload nginx` on the VPS. The
+  API also has a matching publish ceiling (150 MB) for token-bearing CI
+  publish requests only; all other requests keep the strict 1 MB JSON cap.
 - set `X-Forwarded-For` and `X-Forwarded-Proto`
 - not cache `/api/*` or `/health`
 

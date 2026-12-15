@@ -241,6 +241,19 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         working-directory: .
+      # Upload the APK artifact BEFORE publishing to the update server, and
+      # always, so a publish failure (for example an HTTP 413 from a body
+      # limit) can never drop the built APK from the run. This step is
+      # GitHub-only distribution; real app users use the update server.
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: go-quiz-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
       # Publish the verified APK to the self-hosted update server (apps/api
       # /app/version/publish). Runs only when the publish token secret is set;
       # without it the step is skipped and the artifact upload below is the
@@ -290,19 +303,11 @@ jobs:
           echo "- versionCode: \`$VERSION_CODE\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- SHA-256: \`$SHA256\`" >> "$GITHUB_STEP_SUMMARY"
           if [ "$HTTP" != "201" ]; then
-            echo "::error::APK publish failed with HTTP $HTTP (see response above). If this is a duplicate/older versionCode, bump ANDROID_VERSION_CODE."
+            echo "::error::APK publish failed with HTTP $HTTP (see response above). If HTTP 413, the server body limit dropped the APK: raise the CI publish limit (API publish ceiling and the nginx /api/app/version/publish limit; see DEPLOY.md section 7). If this is a duplicate/older versionCode, bump ANDROID_VERSION_CODE."
             exit 1
           fi
           echo "APK published successfully."
         working-directory: .
-
-      - name: Upload APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: go-quiz-android-apk
-          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Upload build reports on failure
         if: failure()

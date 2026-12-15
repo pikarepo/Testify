@@ -22,4 +22,40 @@ describe('jsonBodyLimit', () => {
     const upload = await app.request('/upload', { method: 'POST', body: form });
     expect(upload.status).toBe(200);
   });
+
+  test('lets a token-bearing CI publish body pass the small JSON cap, keeps users strict', async () => {
+    const app = new Hono();
+    app.post('/api/app/version/publish', jsonBodyLimit(16), (c) => c.text('ok'));
+
+    const apkBody = 'x'.repeat(64);
+    const ciHeaders = {
+      'content-type': 'application/vnd.android.package-archive',
+      authorization: 'Bearer ci-token',
+    };
+
+    // GitHub CI publish carries a Bearer token: the loose publish ceiling
+    // applies, so the 1 MB JSON cap cannot drop the build.
+    const ci = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: ciHeaders,
+      body: apkBody,
+    });
+    expect(ci.status).toBe(200);
+
+    // The same large body without a Bearer token keeps the strict cap.
+    const noToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { 'content-type': 'application/vnd.android.package-archive' },
+      body: apkBody,
+    });
+    expect(noToken.status).toBe(413);
+
+    // A JSON body on the publish path also keeps the strict cap.
+    const jsonBody = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ci-token' },
+      body: JSON.stringify({ payload: apkBody }),
+    });
+    expect(jsonBody.status).toBe(413);
+  });
 });

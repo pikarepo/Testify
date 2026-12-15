@@ -18,6 +18,13 @@ const MAX_QUERY_PARAM_COUNT = 100;
 // a different mount prefix.
 const RELEASE_PUBLISH_SUFFIX = '/app/version/publish';
 const APK_CONTENT_TYPE = 'application/vnd.android.package-archive';
+// CI-publish ceiling only. It matches the release store cap (150 MB). The
+// loose limit applies ONLY to POST publish requests that carry a Bearer
+// token header (the GitHub Actions publish step). Real app users never call
+// this route, and the publish handler itself still rejects a wrong token
+// with 401 before it stores anything. Requests without a Bearer header
+// keep the strict 1 MB JSON cap, so this guard stays strict for users.
+const PUBLISH_MAX_BYTES = 150_000_000;
 
 function tooLarge(c: Context<AppEnv>, message: string) {
   return c.json(
@@ -97,16 +104,28 @@ export function jsonBodyLimit(maxSize = DEFAULT_MAX_BODY_BYTES) {
     onError: (c) => tooLarge(c, 'Uploaded file is too large.'),
   });
 
+  // CI publish ceiling (see PUBLISH_MAX_BYTES). Used only for token-bearing
+  // POST publish requests; the store still enforces its own 150 MB cap,
+  // checksum, and the route still enforces the release token.
+  const publishCeiling = bodyLimit({
+    maxSize: PUBLISH_MAX_BYTES,
+    onError: (c) => tooLarge(c, 'Uploaded file is too large.'),
+  });
+
   return createMiddleware<AppEnv>(async (c, next) => {
     const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
+    const authorization = c.req.header('authorization')?.toLowerCase() ?? '';
+    const hasBearerToken = authorization.startsWith('bearer ');
     const isApkPublish =
+      c.req.method === 'POST' &&
+      hasBearerToken &&
       new URL(c.req.url).pathname.endsWith(RELEASE_PUBLISH_SUFFIX) &&
       (contentType.startsWith(APK_CONTENT_TYPE) ||
         contentType.startsWith('application/octet-stream'));
     if (isApkPublish) {
-      // The publish route reads the stream itself and caps bytes while
-      // writing; no generic body limit is applied here.
-      return next();
+      // GitHub CI publish: the APK streams to disk under the publish
+      // ceiling. The strict 1 MB JSON cap must not drop the CI build here.
+      return publishCeiling(c, next);
     }
     if (contentType.startsWith('multipart/form-data')) {
       return multipartCeiling(c, next);
