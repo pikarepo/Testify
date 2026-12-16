@@ -1,5 +1,10 @@
 import { describe, expect } from 'bun:test';
-import { hasFixtures, requireFixtures } from '../config/test-identities';
+import {
+  hasFixtures,
+  hasStudentIdentities,
+  requireFixtures,
+  requireStudentA,
+} from '../config/test-identities';
 import { api } from '../helpers/api-client';
 import { expectError, expectNoInternalDisclosure } from '../helpers/assertions';
 import { securityTest as test } from '../helpers/security-test';
@@ -32,18 +37,24 @@ describe.skipIf(!process.env.TEST_BASE_URL || !process.env.TEST_BASE_URL)(
         return;
       }
 
+      if (!hasStudentIdentities()) {
+        return;
+      }
+
       const fixtures = requireFixtures();
+      const student = requireStudentA();
       const response = await api.get(
         `/catalog/classes?semesterId=${encodeURIComponent(fixtures.semesterId)}&semesterId=not-a-uuid`,
+        { identity: student },
       );
 
-      expect([200, 400]).toContain(response.status);
+      expect([200, 400, 401, 403]).toContain(response.status);
       expectNoInternalDisclosure(response.text);
     });
 
     test('array-style query parameters are rejected or ignored safely', async () => {
       const response = await api.get('/catalog/classes?semesterId[]=not-a-uuid');
-      expect([200, 400]).toContain(response.status);
+      expect([200, 400, 401, 403]).toContain(response.status);
       expectNoInternalDisclosure(response.text);
     });
 

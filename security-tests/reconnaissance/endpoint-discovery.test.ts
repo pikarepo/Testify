@@ -130,8 +130,8 @@ describe.skipIf(!process.env.TEST_BASE_URL || !process.env.TEST_BASE_URL)(
     });
 
     test('public responses include baseline security headers', async () => {
-      const response = await api.get('/catalog/semesters');
-      expect(response.status).toBe(200);
+      const response = await api.get('/auth/me');
+      expect([401, 403]).toContain(response.status);
       expectSecurityHeaders(response);
     });
 
