@@ -25,6 +25,11 @@ const SubmitPaperSchema = z.object({
   password: z.string().max(200).optional(),
 });
 
+async function readPassword(c: Context): Promise<string | undefined> {
+  const { password } = SubmitPaperSchema.parse(await c.req.json().catch(() => ({})));
+  return password;
+}
+
 export class SubmissionController extends BaseController<SubmissionAppService> {
   mine = async (c: Context) => {
     this.noCache(c);
@@ -49,10 +54,12 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   };
 
   deletePage = async (c: Context) => {
+    const password = await readPassword(c);
     await this.service.deletePage(
       this.param(c, 'assignmentId', idSchema),
       this.param(c, 'pageId', idSchema),
       c.get('profile'),
+      password,
     );
     return this.noContent(c);
   };
@@ -72,8 +79,7 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   };
 
   deleteFile = async (c: Context) => {
-    const password =
-      typeof c.req.query('password') === 'string' ? c.req.query('password') : undefined;
+    const password = await readPassword(c);
     return this.ok(
       c,
       await this.service.deleteFile(
@@ -85,7 +91,7 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   };
 
   submit = async (c: Context) => {
-    const { password } = SubmitPaperSchema.parse(await c.req.json().catch(() => ({})));
+    const password = await readPassword(c);
     return this.ok(
       c,
       await this.service.submit(
@@ -97,7 +103,7 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   };
 
   submitPaper = async (c: Context) => {
-    const { password } = SubmitPaperSchema.parse(await c.req.json().catch(() => ({})));
+    const password = await readPassword(c);
     return this.ok(
       c,
       await this.service.submitPaper(

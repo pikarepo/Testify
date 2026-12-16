@@ -15,7 +15,16 @@ const MAX_ZIP_BYTES = 50 * 1024 * 1024;
 const MAX_ASSIGNMENT_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 200;
 const MAX_ZIP_ENTRY_NAME_LENGTH = 512;
-const ZIP_MIME_TYPES = new Set(['application/zip', 'application/x-zip-compressed', '']);
+const ZIP_MIME_TYPES = new Set([
+  'application/zip',
+  'application/x-zip',
+  'application/x-zip-compressed',
+  'application/zip-compressed',
+  'application/x-compressed',
+  'multipart/x-zip',
+  'application/octet-stream',
+  '',
+]);
 const SIGNED_URL_SECONDS = 60 * 60;
 
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -191,12 +200,7 @@ const SAFE_ASSIGNMENT_TYPES: Record<string, SafeAssignmentType> = {
     kind: 'WebM video',
   },
   '.zip': {
-    mimeTypes: new Set([
-      'application/zip',
-      'application/x-zip-compressed',
-      'application/octet-stream',
-      '',
-    ]),
+    mimeTypes: ZIP_MIME_TYPES,
     kind: 'ZIP',
   },
 };
@@ -208,6 +212,14 @@ function fileExtension(name: string): string {
   const clean = name.split('/').pop()?.trim() ?? '';
   const dot = clean.lastIndexOf('.');
   return dot > 0 ? clean.slice(dot).toLowerCase() : '';
+}
+
+/** OS metadata entries added by archive tools are harmless; ignore them. */
+function isZipMetadataEntry(name: string): boolean {
+  const normalized = name.replace(/\\/g, '/');
+  const base = normalized.split('/').pop() ?? '';
+  if (normalized.startsWith('__MACOSX/') || normalized.includes('/__MACOSX/')) return true;
+  return base === '.DS_Store' || base === 'Thumbs.db' || base.startsWith('._');
 }
 
 /** File names inside a ZIP must also be safe names. */
@@ -226,7 +238,10 @@ function assertSafeZipEntryName(name: string): void {
     throw new BadRequestError('This ZIP file contains a file with a very long name.');
   }
   const clean = name.split('/').pop()?.trim() ?? '';
-  if (clean.startsWith('.') || !clean.includes('.')) {
+  if (clean.startsWith('.') && !clean.startsWith('._')) {
+    throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
+  }
+  if (!clean.includes('.')) {
     throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
   }
   const dot = clean.lastIndexOf('.');
@@ -236,7 +251,28 @@ function assertSafeZipEntryName(name: string): void {
   }
 }
 
-/** Read entry names from a ZIP file. Throws on a broken ZIP. */
+interface ZipCentralDirectory {
+  entryCount: number;
+  offset: number;
+  size: number;
+}
+
+function findEndOfCentralDirectory(view: DataView): ZipCentralDirectory | null {
+  const minOffset = Math.max(0, view.byteLength - 65_557);
+  for (let offset = view.byteLength - 22; offset >= minOffset; offset -= 1) {
+    if (view.getUint32(offset, true) !== 0x06054b50) continue; // EOCD signature
+    const entryCount = view.getUint16(offset + 10, true);
+    const size = view.getUint32(offset + 12, true);
+    const directoryOffset = view.getUint32(offset + 16, true);
+    if (entryCount === 0xffff || size === 0xffffffff || directoryOffset === 0xffffffff) {
+      return null;
+    }
+    return { entryCount, offset: directoryOffset, size };
+  }
+  return null;
+}
+
+/** Read entry names from the ZIP central directory. Throws on a broken ZIP. */
 function assertSafeZipContents(bytes: Uint8Array): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const signature = bytes.length >= 4 ? [bytes[0], bytes[1], bytes[2], bytes[3]] : [];
@@ -244,46 +280,48 @@ function assertSafeZipContents(bytes: Uint8Array): void {
     item.every((byte, index) => signature[index] === byte),
   );
   if (!isZip) throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
-  let offset = 0;
-  let count = 0;
-  while (offset + 30 <= bytes.length) {
-    if (view.getUint32(offset, true) !== 0x04034b50) break; // PK\x03\x04 local file header
-    const flag = view.getUint16(offset + 6, true);
-    const compressedSize = view.getUint32(offset + 18, true);
-    const nameLength = view.getUint16(offset + 26, true);
-    const extraLength = view.getUint16(offset + 28, true);
-    if (offset + 30 + nameLength > bytes.length) break;
-    const nameBytes = bytes.subarray(offset + 30, offset + 30 + nameLength);
-    const name = new TextDecoder().decode(nameBytes).replace(/\\/g, '/');
-    count += 1;
-    const isFolder = name.endsWith('/');
-    if (!isFolder) assertSafeZipEntryName(name);
-    if (count > MAX_ZIP_ENTRIES) {
+  const directory = findEndOfCentralDirectory(view);
+  if (!directory || directory.entryCount > MAX_ZIP_ENTRIES) {
+    if (directory && directory.entryCount > MAX_ZIP_ENTRIES) {
       throw new BadRequestError('This ZIP file has too many files. Use fewer files.');
     }
-    let dataDescriptor = 0;
-    if ((flag & 0x08) !== 0) {
-      // Sizes live in a data descriptor after the data; scan for its marker.
-      let scan = offset + 30 + nameLength + extraLength;
-      let found = -1;
-      while (scan + 4 <= bytes.length) {
-        if (view.getUint32(scan, true) === 0x08074b50) {
-          found = scan;
-          break;
-        }
-        scan += 1;
-      }
-      if (found < 0) break;
-      const signatureSize = view.getUint32(found + 12, true);
-      dataDescriptor = 16;
-      offset = found + 12 + signatureSize + dataDescriptor;
-      void dataDescriptor;
-    } else {
-      offset += 30 + nameLength + extraLength + compressedSize;
-    }
-    if (offset >= bytes.length) break;
+    throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
   }
-  if (count === 0) throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
+  const directoryEnd = directory.offset + directory.size;
+  if (directory.offset < 0 || directoryEnd > bytes.length) {
+    throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
+  }
+  const decoder = new TextDecoder();
+  let offset = directory.offset;
+  let fileCount = 0;
+  let entryCount = 0;
+  while (offset + 46 <= directoryEnd) {
+    if (view.getUint32(offset, true) !== 0x02014b50) {
+      throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
+    }
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + nameLength;
+    if (nameEnd > bytes.length) {
+      throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
+    }
+    const name = decoder.decode(bytes.subarray(nameStart, nameEnd)).replace(/\\/g, '/');
+    const isFolder = name.endsWith('/');
+    entryCount += 1;
+    if (entryCount > MAX_ZIP_ENTRIES) {
+      throw new BadRequestError('This ZIP file has too many files. Use fewer files.');
+    }
+    if (!isFolder && !isZipMetadataEntry(name)) {
+      assertSafeZipEntryName(name);
+      fileCount += 1;
+    }
+    offset = nameEnd + extraLength + commentLength;
+  }
+  if (entryCount === 0 || fileCount === 0) {
+    throw new BadRequestError('The uploaded file is not a valid ZIP archive.');
+  }
 }
 
 function startsWith(bytes: Uint8Array, signature: number[]): boolean {
@@ -475,7 +513,8 @@ export class LocalContentStorage implements ContentStorage {
     if (!safe) throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
     const [declaredMediaType = ''] = (file.type || '').split(';');
     const declaredType = declaredMediaType.trim().toLowerCase();
-    if (declaredType && !safe.mimeTypes.has(declaredType)) {
+    const isGenericZipType = fileExtension(file.name) === '.zip' && declaredType.includes('zip');
+    if (declaredType && !safe.mimeTypes.has(declaredType) && !isGenericZipType) {
       throw new BadRequestError(SAFE_ASSIGNMENT_MESSAGE);
     }
     const buffer = await file.arrayBuffer();

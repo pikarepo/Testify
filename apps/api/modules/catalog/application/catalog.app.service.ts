@@ -901,7 +901,7 @@ export class CatalogAppService {
     const ok = password
       ? await Bun.password.verify(password, assignment.accessPasswordHash).catch(() => false)
       : false;
-    if (!ok) throw new ForbiddenError('This quiz needs its access password.');
+    if (!ok) throw new ForbiddenError('Incorrect assignment password. Ask your instructor.');
   }
 
   async createAssignment(actorId: Id, input: quizAssignmentCreateType): Promise<QuizAssignment> {

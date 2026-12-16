@@ -13,9 +13,9 @@ import type {
 import { Save, X } from 'lucide-react';
 import { useToast } from '@/components/toast-provider';
 import { Button } from '@/components/ui/button';
+import { fieldControlClassName } from '@/components/ui/input';
 
-const inputClass =
-  'w-full min-h-11 rounded-xl border border-input bg-surface px-3 py-2.5 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20';
+const inputClass = fieldControlClassName;
 const fieldInput = inputClass;
 
 const QUESTION_KINDS: ReadonlyArray<{ value: QuestionKindValue; label: string }> = [

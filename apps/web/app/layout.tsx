@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  Cormorant_Garamond,
-  Geist,
-  Geist_Mono,
-  Noto_Color_Emoji,
-  Noto_Nastaliq_Urdu,
-} from 'next/font/google';
+import { Cormorant_Garamond, Geist, Geist_Mono, Noto_Color_Emoji } from 'next/font/google';
 import { Suspense } from 'react';
 import { InlineScript } from '@/components/inline-script';
 import { LocaleProvider } from '@/components/locale-provider';
 import { Providers } from '@/components/providers';
-import { getDictionary, getLocale, localeDirection, localeHtmlLang } from '@/lib/i18n';
+import { getDictionary } from '@/lib/i18n';
 import { siteDescription, siteName, siteUrl } from '@/lib/seo';
 import './globals.css';
 
@@ -37,15 +31,8 @@ const thinSchool = Cormorant_Garamond({
   preload: false,
 });
 
-// Urdu/Arabic shaping and colour emoji are not covered by the Latin-only
-// Geist faces. next/font self-hosts these and supplies unicode-range rules.
-const urdu = Noto_Nastaliq_Urdu({
-  variable: '--font-urdu',
-  subsets: ['arabic', 'latin'],
-  display: 'swap',
-  preload: false,
-});
-
+// Colour emoji is not covered by the Latin-only Geist faces. next/font
+// self-hosts it and supplies unicode-range rules.
 const emoji = Noto_Color_Emoji({
   variable: '--font-emoji',
   weight: '400',
@@ -101,14 +88,12 @@ export const viewport: Viewport = {
 };
 
 const themeScript = `try{var t=localStorage.getItem('theme');var d=t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}`;
-const localeScript = `try{var m=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(m&&m[1]==='ur'){document.documentElement.lang='ur';document.documentElement.dir='rtl'}}catch(e){}`;
 
 async function LocaleShell({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
-  const dictionary = await getDictionary(locale);
+  const dictionary = await getDictionary();
 
   return (
-    <LocaleProvider locale={locale} dictionary={dictionary}>
+    <LocaleProvider dictionary={dictionary}>
       <Providers>{children}</Providers>
     </LocaleProvider>
   );
@@ -117,15 +102,14 @@ async function LocaleShell({ children }: { children: React.ReactNode }) {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
-      lang={localeHtmlLang('en')}
-      dir={localeDirection('en')}
+      lang="en"
+      dir="ltr"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${thinSchool.variable} ${urdu.variable} ${emoji.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${thinSchool.variable} ${emoji.variable} h-full antialiased`}
     >
       <head>
         <InlineScript html={themeScript} />
-        <InlineScript html={localeScript} />
       </head>
       <body className="min-h-full flex flex-col ">
         <Suspense fallback={null}>

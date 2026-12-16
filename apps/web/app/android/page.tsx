@@ -7,7 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { DOWNLOAD_PATH } from '@/lib/android-release';
-import { getDictionary, getLocale } from '@/lib/i18n';
+import { getDictionary } from '@/lib/i18n';
 import { absoluteUrl, publicPageMetadata, siteDescription, siteName } from '@/lib/seo';
 
 const description =
@@ -61,7 +61,7 @@ const structuredData = {
 };
 
 export default async function AndroidPage() {
-  const dictionary = await getDictionary(await getLocale());
+  const dictionary = await getDictionary();
   const t = (key: string) => dictionary[key] ?? key;
 
   const facts = [

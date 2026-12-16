@@ -1,19 +1,38 @@
 'use client';
 
 import {
+  HttpError,
   useDeleteAssignmentFile,
   useMyPaperSubmission,
   useSubmitFileAssignment,
   useUploadAssignmentFile,
+  useVerifyAssignmentPassword,
 } from 'app-frontend';
 import type { QuizAssignment } from 'app-shared';
-import { CalendarClock, Check, ClipboardList, Paperclip, Send, Trash2, Upload } from 'lucide-react';
+import {
+  CalendarClock,
+  Check,
+  ClipboardList,
+  LockKeyhole,
+  Paperclip,
+  Send,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
+import { UploadProgress } from '@/components/ui/upload-progress';
 import { formatDate } from '@/lib/format';
+import {
+  assignmentUnlockOwner,
+  clearAssignmentPassword,
+  getAssignmentPassword,
+  storeAssignmentPassword,
+} from '@/lib/student/assignment-unlock';
 import { useStudentAssignments } from '@/lib/student/hooks';
+import { ensureZipFile } from '@/lib/zip';
 import { useWorkspaceScope } from './scope';
 import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
@@ -28,14 +47,20 @@ function formatBytes(size: number | null | undefined): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function FileAssignmentCard({ assignment }: { assignment: QuizAssignment }) {
+function FileAssignmentCard({ assignment, owner }: { assignment: QuizAssignment; owner: string }) {
   const query = useMyPaperSubmission(assignment.id);
   const upload = useUploadAssignmentFile();
   const remove = useDeleteAssignmentFile();
   const submit = useSubmitFileAssignment();
+  const verifyPassword = useVerifyAssignmentPassword();
   const [password, setPassword] = useState('');
+  const [unlocked, setUnlocked] = useState(() =>
+    Boolean(getAssignmentPassword(owner, assignment.id)),
+  );
+  const [unlockBusy, setUnlockBusy] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const submission = query.data ?? null;
   const submitted = submission?.status === 'submitted';
@@ -58,43 +83,79 @@ function FileAssignmentCard({ assignment }: { assignment: QuizAssignment }) {
     badgeLabel = 'Draft';
   }
   const needsPassword = Boolean(assignment.requiresPassword);
+  const savedPassword = getAssignmentPassword(owner, assignment.id);
+  const isUnlocked = !needsPassword || Boolean(savedPassword) || unlocked;
+  const activePassword =
+    savedPassword ?? (isUnlocked && password.trim() ? password.trim() : undefined);
+
+  function handlePasswordError(cause: unknown, fallback: string) {
+    if (cause instanceof HttpError && cause.status === 403) {
+      clearAssignmentPassword(owner, assignment.id);
+      setUnlocked(false);
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+  }
+
+  async function unlock() {
+    const trimmed = password.trim();
+    if (!trimmed) {
+      setError('Enter the assignment password.');
+      return;
+    }
+    setError('');
+    setUnlockBusy(true);
+    try {
+      await verifyPassword.mutateAsync({ assignmentId: assignment.id, password: trimmed });
+      storeAssignmentPassword(owner, assignment.id, trimmed);
+      setUnlocked(true);
+      setPassword('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not unlock this assignment.');
+    } finally {
+      setUnlockBusy(false);
+    }
+  }
 
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     setError('');
-    if (needsPassword && !password.trim()) {
-      setError('Enter the assignment password before uploading.');
+    if (needsPassword && !savedPassword) {
+      setError('Unlock the assignment with its password before uploading.');
       return;
     }
     setBusy(true);
+    setUploadProgress(0);
     try {
+      const prepared = await ensureZipFile(file);
       await upload.mutateAsync({
         assignmentId: assignment.id,
-        file,
-        password: password.trim() || undefined,
+        file: prepared,
+        password: activePassword,
+        onProgress: (loaded, total) => setUploadProgress(total > 0 ? (loaded / total) * 100 : 0),
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not upload the file.');
+      handlePasswordError(cause, 'Could not upload the file.');
     } finally {
       setBusy(false);
+      setUploadProgress(null);
     }
   }
 
   async function onSubmit() {
     setError('');
-    if (needsPassword && !password.trim()) {
-      setError('Enter the assignment password before submitting.');
+    if (needsPassword && !savedPassword) {
+      setError('Unlock the assignment with its password before submitting.');
       return;
     }
     try {
       await submit.mutateAsync({
         assignmentId: assignment.id,
-        password: password.trim() || undefined,
+        password: activePassword,
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not submit the file.');
+      handlePasswordError(cause, 'Could not submit the file.');
     }
   }
 
@@ -142,17 +203,44 @@ function FileAssignmentCard({ assignment }: { assignment: QuizAssignment }) {
       )}
 
       <div className="mt-3 space-y-3">
-        {needsPassword && !locked ? (
-          <div className="max-w-sm space-y-2">
-            <Label htmlFor={`file-password-${assignment.id}`}>Assignment password</Label>
-            <Input
-              id={`file-password-${assignment.id}`}
-              type="password"
-              autoComplete="off"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Ask your instructor"
-            />
+        {needsPassword && !locked && !savedPassword ? (
+          <form
+            className="flex max-w-sm flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void unlock();
+            }}
+          >
+            <div className="min-w-44 flex-1 space-y-2">
+              <Label htmlFor={`file-password-${assignment.id}`}>Assignment password</Label>
+              <Input
+                id={`file-password-${assignment.id}`}
+                type="password"
+                autoComplete="off"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Ask your instructor"
+              />
+            </div>
+            <Button type="submit" size="sm" className="min-h-10" disabled={unlockBusy}>
+              <LockKeyhole aria-hidden /> {unlockBusy ? 'Unlocking…' : 'Unlock'}
+            </Button>
+          </form>
+        ) : null}
+        {needsPassword && !locked && savedPassword ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-success">
+            <LockKeyhole className="size-3.5" aria-hidden /> Unlocked
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearAssignmentPassword(owner, assignment.id);
+                setUnlocked(false);
+              }}
+            >
+              Lock
+            </Button>
           </div>
         ) : null}
 
@@ -175,11 +263,17 @@ function FileAssignmentCard({ assignment }: { assignment: QuizAssignment }) {
               type="file"
               accept=".pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.rtf,.mp3,.wav,.mp4,.mov,.webm,.zip"
               onChange={(event) => void onFile(event)}
-              disabled={busy || upload.isPending}
-              className="block w-full max-w-md cursor-pointer rounded-xl border border-input bg-surface px-3 py-2 text-sm shadow-2xs file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-2.5 file:py-1 file:text-sm file:font-medium file:text-primary focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              disabled={busy || upload.isPending || (needsPassword && !savedPassword)}
+              className="block w-full max-w-md"
+            />
+            <UploadProgress
+              value={uploadProgress}
+              label="Compressing and uploading file…"
+              className="max-w-md"
             />
             <p className="text-sm text-muted-foreground">
-              Safe files only, up to 50 MB. Programs and scripts are not allowed.
+              Safe files only, up to 50 MB. Programs and scripts are not allowed. Files that are not
+              ZIP archives are compressed to ZIP locally before upload.
             </p>
           </div>
         )}
@@ -219,12 +313,10 @@ function FileAssignmentCard({ assignment }: { assignment: QuizAssignment }) {
                 onClick={() => {
                   if (window.confirm('Remove this file?')) {
                     remove.mutate(
-                      { assignmentId: assignment.id, password: password.trim() || undefined },
+                      { assignmentId: assignment.id, password: activePassword },
                       {
                         onError: (cause) =>
-                          setError(
-                            cause instanceof Error ? cause.message : 'Could not remove the file.',
-                          ),
+                          handlePasswordError(cause, 'Could not remove the file.'),
                       },
                     );
                   }
@@ -326,7 +418,11 @@ export function AssignmentsPage() {
         ) : (
           <ul className="divide-y divide-border">
             {files.map((assignment) => (
-              <FileAssignmentCard key={assignment.id} assignment={assignment} />
+              <FileAssignmentCard
+                key={assignment.id}
+                assignment={assignment}
+                owner={assignmentUnlockOwner(access)}
+              />
             ))}
           </ul>
         )}

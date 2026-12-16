@@ -6,6 +6,7 @@ import { FileImage, Inbox, Loader2, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldControlClassName } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/format';
 import { PaperAnnotator } from './paper-annotator';
@@ -53,7 +54,7 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
                   setAssignmentId(event.target.value);
                   setSubmissionId(null);
                 }}
-                className="h-10 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-2xs outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                className={fieldControlClassName}
               >
                 {paperAssignments.map((assignment) => (
                   <option key={assignment.id} value={assignment.id}>

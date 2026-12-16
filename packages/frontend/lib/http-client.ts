@@ -15,6 +15,8 @@ export function getApiBaseUrl(): string {
   return baseUrl;
 }
 
+export type UploadProgressHandler = (loaded: number, total: number) => void;
+
 export interface HttpRequestOptions {
   headers?: Record<string, string>;
   /** Set to false for public/auth bootstrap calls (sign in, sign up, practice). */
@@ -28,6 +30,8 @@ export interface HttpRequestOptions {
    * never retried.
    */
   signal?: AbortSignal;
+  /** Upload progress for FormData requests in browsers (uses XHR when set). */
+  onProgress?: UploadProgressHandler;
 }
 
 interface InternalRequestOptions extends HttpRequestOptions {
@@ -106,20 +110,8 @@ async function executeRequest(
   endpoint: string,
   options: InternalRequestOptions,
 ): Promise<Response> {
-  const headers: Record<string, string> = {};
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
-  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-
-  // Native/mobile clients may store a bearer session token (no shared cookie jar).
-  // The token is read once by `authorizedFetch` so the value compared after a
-  // 401 is exactly the value this request sent.
-  if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
-
-  if (options.auth !== false && !authAdapter.isSignedIn()) {
-    const enrollmentCode = getEnrollmentCode();
-    if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;
-  }
-  if (options.headers) Object.assign(headers, options.headers);
+  const headers = buildRequestHeaders(options);
 
   // Never let a stalled request leave a view spinning forever: surface it as
   // an error so the UI can show its unavailable state instead of loading.
@@ -169,62 +161,138 @@ async function executeRequest(
   }
 }
 
+function buildRequestHeaders(options: InternalRequestOptions): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+  // Native/mobile clients may store a bearer session token (no shared cookie jar).
+  if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
+  if (options.auth !== false && !authAdapter.isSignedIn()) {
+    const enrollmentCode = getEnrollmentCode();
+    if (enrollmentCode) headers[ENROLLMENT_CODE_HEADER] = enrollmentCode;
+  }
+  if (options.headers) Object.assign(headers, options.headers);
+  return headers;
+}
+
+async function resolveSessionToken(): Promise<string | null> {
+  try {
+    const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
+      .getAccessToken;
+    if (typeof getAccessToken === 'function') {
+      return await getAccessToken.call(authAdapter);
+    }
+  } catch {
+    // The request itself will fall back to cookie auth.
+  }
+  return null;
+}
+
 // Token captured when the request was sent. A 401 only clears the session
 // when the stored token is still that same token — a request that raced a
 // fresh Google sign-in (sent with the old/no token, resolving after
 // setSession stored the new one) must not wipe the session it just made.
-// Previously any 401 cleared everything, so right after sign-in the first
-// /auth/me refetch could bounce the user straight back to login.
-/** Cookie-authenticated request. A same-token 401 clears the cached profile; no retry. */
-async function authorizedFetch(
-  endpoint: string,
+async function applyAuthSignals(
+  response: Response,
   options: InternalRequestOptions,
-): Promise<Response> {
+  sessionTokenAtSend: string | null,
+): Promise<void> {
   const useAuth = options.auth !== false;
-  let sessionTokenAtSend: string | null = null;
-  if (useAuth) {
-    try {
-      const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
-        .getAccessToken;
-      if (typeof getAccessToken === 'function')
-        sessionTokenAtSend = await getAccessToken.call(authAdapter);
-    } catch {
-      // The request itself will fall back to cookie auth.
-    }
-  }
-  const response = await executeRequest(endpoint, {
-    ...options,
-    accessToken: sessionTokenAtSend,
-  });
-
   // A guest's code can be revoked between requests. Surface that once so the
   // app can ask for a new code instead of showing empty class content forever.
   if (useAuth && response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
     emitEnrollmentInvalid();
   }
-
   if (response.status === 401 && useAuth) {
-    let currentToken: string | null = null;
-    try {
-      const getAccessToken = (authAdapter as { getAccessToken?: () => Promise<string | null> })
-        .getAccessToken;
-      if (typeof getAccessToken === 'function')
-        currentToken = await getAccessToken.call(authAdapter);
-    } catch {
-      currentToken = null;
-    }
+    const currentToken = await resolveSessionToken();
     // Only clear when the token has not changed since this request was sent
     // (web cookie sessions have no bearer token: null === null still clears).
     if (currentToken === sessionTokenAtSend) {
       await authAdapter.clear();
     }
   }
+}
+
+/** Cookie-authenticated request. A same-token 401 clears the cached profile; no retry. */
+async function authorizedFetch(
+  endpoint: string,
+  options: InternalRequestOptions,
+): Promise<Response> {
+  const sessionTokenAtSend = options.auth === false ? null : await resolveSessionToken();
+  const response = await executeRequest(endpoint, {
+    ...options,
+    accessToken: sessionTokenAtSend,
+  });
+  await applyAuthSignals(response, options, sessionTokenAtSend);
   return response;
 }
 
-async function request<T>(endpoint: string, options: InternalRequestOptions = {}): Promise<T> {
-  const response = await authorizedFetch(endpoint, options);
+/** XHR transport for uploads so browsers can report upload progress. */
+async function executeProgressUpload(
+  endpoint: string,
+  options: InternalRequestOptions,
+): Promise<Response> {
+  if (!(options.body instanceof FormData)) {
+    throw new Error('Progress uploads require FormData.');
+  }
+  const body = options.body;
+  const sessionTokenAtSend = options.auth === false ? null : await resolveSessionToken();
+  const headers = buildRequestHeaders({ ...options, accessToken: sessionTokenAtSend });
+  const timeoutMs = options.timeoutMs ?? 120_000;
 
+  let abortListener: (() => void) | null = null;
+  try {
+    const response = await new Promise<Response>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(options.method ?? 'POST', `${baseUrl}${endpoint}`, true);
+      xhr.withCredentials = true;
+      xhr.timeout = timeoutMs;
+      for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          options.onProgress?.(event.loaded, event.total);
+        }
+      };
+      xhr.onload = () => {
+        const responseHeaders = new Headers();
+        const contentType = xhr.getResponseHeader('content-type');
+        if (contentType) responseHeaders.set('content-type', contentType);
+        const retryAfter = xhr.getResponseHeader('retry-after');
+        if (retryAfter) responseHeaders.set('retry-after', retryAfter);
+        resolve(new Response(xhr.responseText, { status: xhr.status, headers: responseHeaders }));
+      };
+      xhr.onerror = () => reject(new HttpError(0, 'NETWORK_ERROR', 'Network request failed'));
+      xhr.ontimeout = () =>
+        reject(
+          new HttpError(
+            0,
+            'NETWORK_ERROR',
+            'The server took too long to respond. Please try again.',
+          ),
+        );
+      xhr.onabort = () => reject(new HttpError(499, 'REQUEST_ABORTED', 'Request cancelled'));
+
+      if (options.signal) {
+        if (options.signal.aborted) {
+          reject(new HttpError(499, 'REQUEST_ABORTED', 'Request cancelled'));
+          return;
+        }
+        abortListener = () => xhr.abort();
+        options.signal.addEventListener('abort', abortListener, { once: true });
+      }
+      xhr.send(body);
+    });
+    await applyAuthSignals(response, options, sessionTokenAtSend);
+    return response;
+  } finally {
+    if (options.signal && abortListener) {
+      options.signal.removeEventListener('abort', abortListener);
+    }
+  }
+}
+
+async function parseResponse<T>(response: Response): Promise<T> {
   if (response.status === 204 || response.status === 205) {
     return null as T;
   }
@@ -273,6 +341,18 @@ async function request<T>(endpoint: string, options: InternalRequestOptions = {}
   }
 
   return (envelope !== null && envelope.data !== undefined ? envelope.data : payload) as T;
+}
+
+async function request<T>(endpoint: string, options: InternalRequestOptions = {}): Promise<T> {
+  const useProgressUpload =
+    typeof options.onProgress === 'function' &&
+    typeof XMLHttpRequest !== 'undefined' &&
+    typeof FormData !== 'undefined' &&
+    options.body instanceof FormData;
+  const response = useProgressUpload
+    ? await executeProgressUpload(endpoint, options)
+    : await authorizedFetch(endpoint, options);
+  return parseResponse<T>(response);
 }
 
 /** Binary responses (file downloads): no JSON parsing, same auth/refresh flow. */

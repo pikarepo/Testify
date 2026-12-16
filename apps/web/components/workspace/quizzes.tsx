@@ -1,5 +1,6 @@
 'use client';
 
+import { useVerifyAssignmentPassword } from 'app-frontend';
 import type { Id } from 'app-shared';
 import {
   ArrowRight,
@@ -16,6 +17,11 @@ import { useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/format';
+import {
+  assignmentUnlockOwner,
+  getAssignmentPassword,
+  storeAssignmentPassword,
+} from '@/lib/student/assignment-unlock';
 import { useMyAttempts, useStudentAssignments } from '@/lib/student/hooks';
 import { cn } from '@/lib/utils';
 import { PaperUpload } from './paper-upload';
@@ -33,7 +39,10 @@ export function QuizzesPage() {
   const [unlockId, setUnlockId] = useState('');
   const [password, setPassword] = useState('');
   const [unlockError, setUnlockError] = useState('');
+  const [unlockingId, setUnlockingId] = useState<string | null>(null);
   const [paperId, setPaperId] = useState('');
+  const verifyPassword = useVerifyAssignmentPassword();
+  const owner = assignmentUnlockOwner(access);
 
   const quizzes = assignments.filter((item) => item.assignmentType !== 'file_assignment');
   const paperQuiz = quizzes.find((item) => item.id === paperId) ?? null;
@@ -49,20 +58,25 @@ export function QuizzesPage() {
     router.push(href);
   }
 
-  function submitPassword(quizId: Id, href: string) {
-    if (!password.trim()) {
+  async function submitPassword(quizId: Id, href: string) {
+    const trimmed = password.trim();
+    if (!trimmed) {
       setUnlockError('Enter the password your instructor gave you.');
       return;
     }
-    try {
-      window.sessionStorage.setItem(`go-quiz:assignment-password:${quizId}`, password.trim());
-    } catch {
-      // Storage may be blocked; the API will still ask for the password.
-    }
     setUnlockError('');
-    setPassword('');
-    setUnlockId('');
-    openQuiz(href);
+    setUnlockingId(quizId);
+    try {
+      await verifyPassword.mutateAsync({ assignmentId: quizId, password: trimmed });
+      storeAssignmentPassword(owner, quizId, trimmed);
+      setPassword('');
+      setUnlockId('');
+      openQuiz(href);
+    } catch (cause) {
+      setUnlockError(cause instanceof Error ? cause.message : 'Could not unlock this quiz.');
+    } finally {
+      setUnlockingId(null);
+    }
   }
 
   if (access.loading) {
@@ -174,6 +188,8 @@ export function QuizzesPage() {
                 subjectIds: [quiz.subjectId],
                 midtermId: quiz.midtermId ?? currentMidtermId,
               })}&quizId=${encodeURIComponent(quiz.id)}`;
+              const alreadyUnlocked = Boolean(getAssignmentPassword(owner, quiz.id));
+              const locked = Boolean(quiz.requiresPassword) && !alreadyUnlocked;
               return (
                 <li key={quiz.id} className="min-w-0 px-4 py-3">
                   <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -200,7 +216,7 @@ export function QuizzesPage() {
                       <Link
                         href={href}
                         onClick={(event) => {
-                          if (!quiz.requiresPassword) return;
+                          if (!locked) return;
                           event.preventDefault();
                           setUnlockId(quiz.id);
                           setPassword('');
@@ -211,7 +227,7 @@ export function QuizzesPage() {
                           'h-9 min-h-11 sm:min-h-9 shrink-0 px-2.5 text-fluid-2xs',
                         )}
                       >
-                        {quiz.requiresPassword ? <LockKeyhole aria-hidden /> : null}
+                        {locked ? <LockKeyhole aria-hidden /> : null}
                         Open <ArrowRight aria-hidden />
                       </Link>
                     </div>
@@ -221,7 +237,7 @@ export function QuizzesPage() {
                       className="mt-2 flex flex-wrap items-end gap-2"
                       onSubmit={(event) => {
                         event.preventDefault();
-                        submitPassword(quiz.id, href);
+                        void submitPassword(quiz.id, href);
                       }}
                     >
                       <label
@@ -238,8 +254,13 @@ export function QuizzesPage() {
                           placeholder="Enter the password"
                         />
                       </label>
-                      <Button type="submit" size="sm" className="min-h-10">
-                        Unlock
+                      <Button
+                        type="submit"
+                        size="sm"
+                        className="min-h-10"
+                        disabled={unlockingId === quiz.id}
+                      >
+                        {unlockingId === quiz.id ? 'Unlocking…' : 'Unlock'}
                       </Button>
                       <Button
                         type="button"
@@ -302,7 +323,7 @@ export function QuizzesPage() {
         )}
       </Panel>
 
-      {paperQuiz ? <PaperUpload assignment={paperQuiz} /> : null}
+      {paperQuiz ? <PaperUpload assignment={paperQuiz} owner={owner} /> : null}
     </WorkspacePage>
   );
 }

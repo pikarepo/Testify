@@ -1,10 +1,4 @@
-/** Locale from the root <html lang>, kept in sync by LocaleSwitcher. */
-function currentLocale(): string {
-  if (typeof document === 'undefined') return 'en-US';
-  return document.documentElement.lang === 'ur' ? 'ur-PK' : 'en-US';
-}
-
-/** Split by grapheme cluster so emoji, Urdu marks and ZWJ sequences stay whole. */
+/** Split by grapheme cluster so emoji, combining marks and ZWJ sequences stay whole. */
 function graphemes(value: string): string[] {
   if (typeof Intl.Segmenter === 'function') {
     return Array.from(
@@ -33,7 +27,7 @@ export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString(currentLocale(), {
+  return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',

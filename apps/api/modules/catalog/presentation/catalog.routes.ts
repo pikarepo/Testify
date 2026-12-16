@@ -68,6 +68,18 @@ export function createCatalogRoutes(controller: CatalogController) {
     classAccessMiddleware,
     controller.listMyAssignments,
   );
+  routes.post(
+    '/assignments/:id/verify-password',
+    optionalAuthMiddleware,
+    classAccessMiddleware,
+    rateLimit({
+      name: 'assignment-password',
+      windowMs: () => getSecuritySettings().rateLimit.windowMs,
+      max: () => Math.max(10, Math.floor(getSecuritySettings().rateLimit.max / 3)),
+      key: accessKey,
+    }),
+    controller.verifyAssignmentPassword,
+  );
 
   // Midterm exam periods: readable by enrolled/verified students, managed by admins.
   routes.get('/midterms', optionalAuthMiddleware, classAccessMiddleware, controller.listMidterms);

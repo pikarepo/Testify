@@ -31,13 +31,15 @@ import { useToast } from '@/components/toast-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { fieldControlClassName } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { UploadProgress } from '@/components/ui/upload-progress';
 import { graphemeTruncate } from '@/lib/format';
 import { useAuthView } from '@/lib/use-auth-view';
 import { cn } from '@/lib/utils';
+import { ensureZipFile } from '@/lib/zip';
 
-const controlClass =
-  'w-full min-h-11 rounded-xl border border-input bg-surface px-3 py-2.5 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50';
+const controlClass = fieldControlClassName;
 
 type ContentTone = 'destructive' | 'primary' | 'warning' | 'secondary' | 'muted';
 
@@ -196,7 +198,7 @@ function UploadTile({
   accept: string;
   icon: typeof FileText;
   disabled: boolean;
-  onFile: (file: File) => void;
+  onFile: (file: File) => void | Promise<void>;
 }) {
   return (
     <label className="flex min-h-32 cursor-pointer flex-col gap-2 rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-primary-soft">
@@ -209,10 +211,10 @@ function UploadTile({
         type="file"
         accept={accept}
         disabled={disabled}
-        className="w-full min-h-11 px-2 py-2 text-xs"
+        className="w-full"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onFile(file);
+          if (file) void onFile(file);
           event.target.value = '';
         }}
       />
@@ -239,6 +241,10 @@ export function AdminContentManager({
   const [chapterId, setChapterId] = useState(chapterParam);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState('');
+  const [progressState, setProgressState] = useState<{
+    value: number;
+    label: string;
+  } | null>(null);
   const [prevParams, setPrevParams] = useState({ subjectParam, chapterParam });
 
   // Sync URL/search params into local selection during render (React-supported
@@ -286,21 +292,52 @@ export function AdminContentManager({
     void contentQuery.refetch();
   };
   const uploadFeedback = (message: string) => ({
-    onError: (error: unknown) => action.fail(error),
+    onError: (error: unknown) => {
+      setProgressState(null);
+      action.fail(error);
+    },
     onSuccess: () => {
+      setProgressState(null);
       refreshContent();
       action.done(message);
     },
   });
+  const progressFor = (label: string) => (loaded: number, total: number) => {
+    setProgressState({ value: total > 0 ? (loaded / total) * 100 : 0, label });
+  };
 
-  const uploadPdf = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
-    catalogService.uploadPdf(input.chapterId, input.title, input.file),
+  const uploadPdf = useCatalogMutation(
+    (input: {
+      chapterId: Id;
+      title: string;
+      file: File;
+      onProgress?: (loaded: number, total: number) => void;
+    }) =>
+      catalogService.uploadPdf(input.chapterId, input.title, input.file, {
+        onProgress: input.onProgress,
+      }),
   );
-  const uploadImage = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
-    catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation(
+    (input: {
+      chapterId: Id;
+      title: string;
+      file: File;
+      onProgress?: (loaded: number, total: number) => void;
+    }) =>
+      catalogService.uploadImage(input.chapterId, input.title, input.file, {
+        onProgress: input.onProgress,
+      }),
   );
-  const uploadZip = useCatalogMutation((input: { chapterId: Id; file: File; title?: string }) =>
-    catalogService.uploadZip(input.chapterId, input.file, input.title),
+  const uploadZip = useCatalogMutation(
+    (input: {
+      chapterId: Id;
+      file: File;
+      title?: string;
+      onProgress?: (loaded: number, total: number) => void;
+    }) =>
+      catalogService.uploadZip(input.chapterId, input.file, input.title, {
+        onProgress: input.onProgress,
+      }),
   );
   const addLink = useCatalogMutation(
     (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string }) =>
@@ -493,12 +530,14 @@ export function AdminContentManager({
                   accept="application/pdf"
                   icon={FileText}
                   disabled={uploading}
-                  onFile={(file) =>
+                  onFile={(file) => {
+                    const label = 'Uploading PDF…';
+                    setProgressState({ value: 0, label });
                     uploadPdf.mutate(
-                      { chapterId, title: file.name, file },
+                      { chapterId, title: file.name, file, onProgress: progressFor(label) },
                       uploadFeedback('PDF uploaded.'),
-                    )
-                  }
+                    );
+                  }}
                 />
                 <UploadTile
                   label="Chapter image"
@@ -506,12 +545,14 @@ export function AdminContentManager({
                   accept="image/*"
                   icon={ImageIcon}
                   disabled={uploading}
-                  onFile={(file) =>
+                  onFile={(file) => {
+                    const label = 'Uploading image…';
+                    setProgressState({ value: 0, label });
                     uploadImage.mutate(
-                      { chapterId, title: file.name, file },
+                      { chapterId, title: file.name, file, onProgress: progressFor(label) },
                       uploadFeedback('Image uploaded.'),
-                    )
-                  }
+                    );
+                  }}
                 />
                 <UploadTile
                   label="ZIP archive"
@@ -519,14 +560,29 @@ export function AdminContentManager({
                   accept=".zip,application/zip,application/x-zip-compressed"
                   icon={FileArchive}
                   disabled={uploading}
-                  onFile={(file) =>
-                    uploadZip.mutate(
-                      { chapterId, file, title: file.name },
-                      uploadFeedback('ZIP uploaded.'),
-                    )
-                  }
+                  onFile={async (file) => {
+                    const label = 'Compressing and uploading ZIP…';
+                    setProgressState({ value: 0, label });
+                    try {
+                      const prepared = await ensureZipFile(file);
+                      uploadZip.mutate(
+                        {
+                          chapterId,
+                          file: prepared,
+                          title: prepared.name,
+                          onProgress: progressFor(label),
+                        },
+                        uploadFeedback('ZIP uploaded.'),
+                      );
+                    } catch (error) {
+                      setProgressState(null);
+                      action.fail(error);
+                    }
+                  }}
                 />
               </div>
+
+              <UploadProgress value={progressState?.value ?? null} label={progressState?.label} />
 
               <form
                 className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]"

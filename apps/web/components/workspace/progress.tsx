@@ -2,6 +2,7 @@
 
 import { BarChart3, ChartNoAxesCombined, Layers3, Target, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { fieldControlClassName } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { formatPercent } from '@/lib/format';
 import { useMyReport } from '@/lib/student/hooks';
@@ -69,13 +70,16 @@ export function ProgressPage() {
       }
       actions={
         midterms.length > 1 ? (
-          <label className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5">
-            <Layers3 className="size-3.5 text-muted-foreground" aria-hidden />
+          <label className="flex items-center gap-1.5 text-fluid-2xs text-muted-foreground">
+            <Layers3 className="size-3.5 shrink-0" aria-hidden />
             <span className="sr-only">Exam period</span>
             <select
               value={selectedId}
               onChange={(event) => setMidtermId(event.target.value)}
-              className="max-w-44 bg-transparent text-fluid-2xs outline-none"
+              className={cn(
+                fieldControlClassName,
+                'h-9 min-h-9 w-auto max-w-44 ps-2 pe-7 py-1 text-fluid-2xs',
+              )}
             >
               {midterms.map((midterm) => (
                 <option key={midterm.midtermId} value={midterm.midtermId}>

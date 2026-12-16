@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Id, PaperAnnotations, passwordType } from 'app-shared';
+import type { UploadProgressHandler } from '../../lib';
 import { useAuthStatus, useViewerId } from '../auth/auth.hook';
 import { submissionService } from './submission.service';
 export const SUBMISSION_QUERY_KEY = ['submissions'] as const;
@@ -37,8 +38,15 @@ export function usePaperSubmission(submissionId: Id | null) {
 export function useUploadPaperPage() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { assignmentId: Id; file: File; password?: passwordType }) =>
-      submissionService.uploadPage(input.assignmentId, input.file, input.password),
+    mutationFn: (input: {
+      assignmentId: Id;
+      file: File;
+      password?: passwordType;
+      onProgress?: UploadProgressHandler;
+    }) =>
+      submissionService.uploadPage(input.assignmentId, input.file, input.password, {
+        onProgress: input.onProgress,
+      }),
     onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }
@@ -46,8 +54,8 @@ export function useUploadPaperPage() {
 export function useDeletePaperPage() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { assignmentId: Id; pageId: Id }) =>
-      submissionService.deletePage(input.assignmentId, input.pageId),
+    mutationFn: (input: { assignmentId: Id; pageId: Id; password?: passwordType }) =>
+      submissionService.deletePage(input.assignmentId, input.pageId, input.password),
     onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }
@@ -64,8 +72,15 @@ export function useSubmitPaper() {
 export function useUploadAssignmentFile() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { assignmentId: Id; file: File; password?: passwordType }) =>
-      submissionService.uploadFile(input.assignmentId, input.file, input.password),
+    mutationFn: (input: {
+      assignmentId: Id;
+      file: File;
+      password?: passwordType;
+      onProgress?: UploadProgressHandler;
+    }) =>
+      submissionService.uploadFile(input.assignmentId, input.file, input.password, {
+        onProgress: input.onProgress,
+      }),
     onSuccess: () => void client.invalidateQueries({ queryKey: [...SUBMISSION_QUERY_KEY, 'mine'] }),
   });
 }

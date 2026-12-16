@@ -2,7 +2,7 @@
 
 import { Download, FileDown, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useLocale, useT } from '@/components/locale-provider';
+import { useT } from '@/components/locale-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -46,8 +46,6 @@ function getServerSnapshot(): boolean {
  */
 export function AndroidDownloadCard() {
   const t = useT();
-  const { locale } = useLocale();
-  const dateLocale = locale === 'ur' ? 'ur-PK' : 'en-US';
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [phase, setPhase] = useState<DownloadPhase>('idle');
   const [received, setReceived] = useState(0);
@@ -116,7 +114,7 @@ export function AndroidDownloadCard() {
           { label: t('android.apkSize'), value: formatApkSize(load.release.apk.size) },
           {
             label: t('android.releasedOn'),
-            value: formatReleaseDate(load.release.releaseDate, dateLocale),
+            value: formatReleaseDate(load.release.releaseDate, 'en-US'),
           },
           {
             label: t('android.minSupported'),

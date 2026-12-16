@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { fieldControlClassName, Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate, formatDuration, formatPercent, initials } from '@/lib/format';
 
@@ -301,7 +301,7 @@ export function AdminAttempts() {
                 setPage(1);
               }}
               aria-label="Filter by status"
-              className="h-11 rounded-lg border border-input bg-surface px-3 text-sm"
+              className={fieldControlClassName}
             >
               <option value="">All statuses</option>
               <option value="in_progress">In progress</option>
@@ -327,7 +327,7 @@ export function AdminAttempts() {
                   setIncludeVoided(event.target.checked);
                   setPage(1);
                 }}
-                className="size-5 accent-[var(--color-primary)]"
+                className="size-5"
               />
               Include voided
             </label>

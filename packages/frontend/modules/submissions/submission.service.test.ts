@@ -33,8 +33,8 @@ beforeEach(() => {
     calls.push({ method: 'PATCH', url, body });
     return {};
   }) as typeof http.patch;
-  http.delete = (async (url: string) => {
-    calls.push({ method: 'DELETE', url });
+  http.delete = (async (url: string, body?: unknown) => {
+    calls.push({ method: 'DELETE', url, body });
     return null;
   }) as typeof http.delete;
   http.upload = (async (url: string, body: FormData) => {
@@ -75,17 +75,34 @@ describe('submission service', () => {
     expect(formAt(0).get('file')).toBeInstanceOf(File);
   });
 
-  test('deletes an encoded page and reads the assignment list', async () => {
-    await submissionService.deletePage('assignment-1', 'page/1');
+  test('deletes an encoded page with an optional password body and reads the assignment list', async () => {
+    await submissionService.deletePage('assignment-1', 'page/1', 'secret');
+    await submissionService.deletePage('assignment-1', 'page/2');
     await submissionService.listForAssignment('assignment-1');
 
     expect(calls[0]).toMatchObject({
       method: 'DELETE',
       url: '/submissions/assignments/assignment-1/pages/page%2F1',
+      body: { password: 'secret' },
     });
     expect(calls[1]).toMatchObject({
+      method: 'DELETE',
+      url: '/submissions/assignments/assignment-1/pages/page%2F2',
+      body: { password: undefined },
+    });
+    expect(calls[2]).toMatchObject({
       method: 'GET',
       url: '/submissions/assignments/assignment-1',
+    });
+  });
+
+  test('deletes a file assignment upload with the password in the JSON body, not the URL', async () => {
+    await submissionService.deleteFile('assignment-1', 'secret');
+
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      url: '/submissions/assignments/assignment-1/file',
+      body: { password: 'secret' },
     });
   });
 

@@ -1,78 +1,130 @@
 'use client';
 
 import {
+  HttpError,
   useDeletePaperPage,
   useMyPaperSubmission,
   useSubmitPaper,
   useUploadPaperPage,
+  useVerifyAssignmentPassword,
 } from 'app-frontend';
 import type { QuizAssignment } from 'app-shared';
-import { CheckCircle2, Loader2, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, Loader2, LockKeyhole, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { StrokeOverlay } from '@/components/paper/stroke-overlay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
+import { UploadProgress } from '@/components/ui/upload-progress';
 import { Empty, Panel } from '@/components/workspace/ui';
 import { formatDate } from '@/lib/format';
+import {
+  clearAssignmentPassword,
+  getAssignmentPassword,
+  storeAssignmentPassword,
+} from '@/lib/student/assignment-unlock';
 
 /**
  * Non-MCQ delivery: photograph each written page and submit the set. Once
  * submitted the pages are locked; instructor ink appears on top of them.
  */
-export function PaperUpload({ assignment }: { assignment: QuizAssignment }) {
+export function PaperUpload({ assignment, owner }: { assignment: QuizAssignment; owner: string }) {
   const query = useMyPaperSubmission(assignment.id);
   const upload = useUploadPaperPage();
   const remove = useDeletePaperPage();
   const submit = useSubmitPaper();
+  const verifyPassword = useVerifyAssignmentPassword();
 
   const [password, setPassword] = useState('');
+  const [unlocked, setUnlocked] = useState(() =>
+    Boolean(getAssignmentPassword(owner, assignment.id)),
+  );
+  const [unlockBusy, setUnlockBusy] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ value: number; label: string } | null>(null);
 
   const submission = query.data ?? null;
   const pages = submission?.pages ?? [];
   const submitted = submission?.status === 'submitted';
   const needsPassword = Boolean(assignment.requiresPassword);
+  const savedPassword = getAssignmentPassword(owner, assignment.id);
+  const activePassword =
+    savedPassword ?? (unlocked && password.trim() ? password.trim() : undefined);
+
+  function handlePasswordError(cause: unknown, fallback: string) {
+    if (cause instanceof HttpError && cause.status === 403) {
+      clearAssignmentPassword(owner, assignment.id);
+      setUnlocked(false);
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+  }
+
+  async function unlock() {
+    const trimmed = password.trim();
+    if (!trimmed) {
+      setError('Enter the assignment password.');
+      return;
+    }
+    setError('');
+    setUnlockBusy(true);
+    try {
+      await verifyPassword.mutateAsync({ assignmentId: assignment.id, password: trimmed });
+      storeAssignmentPassword(owner, assignment.id, trimmed);
+      setUnlocked(true);
+      setPassword('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not unlock this assignment.');
+    } finally {
+      setUnlockBusy(false);
+    }
+  }
 
   async function onFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (files.length === 0) return;
     setError('');
-    if (needsPassword && !password.trim()) {
-      setError('Enter the assignment password before uploading.');
+    if (needsPassword && !savedPassword) {
+      setError('Unlock the assignment with its password before uploading.');
       return;
     }
     setBusy(true);
     try {
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        const label = `Uploading page ${index + 1} of ${files.length}…`;
+        setProgress({ value: (index / files.length) * 100, label });
         await upload.mutateAsync({
           assignmentId: assignment.id,
           file,
-          password: password.trim() || undefined,
+          password: activePassword,
+          onProgress: (loaded, total) => {
+            const fraction = total > 0 ? loaded / total : 0;
+            setProgress({ value: ((index + fraction) / files.length) * 100, label });
+          },
         });
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not upload the page.');
+      handlePasswordError(cause, 'Could not upload the page.');
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
   async function onSubmit() {
     setError('');
-    if (needsPassword && !password.trim()) {
-      setError('Enter the assignment password before submitting.');
+    if (needsPassword && !savedPassword) {
+      setError('Unlock the assignment with its password before submitting.');
       return;
     }
     try {
       await submit.mutateAsync({
         assignmentId: assignment.id,
-        password: password.trim() || undefined,
+        password: activePassword,
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not submit the paper.');
+      handlePasswordError(cause, 'Could not submit the paper.');
     }
   }
 
@@ -92,18 +144,44 @@ export function PaperUpload({ assignment }: { assignment: QuizAssignment }) {
       }
     >
       <div className="space-y-4">
-        {needsPassword ? (
-          <div className="max-w-sm space-y-2">
-            <Label htmlFor={`paper-password-${assignment.id}`}>Assignment password</Label>
-            <Input
-              id={`paper-password-${assignment.id}`}
-              type="password"
-              autoComplete="off"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Ask your instructor"
-              disabled={submitted}
-            />
+        {needsPassword && !submitted && !savedPassword ? (
+          <form
+            className="flex max-w-sm flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void unlock();
+            }}
+          >
+            <div className="min-w-44 flex-1 space-y-2">
+              <Label htmlFor={`paper-password-${assignment.id}`}>Assignment password</Label>
+              <Input
+                id={`paper-password-${assignment.id}`}
+                type="password"
+                autoComplete="off"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Ask your instructor"
+              />
+            </div>
+            <Button type="submit" size="sm" className="min-h-10" disabled={unlockBusy}>
+              <LockKeyhole aria-hidden /> {unlockBusy ? 'Unlocking…' : 'Unlock'}
+            </Button>
+          </form>
+        ) : null}
+        {needsPassword && !submitted && savedPassword ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-success">
+            <LockKeyhole className="size-3.5" aria-hidden /> Unlocked
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearAssignmentPassword(owner, assignment.id);
+                setUnlocked(false);
+              }}
+            >
+              Lock
+            </Button>
           </div>
         ) : null}
 
@@ -123,8 +201,13 @@ export function PaperUpload({ assignment }: { assignment: QuizAssignment }) {
               multiple
               capture="environment"
               onChange={(event) => void onFiles(event)}
-              disabled={busy || upload.isPending}
-              className="block w-full cursor-pointer rounded-xl border border-input bg-surface px-3 py-2 text-sm shadow-2xs file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-2.5 file:py-1 file:text-sm file:font-medium file:text-primary focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              disabled={busy || upload.isPending || (needsPassword && !savedPassword)}
+              className="block w-full"
+            />
+            <UploadProgress
+              value={progress?.value ?? null}
+              label={progress?.label ?? 'Uploading page…'}
+              className="max-w-md"
             />
             <p className="text-sm text-muted-foreground">
               PNG, JPEG, WebP or GIF, up to 10 MB each. You can add up to 30 pages.
@@ -187,14 +270,14 @@ export function PaperUpload({ assignment }: { assignment: QuizAssignment }) {
                       onClick={() => {
                         if (window.confirm('Remove this page?')) {
                           remove.mutate(
-                            { assignmentId: assignment.id, pageId: page.id },
+                            {
+                              assignmentId: assignment.id,
+                              pageId: page.id,
+                              password: activePassword,
+                            },
                             {
                               onError: (cause) =>
-                                setError(
-                                  cause instanceof Error
-                                    ? cause.message
-                                    : 'Could not remove the page.',
-                                ),
+                                handlePasswordError(cause, 'Could not remove the page.'),
                             },
                           );
                         }

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { configureEnrollmentCodeProvider, ENROLLMENT_INVALID_EVENT } from 'app-frontend/http';
 import { useEffect } from 'react';
 import { clearGuestClass, readGuestClass, subscribeGuestClass } from './access';
+import { clearAllAssignmentPasswords } from './assignment-unlock';
 
 /**
  * Bridges the centralized access state to the SDK. The enrollment code header
@@ -21,7 +22,10 @@ export function StudentAccessRuntime() {
   // A revoked/expired code makes the stored class unusable: clear it so the
   // class gate asks for a current code instead of leaving dead content views.
   useEffect(() => {
-    const onInvalid = () => clearGuestClass();
+    const onInvalid = () => {
+      clearAllAssignmentPasswords();
+      clearGuestClass();
+    };
     window.addEventListener(ENROLLMENT_INVALID_EVENT, onInvalid);
     return () => window.removeEventListener(ENROLLMENT_INVALID_EVENT, onInvalid);
   }, []);
@@ -40,6 +44,7 @@ export function StudentAccessRuntime() {
       subscribeGuestClass(() => {
         // A new class changes every class-scoped answer. Drop cached catalog,
         // quiz, attempt and guest data rather than showing another class's rows.
+        clearAllAssignmentPasswords();
         queryClient.removeQueries({ queryKey: ['catalog'] });
         queryClient.removeQueries({ queryKey: ['quiz'] });
         queryClient.removeQueries({ queryKey: ['guest'] });
