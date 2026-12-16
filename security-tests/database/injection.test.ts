@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import {
   hasAdminIdentity,
   hasFixtures,
@@ -7,6 +7,7 @@ import {
 } from '../config/test-identities';
 import { api } from '../helpers/api-client';
 import { expectNoInternalDisclosure } from '../helpers/assertions';
+import { securityTest as test } from '../helpers/security-test';
 
 const injectionPayloads = [
   "' OR '1'='1",
@@ -26,91 +27,96 @@ function expectNoSqlErrors(text: string): void {
   expect(text.toLowerCase()).not.toContain('column "');
 }
 
-describe('SQL injection and query manipulation resistance', () => {
-  test('enrollment verification treats injection strings as invalid codes', async () => {
-    for (const code of injectionPayloads) {
-      const response = await api.post('/enrollment/verify', { code });
-      expect([400, 403]).toContain(response.status);
-      expect(response.status).not.toBe(500);
-      expect(response.durationMs).toBeLessThan(3000);
-      expectNoSqlErrors(response.text);
-    }
-  });
+describe.skipIf(!process.env.TEST_BASE_URL || !process.env.TEST_BASE_URL)(
+  'SQL injection and query manipulation resistance',
+  () => {
+    test('enrollment verification treats injection strings as invalid codes', async () => {
+      for (const code of injectionPayloads) {
+        const response = await api.post('/enrollment/verify', { code });
+        expect([400, 403]).toContain(response.status);
+        expect(response.status).not.toBe(500);
+        expect(response.durationMs).toBeLessThan(3000);
+        expectNoSqlErrors(response.text);
+      }
+    });
 
-  test('catalog class filtering rejects SQL injection in semesterId', async () => {
-    for (const payload of injectionPayloads) {
-      const response = await api.get(`/catalog/classes?semesterId=${encodeURIComponent(payload)}`);
-      expect([400, 403]).toContain(response.status);
-      expect(response.status).not.toBe(500);
-      expectNoSqlErrors(response.text);
-    }
-  });
+    test('catalog class filtering rejects SQL injection in semesterId', async () => {
+      for (const payload of injectionPayloads) {
+        const response = await api.get(
+          `/catalog/classes?semesterId=${encodeURIComponent(payload)}`,
+        );
+        expect([400, 403]).toContain(response.status);
+        expect(response.status).not.toBe(500);
+        expectNoSqlErrors(response.text);
+      }
+    });
 
-  test('valid catalog class filtering still works', async () => {
-    if (!hasFixtures()) {
-      return;
-    }
+    test('valid catalog class filtering still works', async () => {
+      if (!hasFixtures()) {
+        return;
+      }
 
-    const fixtures = requireFixtures();
-    const response = await api.get(
-      `/catalog/classes?semesterId=${encodeURIComponent(fixtures.semesterId)}`,
-    );
-    expect(response.status).toBe(200);
-    expectNoSqlErrors(response.text);
-  });
-
-  test('admin user search injection strings do not cause SQL errors', async () => {
-    if (!hasAdminIdentity()) {
-      return;
-    }
-
-    const admin = requireAdmin();
-
-    for (const payload of injectionPayloads) {
-      const response = await api.get(`/auth/users?search=${encodeURIComponent(payload)}`, {
-        identity: admin,
-      });
-      expect([200, 400]).toContain(response.status);
-      expect(response.status).not.toBe(500);
-      expect(response.durationMs).toBeLessThan(3000);
-      expectNoSqlErrors(response.text);
-    }
-  });
-
-  test('question sorting and filtering injection strings do not cause SQL errors', async () => {
-    if (!hasAdminIdentity()) {
-      return;
-    }
-
-    const admin = requireAdmin();
-
-    for (const payload of injectionPayloads) {
+      const fixtures = requireFixtures();
       const response = await api.get(
-        `/catalog/questions?limit=1&sortBy=${encodeURIComponent(payload)}&types=${encodeURIComponent(payload)}`,
+        `/catalog/classes?semesterId=${encodeURIComponent(fixtures.semesterId)}`,
+      );
+      expect(response.status).toBe(200);
+      expectNoSqlErrors(response.text);
+    });
+
+    test('admin user search injection strings do not cause SQL errors', async () => {
+      if (!hasAdminIdentity()) {
+        return;
+      }
+
+      const admin = requireAdmin();
+
+      for (const payload of injectionPayloads) {
+        const response = await api.get(`/auth/users?search=${encodeURIComponent(payload)}`, {
+          identity: admin,
+        });
+        expect([200, 400]).toContain(response.status);
+        expect(response.status).not.toBe(500);
+        expect(response.durationMs).toBeLessThan(3000);
+        expectNoSqlErrors(response.text);
+      }
+    });
+
+    test('question sorting and filtering injection strings do not cause SQL errors', async () => {
+      if (!hasAdminIdentity()) {
+        return;
+      }
+
+      const admin = requireAdmin();
+
+      for (const payload of injectionPayloads) {
+        const response = await api.get(
+          `/catalog/questions?limit=1&sortBy=${encodeURIComponent(payload)}&types=${encodeURIComponent(payload)}`,
+          { identity: admin },
+        );
+        expect([200, 400]).toContain(response.status);
+        expect(response.status).not.toBe(500);
+        expectNoSqlErrors(response.text);
+      }
+    });
+
+    test('invalid UUID path parameters fail validation without SQL errors', async () => {
+      if (!hasAdminIdentity()) {
+        return;
+      }
+
+      const admin = requireAdmin();
+      const report = await api.get('/analytics/students/not-a-uuid/report', { identity: admin });
+      expect([400, 404]).toContain(report.status);
+      expectNoSqlErrors(report.text);
+
+      const role = await api.patch(
+        '/auth/users/not-a-uuid/role',
+        { role: 'student' },
         { identity: admin },
       );
-      expect([200, 400]).toContain(response.status);
-      expect(response.status).not.toBe(500);
-      expectNoSqlErrors(response.text);
-    }
-  });
-
-  test('invalid UUID path parameters fail validation without SQL errors', async () => {
-    if (!hasAdminIdentity()) {
-      return;
-    }
-
-    const admin = requireAdmin();
-    const report = await api.get('/analytics/students/not-a-uuid/report', { identity: admin });
-    expect([400, 404]).toContain(report.status);
-    expectNoSqlErrors(report.text);
-
-    const role = await api.patch(
-      '/auth/users/not-a-uuid/role',
-      { role: 'student' },
-      { identity: admin },
-    );
-    expect([400, 404]).toContain(role.status);
-    expectNoSqlErrors(role.text);
-  });
-});
+      expect([400, 404]).toContain(role.status);
+      expectNoSqlErrors(role.text);
+    });
+  },
+);

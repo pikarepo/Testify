@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import {
   hasAdminIdentity,
   hasFixtures,
@@ -16,6 +16,7 @@ import {
   isRecord,
 } from '../helpers/assertions';
 import { getProfileId } from '../helpers/authentication';
+import { securityTest as test } from '../helpers/security-test';
 import { uniqueEnrollmentCode } from '../helpers/test-data';
 
 const adminOnlyGetPaths = [
@@ -32,7 +33,7 @@ const adminOnlyGetPaths = [
   '/submissions/assignments/00000000-0000-4000-8000-000000000000',
 ];
 
-describe.skipIf(!hasAdminIdentity() || !hasStudentIdentities())(
+describe.skipIf(!process.env.TEST_BASE_URL || !hasAdminIdentity() || !hasStudentIdentities())(
   'function-level authorization',
   () => {
     test('students are denied admin-only GET endpoints', async () => {
@@ -150,7 +151,7 @@ describe.skipIf(!hasAdminIdentity() || !hasStudentIdentities())(
   },
 );
 
-describe('unauthenticated catalog disclosure checks', () => {
+describe.skipIf(!process.env.TEST_BASE_URL)('unauthenticated catalog disclosure checks', () => {
   test('unauthenticated callers cannot list semesters', async () => {
     const response = await api.get('/catalog/semesters');
     // Finding F-003: the API currently returns 200 with semester data without authentication.

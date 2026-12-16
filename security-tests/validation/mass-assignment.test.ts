@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import {
   hasAdminIdentity,
   hasFixtures,
@@ -17,9 +17,10 @@ import {
 } from '../helpers/assertions';
 import { getProfile, getProfileId } from '../helpers/authentication';
 import { CleanupRegistry } from '../helpers/cleanup';
+import { securityTest as test } from '../helpers/security-test';
 import { createAssignment, deleteAssignment } from '../helpers/test-data';
 
-describe.skipIf(!hasAdminIdentity() || !hasStudentIdentities())(
+describe.skipIf(!process.env.TEST_BASE_URL || !hasAdminIdentity() || !hasStudentIdentities())(
   'mass assignment resistance',
   () => {
     test('students cannot assign themselves privileged fields', async () => {

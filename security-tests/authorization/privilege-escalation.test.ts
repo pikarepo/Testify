@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect } from 'bun:test';
 import {
   hasAdminIdentity,
   hasStudentIdentities,
@@ -8,8 +8,9 @@ import {
 import { api } from '../helpers/api-client';
 import { expectError, expectNoInternalDisclosure, expectSuccess } from '../helpers/assertions';
 import { getProfile, getProfileId } from '../helpers/authentication';
+import { securityTest as test } from '../helpers/security-test';
 
-describe.skipIf(!hasAdminIdentity() || !hasStudentIdentities())(
+describe.skipIf(!process.env.TEST_BASE_URL || !hasAdminIdentity() || !hasStudentIdentities())(
   'privilege escalation resistance',
   () => {
     test('students cannot promote themselves or modify their profile role', async () => {

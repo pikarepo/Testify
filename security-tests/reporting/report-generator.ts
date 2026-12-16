@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 type Finding = {
@@ -64,6 +64,8 @@ type FindingsReport = {
 
 const reportPath = join(import.meta.dir, 'findings.json');
 const findings = JSON.parse(await Bun.file(reportPath).text()) as FindingsReport;
+const metricsPath = join(import.meta.dir, 'runtime-metrics.json');
+const runtime = existsSync(metricsPath) ? JSON.parse(readFileSync(metricsPath, 'utf8')) as any : null;
 
 const findingBlocks = findings.findings
   .map((finding) => {
@@ -101,11 +103,32 @@ const failedAttackRows = findings.failedAttacks
   .map((item) => `| ${item.attack} | ${item.target} | ${item.result} |`)
   .join('\n');
 
-const attackSurfaceRows = findings.attackSurface
-  .map((item) => `| ${item.method} | ${item.path} | ${item.auth} |`)
+const attackSurfaceSource =
+  findings.attackSurface.length > 0
+    ? findings.attackSurface
+    : runtime
+      ? Object.values(runtime.endpoints ?? {}).map((item: any) => ({
+          method: item.method,
+          path: item.path,
+          auth: item.auth,
+        }))
+      : [];
+const attackSurfaceRows = attackSurfaceSource
+  .map((item: any) => `| ${item.method} | ${item.path} | ${item.auth} |`)
   .join('\n');
 
-const categoryRows = Object.entries(findings.coverage.categories)
+const categorySource =
+  Object.keys(findings.coverage.categories).length > 0
+    ? findings.coverage.categories
+    : runtime
+      ? {
+          'Total tests': String(runtime.testResults?.length ?? 0),
+          'Passed': String(runtime.testResults?.filter((t: any) => t.outcome === 'PASS').length ?? 0),
+          'Blocked': String(runtime.testResults?.filter((t: any) => t.outcome === 'BLOCKED').length ?? 0),
+          'Failed': String(runtime.testResults?.filter((t: any) => t.outcome === 'FAIL').length ?? 0),
+        }
+      : {};
+const categoryRows = Object.entries(categorySource)
   .map(([name, status]) => `| ${name} | ${status} |`)
   .join('\n');
 
@@ -117,7 +140,20 @@ const destructiveTests = findings.databaseIntegrity.destructiveTests
 const observedIssues = findings.databaseIntegrity.observedIssues
   .map((item) => `- ${item}`)
   .join('\n');
-const performanceRows = Object.entries(findings.performanceAndResilience)
+const performanceSource =
+  Object.keys(findings.performanceAndResilience).length > 0
+    ? findings.performanceAndResilience
+    : runtime
+      ? {
+          'HTTP requests': String(runtime.httpRequests ?? 0),
+          'Retries': String(runtime.retries ?? 0),
+          'Failed connections': String(runtime.failedConnections ?? 0),
+          'Throttled requests': String(runtime.throttledRequests ?? 0),
+          'Max requests': String(runtime.requestBudget ?? 0),
+          'Concurrency': String(runtime.concurrency ?? 0),
+        }
+      : {};
+const performanceRows = Object.entries(performanceSource)
   .map(([name, value]) => `| ${name} | ${value} |`)
   .join('\n');
 

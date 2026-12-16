@@ -1,13 +1,7 @@
 import { assertSafeTarget, isDestructiveTestingAllowed, isLocalHost } from './safety-guard';
 
 function readTargetUrl(): URL {
-  const raw = process.env.TEST_BASE_URL?.trim();
-
-  if (!raw) {
-    throw new Error(
-      'TEST_BASE_URL is required. Example: TEST_BASE_URL=http://127.0.0.1:8000/api bun test security-tests/',
-    );
-  }
+  const raw = process.env.TEST_BASE_URL?.trim() || 'http://127.0.0.1:8000/api';
 
   let parsed: URL;
 
