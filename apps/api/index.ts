@@ -3,13 +3,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { createApplication } from './composition-root';
 import { registerErrorHandler } from './errors/error-handler';
-import {
-  env,
-  isDatabaseConfigured,
-  isGoogleConfigured,
-  isRedisConfigured,
-  resolveCorsOrigin,
-} from './lib/env';
+import { env, isDatabaseConfigured, resolveCorsOrigin } from './lib/env';
 import { waitForRedisReady } from './lib/redis';
 import { getSecuritySettings } from './lib/security-settings';
 import { crawlerGuard } from './middleware/crawler-guard';
@@ -92,11 +86,8 @@ app.get('/health', (c) =>
     success: true,
     data: {
       status: 'ok',
-      databaseConfigured: isDatabaseConfigured(),
-      googleConfigured: isGoogleConfigured(),
       rateLimit: {
         enabled: getSecuritySettings().rateLimit.enabled,
-        redisConfigured: isRedisConfigured(),
       },
     },
   }),

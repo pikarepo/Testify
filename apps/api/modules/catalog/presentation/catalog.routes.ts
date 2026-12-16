@@ -14,10 +14,10 @@ const accessKey = (c: Parameters<typeof clientIp>[0]) => c.get('userId') ?? clie
 export function createCatalogRoutes(controller: CatalogController) {
   const routes = new Hono<AppEnv>();
 
-  // Public discovery: signed-in students and guests may list semesters and
-  // classes. Class listings never include enrollment codes.
-  routes.get('/semesters', optionalAuthMiddleware, controller.listSemesters);
-  routes.get('/classes', optionalAuthMiddleware, controller.listClasses);
+  // Semesters and classes are administrative catalog metadata. Require a
+  // signed-in session so anonymous callers cannot enumerate the structure.
+  routes.get('/semesters', authMiddleware, controller.listSemesters);
+  routes.get('/classes', authMiddleware, controller.listClasses);
   routes.patch('/me/classroom', authMiddleware, controller.selectClassroom);
 
   // Class-scoped learning content: a signed-in student's class or a verified

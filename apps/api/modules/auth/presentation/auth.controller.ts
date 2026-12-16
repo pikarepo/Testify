@@ -105,6 +105,15 @@ export class AuthController extends BaseController<AuthAppService> {
   };
 
   logout = async (c: Context) => {
+    // Revoke the server-side session directly. Better Auth's sign-out endpoint
+    // can return success without deleting the row when the request lacks the
+    // trusted origin/CSRF headers used by browser clients, so relying on it
+    // alone leaves the session usable.
+    const sessionToken = c.get('accessToken');
+    if (typeof sessionToken === 'string' && sessionToken && authPort.revokeSession) {
+      await authPort.revokeSession(sessionToken);
+    }
+
     const signOutUrl = new URL('/api/auth/sign-out', c.req.url);
     const response = await auth.handler(
       new Request(signOutUrl.toString(), { method: 'POST', headers: c.req.raw.headers }),

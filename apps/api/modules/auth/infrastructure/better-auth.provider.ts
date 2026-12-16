@@ -70,6 +70,12 @@ export const auth = new Proxy({} as ReturnType<typeof buildAuth>, {
 });
 
 export const authPort: AuthPort = {
+  async revokeSession(token: string): Promise<void> {
+    if (!token) return;
+    const pool = getPool();
+    await pool.query('delete from session where token = $1', [token]);
+  },
+
   async getSession(headers) {
     const result = await getAuth().api.getSession({ headers });
     if (!result) return null;

@@ -180,7 +180,7 @@ export function createAppReleaseRoutes(store: AndroidReleaseStore) {
           success: false,
           error: {
             code: 'PUBLISH_DISABLED',
-            message: 'Publishing is disabled: ANDROID_RELEASE_TOKEN is not configured.',
+            message: 'Publishing is unavailable.',
           },
         },
         503,

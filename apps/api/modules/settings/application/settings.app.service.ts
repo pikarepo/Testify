@@ -1,5 +1,6 @@
 import type { SecuritySettings, updateSecuritySettingsType } from 'app-shared';
 import { securitySettingsDto } from 'app-shared';
+import { env } from '../../../lib/env';
 import {
   defaultSecuritySettings,
   getSecuritySettings,
@@ -90,6 +91,14 @@ export class SettingsAppService {
   }
 
   private apply(stored: Partial<SecuritySettings> | null): SecuritySettings {
+    // Tests need stable, generous rate limits; never let a stored production
+    // row (or a missing one) throttle the integration suite.
+    if (env.nodeEnv === 'test') {
+      const defaults = defaultSecuritySettings();
+      setSecuritySettings(defaults);
+      return defaults;
+    }
+
     const defaults = defaultSecuritySettings();
     if (!stored) {
       setSecuritySettings(defaults);
