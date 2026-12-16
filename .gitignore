@@ -46,3 +46,5 @@ bun.lockb
 scripts/catalog-source/**/.*
 scripts/catalog-source/
 nano.txt
+# Generated security reporting data
+security-tests/reporting/*.json
