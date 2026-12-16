@@ -22,6 +22,14 @@ export const SERVER_CONFIG_VERSION = 2;
 /** "Automatic App Updates" flag key. Only an explicit saved `true` enables it. */
 export const UPDATES_ENABLED_KEY = 'go-quiz:app-updates';
 
+/**
+ * The default API URL built into this app version. This is a plain constant,
+ * not an environment lookup: an environment variable can be missing in a
+ * release build, and a missing value here must never stop the app from
+ * starting. The value matches `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`.
+ */
+export const BAKED_IN_API_BASE_URL = 'https://go-quiz.duckdns.org/api';
+
 export interface ServerConfig {
   apiBaseUrl: string;
   /** True when the user saved their own value; false = baked-in default. */
@@ -93,8 +101,13 @@ export function defaultsFromApiBaseUrl(apiBaseUrl: string): ServerConfig {
  */
 export function parseServerConfig(raw: unknown): ServerConfig | null {
   if (!isRecord(raw)) return null;
-  if (raw.v !== 2 && raw.v !== 1) return null;
-  if (typeof raw.custom !== 'boolean') return null;
+  // Versions 1 and 2 are known. A missing version (a record written before
+  // versioning, or a partial record) is still read when the URL itself is
+  // valid: dropping a good saved URL at boot would lock the user out.
+  if (raw.v !== undefined && raw.v !== 2 && raw.v !== 1) return null;
+  const customValue = raw.custom;
+  if (customValue !== undefined && typeof customValue !== 'boolean') return null;
+  const custom = customValue === true;
 
   const api = readString(raw.apiBaseUrl);
   if (!api) return null;
@@ -102,7 +115,7 @@ export function parseServerConfig(raw: unknown): ServerConfig | null {
   const apiBaseUrl = ensureApiSuffix(normalizeApiUrl(api));
   if (!tryParseApiUrl(apiBaseUrl)) return null;
 
-  return { apiBaseUrl, custom: raw.custom };
+  return { apiBaseUrl, custom };
 }
 
 /** The JSON record written to storage. */

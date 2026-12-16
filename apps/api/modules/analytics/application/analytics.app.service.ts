@@ -340,7 +340,7 @@ export class AnalyticsAppService {
     // The route is admin-gated, but this endpoint reads another student's
     // private data, so the service fails closed if the actor is missing or
     // not an admin (including a role that could not be resolved).
-    if (!actor || actor.role !== 'admin') {
+    if (actor?.role !== 'admin') {
       throw new ForbiddenError('Administrator access is required for this action.');
     }
     const student = await this.profiles.findById(studentId);

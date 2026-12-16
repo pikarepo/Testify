@@ -169,8 +169,11 @@ export function TestSession({
   const colors = useThemeColors();
   const questions = attempt.questions;
 
-  const [position, setPosition] = useState(0);
-  const [answers, setAnswers] = useState<Answers>(() => {
+  // Resume where the student left off on another device, clamped to this
+  // attempt's question list; older drafts without a position start at 0.
+  const savedPosition = Math.max(0, Math.min(questions.length - 1, attempt.currentIndex ?? 0));
+  const [position, setPosition] = useState(savedPosition);
+  const [answers, setAnswersState] = useState<Answers>(() => {
     const initial: Answers = {};
     for (const draft of attempt.draftAnswers ?? []) {
       initial[draft.questionId] = draft.selectedOption ?? null;
@@ -203,6 +206,10 @@ export function TestSession({
   const questionStart = useRef(Date.now());
   const dirty = useRef(false);
   const submitted = useRef(false);
+  const positionRef = useRef(savedPosition);
+  const answersRef = useRef(answers);
+  const textsRef = useRef(texts);
+  const timeSpentRef = useRef(timeSpent);
 
   const current = questions[position];
 
@@ -232,6 +239,19 @@ export function TestSession({
     [questions, answers, texts, timeSpent],
   );
 
+  useEffect(() => {
+    positionRef.current = position;
+  }, [position]);
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  useEffect(() => {
+    textsRef.current = texts;
+  }, [texts]);
+  useEffect(() => {
+    timeSpentRef.current = timeSpent;
+  }, [timeSpent]);
+
   // Autosave a few seconds after the last change.
   const saveRef = useRef(saveProgress.mutate);
   useEffect(() => {
@@ -240,7 +260,10 @@ export function TestSession({
 
   useEffect(() => {
     if (!dirty.current) return;
-    const dto: saveProgressType = { answers: answersPayload };
+    const dto: saveProgressType = {
+      answers: answersPayload,
+      currentIndex: positionRef.current,
+    };
     const id = setTimeout(() => {
       dirty.current = false;
       saveRef.current(
@@ -288,14 +311,43 @@ export function TestSession({
   }
 
   const move = (next: number) => {
-    const spent = Math.round((Date.now() - questionStart.current) / 1000);
-    setTimeSpent((prev) => ({
-      ...prev,
-      [current.id]: (prev[current.id] ?? 0) + Math.max(0, spent),
-    }));
+    const clamped = Math.max(0, Math.min(questions.length - 1, next));
+    const spent = Math.max(0, Math.round((Date.now() - questionStart.current) / 1000));
+    const nextTimeSpent = {
+      ...timeSpentRef.current,
+      [current.id]: (timeSpentRef.current[current.id] ?? 0) + spent,
+    };
+    setTimeSpent(nextTimeSpent);
     questionStart.current = Date.now();
+    positionRef.current = clamped;
+    setPosition(clamped);
     dirty.current = true;
-    setPosition(Math.max(0, Math.min(questions.length - 1, next)));
+    // Sync right away on Next/Previous so the saved answers and the question
+    // left on are already on the server if the student switches device.
+    // A failed sync is shown but never blocks the navigation.
+    saveRef.current(
+      {
+        attemptId: attempt.id,
+        dto: {
+          answers: questions.map((question) => ({
+            questionId: question.id,
+            selectedOption: answersRef.current[question.id] ?? null,
+            answerText: textsRef.current[question.id]?.trim() || null,
+            timeSpentSeconds: nextTimeSpent[question.id] ?? 0,
+          })),
+          currentIndex: clamped,
+        },
+      },
+      {
+        onSuccess: (saved) => setSavedAt(saved.savedAt),
+        onError: (cause) =>
+          setError(
+            cause instanceof Error
+              ? `Could not sync: ${cause.message}`
+              : 'Could not sync your progress.',
+          ),
+      },
+    );
   };
 
   const written = isWritten(current);
@@ -381,7 +433,7 @@ export function TestSession({
                   accessibilityState={{ selected }}
                   onPress={() => {
                     dirty.current = true;
-                    setAnswers((prev) => ({ ...prev, [current.id]: optionIndex }));
+                    setAnswersState((prev) => ({ ...prev, [current.id]: optionIndex }));
                   }}
                   className={`min-h-14 flex-row items-center gap-3 rounded-xl border px-3 py-3 active:opacity-80 ${
                     selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface'

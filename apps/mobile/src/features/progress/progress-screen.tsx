@@ -117,7 +117,7 @@ export function ProgressScreen() {
             <EmptyState
               icon={<Ionicons name="library-outline" size={22} color={colors.mutedForeground} />}
               title="No subject data yet"
-              description="Complete a graded test to see accuracy per subject."
+              description="Complete a local test to see accuracy per subject."
             />
           ) : (
             <View className="mt-3 gap-3.5">
@@ -152,7 +152,7 @@ export function ProgressScreen() {
             <EmptyState
               icon={<Ionicons name="locate-outline" size={22} color={colors.mutedForeground} />}
               title="Nothing weak yet"
-              description="Your weakest concepts appear after a graded test."
+              description="Your weakest concepts appear after a local test."
             />
           ) : (
             <View className="mt-3 gap-3">
@@ -184,7 +184,7 @@ export function ProgressScreen() {
             <EmptyState
               icon={<Ionicons name="time-outline" size={22} color={colors.mutedForeground} />}
               title="No attempts yet"
-              description="Your graded tests will be listed here."
+              description="Your local tests will be listed here."
             />
           ) : (
             <View className="mt-2">

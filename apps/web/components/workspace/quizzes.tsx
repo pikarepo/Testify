@@ -170,11 +170,10 @@ export function QuizzesPage() {
               const used = usedFor(quiz.id);
               const max = quiz.maxAttempts ?? null;
               const left = max == null ? null : Math.max(0, max - used);
-              const href =
-                scopeHref('/test', {
-                  subjectIds: [quiz.subjectId],
-                  midtermId: quiz.midtermId ?? currentMidtermId,
-                }) + `&quizId=${encodeURIComponent(quiz.id)}`;
+              const href = `${scopeHref('/test', {
+                subjectIds: [quiz.subjectId],
+                midtermId: quiz.midtermId ?? currentMidtermId,
+              })}&quizId=${encodeURIComponent(quiz.id)}`;
               return (
                 <li key={quiz.id} className="min-w-0 px-4 py-3">
                   <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">

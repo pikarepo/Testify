@@ -15,7 +15,7 @@ export function resolveChapterId(chapterId: Id): string | undefined {
 }
 
 /**
- * Shared Subject and Chapter card picker for Practice and Graded Test.
+ * Shared Subject and Chapter card picker for Practice and Local Test.
  * Neither starts selected by default; clicking an active card unselects it.
  */
 export function SubjectChapterPicker({

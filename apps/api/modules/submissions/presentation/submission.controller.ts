@@ -37,11 +37,11 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   addPage = async (c: Context) => {
     const assignmentId = this.param(c, 'assignmentId', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose an image of your paper.');
     }
-    const password = typeof form['password'] === 'string' ? form['password'] : undefined;
+    const password = typeof form.password === 'string' ? form.password : undefined;
     return this.created(
       c,
       await this.service.addPage(assignmentId, c.get('profile'), file, password),
@@ -60,11 +60,11 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
   uploadFile = async (c: Context) => {
     const assignmentId = this.param(c, 'assignmentId', idSchema);
     const form = await c.req.parseBody();
-    const file = form['file'];
+    const file = form.file;
     if (!(file instanceof File)) {
       throw new BadRequestError('Choose a safe file to submit.');
     }
-    const password = typeof form['password'] === 'string' ? form['password'] : undefined;
+    const password = typeof form.password === 'string' ? form.password : undefined;
     return this.created(
       c,
       await this.service.uploadFile(assignmentId, c.get('profile'), file, password),

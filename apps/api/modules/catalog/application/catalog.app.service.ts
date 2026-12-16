@@ -533,7 +533,7 @@ export class CatalogAppService {
       allowedChapters = [...chapters.map((chapter) => chapter.id)];
     }
     const content = await this.repository.findContent(id, allowedChapters);
-    if (!content || !content.storagePath) {
+    if (!content?.storagePath) {
       throw new NotFoundError('Chapter content not found.');
     }
     if (content.kind !== 'pdf' && content.kind !== 'zip') {
@@ -629,7 +629,7 @@ export class CatalogAppService {
   async resolveSubject(profile?: ProfileSnapshot, requestedId?: Id): Promise<Subject | null> {
     if (requestedId) {
       const subject = await this.repository.findSubject(requestedId);
-      if (!subject || !subject.isActive) return null;
+      if (!subject?.isActive) return null;
       if (profile && profile.role !== 'admin') {
         if (!profile.classId) return null;
         if (!(await this.repository.isSubjectAssigned(profile.classId, requestedId))) return null;
@@ -655,7 +655,7 @@ export class CatalogAppService {
     }
 
     const classroom = await this.repository.findClass(classId);
-    if (!classroom || !classroom.isActive) {
+    if (!classroom?.isActive) {
       throw new NotFoundError('The selected class does not exist.');
     }
     if (classroom.semesterId !== semesterId) {
@@ -764,7 +764,7 @@ export class CatalogAppService {
     const semester = (await this.repository.listSemesters()).find(
       (item) => item.id === midterm.semesterId,
     );
-    if (!semester || !semester.isActive) {
+    if (!semester?.isActive) {
       throw new BadRequestError('Choose an active semester for this midterm.');
     }
     if (midterm.isActive && midterm.subjectIds.length === 0) {
@@ -787,13 +787,6 @@ export class CatalogAppService {
     if (chapters.some((chapter) => !subjectSet.has(chapter.subjectId))) {
       throw new BadRequestError('Add a chapter’s subject to this midterm before the chapter.');
     }
-  }
-
-  private async resolveDefaultMidtermId(classId: Id): Promise<string | null> {
-    const classroom = await this.repository.findClass(classId);
-    if (!classroom) return null;
-    const mids = await this.listMidterms(classroom.semesterId);
-    return selectCurrentMidterm(mids)?.id ?? null;
   }
 
   // ── Admin-created quiz assignments ───────────────────────────────────────────
@@ -843,7 +836,7 @@ export class CatalogAppService {
     } = {},
   ): Promise<QuizAssignment> {
     const assignment = await this.assignments.findById(id);
-    if (!assignment || !assignment.isActive) {
+    if (!assignment?.isActive) {
       throw new NotFoundError('That quiz assignment is not available.');
     }
     const kind = assignmentKind(assignment.assignmentType);
@@ -1118,13 +1111,13 @@ export class CatalogAppService {
       throw new BadRequestError('Choose between 1 and 100 questions for this quiz.');
     }
     const classroom = await this.repository.findClass(assignment.classId);
-    if (!classroom || !classroom.isActive) {
+    if (!classroom?.isActive) {
       throw new BadRequestError('Choose an active class for this assignment.');
     }
     let midtermChapterIds: Set<string> | null = null;
     if (assignment.midtermId) {
       const midterm = (await this.midterms.list()).find((item) => item.id === assignment.midtermId);
-      if (!midterm || !midterm.isActive) {
+      if (!midterm?.isActive) {
         throw new BadRequestError('Choose an active midterm for this quiz.');
       }
       if (midterm.semesterId !== classroom.semesterId) {
@@ -1143,7 +1136,7 @@ export class CatalogAppService {
       if (midterm.chapterIds.length > 0) midtermChapterIds = new Set(midterm.chapterIds);
     }
     const subject = await this.repository.findSubject(assignment.subjectId);
-    if (!subject || !subject.isActive) {
+    if (!subject?.isActive) {
       throw new BadRequestError('Choose an active subject for this assignment.');
     }
     if (

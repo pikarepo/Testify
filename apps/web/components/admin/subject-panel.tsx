@@ -8,14 +8,14 @@ import {
   useSubjects,
   useTopics,
 } from 'app-frontend';
-import type { CatalogChapter, CatalogTopic, Id, Subject } from 'app-shared';
-import { FolderOpen, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import type { Id } from 'app-shared';
+import { FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
+import { InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
 
 export function SubjectPanel() {
   const { data: subjects = [] } = useSubjects();
@@ -36,10 +36,13 @@ export function SubjectPanel() {
     const withChapters = subjects.find((subject) =>
       allChapters.some((chapter) => chapter.subjectId === subject.id),
     );
-    setSubjectId((withChapters ?? subjects[0]!).id);
+    const firstSubject = withChapters ?? subjects[0];
+    if (firstSubject) {
+      setSubjectId(firstSubject.id);
+    }
   }
   if (!chapterId && chapters.length > 0) {
-    setChapterId(chapters[0]!.id);
+    setChapterId(chapters[0]?.id);
   }
 
   const createSubject = useCatalogMutation(catalogService.createSubject);

@@ -8,12 +8,12 @@ import {
   useSubjects,
 } from 'app-frontend';
 import type { ClassRoom, Id, Subject } from 'app-shared';
-import { Check, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
+import { InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
 
 function ClassSubjectsRow({ classRoom, subjects }: { classRoom: ClassRoom; subjects: Subject[] }) {
   const { data: assigned = [] } = useSubjects(classRoom.id);

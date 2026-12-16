@@ -21,7 +21,7 @@ const destinations = [
   },
   {
     href: '/test',
-    label: 'Graded test',
+    label: 'Local Test',
     description: 'Timed, saved automatically and graded on submission.',
     icon: ShieldCheck,
   },

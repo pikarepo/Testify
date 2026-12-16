@@ -8,12 +8,11 @@ import {
   useSemesters,
   useSubjects,
 } from 'app-frontend';
-import type { Midterm, Subject } from 'app-shared';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, InlineEditor, inputClass, Row, useAdminAction } from './admin-shared';
+import { inputClass, useAdminAction } from './admin-shared';
 
 // Sample body of the bulk-import editor. Subject and midterm are not part of
 // it: they are filled from the filters above by buildImportTemplate(), so
@@ -278,7 +277,8 @@ export function ImportPanel() {
             more questions in the same topic/chapter.
           </p>
           <p>
-            <strong>Midterm:</strong> pass <code>midtermId</code> or <code>midterm.code+name</code>;
+            <strong>Midterm:</strong> pass <code>midtermId</code> or <code>midterm.code+name</code>
+            {'; '}
             imported chapters/subject are linked through <code>public.midterms</code>,{' '}
             <code>midterm_subjects</code> and <code>midterm_chapters</code>.
           </p>

@@ -1,6 +1,5 @@
 'use client';
 
-import { QUESTION_TYPES } from 'app-domain';
 import {
   catalogService,
   useAdminUsers,
@@ -22,7 +21,6 @@ import type {
   QuestionKindValue,
   QuestionTypeValue,
   QuizAssignment,
-  Subject,
 } from 'app-shared';
 import { Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -32,8 +30,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DIFFICULTY_MODES,
   fieldInput,
-  InlineEditor,
-  inputClass,
   normalizeQuestionType,
   QUESTION_KINDS,
   questionKindLabel,

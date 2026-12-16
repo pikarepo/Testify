@@ -1,6 +1,6 @@
 import type { ProfileSnapshot } from 'app-domain';
 import type { Id, PaperAnnotations, PaperSubmission, PaperSubmissionPage } from 'app-shared';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../../../errors/app-error';
+import { ForbiddenError, NotFoundError } from '../../../errors/app-error';
 import type { CatalogAppService } from '../../catalog/application/catalog.app.service';
 import { contentStorage } from '../../catalog/infrastructure/storage/local-content-storage';
 import type {

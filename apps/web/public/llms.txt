@@ -1,6 +1,6 @@
 # go-quiz (Testify)
 
-> Practice tests with instant feedback: topic-wise MCQ practice, graded tests, and progress reports for students.
+> Practice tests with instant feedback: topic-wise MCQ practice, local tests, and progress reports for students.
 
 go-quiz is a study app. Visitors can browse the landing page and study content; practice tests, graded attempts, and progress tracking require signing in with Google and, for class-scoped content, an enrollment code from a teacher.
 

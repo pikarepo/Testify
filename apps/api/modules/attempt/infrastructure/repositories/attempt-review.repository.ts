@@ -1,6 +1,6 @@
 import type { AttemptSummary, GradedResponse } from 'app-domain';
 import type { Id } from 'app-shared';
-import { query, queryOne } from '../../../../lib/db';
+import { queryOne } from '../../../../lib/db';
 import { toGradedResponse, toSummary } from './attempt-mappers';
 import type { AttemptRow, ResponseRow } from './attempt-types';
 import { ATTEMPT_COLUMNS, RESPONSE_COLUMNS } from './attempt-types';
@@ -22,7 +22,7 @@ export class AttemptReviewRepository {
       [input.attemptId],
       'Could not load the attempt.',
     );
-    if (!attempt || attempt.status !== 'submitted' || attempt.voided_at) return null;
+    if (attempt?.status !== 'submitted' || attempt.voided_at) return null;
 
     const updated = await queryOne<{ question_id: string }>(
       `update public.attempt_responses

@@ -27,7 +27,7 @@ function siteOrigin(): URL {
 export const siteUrl = siteOrigin();
 export const siteName = 'go-quiz';
 export const siteDescription =
-  'Practice MCQs, take timed graded tests, and review topic-wise feedback in one calm study workspace.';
+  'Practice MCQs, take timed local tests, and review topic-wise feedback in one calm study workspace.';
 
 /** Resolve a site-relative path to an absolute URL for sitemaps and structured data. */
 export function absoluteUrl(path = '/'): string {

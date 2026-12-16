@@ -36,6 +36,8 @@ export interface GuestAttemptRecord {
   /** Display labels for the topic ids used as `categoryId`. */
   categoryNames: Record<string, string>;
   draftAnswers: SubmittedAnswer[];
+  /** Saved question position (0-based). Absent on records from older app versions. */
+  currentIndex?: number;
   grade: AttemptGrade | null;
 }
 

@@ -69,7 +69,7 @@ export class EnrollmentAppService {
 
   async create(actorId: Id, input: enrollmentCodeCreateType): Promise<ClassEnrollmentCode> {
     const classroom = await this.repository.findClass(input.classId);
-    if (!classroom || !classroom.isActive) {
+    if (!classroom?.isActive) {
       throw new BadRequestError('Choose an active class for this enrollment code.');
     }
     const semesterId = classroom.semesterId;

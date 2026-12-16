@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { AttemptState, ProfileSnapshot, QuestionSnapshot } from 'app-domain';
+import type { AttemptState, ProfileSnapshot } from 'app-domain';
 import type { CatalogQuestion, Midterm, Subject } from 'app-shared';
 import { practiceQueryDto, startAttemptDto } from 'app-shared';
 import { examPolicy } from '../lib/exam-policy';

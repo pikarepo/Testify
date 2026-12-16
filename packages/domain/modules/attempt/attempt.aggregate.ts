@@ -160,6 +160,8 @@ export interface AttemptState {
   submittedAt: Date | null;
   expiresAt: Date | null;
   draftAnswers: SubmittedAnswer[];
+  /** 0-based position of the question being answered. Absent on legacy snapshots. */
+  currentIndex?: number;
   voidedAt?: Date | null;
   grade: AttemptGrade | null;
 }
@@ -414,6 +416,7 @@ function copyState(state: AttemptState): AttemptState {
     voidedAt: state.voidedAt ? new Date(state.voidedAt) : null,
     questions: copyQuestions(state.questions),
     draftAnswers: state.draftAnswers.map((answer) => ({ ...answer })),
+    currentIndex: state.currentIndex ?? 0,
     grade: copyGrade(state.grade),
   };
 }
@@ -604,6 +607,7 @@ export class Attempt extends AggregateRoot {
       submittedAt: null,
       expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
       draftAnswers: [],
+      currentIndex: 0,
       voidedAt: null,
       grade: null,
     });
@@ -663,8 +667,17 @@ export class Attempt extends AggregateRoot {
     return this.state.draftAnswers.map((answer) => ({ ...answer }));
   }
 
+  /** Saved question position; legacy snapshots without one resume at the first question. */
+  get currentIndex(): number {
+    return this.state.currentIndex ?? 0;
+  }
+
   /** Draft autosaves are validated against the attempt's own question set. */
-  saveDraft(answers: SubmittedAnswer[], savedAt: Date = new Date()): SubmittedAnswer[] {
+  saveDraft(
+    answers: SubmittedAnswer[],
+    savedAt: Date = new Date(),
+    currentIndex?: number,
+  ): SubmittedAnswer[] {
     this.assertWritable('Only an in-progress attempt can be saved.');
 
     assertNoDuplicateAnswers(answers);
@@ -673,7 +686,18 @@ export class Attempt extends AggregateRoot {
       this.assertAnswer(answer, allowedQuestionIds),
     );
 
-    this.state = { ...this.state, draftAnswers: normalized };
+    // The position is optional for legacy callers; when sent it is clamped to
+    // the attempt's own question list so a stale client cannot strand the
+    // student past the last question.
+    let savedCurrentIndex = this.state.currentIndex ?? 0;
+    if (currentIndex !== undefined) {
+      if (!Number.isInteger(currentIndex) || currentIndex < 0) {
+        throw new BadRequestError('currentIndex must be a non-negative whole number.');
+      }
+      savedCurrentIndex = Math.min(currentIndex, Math.max(0, this.state.questions.length - 1));
+    }
+
+    this.state = { ...this.state, draftAnswers: normalized, currentIndex: savedCurrentIndex };
     this.raise(
       new AttemptDraftSavedEvent(
         {

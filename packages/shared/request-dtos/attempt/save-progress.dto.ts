@@ -12,6 +12,9 @@ export const saveProgressDto = z.object({
       message: 'answers must be unique by questionId',
     }),
   savedAt: optionalDateTimeSchema,
+  /** 0-based position of the question being answered, so another device
+   *  resumes exactly where this one left off. */
+  currentIndex: z.number().int().min(0).max(10_000).optional(),
 });
 
 export type saveProgressType = z.infer<typeof saveProgressDto>;

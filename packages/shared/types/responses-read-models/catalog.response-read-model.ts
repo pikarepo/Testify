@@ -3,7 +3,6 @@ import type {
   codeType,
   conceptType,
   dateTimeType,
-  dateType,
   descriptionType,
   expectedAnswerType,
   Id,

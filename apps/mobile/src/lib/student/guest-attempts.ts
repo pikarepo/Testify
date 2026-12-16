@@ -122,6 +122,7 @@ function toStartedAttempt(record: GuestAttemptRecord, submitted: number): Starte
     questionCount: record.questionCount,
     remainingAttempts: Math.max(0, MAX_GRADED_ATTEMPTS - submitted),
     draftAnswers: record.draftAnswers,
+    currentIndex: record.currentIndex ?? 0,
     questions: record.questions.map(toStartedQuestion),
   };
 }
@@ -136,6 +137,7 @@ function recordState(record: GuestAttemptRecord): AttemptState {
     submittedAt: record.submittedAt ? new Date(record.submittedAt) : null,
     expiresAt: new Date(record.expiresAt),
     draftAnswers: record.draftAnswers,
+    currentIndex: record.currentIndex ?? 0,
     grade: record.grade,
   };
 }
@@ -238,8 +240,9 @@ export async function saveGuestProgress(
     // A late autosave must never replace a submitted record with a draft.
     if (current.submittedAt) throw new Error('This attempt has already been submitted.');
     assertWithinDeadline(current, 'saved');
-    const draft = Attempt.restore(recordState(current)).saveDraft(dto.answers);
-    return { ...current, draftAnswers: draft };
+    const restored = Attempt.restore(recordState(current));
+    const draft = restored.saveDraft(dto.answers, new Date(), dto.currentIndex);
+    return { ...current, draftAnswers: draft, currentIndex: restored.currentIndex };
   });
   if (!record) throw new Error('This attempt is no longer stored on this device.');
 

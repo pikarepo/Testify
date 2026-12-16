@@ -62,6 +62,7 @@ export interface StartedAttempt {
   questionCount: number;
   remainingAttempts: number;
   draftAnswers: StartedAnswer[];
+  currentIndex: number;
   questions: StartedQuestion[];
 }
 
@@ -81,6 +82,8 @@ interface ProgressSaveInput {
   studentId: Id;
   answers: SubmittedAnswer[];
   savedAt: Date;
+  /** Saved question position, already clamped to the attempt's questions. */
+  currentIndex?: number;
   /** Draft snapshot the caller based this save on (compare-and-set). */
   expectedAnswers?: SubmittedAnswer[];
   /** Client's last successful save time, when it sends an etag. */
@@ -107,6 +110,11 @@ interface ResolvedAttemptScope {
   /** Teacher-set attempt limit for a quiz start; null = global policy applies. */
   quizMaxAttempts: number | null;
   assignmentId: Id | null;
+}
+
+function clampCurrentIndex(currentIndex: number | undefined, questionCount: number): number {
+  if (currentIndex === undefined) return 0;
+  return Math.max(0, Math.min(currentIndex, Math.max(0, questionCount - 1)));
 }
 
 /** `quizId` is the same id under the quiz name; either spelling may be sent. */
@@ -272,13 +280,17 @@ export class AttemptAppService {
     this.assertWithinTime(state);
 
     const attempt = Attempt.restore(state);
-    const saved = attempt.saveDraft(toDomainAnswers(dto.answers));
+    const saved = attempt.saveDraft(toDomainAnswers(dto.answers), new Date(), dto.currentIndex);
     const savedAt = new Date();
     const input: ProgressSaveInput = {
       attemptId,
       studentId,
       answers: saved,
       savedAt,
+      currentIndex:
+        dto.currentIndex === undefined
+          ? undefined
+          : clampCurrentIndex(dto.currentIndex, state.questions.length),
       // Guard against a newer autosave landing between findById and this write.
       expectedAnswers: state.draftAnswers,
       expectedSavedAt: this.parseExpectedSavedAt(dto.savedAt),
@@ -569,7 +581,7 @@ export class AttemptAppService {
     // Another request may have voided/submitted it first; that is fine as long
     // as it no longer occupies the active slot.
     const current = await this.attempts.findById(state.id);
-    if (!current || current.status !== 'in_progress' || current.voidedAt) return true;
+    if (current?.status !== 'in_progress' || current.voidedAt) return true;
     throw new ConflictError('The attempt changed while it was expiring. Try again.');
   }
 
@@ -638,6 +650,7 @@ export class AttemptAppService {
       expiresAt: new Date(attempt.expiresAt as unknown as string | Date).toISOString(),
       questionCount: attempt.questions.length,
       remainingAttempts: Math.max(0, remainingAttempts),
+      currentIndex: clampCurrentIndex(attempt.currentIndex, attempt.questions.length),
       draftAnswers: attempt.draftAnswers.map((answer) => ({
         questionId: answer.questionId,
         selectedOption: answer.selectedOption ?? null,

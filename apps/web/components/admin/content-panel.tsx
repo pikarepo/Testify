@@ -8,14 +8,14 @@ import {
   useSubjects,
   useSubjectTree,
 } from 'app-frontend';
-import type { CatalogChapter, Id } from 'app-shared';
+import type { Id } from 'app-shared';
 import { FileText, FolderOpen, Image as ImageIcon, Link2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { fieldInput, inputClass, Row, useAdminAction } from './admin-shared';
+import { inputClass, Row, useAdminAction } from './admin-shared';
 
 export function ContentPanel() {
   const { data: subjects = [] } = useSubjects();
@@ -156,8 +156,7 @@ export function ContentPanel() {
                   <div className="flex min-w-0 items-center gap-3 text-sm">
                     {content.kind === 'image' ? (
                       content.url ? (
-                        // Signed Supabase URLs can point to any project host.
-                        // eslint-disable-next-line @next/next/no-img-element
+                        // biome-ignore lint/performance/noImgElement: signed storage URL, any host
                         <img
                           src={content.url}
                           alt={content.title}

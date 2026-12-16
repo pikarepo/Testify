@@ -1,6 +1,5 @@
 'use client';
 
-import { QUESTION_TYPES } from 'app-domain';
 import {
   catalogService,
   useCatalogMutation,
@@ -17,7 +16,6 @@ import type {
   Id,
   QuestionKindValue,
   QuestionTypeValue,
-  Subject,
 } from 'app-shared';
 import { Check, FileText, Image as ImageIcon, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -28,14 +26,11 @@ import {
   DIFFICULTIES,
   DIFFICULTY_MODES,
   DIRECT_STYLE,
-  fieldInput,
-  InlineEditor,
   inputClass,
   normalizeQuestionType,
   QUESTION_KINDS,
   questionKindLabel,
   questionTypeLabel,
-  Row,
   resolveQuestionScope,
   STYLE_OPTIONS,
   useAdminAction,

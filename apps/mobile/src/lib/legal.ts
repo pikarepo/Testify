@@ -46,7 +46,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     {
       heading: '3. Practice, tests, and results',
       paragraphs: [
-        'The app may offer practice activities, graded tests, assignments, study content, and progress views. Practice feedback is for learning, while graded results reflect submitted attempts according to the rules configured by your class or administrator.',
+        'The app may offer practice activities, local tests, assignments, study content, and progress views. Practice feedback is for learning, while graded results reflect submitted attempts according to the rules configured by your class or administrator.',
         'Some answers, especially written responses, may require manual review before a final result is available. Attempt limits, timing, availability, and scoring rules may vary by class or assessment.',
       ],
     },

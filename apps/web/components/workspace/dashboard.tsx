@@ -125,7 +125,7 @@ export function DashboardPage() {
             href="/test"
             className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'min-h-9')}
           >
-            <ShieldCheck aria-hidden /> Graded test
+            <ShieldCheck aria-hidden /> Local Test
           </Link>
         </>
       }
@@ -320,7 +320,7 @@ export function DashboardPage() {
               <Empty
                 icon={ChartNoAxesCombined}
                 title="No attempts yet."
-                description="Take a graded test to see scores and study time here."
+                description="Take a local test to see scores and study time here."
               />
             </div>
           ) : (
@@ -369,7 +369,7 @@ export function DashboardPage() {
               <Empty
                 icon={Target}
                 title="No topic data yet."
-                description="Complete a graded test to see accuracy by topic."
+                description="Complete a local test to see accuracy by topic."
               />
             </div>
           ) : (

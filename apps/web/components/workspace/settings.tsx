@@ -139,7 +139,7 @@ export function SettingsPage() {
             <p className="t-body font-medium">Study flow</p>
             <p className="t-meta mt-1 text-pretty text-muted-foreground">
               Use <span className="font-medium text-foreground">Practice</span> for instant feedback
-              and <span className="font-medium text-foreground">Graded test</span> for timed
+              and <span className="font-medium text-foreground">Local Test</span> for timed
               assessments that save as you go.
             </p>
           </div>

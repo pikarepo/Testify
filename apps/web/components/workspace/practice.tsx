@@ -638,7 +638,7 @@ export function PracticePage() {
                     </div>
 
                     {current.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // biome-ignore lint/performance/noImgElement: question illustration, signed URL
                       <img
                         src={current.imageUrl}
                         alt="Question illustration"
