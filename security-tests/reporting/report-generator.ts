@@ -72,6 +72,14 @@ const metricsPath = join(import.meta.dir, 'runtime-metrics.json');
 const runtime = existsSync(metricsPath)
   ? (JSON.parse(readFileSync(metricsPath, 'utf8')) as Record<string, unknown>)
   : null;
+const inventoryPath = join(import.meta.dir, 'endpoint-inventory.json');
+const inventory = existsSync(inventoryPath)
+  ? (JSON.parse(readFileSync(inventoryPath, 'utf8')) as Record<string, unknown>)
+  : null;
+const coveragePath = join(import.meta.dir, 'coverage-matrix.json');
+const coverageMatrix = existsSync(coveragePath)
+  ? (JSON.parse(readFileSync(coveragePath, 'utf8')) as Record<string, unknown>)
+  : null;
 
 const findingBlocks = findings.findings
   .map((finding) => {
@@ -112,16 +120,26 @@ const failedAttackRows = findings.failedAttacks
 const attackSurfaceSource =
   findings.attackSurface.length > 0
     ? findings.attackSurface
-    : runtime
-      ? Object.values(runtime.endpoints ?? {}).map((item: unknown) => {
-          const record = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+    : runtime &&
+        Object.keys((runtime.endpoints as Record<string, unknown> | undefined) ?? {}).length
+      ? Object.values((runtime.endpoints as Record<string, unknown>) ?? {}).map((item: unknown) => {
+          const record = isRecord(item) ? item : {};
           return {
             method: String(record.method ?? ''),
             path: String(record.path ?? ''),
             auth: String(record.auth ?? ''),
           };
         })
-      : [];
+      : inventory && Array.isArray(inventory.endpoints)
+        ? inventory.endpoints.map((item: unknown) => {
+            const record = isRecord(item) ? item : {};
+            return {
+              method: String(record.method ?? ''),
+              path: String(record.path ?? ''),
+              auth: 'observed',
+            };
+          })
+        : [];
 const attackSurfaceRows = attackSurfaceSource
   .map((item: unknown) => {
     const record = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
@@ -129,26 +147,36 @@ const attackSurfaceRows = attackSurfaceSource
   })
   .join('\n');
 
+const matrixCategories = isRecord(coverageMatrix?.categories)
+  ? (coverageMatrix.categories as Record<string, unknown>)
+  : {};
 const categorySource =
   Object.keys(findings.coverage.categories).length > 0
     ? findings.coverage.categories
-    : runtime
-      ? {
-          'Total tests': String(runtime.testResults?.length ?? 0),
-          Passed: String(
-            runtime.testResults?.filter((t: unknown) => isRecord(t) && t.outcome === 'PASS')
-              .length ?? 0,
-          ),
-          Blocked: String(
-            runtime.testResults?.filter((t: unknown) => isRecord(t) && t.outcome === 'BLOCKED')
-              .length ?? 0,
-          ),
-          Failed: String(
-            runtime.testResults?.filter((t: unknown) => isRecord(t) && t.outcome === 'FAIL')
-              .length ?? 0,
-          ),
-        }
-      : {};
+    : Object.keys(matrixCategories).length > 0
+      ? Object.fromEntries(
+          Object.entries(matrixCategories).map(([key, value]) => [key, String(value)]),
+        )
+      : runtime
+        ? {
+            'Total tests': String((runtime.testResults as unknown[] | undefined)?.length ?? 0),
+            Passed: String(
+              ((runtime.testResults as unknown[] | undefined) ?? []).filter(
+                (t: unknown) => isRecord(t) && t.outcome === 'PASS',
+              ).length,
+            ),
+            Blocked: String(
+              ((runtime.testResults as unknown[] | undefined) ?? []).filter(
+                (t: unknown) => isRecord(t) && t.outcome === 'BLOCKED',
+              ).length,
+            ),
+            Failed: String(
+              ((runtime.testResults as unknown[] | undefined) ?? []).filter(
+                (t: unknown) => isRecord(t) && t.outcome === 'FAIL',
+              ).length,
+            ),
+          }
+        : {};
 const categoryRows = Object.entries(categorySource)
   .map(([name, status]) => `| ${name} | ${status} |`)
   .join('\n');

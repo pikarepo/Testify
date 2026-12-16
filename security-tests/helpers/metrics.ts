@@ -103,3 +103,11 @@ export function writeRuntimeMetrics(): void {
   const outputPath = join(import.meta.dir, '..', 'reporting', 'runtime-metrics.json');
   writeFileSync(outputPath, `${JSON.stringify(metrics, null, 2)}\n`);
 }
+
+process.on('beforeExit', () => {
+  try {
+    writeRuntimeMetrics();
+  } catch {
+    // Do not hide test failures with report-write failures.
+  }
+});

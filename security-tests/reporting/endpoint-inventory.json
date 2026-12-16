@@ -1,0 +1,275 @@
+{
+  "generatedAt": "2026-12-16T20:44:41.480Z",
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/admin/enrollment-codes/${encodeURIComponent(id)}",
+      "testFile": "business-logic/race-conditions.test.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/catalog/assignments/${encodeURIComponent(assignmentId)}",
+      "testFile": "business-logic/race-conditions.test.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/catalog/assignments/${encodeURIComponent(createdId)}",
+      "testFile": "database/data-integrity.test.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/catalog/classes/${encodeURIComponent(classId)}",
+      "testFile": "isolation/tenant-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/enrollment-codes",
+      "testFile": "authorization/function-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/settings",
+      "testFile": "authorization/function-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/analytics/students/${encodeURIComponent(studentAId)}/report",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/analytics/students/${encodeURIComponent(studentBId)}/attempts",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/analytics/students/${encodeURIComponent(studentBId)}/progress",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/analytics/students/not-a-uuid/report",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/callback/google?code=fake-code&state=fake-state",
+      "testFile": "authentication/authentication.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/get-session",
+      "testFile": "authentication/session-security.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/google?next=https://evil.example",
+      "testFile": "authentication/authentication.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "testFile": "regression/historical-findings.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me${query}",
+      "testFile": "authentication/token-security.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/users",
+      "testFile": "authorization/function-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/users?search=${encodeURIComponent(payload)}",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/assignments",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/assignments/mine",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/assignments/mine?studentId=${encodeURIComponent(studentBId)}",
+      "testFile": "isolation/account-isolation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes",
+      "testFile": "regression/historical-findings.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes?semesterId[]=not-a-uuid",
+      "testFile": "validation/type-confusion.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes?semesterId=${encodeURIComponent(fixtures.semesterId)}",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes?semesterId=${encodeURIComponent(fixtures.semesterId)}&semesterId=not-a-uuid",
+      "testFile": "validation/type-confusion.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes?semesterId=${encodeURIComponent(payload)}",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/classes?semesterId=not-a-uuid",
+      "testFile": "reconnaissance/contract-validation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/questions?limit=1&sortBy=${encodeURIComponent(payload)}&types=${encodeURIComponent(payload)}",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/questions?limit=1000000&offset=0",
+      "testFile": "availability/resource-exhaustion.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/questions?limit=999999&offset=-1",
+      "testFile": "reconnaissance/contract-validation.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/semesters",
+      "testFile": "regression/historical-findings.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/catalog/subjects",
+      "testFile": "authentication/authentication.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/definitely-not-a-route",
+      "testFile": "reconnaissance/endpoint-discovery.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/submissions/${encodeURIComponent(fakeSubmissionId)}",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/submissions/assignments/${encodeURIComponent(assignmentId)}/mine",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/submissions/assignments/${encodeURIComponent(fakeAssignmentId)}",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/submissions/assignments/${encodeURIComponent(fixtures.classId ? fakeAssignmentId : fakeAssignmentId)}",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/users/${encodeURIComponent(adminId)}/block",
+      "testFile": "authorization/privilege-escalation.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/users/${encodeURIComponent(studentId)}",
+      "testFile": "authorization/privilege-escalation.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/users/${encodeURIComponent(studentId)}/block",
+      "testFile": "authentication/authentication.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/users/${encodeURIComponent(studentId)}/role",
+      "testFile": "authorization/privilege-escalation.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/users/not-a-uuid/role",
+      "testFile": "database/injection.test.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/catalog/assignments/${encodeURIComponent(createdId)}",
+      "testFile": "database/data-integrity.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/enrollment-codes",
+      "testFile": "business-logic/race-conditions.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/app/version/publish",
+      "testFile": "regression/historical-findings.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "testFile": "regression/historical-findings.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/me",
+      "testFile": "reconnaissance/endpoint-discovery.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/sign-in/email",
+      "testFile": "authorization/privilege-escalation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/sign-up/email",
+      "testFile": "authorization/privilege-escalation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/catalog/assignments",
+      "testFile": "database/data-integrity.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/catalog/assignments/${encodeURIComponent(assignmentId)}/verify-password",
+      "testFile": "authorization/object-authorization.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/catalog/classes",
+      "testFile": "isolation/tenant-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/catalog/subjects/${encodeURIComponent(fixtures.subjectId)}/assign",
+      "testFile": "isolation/tenant-isolation.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/enrollment/join",
+      "testFile": "validation/mass-assignment.test.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/enrollment/verify",
+      "testFile": "regression/historical-findings.test.ts"
+    }
+  ]
+}
