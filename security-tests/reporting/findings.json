@@ -19,7 +19,11 @@
   "failedAttacks": [],
   "attackSurface": [],
   "coverage": { "categories": {}, "partiallyTested": [], "untested": [] },
-  "databaseIntegrity": { "summary": "Synthetic records created during testing were deleted.", "destructiveTests": [], "observedIssues": [] },
+  "databaseIntegrity": {
+    "summary": "Synthetic records created during testing were deleted.",
+    "destructiveTests": [],
+    "observedIssues": []
+  },
   "performanceAndResilience": {},
   "finalAssessment": "Security test framework hardened. Latest run: 75 passed, 17 failed due to stale local identities and rate limiting. Historical findings pass."
 }
