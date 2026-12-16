@@ -78,7 +78,16 @@ export class SubmissionAppService {
     }
   }
 
-  async deletePage(assignmentId: Id, pageId: Id, profile: ProfileSnapshot): Promise<void> {
+  async deletePage(
+    assignmentId: Id,
+    pageId: Id,
+    profile: ProfileSnapshot,
+    password?: string,
+  ): Promise<void> {
+    const assignment = await this.catalog.getAssignable(assignmentId, profile, undefined, {
+      expectKind: 'quiz',
+    });
+    await this.catalog.verifyAssignmentPassword(assignment, password);
     const page = await this.repository.findPage(pageId);
     if (!page || page.assignmentId !== assignmentId || page.studentId !== profile.id) {
       throw new NotFoundError('That page is not part of your submission.');
@@ -205,12 +214,15 @@ export class SubmissionAppService {
       throw new NotFoundError('Quiz assignment not found.');
     }
     const rows = await this.repository.listByAssignment(assignmentId);
-    return rows.map((row) => ({
-      ...this.serializeMetadata(row),
-      pages: [],
-      studentName: row.student_name ?? '',
-      studentEmail: row.student_email ?? '',
-    }));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...this.serializeMetadata(row),
+        ...(row.file_path ? { fileUrl: await contentStorage.signedUrl(row.file_path) } : {}),
+        pages: [],
+        studentName: row.student_name ?? '',
+        studentEmail: row.student_email ?? '',
+      })),
+    );
   }
 
   async getForAdmin(submissionId: Id): Promise<PaperSubmission> {

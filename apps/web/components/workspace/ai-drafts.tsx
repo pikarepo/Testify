@@ -28,7 +28,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input, Label, Textarea } from '@/components/ui/input';
+import { fieldControlClassName, Input, Label, Textarea } from '@/components/ui/input';
 import { StatusPill } from '@/components/workspace/primitives';
 import { AccessGate, Empty, Panel, WorkspacePage } from '@/components/workspace/ui';
 import { useWorkspaceScope } from './scope';
@@ -303,7 +303,7 @@ export function AiDraftsPage() {
                     setSubjectId(event.target.value);
                     setChapterId('');
                   }}
-                  className="h-10 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-2xs outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                  className={fieldControlClassName}
                 >
                   {subjects.map((subject) => (
                     <option key={subject.id} value={subject.id}>
@@ -319,7 +319,7 @@ export function AiDraftsPage() {
                   value={activeChapterId}
                   onChange={(event) => setChapterId(event.target.value)}
                   disabled={treeQuery.isLoading || chapters.length === 0}
-                  className="h-10 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-2xs outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50"
+                  className={fieldControlClassName}
                 >
                   {chapters.length === 0 ? (
                     <option value="">No chapters</option>

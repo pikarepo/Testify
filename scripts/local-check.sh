@@ -27,7 +27,7 @@ run_quick() {
   bun run --cwd packages/frontend typecheck
   bun run --cwd apps/mobile typecheck
   echo "[local-check] unit tests (no integration)"
-  bun test --path-ignore-patterns='*.integration.test.ts'
+  bun test --path-ignore-patterns='*.integration.test.ts' --path-ignore-patterns='security-tests/**'
   echo "[local-check] migration verify"
   bun run migrations:verify
 }

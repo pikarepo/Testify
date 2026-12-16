@@ -1,6 +1,11 @@
 'use client';
 
-import type { QuestionTypeFilter, StartedQuestion } from 'app-frontend';
+import {
+  HttpError,
+  type QuestionTypeFilter,
+  type StartedQuestion,
+  useVerifyAssignmentPassword,
+} from 'app-frontend';
 import type { submitAttemptType } from 'app-shared';
 import {
   ArrowLeft,
@@ -16,12 +21,20 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input, Label, Textarea } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import {
+  assignmentUnlockOwner,
+  clearAssignmentPassword,
+  getAssignmentPassword,
+  storeAssignmentPassword,
+} from '@/lib/student/assignment-unlock';
 import {
   useAbandonAttempt,
   useActiveAttempt,
   useSaveProgress,
   useStartAttempt,
+  useStudentAssignments,
   useStudentBlueprint,
   useSubmitAttempt,
 } from '@/lib/student/hooks';
@@ -98,6 +111,14 @@ export function TestPage() {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [assignmentId, setAssignmentId] = useState('');
+  const [unlockPassword, setUnlockPassword] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [localPassword, setLocalPassword] = useState<{
+    assignmentId: string;
+    password: string;
+  } | null>(null);
+  const verifyPassword = useVerifyAssignmentPassword();
+  const owner = assignmentUnlockOwner(access);
 
   const resolvedChapterId = resolveChapterId(chapterId);
 
@@ -116,6 +137,22 @@ export function TestPage() {
   const saveProgress = useSaveProgress();
   const submitAttempt = useSubmitAttempt();
   const abandonAttempt = useAbandonAttempt();
+  const { data: assignments = [], isLoading: loadingAssignments } = useStudentAssignments(
+    currentMidtermId || undefined,
+  );
+  const quizAssignment = assignmentId
+    ? assignments.find((item) => item.id === assignmentId)
+    : undefined;
+  const storedPassword = assignmentId ? getAssignmentPassword(owner, assignmentId) : undefined;
+  const assignmentPassword =
+    storedPassword ??
+    (localPassword?.assignmentId === assignmentId ? localPassword.password : undefined);
+  const needsUnlock =
+    step === 'setup' &&
+    !loadingActive &&
+    !activeAttempt &&
+    Boolean(quizAssignment?.requiresPassword) &&
+    !assignmentPassword;
 
   // Zero until the client starts the attempt; Date.now() must not run during prerender.
   const questionStart = useRef(0);
@@ -189,6 +226,25 @@ export function TestPage() {
     }, 3500);
     return () => window.clearTimeout(id);
   }, [answers, texts, timeSpent, step, attempt, questions]);
+
+  async function unlockAssignment() {
+    const trimmed = unlockPassword.trim();
+    if (!trimmed) {
+      setUnlockError('Enter the assignment password.');
+      return;
+    }
+    if (!assignmentId) return;
+    setUnlockError('');
+    setError('');
+    try {
+      await verifyPassword.mutateAsync({ assignmentId, password: trimmed });
+      storeAssignmentPassword(owner, assignmentId, trimmed);
+      setLocalPassword({ assignmentId, password: trimmed });
+      setUnlockPassword('');
+    } catch (cause) {
+      setUnlockError(cause instanceof Error ? cause.message : 'Could not unlock this assignment.');
+    }
+  }
 
   async function submit() {
     if (!attempt || submittedRef.current) return;
@@ -319,6 +375,54 @@ export function TestPage() {
     );
   }
 
+  if (step === 'setup' && assignmentId && loadingAssignments) {
+    return (
+      <WorkspacePage icon={ShieldCheck} title="Loading assignment" description="Checking access…">
+        <div className="h-32 animate-pulse rounded-2xl bg-muted" />
+      </WorkspacePage>
+    );
+  }
+
+  if (needsUnlock) {
+    return (
+      <WorkspacePage
+        icon={ShieldCheck}
+        title="Password required"
+        description="Enter your instructor's password to open this assignment."
+      >
+        <Panel title="Unlock this quiz">
+          <form
+            className="flex max-w-md flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void unlockAssignment();
+            }}
+          >
+            <div className="min-w-44 flex-1 space-y-2">
+              <Label htmlFor="test-unlock-password">Assignment password</Label>
+              <Input
+                id="test-unlock-password"
+                type="password"
+                autoComplete="off"
+                value={unlockPassword}
+                onChange={(event) => setUnlockPassword(event.target.value)}
+                placeholder="Ask your instructor"
+              />
+            </div>
+            <Button type="submit" disabled={verifyPassword.isPending}>
+              {verifyPassword.isPending ? 'Unlocking…' : 'Unlock'}
+            </Button>
+          </form>
+          {unlockError ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {unlockError}
+            </p>
+          ) : null}
+        </Panel>
+      </WorkspacePage>
+    );
+  }
+
   if (step === 'setup') {
     return (
       <TestSetup
@@ -374,27 +478,26 @@ export function TestPage() {
               difficultyMode: difficulty,
               quizId: assignmentId || undefined,
               assignmentId: assignmentId || undefined,
-              // Set by the Assignments page after the student unlocks a
-              // password-protected assignment; the server re-verifies it.
-              assignmentPassword: assignmentId
-                ? (window.sessionStorage.getItem(`go-quiz:assignment-password:${assignmentId}`) ??
-                  undefined)
-                : undefined,
+              // Verified in memory by the unlock step; the server re-verifies it.
+              assignmentPassword: assignmentId ? assignmentPassword : undefined,
             },
             {
               onSuccess: (started) => {
                 // The password was only needed once, for the start call.
                 if (assignmentId) {
-                  try {
-                    window.sessionStorage.removeItem(`go-quiz:assignment-password:${assignmentId}`);
-                  } catch {
-                    // Storage may be blocked; nothing to clean up.
-                  }
+                  clearAssignmentPassword(owner, assignmentId);
+                  setLocalPassword(null);
                 }
                 resume(started);
               },
-              onError: (cause) =>
-                setError(cause instanceof Error ? cause.message : 'Could not start the test.'),
+              onError: (cause) => {
+                if (cause instanceof HttpError && cause.status === 403 && assignmentId) {
+                  clearAssignmentPassword(owner, assignmentId);
+                  setLocalPassword(null);
+                  setUnlockError(cause.message);
+                }
+                setError(cause instanceof Error ? cause.message : 'Could not start the test.');
+              },
             },
           );
         }}
@@ -596,7 +699,7 @@ export function TestPage() {
 
                     <div className="mt-5 space-y-2">
                       {isWritten(current) ? (
-                        <textarea
+                        <Textarea
                           value={texts[current.id] ?? ''}
                           onChange={(event) => {
                             dirtyRef.current = true;
@@ -605,7 +708,7 @@ export function TestPage() {
                           }}
                           rows={4}
                           placeholder="Write your answer…"
-                          className="w-full rounded-xl border border-input bg-surface p-3 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                          className="min-h-24"
                         />
                       ) : (
                         current.options.map((option, index) => {

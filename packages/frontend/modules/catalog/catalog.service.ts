@@ -206,10 +206,15 @@ export class CatalogService {
   }): Promise<{ deleted: number }> {
     return http.delete<{ deleted: number }>(`/catalog/questions${query(scope)}`);
   }
-  uploadQuestionAsset(questionId: Id, kind: 'image' | 'pdf', file: File): Promise<CatalogQuestion> {
+  uploadQuestionAsset(
+    questionId: Id,
+    kind: 'image' | 'pdf',
+    file: File,
+    options?: HttpRequestOptions,
+  ): Promise<CatalogQuestion> {
     const form = new FormData();
     form.set('file', file);
-    return http.upload<CatalogQuestion>(`/catalog/questions/${questionId}/${kind}`, form);
+    return http.upload<CatalogQuestion>(`/catalog/questions/${questionId}/${kind}`, form, options);
   }
   removeQuestionAsset(questionId: Id, kind: 'image' | 'pdf'): Promise<null> {
     return http.delete<null>(`/catalog/questions/${questionId}/assets/${kind}`);
@@ -218,24 +223,43 @@ export class CatalogService {
   listContent(chapterId: Id, options?: HttpRequestOptions): Promise<ChapterContent[]> {
     return http.get<ChapterContent[]>(`/catalog/chapters/${chapterId}/content`, options);
   }
-  uploadPdf(chapterId: Id, title: titleType, file: File): Promise<ChapterContent> {
+  uploadPdf(
+    chapterId: Id,
+    title: titleType,
+    file: File,
+    options?: HttpRequestOptions,
+  ): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title);
     form.set('file', file);
-    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content`, form);
+    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content`, form, options);
   }
-  uploadImage(chapterId: Id, title: titleType, file: File): Promise<ChapterContent> {
+  uploadImage(
+    chapterId: Id,
+    title: titleType,
+    file: File,
+    options?: HttpRequestOptions,
+  ): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title);
     form.set('file', file);
-    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/image`, form);
+    return http.upload<ChapterContent>(
+      `/catalog/chapters/${chapterId}/content/image`,
+      form,
+      options,
+    );
   }
   /** Zip uploads accept (chapterId, file, title?) to match other file uploads. */
-  uploadZip(chapterId: Id, file: File, title?: titleType): Promise<ChapterContent> {
+  uploadZip(
+    chapterId: Id,
+    file: File,
+    title?: titleType,
+    options?: HttpRequestOptions,
+  ): Promise<ChapterContent> {
     const form = new FormData();
     form.set('title', title?.trim() || file.name);
     form.set('file', file);
-    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/zip`, form);
+    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/zip`, form, options);
   }
   downloadContent(contentId: Id): Promise<Blob> {
     return http.download(`/catalog/content/${contentId}/download`);
@@ -262,10 +286,16 @@ export class CatalogService {
   deleteAssignment(id: Id): Promise<null> {
     return http.delete<null>(`/catalog/assignments/${id}`);
   }
-  uploadInstructionFile(id: Id, file: File): Promise<QuizAssignment> {
+  verifyAssignmentPassword(id: Id, password: string): Promise<{ valid: boolean }> {
+    return http.post<{ valid: boolean }>(
+      `/catalog/assignments/${encodeURIComponent(id)}/verify-password`,
+      { password },
+    );
+  }
+  uploadInstructionFile(id: Id, file: File, options?: HttpRequestOptions): Promise<QuizAssignment> {
     const form = new FormData();
     form.set('file', file);
-    return http.upload<QuizAssignment>(`/catalog/assignments/${id}/pdf`, form);
+    return http.upload<QuizAssignment>(`/catalog/assignments/${id}/pdf`, form, options);
   }
   removeInstructionFile(id: Id): Promise<QuizAssignment> {
     return http.delete<QuizAssignment>(`/catalog/assignments/${id}/pdf`);

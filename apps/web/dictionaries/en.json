@@ -1,8 +1,5 @@
 {
   "common": {
-    "language": "Language",
-    "english": "English",
-    "urdu": "Urdu",
     "dashboard": "Dashboard",
     "signIn": "Sign in",
     "signOut": "Sign out",

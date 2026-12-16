@@ -1,6 +1,16 @@
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/**
+ * Shared skin for text-like controls. It intentionally excludes padding so
+ * icon-prefixed inputs (SearchInput) can set their own inline padding.
+ */
+export const controlBaseClassName =
+  'w-full rounded-md border border-input bg-surface text-sm text-foreground shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50';
+
+export const controlClassName = cn(controlBaseClassName, 'min-h-10 px-3 py-2');
+export const fieldControlClassName = controlClassName;
+
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
@@ -13,7 +23,8 @@ export function Input({ className, type = 'text', error, id, ...props }: InputPr
       aria-invalid={Boolean(error)}
       aria-describedby={error ? `${id}-error` : undefined}
       className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50',
+        controlClassName,
+        'flex h-10',
         error &&
           'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20',
         className,
@@ -50,7 +61,8 @@ export function SearchInput({
         onChange={(event) => onValueChange(event.target.value)}
         placeholder={placeholder}
         className={cn(
-          'flex h-10 w-full rounded-md border border-input bg-surface ps-9 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 [&::-webkit-search-cancel-button]:hidden',
+          controlBaseClassName,
+          'flex h-10 min-h-10 ps-9 py-2 [&::-webkit-search-cancel-button]:hidden',
           value ? 'pe-8' : 'pe-3',
         )}
         {...props}
@@ -81,7 +93,8 @@ export function Textarea({
       aria-invalid={Boolean(error)}
       aria-describedby={error ? `${id}-error` : undefined}
       className={cn(
-        'flex min-h-24 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50',
+        controlBaseClassName,
+        'flex min-h-24 px-3 py-2',
         error &&
           'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20',
         className,

@@ -83,13 +83,13 @@ afterAll(async () => {
 });
 
 describe.skipIf(!integrationConfigured)('API regression after the SQL hardening', () => {
-  test('public catalog reads still answer', async () => {
+  test('catalog reads still answer for an authenticated admin', async () => {
     if (!ready) return;
-    const semesters = await apiCall('/api/catalog/semesters');
+    const semesters = await apiCall('/api/catalog/semesters', { token: adminCookie });
     expect(semesters.status).toBe(200);
     expect(Array.isArray(unwrap(semesters))).toBe(true);
 
-    const classes = await apiCall('/api/catalog/classes');
+    const classes = await apiCall('/api/catalog/classes', { token: adminCookie });
     expect(classes.status).toBe(200);
   });
 

@@ -27,6 +27,8 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { UploadProgress } from '@/components/ui/upload-progress';
+import { ensureZipFile } from '@/lib/zip';
 import {
   DIFFICULTY_MODES,
   fieldInput,
@@ -38,6 +40,7 @@ import {
   STYLE_OPTIONS,
   useAdminAction,
 } from './admin-shared';
+import { FileSubmissionsReview } from './file-submissions-review';
 import { PaperReview } from './paper-review';
 
 interface AssignmentValues {
@@ -615,10 +618,14 @@ function AssignmentFields({
   );
 }
 
+const TEACHER_FILE_ACCEPT =
+  '.pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.rtf,.mp3,.wav,.mp4,.mov,.webm,.zip';
+
 function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind: AssignmentType }) {
   const isFile = kind === 'file_assignment';
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(() => assignmentValues(assignment));
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const action = useAdminAction();
   const { data: midterms = [] } = useMidterms();
   const { data: chapters = [] } = useChapters(values.subjectId || undefined);
@@ -631,9 +638,38 @@ function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind:
   );
   const remove = useCatalogMutation(catalogService.deleteAssignment);
   const removeInstruction = useCatalogMutation(catalogService.removeInstructionFile);
-  const uploadInstruction = useCatalogMutation((input: { id: Id; file: File }) =>
-    catalogService.uploadInstructionFile(input.id, input.file),
+  const uploadInstruction = useCatalogMutation(
+    (input: { id: Id; file: File; onProgress?: (loaded: number, total: number) => void }) =>
+      catalogService.uploadInstructionFile(input.id, input.file, {
+        onProgress: input.onProgress,
+      }),
   );
+
+  async function uploadTeacherFile(file: File) {
+    setUploadProgress(0);
+    try {
+      const prepared = await ensureZipFile(file);
+      await uploadInstruction.mutateAsync(
+        {
+          id: assignment.id,
+          file: prepared,
+          onProgress: (loaded, total) => setUploadProgress(total > 0 ? (loaded / total) * 100 : 0),
+        },
+        {
+          onSuccess: () =>
+            action.done(
+              prepared === file
+                ? 'Teacher file uploaded.'
+                : 'Teacher file compressed to ZIP and uploaded.',
+            ),
+        },
+      );
+    } catch (error) {
+      action.fail(error);
+    } finally {
+      setUploadProgress(null);
+    }
+  }
 
   if (editing) {
     return (
@@ -644,49 +680,6 @@ function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind:
           hasPassword={Boolean(assignment.requiresPassword)}
           kind={kind}
         />
-        {isFile ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {assignment.instructionFileTitle ? (
-              <span className="text-sm text-muted-foreground">
-                Teacher file: {assignment.instructionFileTitle}
-              </span>
-            ) : (
-              <span className="text-sm text-muted-foreground">No teacher file yet.</span>
-            )}
-            <input
-              type="file"
-              accept=".pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.rtf,.mp3,.wav,.mp4,.mov,.webm,.zip"
-              aria-label="Replace teacher file"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) {
-                  uploadInstruction.mutate(
-                    { id: assignment.id, file },
-                    {
-                      onError: action.fail,
-                      onSuccess: () => action.done('Teacher file uploaded.'),
-                    },
-                  );
-                }
-              }}
-            />
-            {assignment.instructionFileTitle ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  removeInstruction.mutate(assignment.id, {
-                    onError: action.fail,
-                    onSuccess: () => action.done('Teacher file removed.'),
-                  })
-                }
-              >
-                Remove file
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
         <div className="flex gap-2">
           <Button
             className="min-h-11"
@@ -782,6 +775,55 @@ function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind:
           <Trash2 className="size-4" />
         </Button>
       </div>
+      {isFile ? (
+        <div className="w-full space-y-2 border-t border-border/60 pt-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+              <span>
+                {assignment.instructionFileTitle
+                  ? `Teacher file: ${assignment.instructionFileTitle}`
+                  : 'Upload teacher file'}
+              </span>
+              <input
+                type="file"
+                accept={TEACHER_FILE_ACCEPT}
+                aria-label="Upload or replace teacher file"
+                disabled={uploadInstruction.isPending}
+                className="w-full max-w-md"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void uploadTeacherFile(file);
+                }}
+              />
+            </label>
+            {assignment.instructionFileTitle ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={removeInstruction.isPending || uploadInstruction.isPending}
+                onClick={() =>
+                  removeInstruction.mutate(assignment.id, {
+                    onError: action.fail,
+                    onSuccess: () => action.done('Teacher file removed.'),
+                  })
+                }
+              >
+                Remove file
+              </Button>
+            ) : null}
+          </div>
+          <UploadProgress
+            value={uploadProgress}
+            label="Compressing and uploading teacher file…"
+            className="max-w-md"
+          />
+          <p className="text-xs text-muted-foreground">
+            Safe files only, up to 50 MB. Files that are not ZIP archives are compressed to ZIP
+            before upload.
+          </p>
+        </div>
+      ) : null}
     </Row>
   );
 }
@@ -791,8 +833,56 @@ export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
   const { data: allAssignments = [] } = useAssignments();
   const assignments = allAssignments.filter((item) => (item.assignmentType ?? 'quiz') === kind);
   const [values, setValues] = useState<AssignmentValues>(emptyAssignment);
+  const [teacherFile, setTeacherFile] = useState<File | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [createProgress, setCreateProgress] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
   const action = useAdminAction();
   const create = useCatalogMutation(catalogService.createAssignment);
+  const uploadTeacher = useCatalogMutation(
+    (input: { id: Id; file: File; onProgress?: (loaded: number, total: number) => void }) =>
+      catalogService.uploadInstructionFile(input.id, input.file, {
+        onProgress: input.onProgress,
+      }),
+  );
+
+  async function handleCreate() {
+    if (isFile && !values.dueAt) {
+      action.fail(new Error('Set a due date and time for this file assignment.'));
+      return;
+    }
+    setCreating(true);
+    setCreateProgress(null);
+    try {
+      const created = await create.mutateAsync(assignmentPayload(values, kind));
+      if (isFile && teacherFile) {
+        setCreateProgress(0);
+        const prepared = await ensureZipFile(teacherFile);
+        await uploadTeacher.mutateAsync({
+          id: created.id,
+          file: prepared,
+          onProgress: (loaded, total) => setCreateProgress(total > 0 ? (loaded / total) * 100 : 0),
+        });
+      }
+      if (isFile) {
+        action.done(
+          teacherFile
+            ? 'File assignment created and teacher file uploaded.'
+            : 'File assignment created. You can upload the teacher file from its row below.',
+        );
+      } else {
+        action.done('Quiz created.');
+      }
+      setValues(emptyAssignment());
+      setTeacherFile(null);
+      setFormKey((current) => current + 1);
+    } catch (error) {
+      action.fail(error);
+    } finally {
+      setCreating(false);
+      setCreateProgress(null);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -802,41 +892,49 @@ export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
         </CardHeader>
         <CardContent>
           <form
+            key={formKey}
             className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-              if (isFile && !values.dueAt) {
-                action.fail(new Error('Set a due date and time for this file assignment.'));
-                return;
-              }
-              create.mutate(assignmentPayload(values, kind), {
-                onError: action.fail,
-                onSuccess: (created) => {
-                  if (isFile) {
-                    action.done(
-                      'File assignment created. Upload the teacher file from its row below.',
-                    );
-                  } else {
-                    action.done('Quiz created.');
-                  }
-                  void created;
-                  setValues(emptyAssignment());
-                },
-              });
+              void handleCreate();
             }}
           >
             <AssignmentFields value={values} onChange={setValues} kind={kind} />
+            {isFile ? (
+              <div className="max-w-md space-y-2 border-t border-border/60 pt-3">
+                <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  <span>Teacher file (optional)</span>
+                  <input
+                    type="file"
+                    accept={TEACHER_FILE_ACCEPT}
+                    onChange={(event) => setTeacherFile(event.target.files?.[0] ?? null)}
+                    disabled={creating}
+                    className="w-full"
+                  />
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  Safe files only, up to 50 MB. Files that are not ZIP archives are compressed to
+                  ZIP before upload.
+                </p>
+                <UploadProgress
+                  value={createProgress}
+                  label="Compressing and uploading teacher file…"
+                />
+              </div>
+            ) : null}
             <Button
               type="submit"
               disabled={
+                creating ||
                 create.isPending ||
+                uploadTeacher.isPending ||
                 !values.title ||
                 !values.classId ||
                 !values.subjectId ||
                 (isFile && !values.dueAt)
               }
             >
-              <Plus /> {isFile ? 'Create assignment' : 'Create quiz'}
+              <Plus /> {creating ? 'Saving…' : isFile ? 'Create assignment' : 'Create quiz'}
             </Button>
           </form>
         </CardContent>
@@ -862,7 +960,11 @@ export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
         </CardContent>
       </Card>
 
-      {!isFile ? <PaperReview assignments={assignments} /> : null}
+      {isFile ? (
+        <FileSubmissionsReview assignments={assignments} />
+      ) : (
+        <PaperReview assignments={assignments} />
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/input';
 import { focusRing, StatusPill } from '@/components/workspace/primitives';
 import { useStudentBlueprint } from '@/lib/student/hooks';
 import { groupTopicsByChapter, QUESTION_KIND_LABELS, type QuestionKindFilter } from '@/lib/topics';
@@ -663,14 +664,14 @@ export function PracticePage() {
 
                     <div className="mt-5 space-y-2">
                       {written ? (
-                        <textarea
+                        <Textarea
                           value={texts[current.id] ?? ''}
                           onChange={(event) =>
                             setTexts((prev) => ({ ...prev, [current.id]: event.target.value }))
                           }
                           rows={4}
                           placeholder="Write your answer…"
-                          className="w-full rounded-xl border border-input bg-surface p-3 text-fluid-sm shadow-2xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring/20"
+                          className="min-h-24"
                         />
                       ) : (
                         current.options.map((option, index) => {

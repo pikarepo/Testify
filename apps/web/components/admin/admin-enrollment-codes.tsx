@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input, Label } from '@/components/ui/input';
+import { fieldControlClassName, Input, Label } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function formatDate(value: string | null): string {
@@ -129,7 +129,7 @@ export function AdminEnrollmentCodes() {
                 id="code-class"
                 value={selectedClassId}
                 onChange={(event) => setClassId(event.target.value)}
-                className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary/50"
+                className={fieldControlClassName}
               >
                 {classes.length === 0 && <option value="">No classes yet</option>}
                 {classes.map((classroom) => (

@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { UploadProgress } from '@/components/ui/upload-progress';
 import {
   DIFFICULTIES,
   DIFFICULTY_MODES,
@@ -243,17 +244,27 @@ function QuestionRow({
   const [editing, setEditing] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [progressState, setProgressState] = useState<{
+    value: number;
+    label: string;
+  } | null>(null);
   const action = useAdminAction();
 
   const update = useCatalogMutation((input: { id: Id; patch: Record<string, unknown> }) =>
     catalogService.updateQuestion(input.id, input.patch),
   );
   const remove = useCatalogMutation(catalogService.deleteQuestion);
-  const uploadImage = useCatalogMutation((file: File) =>
-    catalogService.uploadQuestionAsset(question.id, 'image', file),
+  const uploadImage = useCatalogMutation(
+    (input: { file: File; onProgress?: (loaded: number, total: number) => void }) =>
+      catalogService.uploadQuestionAsset(question.id, 'image', input.file, {
+        onProgress: input.onProgress,
+      }),
   );
-  const uploadPdf = useCatalogMutation((file: File) =>
-    catalogService.uploadQuestionAsset(question.id, 'pdf', file),
+  const uploadPdf = useCatalogMutation(
+    (input: { file: File; onProgress?: (loaded: number, total: number) => void }) =>
+      catalogService.uploadQuestionAsset(question.id, 'pdf', input.file, {
+        onProgress: input.onProgress,
+      }),
   );
   const removeAsset = useCatalogMutation((kind: 'image' | 'pdf') =>
     catalogService.removeQuestionAsset(question.id, kind),
@@ -360,25 +371,41 @@ function QuestionRow({
         <input
           type="file"
           accept="image/*"
-          className="w-full min-h-11 px-3 py-2.5 text-sm"
+          className="w-full max-w-sm"
           onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
         />
         <Button
           size="sm"
           variant="outline"
-          disabled={!imageFile}
-          onClick={() =>
-            imageFile &&
-            uploadImage.mutate(imageFile, {
-              onError: action.fail,
-              onSuccess: () => {
-                setImageFile(null);
-                action.done('Question image uploaded.');
+          disabled={!imageFile || uploadImage.isPending}
+          onClick={() => {
+            if (!imageFile) return;
+            const label = 'Uploading question image…';
+            setProgressState({ value: 0, label });
+            uploadImage.mutate(
+              {
+                file: imageFile,
+                onProgress: (loaded, total) =>
+                  setProgressState({
+                    value: total > 0 ? (loaded / total) * 100 : 0,
+                    label,
+                  }),
               },
-            })
-          }
+              {
+                onError: (error) => {
+                  setProgressState(null);
+                  action.fail(error);
+                },
+                onSuccess: () => {
+                  setProgressState(null);
+                  setImageFile(null);
+                  action.done('Question image uploaded.');
+                },
+              },
+            );
+          }}
         >
-          Upload image
+          {uploadImage.isPending ? 'Uploading…' : 'Upload image'}
         </Button>
         {question.imageUrl && (
           <Button
@@ -397,25 +424,41 @@ function QuestionRow({
         <input
           type="file"
           accept="application/pdf"
-          className="w-full min-h-11 px-3 py-2.5 text-sm"
+          className="w-full max-w-sm"
           onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)}
         />
         <Button
           size="sm"
           variant="outline"
-          disabled={!pdfFile}
-          onClick={() =>
-            pdfFile &&
-            uploadPdf.mutate(pdfFile, {
-              onError: action.fail,
-              onSuccess: () => {
-                setPdfFile(null);
-                action.done('Question PDF uploaded.');
+          disabled={!pdfFile || uploadPdf.isPending}
+          onClick={() => {
+            if (!pdfFile) return;
+            const label = 'Uploading question PDF…';
+            setProgressState({ value: 0, label });
+            uploadPdf.mutate(
+              {
+                file: pdfFile,
+                onProgress: (loaded, total) =>
+                  setProgressState({
+                    value: total > 0 ? (loaded / total) * 100 : 0,
+                    label,
+                  }),
               },
-            })
-          }
+              {
+                onError: (error) => {
+                  setProgressState(null);
+                  action.fail(error);
+                },
+                onSuccess: () => {
+                  setProgressState(null);
+                  setPdfFile(null);
+                  action.done('Question PDF uploaded.');
+                },
+              },
+            );
+          }}
         >
-          Upload PDF
+          {uploadPdf.isPending ? 'Uploading…' : 'Upload PDF'}
         </Button>
         {question.attachmentUrl && (
           <Button
@@ -432,6 +475,11 @@ function QuestionRow({
           </Button>
         )}
       </div>
+      <UploadProgress
+        value={progressState?.value ?? null}
+        label={progressState?.label}
+        className="max-w-sm"
+      />
     </div>
   );
 }

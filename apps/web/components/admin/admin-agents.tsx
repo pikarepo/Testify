@@ -34,7 +34,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input, Label, Textarea } from '@/components/ui/input';
+import { fieldControlClassName, Input, Label, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const TERMINAL: readonly AgentJobStatus[] = [
@@ -228,7 +228,7 @@ function PolicyEditor({ policy }: { policy: AgentPolicy }) {
           type="checkbox"
           checked={form.userJobsRequireApproval}
           onChange={(event) => setField('userJobsRequireApproval', event.target.checked)}
-          className="mt-0.5 size-4 rounded border-input accent-[var(--primary)]"
+          className="mt-0.5 size-4"
         />
         <span className="min-w-0 space-y-0.5">
           <span className="block text-sm font-medium">Require approval for student drafts</span>
@@ -527,7 +527,7 @@ export function AdminAgents() {
                 id="agent-kind"
                 value={kind}
                 onChange={(event) => setKind(event.target.value as 'questions' | 'study_content')}
-                className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary/50"
+                className={fieldControlClassName}
               >
                 <option value="questions">Questions</option>
                 <option value="study_content">Study content</option>
@@ -649,7 +649,7 @@ export function AdminAgents() {
               id="agent-filter"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              className="h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary/50"
+              className={fieldControlClassName}
             >
               {STATUS_FILTERS.map((option) => (
                 <option key={option.value} value={option.value}>

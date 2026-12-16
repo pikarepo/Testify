@@ -14,36 +14,49 @@ export class SubmissionService {
     );
   }
 
-  uploadPage(assignmentId: Id, file: File, password?: passwordType): Promise<PaperSubmissionPage> {
+  uploadPage(
+    assignmentId: Id,
+    file: File,
+    password?: passwordType,
+    options?: HttpRequestOptions,
+  ): Promise<PaperSubmissionPage> {
     const form = new FormData();
     form.set('file', file);
     if (password) form.set('password', password);
     return http.upload<PaperSubmissionPage>(
       `/submissions/assignments/${encodeURIComponent(assignmentId)}/pages`,
       form,
+      options,
     );
   }
 
-  deletePage(assignmentId: Id, pageId: Id): Promise<null> {
+  deletePage(assignmentId: Id, pageId: Id, password?: passwordType): Promise<null> {
     return http.delete<null>(
       `/submissions/assignments/${encodeURIComponent(assignmentId)}/pages/${encodeURIComponent(pageId)}`,
+      { password },
     );
   }
 
-  uploadFile(assignmentId: Id, file: File, password?: passwordType): Promise<PaperSubmission> {
+  uploadFile(
+    assignmentId: Id,
+    file: File,
+    password?: passwordType,
+    options?: HttpRequestOptions,
+  ): Promise<PaperSubmission> {
     const form = new FormData();
     form.set('file', file);
     if (password) form.set('password', password);
     return http.upload<PaperSubmission>(
       `/submissions/assignments/${encodeURIComponent(assignmentId)}/file`,
       form,
+      options,
     );
   }
 
   deleteFile(assignmentId: Id, password?: passwordType): Promise<PaperSubmission | null> {
-    const suffix = password ? `?password=${encodeURIComponent(password)}` : '';
     return http.delete<PaperSubmission | null>(
-      `/submissions/assignments/${encodeURIComponent(assignmentId)}/file${suffix}`,
+      `/submissions/assignments/${encodeURIComponent(assignmentId)}/file`,
+      { password },
     );
   }
 

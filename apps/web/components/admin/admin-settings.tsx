@@ -228,7 +228,7 @@ export function AdminSettings() {
                   type="checkbox"
                   checked={values.enabled}
                   onChange={(event) => patch({ enabled: event.target.checked })}
-                  className="size-4 accent-[var(--color-primary)]"
+                  className="size-4"
                 />
                 <span className="text-sm font-medium">Enable rate limiting</span>
               </label>

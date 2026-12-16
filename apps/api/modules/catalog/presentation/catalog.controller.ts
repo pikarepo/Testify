@@ -1,5 +1,5 @@
 import type { ProfileSnapshot } from 'app-domain';
-import { BadRequestError } from 'app-domain';
+import { BadRequestError, ForbiddenError } from 'app-domain';
 import {
   assignSubjectDto,
   catalogImportDto,
@@ -31,6 +31,7 @@ import {
   topicCreateDto,
   topicListQueryDto,
   topicUpdateDto,
+  verifyAssignmentPasswordDto,
 } from 'app-shared';
 import type { Context } from 'hono';
 import { type ZodSchema, z } from 'zod';
@@ -504,6 +505,20 @@ export class CatalogController extends BaseController<CatalogAppService> {
   listMyAssignments = async (c: Context) => {
     const { midtermId } = this.query(c, myAssignmentQueryDto);
     return this.ok(c, await this.service.listMyAssignments(c.get('profile'), midtermId));
+  };
+
+  verifyAssignmentPassword = async (c: Context) => {
+    const { password } = await this.body(c, verifyAssignmentPasswordDto);
+    const profile = c.get('profile') as ProfileSnapshot | undefined;
+    if (!profile) throw new ForbiddenError('Class access is required to unlock this assignment.');
+    const assignment = await this.service.getAssignable(
+      this.param(c, 'id', idSchema),
+      profile,
+      undefined,
+      { allowExpired: true },
+    );
+    await this.service.verifyAssignmentPassword(assignment, password);
+    return this.ok(c, { valid: true });
   };
 
   createAssignment = async (c: Context) =>

@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { UploadProgress } from '@/components/ui/upload-progress';
 import { inputClass, Row, useAdminAction } from './admin-shared';
 
 export function ContentPanel() {
@@ -24,13 +25,33 @@ export function ContentPanel() {
   const [chapterId, setChapterId] = useState('');
   const { data: tree } = useSubjectTree(subjectId || undefined);
   const { data: contents = [] } = useChapterContent(chapterId || undefined);
+  const [progressState, setProgressState] = useState<{
+    value: number;
+    label: string;
+  } | null>(null);
   const action = useAdminAction();
 
-  const uploadPdf = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
-    catalogService.uploadPdf(input.chapterId, input.title, input.file),
+  const uploadPdf = useCatalogMutation(
+    (input: {
+      chapterId: Id;
+      title: string;
+      file: File;
+      onProgress?: (loaded: number, total: number) => void;
+    }) =>
+      catalogService.uploadPdf(input.chapterId, input.title, input.file, {
+        onProgress: input.onProgress,
+      }),
   );
-  const uploadImage = useCatalogMutation((input: { chapterId: Id; title: string; file: File }) =>
-    catalogService.uploadImage(input.chapterId, input.title, input.file),
+  const uploadImage = useCatalogMutation(
+    (input: {
+      chapterId: Id;
+      title: string;
+      file: File;
+      onProgress?: (loaded: number, total: number) => void;
+    }) =>
+      catalogService.uploadImage(input.chapterId, input.title, input.file, {
+        onProgress: input.onProgress,
+      }),
   );
   const addLink = useCatalogMutation(
     (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string }) =>
@@ -91,13 +112,32 @@ export function ContentPanel() {
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="w-full min-h-11 px-3 py-2.5 text-sm"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
+                    const label = 'Uploading PDF…';
+                    setProgressState({ value: 0, label });
                     uploadPdf.mutate(
-                      { chapterId, title: file.name, file },
-                      { onError: action.fail, onSuccess: () => action.done('PDF uploaded.') },
+                      {
+                        chapterId,
+                        title: file.name,
+                        file,
+                        onProgress: (loaded, total) =>
+                          setProgressState({
+                            value: total > 0 ? (loaded / total) * 100 : 0,
+                            label,
+                          }),
+                      },
+                      {
+                        onError: (error) => {
+                          setProgressState(null);
+                          action.fail(error);
+                        },
+                        onSuccess: () => {
+                          setProgressState(null);
+                          action.done('PDF uploaded.');
+                        },
+                      },
                     );
                     event.target.value = '';
                   }}
@@ -108,19 +148,39 @@ export function ContentPanel() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="w-full min-h-11 px-3 py-2.5 text-sm"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
+                    const label = 'Uploading image…';
+                    setProgressState({ value: 0, label });
                     uploadImage.mutate(
-                      { chapterId, title: file.name, file },
-                      { onError: action.fail, onSuccess: () => action.done('Image uploaded.') },
+                      {
+                        chapterId,
+                        title: file.name,
+                        file,
+                        onProgress: (loaded, total) =>
+                          setProgressState({
+                            value: total > 0 ? (loaded / total) * 100 : 0,
+                            label,
+                          }),
+                      },
+                      {
+                        onError: (error) => {
+                          setProgressState(null);
+                          action.fail(error);
+                        },
+                        onSuccess: () => {
+                          setProgressState(null);
+                          action.done('Image uploaded.');
+                        },
+                      },
                     );
                     event.target.value = '';
                   }}
                 />
               </div>
             </div>
+            <UploadProgress value={progressState?.value ?? null} label={progressState?.label} />
 
             <form
               className="flex flex-wrap gap-2"

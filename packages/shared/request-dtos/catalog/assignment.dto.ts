@@ -115,6 +115,10 @@ export const quizAssignmentUpdateDto = quizAssignmentBaseDto
   .extend({ difficultyMode: optionalDifficultyModeSchema })
   .refine(hasAtLeastOneField, 'Provide at least one field to update');
 
+export const verifyAssignmentPasswordDto = z.object({
+  password: z.string().trim().min(1, 'Enter the assignment password.').max(200),
+});
+
 export const myAssignmentQueryDto = z.object({
   midtermId: optionalIdSchema,
 });
@@ -123,3 +127,4 @@ export type quizAssignmentCreateType = z.infer<typeof quizAssignmentCreateDto>;
 export type quizAssignmentUpdateType = z.infer<typeof quizAssignmentUpdateDto>;
 export type quizAssignmentBaseType = z.infer<typeof quizAssignmentBaseDto>;
 export type myAssignmentQueryType = z.infer<typeof myAssignmentQueryDto>;
+export type verifyAssignmentPasswordType = z.infer<typeof verifyAssignmentPasswordDto>;

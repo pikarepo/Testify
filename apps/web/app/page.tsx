@@ -16,7 +16,7 @@ import { SiteHeader } from '@/components/site-header';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { getDictionary, getLocale } from '@/lib/i18n';
+import { getDictionary } from '@/lib/i18n';
 import { absoluteUrl, publicPageMetadata, siteDescription, siteName } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
@@ -67,7 +67,7 @@ const structuredData = {
 };
 
 export default async function Home() {
-  const dictionary = await getDictionary(await getLocale());
+  const dictionary = await getDictionary();
   const t = (key: string) => dictionary[key] ?? key;
 
   return (

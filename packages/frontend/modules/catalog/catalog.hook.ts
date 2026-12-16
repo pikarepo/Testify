@@ -147,6 +147,13 @@ export function useUploadChapterZip() {
   });
 }
 
+export function useVerifyAssignmentPassword() {
+  return useMutation({
+    mutationFn: (input: { assignmentId: Id; password: string }) =>
+      catalogService.verifyAssignmentPassword(input.assignmentId, input.password),
+  });
+}
+
 export function useDeleteChapterContent() {
   const client = useQueryClient();
   return useMutation({
