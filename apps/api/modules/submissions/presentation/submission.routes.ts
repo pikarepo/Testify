@@ -34,6 +34,7 @@ export function createSubmissionRoutes(controller: SubmissionController) {
   routes.get('/assignments/:assignmentId', adminMiddleware, controller.listForAssignment);
   routes.patch('/pages/:pageId/annotations', adminMiddleware, controller.saveAnnotations);
   routes.get('/:submissionId', adminMiddleware, controller.getForAdmin);
+  routes.delete('/:submissionId', adminMiddleware, controller.deleteForAdmin);
 
   return routes;
 }

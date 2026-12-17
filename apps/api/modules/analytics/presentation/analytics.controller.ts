@@ -114,6 +114,12 @@ export class AnalyticsController extends BaseController<AnalyticsAppService> {
     return this.ok(c, await this.service.voidAttempt(attemptId, dto));
   };
 
+  deleteAttempt = async (c: Context) => {
+    const attemptId = this.param(c, 'attemptId', attemptIdParamDto);
+    await this.service.deleteAttempt(attemptId);
+    return this.noContent(c);
+  };
+
   reviewAttemptResponse = async (c: Context) => {
     const attemptId = this.param(c, 'attemptId', attemptIdParamDto);
     const body = await this.body(c, AttemptReviewRequestSchema);

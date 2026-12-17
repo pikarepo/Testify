@@ -60,6 +60,15 @@ export class AttemptWriteRepository implements AttemptSubmission {
     }
   }
 
+  async delete(attemptId: Id): Promise<boolean> {
+    const row = await queryOne<{ id: Id }>(
+      `delete from public.attempts where id = $1 returning id`,
+      [attemptId],
+      'Could not delete the attempt.',
+    );
+    return Boolean(row);
+  }
+
   async saveProgress(input: SaveProgressInput): Promise<void> {
     if (input.expectedSavedAt && !Number.isFinite(input.expectedSavedAt.getTime())) {
       throw new BadRequestError('savedAt must be a valid ISO timestamp.');

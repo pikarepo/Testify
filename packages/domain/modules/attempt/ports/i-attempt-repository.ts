@@ -70,4 +70,6 @@ export interface IAttemptRepository {
   }): Promise<{ items: AttemptSummary[]; total: number }>;
   /** Optional head-count optimisation; fall back to listByStudent when absent. */
   countSubmitted?(studentId: Id): Promise<number>;
+  /** Permanent admin delete; responses cascade and the attempt disappears. */
+  delete?(attemptId: Id): Promise<boolean>;
 }

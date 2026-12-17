@@ -1,5 +1,5 @@
 import type { Id, PaperAnnotations } from 'app-shared';
-import { query, queryOne } from '../../../lib/db';
+import { query, queryOne, transaction } from '../../../lib/db';
 
 export interface SubmissionRow {
   id: Id;
@@ -191,6 +191,30 @@ export class SubmissionRepository {
       [submissionId],
       'Could not submit your paper.',
     );
+  }
+
+  /**
+   * Removes the submission row (pages cascade) and returns every stored file
+   * path so the caller can delete the files after the commit.
+   */
+  async deleteSubmission(id: Id): Promise<string[] | null> {
+    return transaction(async (client) => {
+      const submissionResult = await client.query<{ file_path: string | null }>(
+        `select file_path from public.assignment_submissions where id = $1 for update`,
+        [id],
+      );
+      const submission = submissionResult.rows[0];
+      if (!submission) return null;
+      const pageResult = await client.query<{ storage_path: string }>(
+        `select storage_path from public.assignment_submission_pages where submission_id = $1`,
+        [id],
+      );
+      await client.query('delete from public.assignment_submissions where id = $1', [id]);
+      const paths: string[] = [];
+      if (submission.file_path) paths.push(submission.file_path);
+      for (const row of pageResult.rows) paths.push(row.storage_path);
+      return paths;
+    }, 'Could not delete the submission.');
   }
 
   async listByAssignment(assignmentId: Id): Promise<SubmissionRow[]> {

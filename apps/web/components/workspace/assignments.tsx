@@ -32,7 +32,6 @@ import {
   storeAssignmentPassword,
 } from '@/lib/student/assignment-unlock';
 import { useStudentAssignments } from '@/lib/student/hooks';
-import { ensureZipFile } from '@/lib/zip';
 import { useWorkspaceScope } from './scope';
 import { AccessGate, Empty, Kpi, KpiRow, Panel, WorkspacePage } from './ui';
 
@@ -128,10 +127,9 @@ function FileAssignmentCard({ assignment, owner }: { assignment: QuizAssignment;
     setBusy(true);
     setUploadProgress(0);
     try {
-      const prepared = await ensureZipFile(file);
       await upload.mutateAsync({
         assignmentId: assignment.id,
-        file: prepared,
+        file,
         password: activePassword,
         onProgress: (loaded, total) => setUploadProgress(total > 0 ? (loaded / total) * 100 : 0),
       });
@@ -266,14 +264,10 @@ function FileAssignmentCard({ assignment, owner }: { assignment: QuizAssignment;
               disabled={busy || upload.isPending || (needsPassword && !savedPassword)}
               className="block w-full max-w-md"
             />
-            <UploadProgress
-              value={uploadProgress}
-              label="Compressing and uploading file…"
-              className="max-w-md"
-            />
+            <UploadProgress value={uploadProgress} label="Uploading file…" className="max-w-md" />
             <p className="text-sm text-muted-foreground">
-              Safe files only, up to 50 MB. Programs and scripts are not allowed. Files that are not
-              ZIP archives are compressed to ZIP locally before upload.
+              Safe files only, up to 50 MB. Programs and scripts are not allowed. PDF, image and
+              video files open directly from your submission link.
             </p>
           </div>
         )}

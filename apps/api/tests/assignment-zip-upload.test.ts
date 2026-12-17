@@ -92,6 +92,33 @@ describe('assignment ZIP uploads', () => {
     await expect(storage.uploadAssignmentFile('assignment-1', variant)).resolves.toBeDefined();
   });
 
+  test('stores PDF, image and video files with their original type', async () => {
+    const pdf = new File([new TextEncoder().encode('%PDF-1.7 hello')], 'work.pdf', {
+      type: 'application/pdf',
+    });
+    const image = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+      'photo.png',
+      { type: 'image/png' },
+    );
+    const video = new File(
+      [new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])],
+      'clip.mp4',
+      { type: 'video/mp4' },
+    );
+
+    const storedPdf = await storage.uploadAssignmentFile('assignment-1', pdf);
+    const storedImage = await storage.uploadAssignmentFile('assignment-1', image);
+    const storedVideo = await storage.uploadAssignmentFile('assignment-1', video);
+
+    expect(storedPdf.mimeType).toBe('application/pdf');
+    expect(storedPdf.path.endsWith('.pdf')).toBe(true);
+    expect(storedImage.mimeType).toBe('image/png');
+    expect(storedImage.path.endsWith('.png')).toBe(true);
+    expect(storedVideo.mimeType).toBe('video/mp4');
+    expect(storedVideo.path.endsWith('.mp4')).toBe(true);
+  });
+
   test('still rejects unsafe files inside a ZIP', async () => {
     const archive = buildStoredZip([{ name: 'malware.exe', content: 'MZ' }]);
     const file = new File([archive], 'unsafe.zip', { type: 'application/zip' });

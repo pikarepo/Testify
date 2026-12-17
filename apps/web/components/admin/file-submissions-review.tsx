@@ -1,10 +1,11 @@
 'use client';
 
-import { useAssignmentSubmissions } from 'app-frontend';
+import { useAssignmentSubmissions, useDeleteSubmission } from 'app-frontend';
 import type { QuizAssignment } from 'app-shared';
-import { FileText, Inbox, Users } from 'lucide-react';
+import { FileText, Inbox, Trash2, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { fieldControlClassName } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,6 +40,7 @@ export function FileSubmissionsReview({ assignments }: { assignments: QuizAssign
     ? assignmentId
     : (classAssignments[0]?.id ?? '');
   const submissionsQuery = useAssignmentSubmissions(activeAssignmentId || null);
+  const deleteSubmission = useDeleteSubmission();
   const submissions = submissionsQuery.data ?? [];
 
   return (
@@ -155,6 +157,25 @@ export function FileSubmissionsReview({ assignments }: { assignments: QuizAssign
                     ) : (
                       <span className="text-xs text-muted-foreground">No file</span>
                     )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-9 text-destructive"
+                      aria-label="Delete submission"
+                      disabled={deleteSubmission.isPending}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            'Delete this submission and its uploaded file permanently? This cannot be undone.',
+                          )
+                        ) {
+                          return;
+                        }
+                        deleteSubmission.mutate(submission.id);
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
                   </li>
                 ))}
               </ul>

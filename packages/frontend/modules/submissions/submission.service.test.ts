@@ -115,6 +115,15 @@ describe('submission service', () => {
     expect(calls[1]?.body).toEqual({ password: undefined });
   });
 
+  test('deletes an admin-reviewed submission by encoded id', async () => {
+    await submissionService.deleteForAdmin('submission/1');
+
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      url: '/submissions/submission%2F1',
+    });
+  });
+
   test('reads one submission and saves annotations', async () => {
     await submissionService.getForAdmin('submission/1');
     await submissionService.saveAnnotations('page/1', {

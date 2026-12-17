@@ -129,6 +129,11 @@ export class SubmissionController extends BaseController<SubmissionAppService> {
     return this.ok(c, await this.service.getForAdmin(this.param(c, 'submissionId', idSchema)));
   };
 
+  deleteForAdmin = async (c: Context) => {
+    await this.service.deleteSubmission(this.param(c, 'submissionId', idSchema));
+    return this.noContent(c);
+  };
+
   saveAnnotations = async (c: Context) => {
     const annotations = AnnotationsSchema.parse(await c.req.json());
     return this.ok(

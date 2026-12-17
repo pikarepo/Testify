@@ -168,6 +168,11 @@ export class AnalyticsService {
     );
   }
 
+  /** Admin delete: permanently removes the attempt and its answers. */
+  deleteAttempt(attemptId: Id): Promise<null> {
+    return http.delete<null>(`/analytics/attempts/${encodeURIComponent(attemptId)}`);
+  }
+
   reviewAttemptResponse(attemptId: Id, body: ReviewAttemptBody): Promise<ReviewAttemptResult> {
     return http.post<ReviewAttemptResult>(
       `/analytics/attempts/${encodeURIComponent(attemptId)}/review`,

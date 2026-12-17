@@ -517,6 +517,16 @@ export class AnalyticsAppService {
     return updated;
   }
 
+  /** Permanent admin delete of an attempt and its responses. */
+  async deleteAttempt(attemptId: Id): Promise<void> {
+    const attempt = await this.attempts.findSummary(attemptId);
+    if (!attempt) throw new NotFoundError('Attempt not found.');
+    const remove = this.attempts.delete;
+    if (!remove) throw new ConflictError('This attempt cannot be deleted.');
+    const deleted = await remove.call(this.attempts, attemptId);
+    if (!deleted) throw new NotFoundError('Attempt not found.');
+  }
+
   /** Voided attempts stay visible in history but are excluded from all analytics. */
   async voidAttempt(attemptId: Id, dto: voidAttemptType): Promise<AttemptSummary> {
     const attempt = await this.attempts.findSummary(attemptId);

@@ -42,6 +42,23 @@ export class AssignmentRepository {
     return Boolean(row);
   }
 
+  /** Stored files that belong to this assignment's submissions and pages. */
+  async collectSubmissionPaths(assignmentId: Id): Promise<string[]> {
+    const rows = await query<{ storage_path: string }>(
+      `select s.file_path as storage_path
+         from public.assignment_submissions s
+        where s.assignment_id = $1 and s.file_path is not null
+       union all
+       select p.storage_path
+         from public.assignment_submission_pages p
+         join public.assignment_submissions s on s.id = p.submission_id
+        where s.assignment_id = $1`,
+      [assignmentId],
+      'Could not load assignment submission files.',
+    );
+    return rows.map((row) => row.storage_path);
+  }
+
   /** Synchronises the full assignment set with the rows supplied by the app service. */
   async save(assignments: QuizAssignment[]): Promise<void> {
     await transaction(async (client) => {

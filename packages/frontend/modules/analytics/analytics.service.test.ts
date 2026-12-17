@@ -5,6 +5,7 @@ import { analyticsService, subjectIdsCsv } from './analytics.service';
 const original = {
   get: http.get,
   post: http.post,
+  delete: http.delete,
   download: http.download,
 };
 
@@ -27,6 +28,10 @@ beforeEach(() => {
     calls.push({ method: 'POST', url, body, options });
     return {};
   }) as typeof http.post;
+  http.delete = (async (url: string, body?: unknown, options?: unknown) => {
+    calls.push({ method: 'DELETE', url, body, options });
+    return null;
+  }) as typeof http.delete;
   http.download = (async (url: string, options?: unknown) => {
     calls.push({ method: 'DOWNLOAD', url, options });
     return new Blob(['a,b']);
@@ -133,6 +138,15 @@ describe('analytics service', () => {
       awardedMarks: 70,
       feedback: 'Good',
       questionId: 'q1',
+    });
+  });
+
+  test('deletes an attempt by encoded id', async () => {
+    await analyticsService.deleteAttempt('attempt/1');
+
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      url: '/analytics/attempts/attempt%2F1',
     });
   });
 

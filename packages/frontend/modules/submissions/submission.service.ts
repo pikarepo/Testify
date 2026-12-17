@@ -85,6 +85,11 @@ export class SubmissionService {
     return http.get<PaperSubmission>(`/submissions/${encodeURIComponent(submissionId)}`, options);
   }
 
+  /** Admin delete: removes the submission and its stored files from the server. */
+  deleteForAdmin(submissionId: Id): Promise<null> {
+    return http.delete<null>(`/submissions/${encodeURIComponent(submissionId)}`);
+  }
+
   saveAnnotations(pageId: Id, annotations: PaperAnnotations): Promise<PaperSubmissionPage> {
     return http.patch<PaperSubmissionPage>(
       `/submissions/pages/${encodeURIComponent(pageId)}/annotations`,

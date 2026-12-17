@@ -1,10 +1,11 @@
 'use client';
 
-import { useAssignmentSubmissions, usePaperSubmission } from 'app-frontend';
+import { useAssignmentSubmissions, useDeleteSubmission, usePaperSubmission } from 'app-frontend';
 import type { QuizAssignment } from 'app-shared';
-import { FileImage, Inbox, Loader2, PenLine } from 'lucide-react';
+import { FileImage, Inbox, Loader2, PenLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { fieldControlClassName } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +24,7 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
   const activeAssignmentId = assignmentId || paperAssignments[0]?.id || '';
   const submissionsQuery = useAssignmentSubmissions(activeAssignmentId || null);
   const detailQuery = usePaperSubmission(submissionId);
+  const deleteSubmission = useDeleteSubmission();
 
   const submissions = submissionsQuery.data ?? [];
   const detail = detailQuery.data;
@@ -161,6 +163,27 @@ export function PaperReview({ assignments }: { assignments: QuizAssignment[] }) 
                       >
                         {detail.status === 'submitted' ? 'Submitted' : 'Draft'}
                       </Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 text-destructive"
+                        aria-label="Delete submission"
+                        disabled={deleteSubmission.isPending}
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              'Delete this submission and its uploaded files permanently? This cannot be undone.',
+                            )
+                          ) {
+                            return;
+                          }
+                          deleteSubmission.mutate(detail.id, {
+                            onSuccess: () => setSubmissionId(null),
+                          });
+                        }}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
                     </div>
                     {detail.pages.map((page) => (
                       <details

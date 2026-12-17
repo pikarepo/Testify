@@ -22,6 +22,7 @@ export function createAnalyticsRoutes(controller: AnalyticsController) {
   routes.get('/attempts/:attemptId', adminMiddleware, controller.attemptDetail);
   routes.post('/attempts/:attemptId/extend', adminMiddleware, controller.extendAttempt);
   routes.post('/attempts/:attemptId/void', adminMiddleware, controller.voidAttempt);
+  routes.delete('/attempts/:attemptId', adminMiddleware, controller.deleteAttempt);
   routes.post('/attempts/:attemptId/review', adminMiddleware, controller.reviewAttemptResponse);
 
   return routes;

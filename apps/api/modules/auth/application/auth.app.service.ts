@@ -2,6 +2,7 @@ import type { IProfileRepository, ProfileSnapshot, Role } from 'app-domain';
 import { BadRequestError, NotFoundError } from 'app-domain';
 import type { Id } from 'app-shared';
 import { isBootstrapAdmin } from '../../../lib/env';
+import { contentStorage } from '../../catalog/infrastructure/storage/local-content-storage';
 
 export class AuthAppService {
   constructor(private readonly profiles: IProfileRepository) {}
@@ -105,6 +106,10 @@ export class AuthAppService {
     if (!target) throw new NotFoundError('User profile not found.');
     if (isBootstrapAdmin(target.email))
       throw new BadRequestError('A bootstrap administrator cannot be deleted.');
+    const collectPaths = this.profiles.collectSubmissionStoragePaths;
+    const storagePaths = collectPaths ? await collectPaths.call(this.profiles, targetId) : [];
     await this.profiles.deleteById(targetId);
+    const uniquePaths = [...new Set(storagePaths)];
+    await Promise.all(uniquePaths.map((path) => contentStorage.remove(path)));
   }
 }

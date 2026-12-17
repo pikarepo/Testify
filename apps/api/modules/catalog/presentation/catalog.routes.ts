@@ -49,7 +49,7 @@ export function createCatalogRoutes(controller: CatalogController) {
     classAccessMiddleware,
     controller.listContent,
   );
-  routes.get('/content/signed', controller.signedContent);
+  routes.get('/content/signed', optionalAuthMiddleware, controller.signedContent);
   routes.get(
     '/content/:id/download',
     optionalAuthMiddleware,

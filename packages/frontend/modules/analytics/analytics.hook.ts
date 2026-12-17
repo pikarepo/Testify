@@ -197,6 +197,18 @@ export function useVoidAttempt() {
   });
 }
 
+export function useDeleteAttempt() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attemptId: Id) => analyticsService.deleteAttempt(attemptId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['attempts'] });
+    },
+  });
+}
+
 /** Instructor grading decision for a written response; refreshes progress too. */
 export function useReviewAttemptResponse() {
   const queryClient = useQueryClient();
