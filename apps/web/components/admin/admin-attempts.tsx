@@ -5,12 +5,13 @@ import {
   useAdminAttemptDetail,
   useAllAttempts,
   useAssignments,
+  useDeleteAttempt,
   useExtendAttempt,
   useReviewAttemptResponse,
   useVoidAttempt,
 } from 'app-frontend';
 import type { Id } from 'app-shared';
-import { ChevronLeft, ChevronRight, Download, ShieldAlert, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -208,6 +209,7 @@ export function AdminAttempts() {
   const { data: detail, isLoading: loadingDetail } = useAdminAttemptDetail(detailId ?? '');
   const extend = useExtendAttempt();
   const voidAttempt = useVoidAttempt();
+  const deleteAttempt = useDeleteAttempt();
   const review = useReviewAttemptResponse();
 
   useEffect(() => {
@@ -547,6 +549,35 @@ export function AdminAttempts() {
                       Voided: {detail.attempt.voidReason ?? 'No reason provided'}
                     </p>
                   )}
+
+                  <div className="flex flex-col gap-3 rounded-lg border border-destructive/20 bg-destructive-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-destructive">Delete this attempt</p>
+                      <p className="text-xs text-muted-foreground">
+                        Remove the attempt and all its answers permanently. This cannot be undone.
+                      </p>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="min-h-11"
+                      disabled={deleteAttempt.isPending}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            'Delete this attempt permanently? Its answers will also be removed. This cannot be undone.',
+                          )
+                        ) {
+                          return;
+                        }
+                        deleteAttempt.mutate(detailId, {
+                          onSuccess: () => setDetailId(null),
+                        });
+                      }}
+                    >
+                      <Trash2 /> Delete attempt
+                    </Button>
+                  </div>
 
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold">Responses</h3>

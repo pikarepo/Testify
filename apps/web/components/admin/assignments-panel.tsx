@@ -28,7 +28,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UploadProgress } from '@/components/ui/upload-progress';
-import { ensureZipFile } from '@/lib/zip';
 import {
   DIFFICULTY_MODES,
   fieldInput,
@@ -648,21 +647,13 @@ function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind:
   async function uploadTeacherFile(file: File) {
     setUploadProgress(0);
     try {
-      const prepared = await ensureZipFile(file);
       await uploadInstruction.mutateAsync(
         {
           id: assignment.id,
-          file: prepared,
+          file,
           onProgress: (loaded, total) => setUploadProgress(total > 0 ? (loaded / total) * 100 : 0),
         },
-        {
-          onSuccess: () =>
-            action.done(
-              prepared === file
-                ? 'Teacher file uploaded.'
-                : 'Teacher file compressed to ZIP and uploaded.',
-            ),
-        },
+        { onSuccess: () => action.done('Teacher file uploaded.') },
       );
     } catch (error) {
       action.fail(error);
@@ -815,12 +806,12 @@ function AssignmentRow({ assignment, kind }: { assignment: QuizAssignment; kind:
           </div>
           <UploadProgress
             value={uploadProgress}
-            label="Compressing and uploading teacher file…"
+            label="Uploading teacher file…"
             className="max-w-md"
           />
           <p className="text-xs text-muted-foreground">
-            Safe files only, up to 50 MB. Files that are not ZIP archives are compressed to ZIP
-            before upload.
+            Safe files only, up to 50 MB. PDF, image and video files open directly from the signed
+            content link.
           </p>
         </div>
       ) : null}
@@ -857,10 +848,9 @@ export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
       const created = await create.mutateAsync(assignmentPayload(values, kind));
       if (isFile && teacherFile) {
         setCreateProgress(0);
-        const prepared = await ensureZipFile(teacherFile);
         await uploadTeacher.mutateAsync({
           id: created.id,
-          file: prepared,
+          file: teacherFile,
           onProgress: (loaded, total) => setCreateProgress(total > 0 ? (loaded / total) * 100 : 0),
         });
       }
@@ -913,13 +903,10 @@ export function AssignmentsPanel({ kind = 'quiz' }: { kind?: AssignmentType }) {
                   />
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  Safe files only, up to 50 MB. Files that are not ZIP archives are compressed to
-                  ZIP before upload.
+                  Safe files only, up to 50 MB. PDF, image and video files are stored as uploaded
+                  and open directly from the signed content link.
                 </p>
-                <UploadProgress
-                  value={createProgress}
-                  label="Compressing and uploading teacher file…"
-                />
+                <UploadProgress value={createProgress} label="Uploading teacher file…" />
               </div>
             ) : null}
             <Button

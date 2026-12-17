@@ -463,7 +463,8 @@ export class CatalogController extends BaseController<CatalogAppService> {
   signedContent = async (c: Context) => {
     const token = c.req.query('token');
     if (!token) throw new BadRequestError('A signed URL token is required.');
-    const file = await this.service.resolveSignedContent(token);
+    const profile = c.get('profile') as ProfileSnapshot | undefined;
+    const file = await this.service.resolveSignedContent(token, profile);
     c.header('Content-Type', file.mimeType);
     c.header('X-Content-Type-Options', 'nosniff');
     // biome-ignore lint/suspicious/noControlCharactersInRegex: strip C0 control chars intentionally
@@ -481,6 +482,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
       'audio/wav',
       'video/mp4',
       'video/webm',
+      'video/quicktime',
     ]);
     const disposition = inlineTypes.has(file.mimeType) ? 'inline' : 'attachment';
     c.header('Content-Disposition', `${disposition}; filename="${encodeURIComponent(safeTitle)}"`);

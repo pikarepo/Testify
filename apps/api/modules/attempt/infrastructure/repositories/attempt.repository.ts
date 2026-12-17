@@ -30,6 +30,10 @@ export class AttemptRepository implements IAttemptRepository, AttemptSubmission 
     return this.writes.create(state);
   }
 
+  delete(attemptId: Id): Promise<boolean> {
+    return this.writes.delete(attemptId);
+  }
+
   findById(id: Id): Promise<AttemptState | null> {
     return this.reads.findById(id);
   }

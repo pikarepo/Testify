@@ -103,6 +103,14 @@ export function useSubmitFileAssignment() {
   });
 }
 
+export function useDeleteSubmission() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (submissionId: Id) => submissionService.deleteForAdmin(submissionId),
+    onSuccess: () => void client.invalidateQueries({ queryKey: SUBMISSION_QUERY_KEY }),
+  });
+}
+
 export function useSavePageAnnotations() {
   const client = useQueryClient();
   return useMutation({

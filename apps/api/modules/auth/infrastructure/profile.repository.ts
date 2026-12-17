@@ -152,6 +152,22 @@ export class ProfileRepository implements IProfileRepository {
     return row ? toProfile(row) : null;
   }
 
+  async collectSubmissionStoragePaths(studentId: Id): Promise<string[]> {
+    const rows = await query<{ storage_path: string }>(
+      `select s.file_path as storage_path
+         from public.assignment_submissions s
+        where s.student_id = $1 and s.file_path is not null
+       union all
+       select p.storage_path
+         from public.assignment_submission_pages p
+         join public.assignment_submissions s on s.id = p.submission_id
+        where s.student_id = $1`,
+      [studentId],
+      'Could not load user submission files.',
+    );
+    return rows.map((row) => row.storage_path);
+  }
+
   async deleteById(id: Id): Promise<void> {
     // One transaction: a failed Better Auth user delete must not leave a
     // half-deleted account behind. Sessions and accounts cascade from "user".

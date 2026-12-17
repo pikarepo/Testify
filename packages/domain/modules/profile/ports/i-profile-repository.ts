@@ -42,6 +42,8 @@ export interface IProfileRepository {
     },
   ): Promise<ProfileSnapshot | null>;
   deleteById(id: Id): Promise<void>;
+  /** Optional cleanup lookup: stored files owned by this user's submissions. */
+  collectSubmissionStoragePaths?(studentId: Id): Promise<string[]>;
 }
 
 export interface IAuthProvider {

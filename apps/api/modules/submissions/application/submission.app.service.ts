@@ -231,6 +231,14 @@ export class SubmissionAppService {
     return this.serialize(row);
   }
 
+  /** Admin delete: removes the row and every uploaded page or file from storage. */
+  async deleteSubmission(submissionId: Id): Promise<void> {
+    const paths = await this.repository.deleteSubmission(submissionId);
+    if (paths === null) throw new NotFoundError('Paper submission not found.');
+    const uniquePaths = [...new Set(paths)];
+    await Promise.all(uniquePaths.map((path) => contentStorage.remove(path)));
+  }
+
   async saveAnnotations(
     pageId: Id,
     annotations: PaperAnnotations,

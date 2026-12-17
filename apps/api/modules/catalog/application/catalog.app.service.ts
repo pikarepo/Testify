@@ -549,18 +549,48 @@ export class CatalogAppService {
   }
 
   /** Resolve a one-hour capability link for private content listings. */
-  async resolveSignedContent(token: string): Promise<{
+  async resolveSignedContent(
+    token: string,
+    profile?: ProfileSnapshot,
+  ): Promise<{
     title: string;
     mimeType: string;
     bytes: ArrayBuffer;
   }> {
     const signed = await contentStorage.verifySignedUrl(token);
     if (!signed) throw new NotFoundError('This content link has expired.');
+    await this.assertSignedContentAccess(signed.path, profile);
     return {
       title: signed.path.split('/').pop() ?? 'content',
       mimeType: signed.mimeType,
       bytes: await contentStorage.download(signed.path),
     };
+  }
+
+  /**
+   * A signed URL identifies the file, not the viewer. Re-check the caller on
+   * every request so a shared link cannot expose another student's submission
+   * or a teacher file that is outside the caller's class or assignment target.
+   */
+  private async assertSignedContentAccess(path: string, profile?: ProfileSnapshot): Promise<void> {
+    const [folder, resourceId] = path.split('/');
+    if (folder === 'submissions') {
+      if (!profile) throw new ForbiddenError('Sign in to open this submission file.');
+      if (profile.role === 'admin') return;
+      if (!resourceId || profile.id !== resourceId) {
+        throw new ForbiddenError('You can only open your own submission files.');
+      }
+      return;
+    }
+    if (folder === 'assignments') {
+      if (!resourceId) throw new NotFoundError('File not found.');
+      if (!profile) throw new ForbiddenError('Verify your class access to open this file.');
+      if (profile.role === 'admin') return;
+      if (!profile.classId) throw new ForbiddenError('Select your class to open this file.');
+      await this.getAssignable(resourceId, profile, undefined, {
+        expectKind: 'file_assignment',
+      });
+    }
   }
 
   async createLinkContent(input: {
@@ -1012,8 +1042,9 @@ export class CatalogAppService {
     if (remaining.length === rows.length) {
       throw new NotFoundError('Quiz assignment not found.');
     }
+    const submissionPaths = await this.assignments.collectSubmissionPaths(id);
     await this.assignments.save(remaining);
-    await contentStorage.remove(doomed?.instructionFilePath);
+    await this.removeStoragePaths([doomed?.instructionFilePath, ...submissionPaths]);
   }
 
   /** Direct lookup for callers (attempt limits) that must not use the list. */
