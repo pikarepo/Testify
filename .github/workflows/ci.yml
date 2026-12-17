@@ -95,20 +95,6 @@ jobs:
   integration-tests:
     name: Integration Tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: testify
-          POSTGRES_PASSWORD: testify
-          POSTGRES_DB: testify_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U testify -d testify_test"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://testify:testify@127.0.0.1:5432/testify_test
@@ -130,6 +116,31 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      # Use PostgreSQL from the image/apt instead of a Docker Hub service
+      # container: docker pull against Docker Hub on hosted runners has
+      # intermittently failed with an auth error before any test could run.
+      - name: Start PostgreSQL
+        run: |
+          if ! command -v pg_ctlcluster >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql postgresql-contrib
+          fi
+          PG_VERSION="$(ls /usr/lib/postgresql | sort -V | tail -1)"
+          if [ ! -f "/usr/share/postgresql/$PG_VERSION/extension/pgcrypto.control" ]; then
+            sudo apt-get update
+            sudo apt-get install -y "postgresql-contrib-$PG_VERSION"
+          fi
+          if ! pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then
+            sudo pg_ctlcluster "$PG_VERSION" main start || sudo pg_createcluster "$PG_VERSION" main --start
+          fi
+          for i in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          create user testify with superuser password 'testify';
+          create database testify_test owner testify;
+          SQL
       - name: Prepare isolated test database
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'

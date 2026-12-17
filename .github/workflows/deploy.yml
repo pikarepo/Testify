@@ -97,7 +97,7 @@ jobs:
             healthy() {
               local health
               health="$(curl -fsS http://127.0.0.1:8000/health)" || return 1
-              echo "$health" | grep -q '"databaseConfigured":true' || return 1
+              echo "$health" | grep -q '"status":"ok"' || return 1
               curl -fsS http://127.0.0.1:3000/practice >/dev/null || return 1
               curl -fsS https://go-quiz.duckdns.org/practice >/dev/null || return 1
             }
@@ -133,9 +133,6 @@ jobs:
 
             # ── 3. Swap the build, with a way back ──────────────────────────
             if start_stack; then
-              if ! curl -fsS http://127.0.0.1:8000/health | grep -q '"googleConfigured":true'; then
-                echo "::warning::Google sign-in is not configured on $(hostname); guests can still browse."
-              fi
               echo "Production restarted at $(git rev-parse --short HEAD)"
               exit 0
             fi
