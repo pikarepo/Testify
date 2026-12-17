@@ -289,7 +289,7 @@ Google Cloud Console → APIs & Services → Credentials → OAuth client (Web):
 - Authorized JavaScript origin: `https://go-quiz.duckdns.org`
 - Authorized redirect URI: `https://go-quiz.duckdns.org/api/auth/callback/google`
 
-`/health` should report `"googleConfigured":true`.
+`/health` should report `"status":"ok"`.
 
 ## 10. Move the data from Supabase (one-time cutover)
 
@@ -334,8 +334,7 @@ Do this with the old stack still running and the old Supabase project intact.
 - [ ] `bun run typecheck` and `bun test` pass on the server checkout
 - [ ] `bun run build` succeeds on the server
 - [ ] `apps/api/.env` has all required keys, mode 600, no `SUPABASE_*` left
-- [ ] `curl -fsS http://127.0.0.1:8000/health` shows `"databaseConfigured":true`
-      and `"googleConfigured":true`
+- [ ] `curl -fsS http://127.0.0.1:8000/health` shows `"status":"ok"`
 - [ ] `https://go-quiz.duckdns.org/practice` loads from the server
 - [ ] Google callback registered for `/api/auth/callback/google`
 - [ ] Storage root exists, is writable, and has a backup policy
