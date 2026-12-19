@@ -3,7 +3,9 @@ import type { Id } from 'app-shared';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../core/http/app-env';
-import { ForbiddenError } from '../errors/app-error';
+import { AppError, ForbiddenError } from '../errors/app-error';
+
+export const ENROLLMENT_CODE_INVALID_CODE = 'ENROLLMENT_CODE_INVALID';
 
 export const ENROLLMENT_CODE_HEADER = 'X-Class-Enrollment-Code';
 
@@ -81,8 +83,10 @@ export const classAccessMiddleware = createMiddleware<AppEnv>(async (c, next) =>
 
   const access = await resolveGuestClass(code);
   if (!access) {
-    throw new ForbiddenError(
+    throw new AppError(
       'That class enrollment code is not valid, has expired, or has reached its usage limit.',
+      403,
+      ENROLLMENT_CODE_INVALID_CODE,
     );
   }
 

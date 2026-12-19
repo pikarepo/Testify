@@ -161,7 +161,14 @@ async function persistSession(queryClient: QueryClient, result: AuthResult): Pro
 export function useCompleteGoogleSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => completeGoogleSignIn(),
+    mutationFn: () =>
+      completeGoogleSignIn(() =>
+        queryClient.fetchQuery({
+          queryKey: AUTH_SESSION_QUERY_KEY,
+          queryFn: () => authService.me(),
+          staleTime: 0,
+        }),
+      ),
     onSuccess: async (result) => {
       if (result) await persistSession(queryClient, result);
     },

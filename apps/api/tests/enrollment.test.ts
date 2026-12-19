@@ -298,12 +298,14 @@ describe('guest class access middleware', () => {
     expect(forgedClassId.status).toBe(403);
   });
 
-  test('an invalid or revoked code is refused', async () => {
+  test('an invalid or revoked code is refused with a specific error code', async () => {
     configureGuestClassResolver(async () => null);
     const response = await app().request('/content', {
       headers: { [ENROLLMENT_CODE_HEADER]: 'GQ-OLD1-CODE' },
     });
     expect(response.status).toBe(403);
+    const body = (await response.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe('ENROLLMENT_CODE_INVALID');
   });
 
   test('a signed-in student without a class is still asked to select one', async () => {
