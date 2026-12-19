@@ -286,15 +286,22 @@ jobs:
           BASE="${ANDROID_UPDATE_BASE_URL:-${EXPO_PUBLIC_API_URL%/api}}"
           BASE="${BASE%/}"
           URL="$BASE/api/app/version/publish"
+          case "$URL" in
+            https://*) ;;
+            *) echo "::error::The APK publish URL must use HTTPS."; exit 1;;
+          esac
           echo "Publishing $APK (versionName=$VERSION_NAME versionCode=$VERSION_CODE sha256=$SHA256) to $URL"
-          HTTP=$(curl -sS -o "$RUNNER_TEMP/publish-response.json" -w '%{http_code}' \
-            -X POST "$URL" \
-            -H "Authorization: Bearer $ANDROID_RELEASE_TOKEN" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            -H "X-Release-Version: $VERSION_NAME" \
-            -H "X-Release-Code: $VERSION_CODE" \
-            -H "X-Release-Sha256: $SHA256" \
-            --data-binary "@$APK")
+          # Pass the bearer header through curl's stdin config. This keeps the
+          # deployment token out of process arguments (`ps`) and shell history.
+          umask 077
+          HTTP=$(printf 'header = "Authorization: Bearer %s"\n' "$ANDROID_RELEASE_TOKEN" | \
+            curl -sS -K - -o "$RUNNER_TEMP/publish-response.json" -w '%{http_code}' \
+              -X POST "$URL" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              -H "X-Release-Version: $VERSION_NAME" \
+              -H "X-Release-Code: $VERSION_CODE" \
+              -H "X-Release-Sha256: $SHA256" \
+              --data-binary "@$APK")
           echo "Publish HTTP $HTTP"
           cat "$RUNNER_TEMP/publish-response.json" || true
           echo "" >> "$GITHUB_STEP_SUMMARY"

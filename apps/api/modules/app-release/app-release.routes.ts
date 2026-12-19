@@ -1,10 +1,13 @@
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../../core/http/app-env';
 import { env } from '../../lib/env';
+import { releasePublishBodyLimit } from '../../middleware/request-limits';
 import type { AndroidReleaseMetadata } from './app-release.types';
 import { ReleaseError } from './app-release.types';
 import type { ActiveRelease, AndroidReleaseStore } from './release-store';
+import { isStrongReleaseToken, releaseTokensMatch } from './release-token';
 
 const APK_CONTENT_TYPE = 'application/vnd.android.package-archive';
 const VERSION_CODE_HEADER = 'x-release-code';
@@ -12,6 +15,12 @@ const VERSION_NAME_HEADER = 'x-release-version';
 const SHA256_HEADER = 'x-release-sha256';
 const MIN_VERSION_CODE_HEADER = 'x-release-min-code';
 const MAX_VERSION_CODE = 2_100_000_000;
+const OCTET_STREAM_CONTENT_TYPE = 'application/octet-stream';
+
+export interface AppReleaseRouteOptions {
+  /** Dedicated publish body limit. Defaults to the release store cap. */
+  maxPublishBytes?: number;
+}
 
 /**
  * Self-hosted Android release endpoints, mounted at `/api/app/version`:
@@ -25,8 +34,14 @@ const MAX_VERSION_CODE = 2_100_000_000;
  * stream straight to disk (see `release-store.ts`). No filesystem path is
  * ever returned to a client.
  */
-export function createAppReleaseRoutes(store: AndroidReleaseStore) {
+export function createAppReleaseRoutes(
+  store: AndroidReleaseStore,
+  options: AppReleaseRouteOptions = {},
+) {
   const routes = new Hono<AppEnv>();
+  const publishLimit = releasePublishBodyLimit(
+    options.maxPublishBytes ?? env.androidReleaseMaxBytes,
+  );
 
   const fail = (c: Context<AppEnv>, error: ReleaseError) => {
     const body = { success: false, error: { code: error.code, message: error.message } };
@@ -170,11 +185,11 @@ export function createAppReleaseRoutes(store: AndroidReleaseStore) {
     });
   });
 
-  routes.post('/publish', async (c) => {
+  const authorizePublish = createMiddleware<AppEnv>(async (c, next) => {
     // Read live so a rotated token takes effect without a restart (and so
     // tests that set the variable after import are honoured).
     const token = (process.env.ANDROID_RELEASE_TOKEN ?? env.androidReleaseToken).trim();
-    if (!token) {
+    if (!token || !isStrongReleaseToken(token)) {
       return c.json(
         {
           success: false,
@@ -188,13 +203,31 @@ export function createAppReleaseRoutes(store: AndroidReleaseStore) {
     }
 
     const provided = bearerToken(c.req.header('authorization'));
-    if (!provided || provided.length !== token.length || !constantTimeEqual(provided, token)) {
+    if (!provided || !releaseTokensMatch(provided, token)) {
       return c.json(
         {
           success: false,
           error: { code: 'UNAUTHORIZED', message: 'A valid release token is required.' },
         },
         401,
+      );
+    }
+
+    await next();
+  });
+
+  routes.post('/publish', authorizePublish, publishLimit, async (c) => {
+    const contentType = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
+    if (contentType !== APK_CONTENT_TYPE && contentType !== OCTET_STREAM_CONTENT_TYPE) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'UNSUPPORTED_MEDIA_TYPE',
+            message: 'Publishing requires an Android APK request body.',
+          },
+        },
+        415,
       );
     }
 
@@ -257,18 +290,6 @@ function bearerToken(header: string | undefined): string | null {
   if (!header) return null;
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
   return match?.[1]?.trim() || null;
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  const encoder = new TextEncoder();
-  const left = encoder.encode(a);
-  const right = encoder.encode(b);
-  if (left.byteLength !== right.byteLength) return false;
-  let diff = 0;
-  for (let i = 0; i < left.byteLength; i += 1) {
-    diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
-  }
-  return diff === 0;
 }
 
 /** Bun/undici bodies are web streams; the store consumes an async iterable. */

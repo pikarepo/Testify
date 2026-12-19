@@ -53,6 +53,9 @@ function bodyOf(bytes: Buffer): AsyncIterable<Uint8Array> {
 }
 
 const root = join(process.cwd(), '.local', `release-test-${crypto.randomUUID()}`);
+const STRONG_TOKEN = Buffer.alloc(32, 0x11).toString('base64url');
+const OTHER_STRONG_TOKEN = Buffer.alloc(32, 0x22).toString('base64url');
+const originalReleaseToken = process.env.ANDROID_RELEASE_TOKEN;
 let store: AndroidReleaseStore;
 
 beforeEach(async () => {
@@ -65,6 +68,11 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await rm(root, { recursive: true, force: true });
+  if (originalReleaseToken === undefined) {
+    delete process.env.ANDROID_RELEASE_TOKEN;
+  } else {
+    process.env.ANDROID_RELEASE_TOKEN = originalReleaseToken;
+  }
 });
 
 async function publishApk(
@@ -183,6 +191,57 @@ describe('AndroidReleaseStore', () => {
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST', status: 400 });
   });
 
+  test('stores directories and files with owner-only permissions', async () => {
+    if (process.platform === 'win32') return;
+    const bytes = makeApk();
+    const metadata = await publishApk(store, 2, bytes);
+    expect((await stat(root)).mode & 0o777).toBe(0o700);
+    expect((await stat(join(root, 'apk'))).mode & 0o777).toBe(0o700);
+    expect((await stat(join(root, 'tmp'))).mode & 0o777).toBe(0o700);
+    expect((await stat(join(root, 'release.json'))).mode & 0o777).toBe(0o600);
+    expect((await stat(join(root, 'apk', metadata.apk.filename))).mode & 0o777).toBe(0o600);
+  });
+
+  test('ignores metadata with an unsafe APK filename', async () => {
+    await store.init();
+    const unsafeNames = ['../secret.apk', '/tmp/secret.apk', 'not-an-apk.apk'];
+    for (const filename of unsafeNames) {
+      await writeFile(
+        join(root, 'release.json'),
+        JSON.stringify({
+          version: '1.0.0',
+          versionCode: 2,
+          minimumSupportedVersionCode: 1,
+          releaseDate: '2026-01-01T00:00:00.000Z',
+          apk: { filename, size: 2048, sha256: 'a'.repeat(64) },
+        }),
+      );
+      expect(await store.readActive()).toBeNull();
+    }
+  });
+
+  test('keeps the previous release when an upload is interrupted', async () => {
+    const first = makeApk('AndroidManifest.xml', 2_048);
+    const before = await publishApk(store, 2, first);
+    const interrupted = (async function* () {
+      yield Buffer.alloc(1_024, 0x61);
+      throw new Error('connection dropped');
+    })();
+
+    await expect(
+      store.publish({
+        versionName: '2.0.0',
+        versionCode: 3,
+        sha256: 'a'.repeat(64),
+        body: interrupted,
+      }),
+    ).rejects.toMatchObject({ code: 'STORAGE_FAILURE', status: 500 });
+
+    expect(await store.readActive()).toEqual(before);
+    expect(await readdir(join(root, 'apk'))).toEqual([before.apk.filename]);
+    expect(await readdir(join(root, 'tmp'))).toEqual([]);
+  });
+
   test('removes temp uploads left by an interrupted publish', async () => {
     await store.init();
     const stale = join(root, 'tmp', 'stale.apk');
@@ -198,12 +257,12 @@ describe('AndroidReleaseStore', () => {
 });
 
 describe('app version routes', () => {
-  async function makeApp() {
-    process.env.ANDROID_RELEASE_TOKEN = 'route-test-token';
+  async function makeApp(options?: { maxPublishBytes?: number }) {
+    process.env.ANDROID_RELEASE_TOKEN = STRONG_TOKEN;
     const { createAppReleaseRoutes } = await import('../modules/app-release/app-release.routes');
     const app = new Hono();
     app.use('/api/*', jsonBodyLimit());
-    app.route('/api/app/version', createAppReleaseRoutes(store));
+    app.route('/api/app/version', createAppReleaseRoutes(store, options));
     return app;
   }
 
@@ -265,21 +324,24 @@ describe('app version routes', () => {
 
     const wrongToken = await app.request('/api/app/version/publish', {
       method: 'POST',
-      headers: { ...headers, Authorization: 'Bearer wrong' },
+      headers: { ...headers, Authorization: `Bearer ${OTHER_STRONG_TOKEN}` },
       body: bytes,
     });
     expect(wrongToken.status).toBe(401);
 
     const missingHeaders = await app.request('/api/app/version/publish', {
       method: 'POST',
-      headers: { Authorization: 'Bearer route-test-token' },
+      headers: {
+        Authorization: `Bearer ${STRONG_TOKEN}`,
+        'Content-Type': 'application/vnd.android.package-archive',
+      },
       body: bytes,
     });
     expect(missingHeaders.status).toBe(400);
 
     const ok = await app.request('/api/app/version/publish', {
       method: 'POST',
-      headers: { ...headers, Authorization: 'Bearer route-test-token' },
+      headers: { ...headers, Authorization: `Bearer ${STRONG_TOKEN}` },
       body: bytes,
     });
     expect(ok.status).toBe(201);
@@ -288,13 +350,148 @@ describe('app version routes', () => {
 
     const duplicate = await app.request('/api/app/version/publish', {
       method: 'POST',
-      headers: { ...headers, Authorization: 'Bearer route-test-token' },
+      headers: { ...headers, Authorization: `Bearer ${STRONG_TOKEN}` },
       body: bytes,
     });
     expect(duplicate.status).toBe(409);
   });
 
-  test('publish allows a >1 MB APK from CI token but keeps users on the 1 MB cap', async () => {
+  test('publish is disabled when the configured token is missing or weak', async () => {
+    const app = await makeApp();
+    const bytes = makeApk();
+    const headers = {
+      'Content-Type': 'application/vnd.android.package-archive',
+      Authorization: `Bearer ${STRONG_TOKEN}`,
+      'X-Release-Version': '2.0.0',
+      'X-Release-Code': '8',
+      'X-Release-Sha256': sha256Hex(bytes),
+    };
+
+    process.env.ANDROID_RELEASE_TOKEN = '';
+    const missing = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers,
+      body: bytes,
+    });
+    expect(missing.status).toBe(503);
+
+    process.env.ANDROID_RELEASE_TOKEN = 'route-test-token';
+    const weak = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers,
+      body: bytes,
+    });
+    expect(weak.status).toBe(503);
+    expect(await store.readActive()).toBeNull();
+  });
+
+  test('publish rejects non-APK content types and unsafe version metadata', async () => {
+    const app = await makeApp();
+    const bytes = makeApk();
+    const digest = sha256Hex(bytes);
+
+    const json = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${STRONG_TOKEN}`,
+        'Content-Type': 'application/json',
+        'X-Release-Version': '2.0.0',
+        'X-Release-Code': '9',
+        'X-Release-Sha256': digest,
+      },
+      body: JSON.stringify({ file: 'not-an-apk' }),
+    });
+    expect(json.status).toBe(415);
+
+    const traversal = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${STRONG_TOKEN}`,
+        'Content-Type': 'application/vnd.android.package-archive',
+        'X-Release-Version': '../../evil',
+        'X-Release-Code': '9',
+        'X-Release-Sha256': digest,
+      },
+      body: bytes,
+    });
+    expect(traversal.status).toBe(400);
+    expect(await store.readActive()).toBeNull();
+  });
+
+  test('enforces the dedicated publish size limit only after authentication', async () => {
+    const app = await makeApp({ maxPublishBytes: 1_024 });
+    const large = makeApk('AndroidManifest.xml', 2_048);
+    const headers = {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'X-Release-Version': '3.0.0',
+      'X-Release-Code': '21',
+      'X-Release-Sha256': sha256Hex(large),
+    };
+
+    const noToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers,
+      body: large,
+    });
+    expect(noToken.status).toBe(401);
+
+    const wrongToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...headers, Authorization: `Bearer ${OTHER_STRONG_TOKEN}` },
+      body: large,
+    });
+    expect(wrongToken.status).toBe(401);
+
+    const tooLarge = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...headers, Authorization: `Bearer ${STRONG_TOKEN}` },
+      body: large,
+    });
+    expect(tooLarge.status).toBe(413);
+    expect(await store.readActive()).toBeNull();
+  });
+
+  test('rotating the token takes effect without a restart', async () => {
+    const app = await makeApp();
+    const first = makeApk('AndroidManifest.xml', 2_048);
+    const firstHeaders = {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'X-Release-Version': '1.0.0',
+      'X-Release-Code': '30',
+      'X-Release-Sha256': sha256Hex(first),
+    };
+    const published = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...firstHeaders, Authorization: `Bearer ${STRONG_TOKEN}` },
+      body: first,
+    });
+    expect(published.status).toBe(201);
+
+    process.env.ANDROID_RELEASE_TOKEN = OTHER_STRONG_TOKEN;
+    const next = makeApk('AndroidManifest.xml', 2_200);
+    const nextHeaders = {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'X-Release-Version': '1.1.0',
+      'X-Release-Code': '31',
+      'X-Release-Sha256': sha256Hex(next),
+    };
+
+    const oldToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...nextHeaders, Authorization: `Bearer ${STRONG_TOKEN}` },
+      body: next,
+    });
+    expect(oldToken.status).toBe(401);
+
+    const rotated = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...nextHeaders, Authorization: `Bearer ${OTHER_STRONG_TOKEN}` },
+      body: next,
+    });
+    expect(rotated.status).toBe(201);
+  });
+
+  test('publish allows a >1 MB APK only after token auth, while other API bodies stay capped', async () => {
     const app = await makeApp();
     // >1 MB: the generic JSON cap (1,000,000 bytes) would drop this build.
     const large = makeApk('AndroidManifest.xml', 1_200_000);
@@ -310,11 +507,18 @@ describe('app version routes', () => {
       headers,
       body: large,
     });
-    expect(noToken.status).toBe(413);
+    expect(noToken.status).toBe(401);
+
+    const wrongToken = await app.request('/api/app/version/publish', {
+      method: 'POST',
+      headers: { ...headers, Authorization: `Bearer ${OTHER_STRONG_TOKEN}` },
+      body: large,
+    });
+    expect(wrongToken.status).toBe(401);
 
     const ok = await app.request('/api/app/version/publish', {
       method: 'POST',
-      headers: { ...headers, Authorization: 'Bearer route-test-token' },
+      headers: { ...headers, Authorization: `Bearer ${STRONG_TOKEN}` },
       body: large,
     });
     expect(ok.status).toBe(201);

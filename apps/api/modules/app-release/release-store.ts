@@ -1,6 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
-import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { assertValidApk, InvalidApkError } from './apk-archive';
 import {
@@ -83,10 +93,16 @@ export class AndroidReleaseStore {
     this.now = options.now ?? (() => new Date());
   }
 
-  /** Ensures the release directories exist with owner-only write access. */
+  /** Ensures the release directories exist with owner-only access (0700). */
   async init(): Promise<void> {
-    await mkdir(this.apkDir, { recursive: true, mode: 0o750 });
-    await mkdir(this.tempDir, { recursive: true, mode: 0o750 });
+    await mkdir(this.rootDir, { recursive: true, mode: 0o700 });
+    await mkdir(this.apkDir, { recursive: true, mode: 0o700 });
+    await mkdir(this.tempDir, { recursive: true, mode: 0o700 });
+    // mkdir modes are filtered by umask and do not touch existing directories;
+    // chmod makes the minimum permissions explicit on both paths.
+    await chmod(this.rootDir, 0o700);
+    await chmod(this.apkDir, 0o700);
+    await chmod(this.tempDir, 0o700);
   }
 
   /** Active metadata, or null when no valid release is published yet. */
@@ -311,7 +327,7 @@ export class AndroidReleaseStore {
   }
 
   private async writeUpload(path: string, input: PublishReleaseInput): Promise<number> {
-    const handle = await open(path, 'w', 0o640);
+    const handle = await open(path, 'w', 0o600);
     let size = 0;
 
     try {
@@ -348,7 +364,7 @@ export class AndroidReleaseStore {
   /** Writes metadata beside the release and renames it into place atomically. */
   private async commitMetadata(metadata: AndroidReleaseMetadata): Promise<void> {
     const tempPath = join(this.tempDir, `${randomUUID()}.json`);
-    await writeFile(tempPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o640 });
+    await writeFile(tempPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
     await rename(tempPath, this.metadataPath);
   }
 
