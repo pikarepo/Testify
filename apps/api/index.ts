@@ -93,15 +93,6 @@ app.get('/health', (c) =>
   }),
 );
 
-// Server confirmation for the mobile app's URL setup screen. The app sends
-// this request directly to the NEW URL the user typed (never to the old
-// saved URL) and saves that URL only when this answer is exact. Public on
-// purpose: it exposes no data and no secrets, and setup retries must not be
-// throttled by the API rate-limit buckets registered below.
-app.get('/api/server/check', (c) =>
-  c.json({ success: true, data: { ok: true, service: 'go-quiz-api' } }),
-);
-
 // Auth and API buckets are separate; the stricter auth bucket runs first.
 // The enabled flag and values come from the admin settings cache so dashboard
 // changes take effect without a restart.

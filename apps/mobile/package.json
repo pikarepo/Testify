@@ -22,6 +22,7 @@
     "expo": "~56.0.4",
     "expo-application": "~56.0.3",
     "expo-constants": "~56.0.27",
+    "expo-document-picker": "~56.0.4",
     "expo-file-system": "~56.0.11",
     "expo-font": "~56.0.7",
     "expo-intent-launcher": "~56.0.4",

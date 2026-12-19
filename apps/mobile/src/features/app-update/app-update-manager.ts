@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from 'app-frontend';
 import * as Application from 'expo-application';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -10,9 +11,7 @@ import {
   type ReleaseMetadata,
   type UpdateDecision,
 } from '@/lib/app-update-logic';
-import type { ServerConfig } from '@/lib/server-config';
-import { updateCheckUrl, updateDownloadUrl } from '@/lib/server-config';
-import { readUpdatesEnabled } from '@/lib/server-config-storage';
+import { readUpdatesEnabled } from '@/lib/app-update-settings';
 import { decodeBase64ToBytes, Sha256 } from '@/lib/sha256';
 
 /**
@@ -111,20 +110,12 @@ export function currentVersionLabel(): string {
   return code === null ? name : `${name} (${code})`;
 }
 
-let serverConfigLoader: (() => ServerConfig | null) | null = null;
-
-/**
- * Registers how to read the effective config. Called at startup (adapter
- * registration) so the storage module stays the single source of truth;
- * Settings saves take effect on the next check without any cache to stale.
- */
-export function setServerConfigLoader(loader: () => ServerConfig | null): void {
-  serverConfigLoader = loader;
+function updateCheckUrl(apiBaseUrl: string, versionCode: number): string {
+  return `${apiBaseUrl}/app/version/check?versionCode=${versionCode}`;
 }
 
-/** Effective update-server config, or null before registration ran. */
-function effectiveConfig(): ServerConfig | null {
-  return serverConfigLoader?.() ?? null;
+function updateDownloadUrl(apiBaseUrl: string): string {
+  return `${apiBaseUrl}/app/version/download`;
 }
 
 function isAndroid(): boolean {
@@ -162,9 +153,9 @@ export async function checkForUpdates(options: { manual?: boolean } = {}): Promi
     return 'none';
   }
 
-  const config = effectiveConfig();
+  const apiBaseUrl = getApiBaseUrl();
   const currentCode = state.currentVersionCode ?? parseCurrentVersionCode();
-  if (!config || currentCode === null) {
+  if (!apiBaseUrl || currentCode === null) {
     if (manual) {
       setState({ phase: 'error', manual, message: 'The running app version is unknown.' });
     }
@@ -174,7 +165,7 @@ export async function checkForUpdates(options: { manual?: boolean } = {}): Promi
   setState({ phase: 'checking', manual, message: null, progress: 0 });
 
   try {
-    const response = await fetch(updateCheckUrl(config, currentCode), {
+    const response = await fetch(updateCheckUrl(apiBaseUrl, currentCode), {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) throw new Error(`Update server answered HTTP ${response.status}.`);
@@ -239,11 +230,11 @@ export function downloadUpdate(): Promise<string> {
   if (activeDownload) return activeDownload;
 
   const release = state.release;
-  const config = effectiveConfig();
+  const apiBaseUrl = getApiBaseUrl();
   if (!release) return Promise.reject(new Error('No update was found. Run a check first.'));
-  if (!config) return Promise.reject(new Error('No update server is configured.'));
+  if (!apiBaseUrl) return Promise.reject(new Error('No update server is configured.'));
 
-  const promise = runDownload(release, updateDownloadUrl(config));
+  const promise = runDownload(release, updateDownloadUrl(apiBaseUrl));
   activeDownload = promise;
   promise
     .catch(() => undefined)

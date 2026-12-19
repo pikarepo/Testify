@@ -21,8 +21,8 @@ export class SubmissionService {
     options?: HttpRequestOptions,
   ): Promise<PaperSubmissionPage> {
     const form = new FormData();
-    form.set('file', file);
-    if (password) form.set('password', password);
+    form.append('file', file);
+    if (password) form.append('password', password);
     return http.upload<PaperSubmissionPage>(
       `/submissions/assignments/${encodeURIComponent(assignmentId)}/pages`,
       form,
@@ -44,8 +44,8 @@ export class SubmissionService {
     options?: HttpRequestOptions,
   ): Promise<PaperSubmission> {
     const form = new FormData();
-    form.set('file', file);
-    if (password) form.set('password', password);
+    form.append('file', file);
+    if (password) form.append('password', password);
     return http.upload<PaperSubmission>(
       `/submissions/assignments/${encodeURIComponent(assignmentId)}/file`,
       form,

@@ -219,12 +219,11 @@ One-time setup:
   is below the release's `minimumSupportedVersionCode`, the prompt is marked
   required and cannot be dismissed.
 
-Setup values the user can change on-device (Settings → Server): the API URL
-(includes `/api`), Auth URL, and Update URL origins. They persist on the
-device (`go-quiz:server-config`), apply immediately, and survive restarts —
-a domain change needs no rebuild. Auto-detection: changing the API URL moves
-Auth/Update with it unless they were set separately. Reset returns to the
-URLs baked into the installed build (`EXPO_PUBLIC_API_URL`).
+The API, auth and update base URL come from `EXPO_PUBLIC_API_URL` (set in
+`apps/mobile/.env` for local builds and in the Android workflow for CI
+builds). It is inlined at build time and is the single base URL for login,
+data and update checks; changing the server domain requires a new build.
+There is no on-device server URL setting.
 
 ### Android permissions
 
