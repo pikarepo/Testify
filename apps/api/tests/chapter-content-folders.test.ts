@@ -1,9 +1,22 @@
-import { describe, expect, spyOn, test } from 'bun:test';
+import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { Hono } from 'hono';
 import { registerErrorHandler } from '../errors/error-handler';
-import { authPort } from '../modules/auth/infrastructure/better-auth.provider';
 import { CatalogAppService } from '../modules/catalog/application/catalog.app.service';
-import { createCatalogRoutes } from '../modules/catalog/presentation/catalog.routes';
+
+// Keep this unit test independent of the real Better Auth provider, which
+// would otherwise hit the database. Mocking the module (instead of spying on
+// the shared singleton) avoids cross-test interference under parallel runs.
+mock.module('../modules/auth/infrastructure/better-auth.provider', () => ({
+  authPort: {
+    getSession: async () => null,
+    getSessionByToken: async () => null,
+    revokeSession: async () => {},
+  },
+  getAuth: () => ({}),
+  auth: {},
+}));
+
+const { createCatalogRoutes } = await import('../modules/catalog/presentation/catalog.routes');
 
 const CHAPTER_ONE = '11111111-1111-4111-8111-111111111111';
 const CHAPTER_TWO = '22222222-2222-4222-8222-222222222222';
@@ -138,37 +151,32 @@ describe('chapter content folder routes', () => {
   });
 
   test('guests cannot list folders or change folder structure', async () => {
-    const sessionSpy = spyOn(authPort, 'getSession').mockResolvedValue(null);
-    try {
-      const app = new Hono();
-      app.route('/api/catalog', createCatalogRoutes({} as never));
-      registerErrorHandler(app);
+    const app = new Hono();
+    app.route('/api/catalog', createCatalogRoutes({} as never));
+    registerErrorHandler(app);
 
-      const list = await app.request(
-        `http://localhost/api/catalog/chapters/${CHAPTER_ONE}/content/folders`,
-      );
-      expect(list.status).toBe(403);
+    const list = await app.request(
+      `http://localhost/api/catalog/chapters/${CHAPTER_ONE}/content/folders`,
+    );
+    expect(list.status).toBe(403);
 
-      const requests: Array<{ method: string; path: string; body?: unknown }> = [
-        {
-          method: 'POST',
-          path: `/chapters/${CHAPTER_ONE}/content/folders`,
-          body: { name: 'Week 1' },
-        },
-        { method: 'PATCH', path: `/content/folders/${FOLDER_ONE}`, body: { name: 'Renamed' } },
-        { method: 'DELETE', path: `/content/folders/${FOLDER_ONE}` },
-        { method: 'PATCH', path: `/content/${CONTENT_ONE}/folder`, body: { folderId: null } },
-      ];
-      for (const request of requests) {
-        const response = await app.request(`http://localhost/api/catalog${request.path}`, {
-          method: request.method,
-          headers: request.body ? { 'Content-Type': 'application/json' } : undefined,
-          body: request.body ? JSON.stringify(request.body) : undefined,
-        });
-        expect(response.status).toBe(401);
-      }
-    } finally {
-      sessionSpy.mockRestore();
+    const requests: Array<{ method: string; path: string; body?: unknown }> = [
+      {
+        method: 'POST',
+        path: `/chapters/${CHAPTER_ONE}/content/folders`,
+        body: { name: 'Week 1' },
+      },
+      { method: 'PATCH', path: `/content/folders/${FOLDER_ONE}`, body: { name: 'Renamed' } },
+      { method: 'DELETE', path: `/content/folders/${FOLDER_ONE}` },
+      { method: 'PATCH', path: `/content/${CONTENT_ONE}/folder`, body: { folderId: null } },
+    ];
+    for (const request of requests) {
+      const response = await app.request(`http://localhost/api/catalog${request.path}`, {
+        method: request.method,
+        headers: request.body ? { 'Content-Type': 'application/json' } : undefined,
+        body: request.body ? JSON.stringify(request.body) : undefined,
+      });
+      expect(response.status).toBe(401);
     }
   });
 });
