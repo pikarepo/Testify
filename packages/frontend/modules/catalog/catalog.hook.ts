@@ -134,6 +134,16 @@ export function useChapterContent(chapterId?: Id) {
   });
 }
 
+export function useChapterContentFolders(chapterId?: Id) {
+  const id = chapterId ?? '';
+  return useQuery({
+    queryKey: [...CATALOG_QUERY_KEY, 'content-folders', id],
+    queryFn: ({ signal }) => catalogService.listFolders(id, { signal }),
+    enabled: Boolean(id),
+    staleTime: 1000 * 30,
+  });
+}
+
 /** Content mutations refresh every `useChapterContent` query, including ZIPs. */
 const invalidateChapterContent = (client: ReturnType<typeof useQueryClient>) =>
   client.invalidateQueries({ queryKey: [...CATALOG_QUERY_KEY, 'content'] });

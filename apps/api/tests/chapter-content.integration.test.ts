@@ -28,6 +28,7 @@ let adminToken = '';
 let student: User | undefined;
 let chapterId = '';
 const createdContentIds: string[] = [];
+const createdFolderIds: string[] = [];
 
 beforeAll(async () => {
   if (!liveContentTests || !integrationConfigured) return;
@@ -75,6 +76,12 @@ afterAll(async () => {
       () => {},
     );
   }
+  for (const id of createdFolderIds) {
+    await apiCall(`/api/catalog/content/folders/${id}`, {
+      token: adminToken,
+      method: 'DELETE',
+    }).catch(() => {});
+  }
   if (student) await deleteUser(student.id).catch(() => {});
 });
 
@@ -84,6 +91,11 @@ describe('chapter content routes', () => {
     const registered = routes.routes.map((route) => `${route.method} ${route.path}`);
     expect(registered).toContain('POST /chapters/:id/content/zip');
     expect(registered).toContain('GET /content/:id/download');
+    expect(registered).toContain('GET /chapters/:id/content/folders');
+    expect(registered).toContain('POST /chapters/:id/content/folders');
+    expect(registered).toContain('PATCH /content/folders/:id');
+    expect(registered).toContain('DELETE /content/folders/:id');
+    expect(registered).toContain('PATCH /content/:id/folder');
   });
 });
 
@@ -146,6 +158,78 @@ describe.skipIf(!liveContentTests || !integrationConfigured)(
       // Class content is gated by class access, not just sign-in: a guest with
       // no verified enrollment code gets 403.
       expect(anonymous.status).toBe(403);
+    });
+
+    test('admin can create folders, file content inside them, move and delete them', async () => {
+      if (!ready) return;
+      const stamp = crypto.randomUUID().slice(0, 8);
+      const folderResponse = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+        token: adminToken,
+        method: 'POST',
+        body: { name: `Week ${stamp}` },
+      });
+      expect(folderResponse.status).toBe(201);
+      const folder = unwrap<any>(folderResponse);
+      createdFolderIds.push(folder.id);
+
+      const duplicate = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+        token: adminToken,
+        method: 'POST',
+        body: { name: `week ${stamp}` },
+      });
+      expect(duplicate.status).toBe(409);
+
+      const linkResponse = await apiCall(`/api/catalog/chapters/${chapterId}/content/link`, {
+        token: adminToken,
+        method: 'POST',
+        body: {
+          title: `Folder note ${stamp}`,
+          kind: 'note',
+          folderId: folder.id,
+        },
+      });
+      expect(linkResponse.status).toBe(201);
+      const link = unwrap<any>(linkResponse);
+      createdContentIds.push(link.id);
+      expect(link.folderId).toBe(folder.id);
+
+      const folders = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+        token: adminToken,
+      });
+      expect(folders.status).toBe(200);
+      expect(unwrap<any[]>(folders).some((item) => item.id === folder.id)).toBe(true);
+
+      const renamed = await apiCall(`/api/catalog/content/folders/${folder.id}`, {
+        token: adminToken,
+        method: 'PATCH',
+        body: { name: `Renamed ${stamp}` },
+      });
+      expect(renamed.status).toBe(200);
+      expect(unwrap<any>(renamed).name).toBe(`Renamed ${stamp}`);
+
+      const moved = await apiCall(`/api/catalog/content/${link.id}/folder`, {
+        token: adminToken,
+        method: 'PATCH',
+        body: { folderId: null },
+      });
+      expect(moved.status).toBe(200);
+      expect(unwrap<any>(moved).folderId).toBeNull();
+
+      const removed = await apiCall(`/api/catalog/content/folders/${folder.id}`, {
+        token: adminToken,
+        method: 'DELETE',
+      });
+      expect(removed.status).toBe(204);
+      createdFolderIds.pop();
+
+      if (student) {
+        const forbidden = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+          token: student.token,
+          method: 'POST',
+          body: { name: `Student ${stamp}` },
+        });
+        expect(forbidden.status).toBe(403);
+      }
     });
 
     test('zip uploads reject an invalid MIME type', async () => {

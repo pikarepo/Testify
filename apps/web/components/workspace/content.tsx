@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useSubjectTree } from 'app-frontend';
-import type { ChapterContent } from 'app-shared';
+import type { ChapterContent, ChapterContentFolder } from 'app-shared';
 import {
   BookOpen,
   Check,
@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileArchive,
   FileText,
+  Folder,
   FolderDown,
   ImageIcon,
   Layers3,
@@ -109,6 +110,72 @@ function ContentLinks({
         })}
       </div>
       {error && <p className="text-fluid-2xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+function ChapterContentGroups({
+  contents,
+  folders,
+  saveOffline,
+}: {
+  contents: ChapterContent[];
+  folders: ChapterContentFolder[];
+  saveOffline: boolean;
+}) {
+  if (folders.length === 0) {
+    return <ContentLinks contents={contents} saveOffline={saveOffline} />;
+  }
+  const rootContents = contents.filter((content) => !content.folderId);
+  return (
+    <div className="space-y-2.5">
+      {folders.map((folder) => {
+        const items = contents.filter((content) => content.folderId === folder.id);
+        const suffix = items.length === 1 ? '' : 's';
+        return (
+          <section
+            key={folder.id}
+            className="min-w-0 rounded-xl border border-border/60 bg-surface-muted/40 p-2.5"
+          >
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Folder className="size-3.5 shrink-0 text-primary" aria-hidden />
+                <span dir="auto" className="truncate text-fluid-xs font-medium">
+                  {folder.name}
+                </span>
+              </span>
+              <StatusPill tone={items.length ? 'primary' : 'neutral'}>
+                {items.length} file{suffix}
+              </StatusPill>
+            </div>
+            {items.length > 0 ? (
+              <div className="mt-2">
+                <ContentLinks contents={items} saveOffline={saveOffline} />
+              </div>
+            ) : (
+              <p className="mt-1.5 text-fluid-2xs text-muted-foreground">
+                No files in this folder yet.
+              </p>
+            )}
+          </section>
+        );
+      })}
+      {rootContents.length > 0 && (
+        <section className="min-w-0 rounded-xl border border-border/60 bg-surface-muted/40 p-2.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Layers3 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="text-fluid-xs font-medium">Chapter files</span>
+            </span>
+            <StatusPill tone="neutral">
+              {rootContents.length} file{rootContents.length === 1 ? '' : 's'} at root
+            </StatusPill>
+          </div>
+          <div className="mt-2">
+            <ContentLinks contents={rootContents} saveOffline={saveOffline} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -316,7 +383,11 @@ export function ContentPage() {
                   {/* Downloads stay visible; only the long topic list is folded away. */}
                   {chapter.contents.length > 0 ? (
                     <div className="mt-3">
-                      <ContentLinks contents={chapter.contents} saveOffline={access.isGuest} />
+                      <ChapterContentGroups
+                        contents={chapter.contents}
+                        folders={chapter.folders ?? []}
+                        saveOffline={access.isGuest}
+                      />
                     </div>
                   ) : (
                     <p className="t-meta mt-2 text-muted-foreground">No files for this chapter.</p>

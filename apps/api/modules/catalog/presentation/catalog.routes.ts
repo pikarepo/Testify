@@ -49,6 +49,12 @@ export function createCatalogRoutes(controller: CatalogController) {
     classAccessMiddleware,
     controller.listContent,
   );
+  routes.get(
+    '/chapters/:id/content/folders',
+    optionalAuthMiddleware,
+    classAccessMiddleware,
+    controller.listFolders,
+  );
   routes.get('/content/signed', optionalAuthMiddleware, controller.signedContent);
   routes.get(
     '/content/:id/download',
@@ -171,6 +177,15 @@ export function createCatalogRoutes(controller: CatalogController) {
     adminMiddleware,
     controller.createLinkContent,
   );
+  routes.post(
+    '/chapters/:id/content/folders',
+    authMiddleware,
+    adminMiddleware,
+    controller.createFolder,
+  );
+  routes.patch('/content/folders/:id', authMiddleware, adminMiddleware, controller.updateFolder);
+  routes.delete('/content/folders/:id', authMiddleware, adminMiddleware, controller.deleteFolder);
+  routes.patch('/content/:id/folder', authMiddleware, adminMiddleware, controller.moveContent);
   routes.delete('/content/:id', authMiddleware, adminMiddleware, controller.deleteContent);
 
   routes.get('/assignments', authMiddleware, adminMiddleware, controller.listAssignments);

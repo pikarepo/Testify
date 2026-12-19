@@ -439,20 +439,29 @@ export class CatalogAppService {
     await contentStorage.remove(existing.path);
   }
 
-  async listContents(chapterId: Id, profile?: ProfileSnapshot): Promise<ChapterContent[]> {
-    let allowedChapters: string[] | undefined;
-    if (profile && profile.role !== 'admin') {
-      const chapters = await this.allowedChapters(await this.studentCatalogScope(profile));
-      allowedChapters = [...chapters.map((chapter) => chapter.id)];
-      if (!allowedChapters.includes(chapterId)) {
-        throw new NotFoundError('Chapter content not found.');
-      }
+  /** Student callers only see chapters in their class scope; admins see all. */
+  private async readScopeChapters(
+    chapterId: Id,
+    profile?: ProfileSnapshot,
+    missingMessage = 'Chapter content not found.',
+  ): Promise<string[] | undefined> {
+    if (!profile || profile.role === 'admin') return undefined;
+    const chapters = await this.allowedChapters(await this.studentCatalogScope(profile));
+    const allowed = [...chapters.map((chapter) => chapter.id)];
+    if (!allowed.includes(chapterId)) {
+      throw new NotFoundError(missingMessage);
     }
+    return allowed;
+  }
+
+  async listContents(chapterId: Id, profile?: ProfileSnapshot): Promise<ChapterContent[]> {
+    const allowedChapters = await this.readScopeChapters(chapterId, profile);
     const rows = await this.repository.listContents(chapterId, allowedChapters);
     return Promise.all(
       rows.map(async (row) => ({
         id: row.id,
         chapterId: row.chapterId,
+        folderId: row.folderId,
         title: row.title,
         kind: row.kind,
         url: (await contentStorage.signedUrl(row.storagePath)) ?? row.url,
@@ -463,13 +472,60 @@ export class CatalogAppService {
     );
   }
 
+  listFolders(chapterId: Id, profile?: ProfileSnapshot) {
+    return this.readScopeChapters(chapterId, profile, 'Chapter content not found.').then(
+      (allowedChapters) => this.repository.listFolders(chapterId, allowedChapters),
+    );
+  }
+
+  async createFolder(chapterId: Id, name: string) {
+    const chapter = await this.repository.findChapter(chapterId);
+    if (!chapter) throw new NotFoundError('Chapter not found.');
+    return this.repository.createFolder({ chapterId, name });
+  }
+
+  async updateFolder(id: Id, name: string) {
+    const existing = await this.repository.findFolder(id);
+    if (!existing) throw new NotFoundError('Content folder not found.');
+    return this.repository.updateFolder(id, name);
+  }
+
+  async deleteFolder(id: Id): Promise<void> {
+    const existing = await this.repository.findFolder(id);
+    if (!existing) throw new NotFoundError('Content folder not found.');
+    await this.repository.deleteFolder(id);
+  }
+
+  /** A file can only move to a folder that belongs to the same chapter. */
+  private async resolveFolderForChapter(
+    chapterId: Id,
+    folderId: string | null | undefined,
+  ): Promise<string | null> {
+    if (!folderId) return null;
+    const folder = await this.repository.findFolder(folderId);
+    if (!folder || folder.chapterId !== chapterId) {
+      throw new NotFoundError('Content folder not found in this chapter.');
+    }
+    return folder.id;
+  }
+
+  async moveContent(id: Id, folderId: string | null): Promise<ChapterContent> {
+    const existing = await this.repository.findContent(id);
+    if (!existing) throw new NotFoundError('Chapter content not found.');
+    const targetFolderId = await this.resolveFolderForChapter(existing.chapterId, folderId);
+    const moved = await this.repository.moveContent(id, targetFolderId);
+    if (!moved) throw new NotFoundError('Chapter content not found.');
+    return moved;
+  }
+
   async createPdfContent(
     chapterId: Id,
     title: string,
     file: File,
     uploadedBy: string,
+    folderId?: string,
   ): Promise<ChapterContent> {
-    return this.createFileContent(chapterId, title, uploadedBy, 'pdf', () =>
+    return this.createFileContent(chapterId, title, uploadedBy, 'pdf', folderId, () =>
       contentStorage.uploadPdf(chapterId, file),
     );
   }
@@ -479,8 +535,9 @@ export class CatalogAppService {
     title: string,
     file: File,
     uploadedBy: string,
+    folderId?: string,
   ): Promise<ChapterContent> {
-    return this.createFileContent(chapterId, title, uploadedBy, 'image', () =>
+    return this.createFileContent(chapterId, title, uploadedBy, 'image', folderId, () =>
       contentStorage.uploadImage(chapterId, file),
     );
   }
@@ -491,8 +548,9 @@ export class CatalogAppService {
     file: File,
     uploadedBy: string,
     filename?: string,
+    folderId?: string,
   ): Promise<ChapterContent> {
-    return this.createFileContent(chapterId, title, uploadedBy, 'zip', () =>
+    return this.createFileContent(chapterId, title, uploadedBy, 'zip', folderId, () =>
       contentStorage.uploadZip(chapterId, file, filename),
     );
   }
@@ -503,12 +561,15 @@ export class CatalogAppService {
     title: string,
     uploadedBy: string,
     kind: 'pdf' | 'image' | 'zip',
+    folderId: string | undefined,
     upload: () => Promise<{ path: string; mimeType: string; sizeBytes: number }>,
   ): Promise<ChapterContent> {
+    const targetFolderId = await this.resolveFolderForChapter(chapterId, folderId);
     const uploaded = await upload();
     try {
       return await this.repository.createContent({
         chapterId,
+        folderId: targetFolderId,
         title,
         kind,
         storagePath: uploaded.path,
@@ -598,8 +659,10 @@ export class CatalogAppService {
     title: string;
     kind: 'link' | 'note';
     url?: string;
+    folderId?: string | null;
   }): Promise<ChapterContent> {
-    return this.repository.createContent(input);
+    const targetFolderId = await this.resolveFolderForChapter(input.chapterId, input.folderId);
+    return this.repository.createContent({ ...input, folderId: targetFolderId });
   }
 
   async deleteContent(id: Id): Promise<void> {

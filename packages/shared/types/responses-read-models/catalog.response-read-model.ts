@@ -93,9 +93,17 @@ export interface CatalogQuestion {
   attachmentTitle?: titleType | null;
 }
 
+export interface ChapterContentFolder {
+  id: Id;
+  chapterId: Id;
+  name: string;
+  createdAt: dateTimeType;
+}
+
 export interface ChapterContent {
   id: Id;
   chapterId: Id;
+  folderId: Id | null;
   title: titleType;
   kind: ChapterContentKind;
   url: urlInputType | null;
@@ -161,6 +169,7 @@ export interface SubjectTree {
     CatalogChapter & {
       topics: CatalogTopic[];
       contents: ChapterContent[];
+      folders: ChapterContentFolder[];
     }
   >;
 }

@@ -19,6 +19,7 @@ let studentId = '';
 let chapterId = '';
 let attemptId = '';
 const contentIds: string[] = [];
+const folderIds: string[] = [];
 
 beforeAll(async () => {
   if (!integrationConfigured || !(await apiHealthy())) return;
@@ -50,6 +51,12 @@ afterAll(async () => {
       () => {},
     );
   }
+  for (const id of folderIds) {
+    await apiCall(`/api/catalog/content/folders/${id}`, {
+      token: adminToken,
+      method: 'DELETE',
+    }).catch(() => {});
+  }
   if (attemptId) {
     await dbExec('delete from public.attempts where id = $1::uuid', [attemptId]).catch(() => 0);
   }
@@ -59,11 +66,22 @@ afterAll(async () => {
 });
 
 describe.skipIf(!integrationConfigured)('app end to end', () => {
-  test('PDF upload, listing, signed download, and delete round-trip', async () => {
+  test('PDF upload into a folder, listing, signed download, and delete round-trip', async () => {
     if (!ready) return;
+    const stamp = crypto.randomUUID().slice(0, 8);
+    const folderResponse = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+      token: adminToken,
+      method: 'POST',
+      body: { name: `E2E folder ${stamp}` },
+    });
+    expect(folderResponse.status).toBe(201);
+    const folder = unwrap<any>(folderResponse);
+    folderIds.push(folder.id);
+
     const bytes = new TextEncoder().encode('%PDF-1.7 e2e content');
     const form = new FormData();
-    form.set('title', `E2E notes ${crypto.randomUUID().slice(0, 8)}`);
+    form.set('title', `E2E notes ${stamp}`);
+    form.set('folderId', folder.id);
     form.set('file', new File([bytes], 'notes.pdf', { type: 'application/pdf' }));
 
     const upload = await fetch(
@@ -77,12 +95,19 @@ describe.skipIf(!integrationConfigured)('app end to end', () => {
     expect(upload.status).toBe(201);
     const created = unwrap<any>({ status: upload.status, data: await upload.json() });
     contentIds.push(created.id);
+    expect(created.folderId).toBe(folder.id);
 
     const listed = await apiCall(`/api/catalog/chapters/${chapterId}/content`, {
       token: adminToken,
     });
     const item = unwrap<any[]>(listed).find((row) => row.id === created.id);
     expect(item?.url).toContain('/api/catalog/content/signed?token=');
+    expect(item?.folderId).toBe(folder.id);
+
+    const folders = await apiCall(`/api/catalog/chapters/${chapterId}/content/folders`, {
+      token: adminToken,
+    });
+    expect(unwrap<any[]>(folders).some((row) => row.id === folder.id)).toBe(true);
 
     // The signed URL is served through the web origin (same-origin /api).
     const media = await fetch(item.url);
@@ -96,6 +121,16 @@ describe.skipIf(!integrationConfigured)('app end to end', () => {
     ).toBe(204);
     contentIds.pop();
     expect((await fetch(item.url)).status).toBe(404);
+
+    expect(
+      (
+        await apiCall(`/api/catalog/content/folders/${folder.id}`, {
+          token: adminToken,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    folderIds.pop();
   }, 30_000);
 
   test('a student can start and submit an attempt and get a graded result', async () => {

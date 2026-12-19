@@ -197,6 +197,7 @@ if (firstPassOk) {
   for (const expected of [
     'attempts',
     'attempt_responses',
+    'chapter_content_folders',
     'chapter_contents',
     'chapters',
     'class_subjects',

@@ -163,6 +163,27 @@ export class CatalogRepository {
   listContentsInChapters(chapterIds: readonly string[]) {
     return contents.listContentsInChapters(chapterIds);
   }
+  listFolders(chapterId: Id, allowedChapterIds?: readonly string[]) {
+    return contents.listFolders(chapterId, allowedChapterIds);
+  }
+  listFoldersInChapters(chapterIds: readonly string[]) {
+    return contents.listFoldersInChapters(chapterIds);
+  }
+  createFolder(input: Parameters<typeof contents.createFolder>[0]) {
+    return contents.createFolder(input);
+  }
+  findFolder(id: Id, allowedChapterIds?: readonly string[]) {
+    return contents.findFolder(id, allowedChapterIds);
+  }
+  updateFolder(id: Id, name: string) {
+    return contents.updateFolder(id, name);
+  }
+  deleteFolder(id: Id) {
+    return contents.deleteFolder(id);
+  }
+  moveContent(id: Id, folderId: string | null) {
+    return contents.moveContent(id, folderId);
+  }
   findChaptersByIds(chapterIds: readonly string[]) {
     return chapters.findChaptersByIds(chapterIds);
   }
@@ -187,9 +208,10 @@ export class CatalogRepository {
 
     const chapterRows = await this.listChapters(subjectId);
     const chapterIds = chapterRows.map((chapter) => chapter.id);
-    const [topicRows, contentRows, counts] = await Promise.all([
+    const [topicRows, contentRows, folderRows, counts] = await Promise.all([
       this.listTopics(undefined, subjectId),
       contents.listContentsInChapters(chapterIds),
+      contents.listFoldersInChapters(chapterIds),
       questions
         .countQuestionsBySubject(subjectId)
         .then((value) => value ?? questions.countQuestionsFromRows(subjectId)),
@@ -207,6 +229,7 @@ export class CatalogRepository {
           .map((content) => ({
             id: content.id,
             chapterId: content.chapterId,
+            folderId: content.folderId,
             title: content.title,
             kind: content.kind,
             url: content.url,
@@ -214,6 +237,7 @@ export class CatalogRepository {
             sizeBytes: content.sizeBytes,
             createdAt: content.createdAt,
           })),
+        folders: folderRows.filter((folder) => folder.chapterId === chapter.id),
       })),
     };
   }

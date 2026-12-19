@@ -113,6 +113,7 @@ export function toContent(
   return {
     id: row.id,
     chapterId: row.chapter_id,
+    folderId: row.folder_id ?? null,
     title: row.title,
     kind: resolveContentKind(row),
     storagePath: row.storage_path,

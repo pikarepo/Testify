@@ -137,6 +137,7 @@ const contents: ContentRow[] = [
   {
     id: CONTENT_PHYSICS,
     chapterId: CH_PHYSICS,
+    folderId: null,
     title: 'Class A notes',
     kind: 'pdf',
     url: 'https://example.test/a',
@@ -148,6 +149,7 @@ const contents: ContentRow[] = [
   {
     id: CONTENT_CHEM,
     chapterId: CH_CHEM,
+    folderId: null,
     title: 'Class B secret',
     kind: 'pdf',
     url: 'https://example.test/b',
