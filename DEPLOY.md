@@ -236,29 +236,69 @@ Supabase build. It must:
 - proxy `/` to `http://127.0.0.1:3000`
 - proxy `/api/*` to `http://127.0.0.1:8000` (the Next rewrite also works), with
   a general body limit of `client_max_body_size 64m;` for uploads overall
-- the Android CI publish path needs a higher limit, because the APK is
-  uploaded by GitHub Actions to `POST /api/app/version/publish`. Real app
-  users never call that route. On the VPS vhost, add a dedicated location
-  before the general `/api/*` proxy:
+- keep authentication and normal API limits separate from the APK upload:
+  - `location /api/auth/` keeps `client_max_body_size 1m;` (original auth limit)
+  - `location /api/` keeps the general upload limit, for example
+    `client_max_body_size 64m;`
+  - the Android CI publish path gets its own **exact-match** location, because
+    GitHub Actions uploads the APK to `POST /api/app/version/publish`. Use an
+    exact match (`location =`) so no other path can inherit the higher limit.
+    In the `http { ... }` block add:
 
-  ```nginx
-  location /api/app/version/publish {
-      client_max_body_size 200m;
-      proxy_pass http://127.0.0.1:8000;
-      proxy_request_buffering off;
-      proxy_set_header Host $host;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-      proxy_set_header X-Forwarded-Proto $scheme;
-  }
-  ```
+    ```nginx
+    limit_req_zone $binary_remote_addr zone=apk_publish_req:1m rate=6r/m;
+    limit_conn_zone $binary_remote_addr zone=apk_publish_conn:1m;
+    ```
 
-  Then run `sudo nginx -t && sudo systemctl reload nginx` on the VPS. The
-  API also has a matching publish ceiling (150 MB) for token-bearing CI
-  publish requests only; all other requests keep the strict 1 MB JSON cap.
+    Then add this location before the general `/api/` proxy:
+
+    ```nginx
+    location = /api/app/version/publish {
+        client_max_body_size 200m;
+        client_body_timeout 10m;
+        proxy_request_buffering off;
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 10m;
+        proxy_read_timeout 10m;
+        limit_req zone=apk_publish_req burst=2 nodelay;
+        limit_conn apk_publish_conn 1;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    ```
+
+    Authentication is the API's dedicated `Authorization: Bearer
+    ANDROID_RELEASE_TOKEN`. Do not add the token to Nginx configuration, and do
+    not log request headers. The publish endpoint accepts only an authenticated
+    APK body; the API checks the token before applying its own 150 MB cap, and
+    other API routes keep their normal limit. Only HTTPS is allowed for the
+    publish URL.
+- the frontend `/` location must keep its original body limit; it must never
+  inherit the publish upload limit
 - set `X-Forwarded-For` and `X-Forwarded-Proto`
 - not cache `/api/*` or `/health`
 
-Verify:
+Apply and verify the **effective** configuration on the server:
+
+```bash
+sudo nginx -t
+sudo nginx -T
+sudo systemctl reload nginx
+```
+
+In `sudo nginx -T`, locate the exact `server` and `location` blocks and check:
+`location = /api/app/version/publish` (not a prefix match), its
+`client_max_body_size`, `limit_req`, `limit_conn`, proxy timeouts, and the
+`/api/auth/` + `/api/` + `/` limits. Then run controlled checks against a
+staging/test host with a staging token and a small test artifact: valid
+authenticated upload succeeds, unauthenticated and wrong-token requests are
+rejected, an over-limit upload is rejected, normal API/auth bodies keep their
+original limits, and an ordinary user cannot publish. Do not stress-test
+production.
+
+Verify basic health:
 
 ```bash
 curl -fsS https://go-quiz.duckdns.org/health
@@ -270,12 +310,13 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://go-quiz.duckdns.org/api/auth/
 
 Secrets (Settings → Secrets and variables → Actions → Secrets):
 
-| Secret          | Meaning                                                      |
-| --------------- | ------------------------------------------------------------ |
-| `VPS_HOST`      | server address (unused when `DEPLOY_HOSTS` is set)           |
-| `VPS_USER`      | SSH user                                                     |
-| `VPS_SSH_KEY`   | private key that can run `git`, `bun`, and restart the stack |
-| `VPS_REPO_PATH` | optional; defaults to `/home/abdul/Testify`                  |
+| Secret                  | Meaning                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VPS_HOST`              | server address (unused when `DEPLOY_HOSTS` is set)                                                                                                       |
+| `VPS_USER`              | SSH user                                                                                                                                                 |
+| `VPS_SSH_KEY`           | private key that can run `git`, `bun`, and restart the stack                                                                                             |
+| `VPS_REPO_PATH`         | optional; defaults to `/home/abdul/Testify`                                                                                                              |
+| `ANDROID_RELEASE_TOKEN` | 256-bit random token for `POST /api/app/version/publish`; generate with `openssl rand -base64 32`, set the same value in `apps/api/.env`, never print it |
 
 Variable (optional): `DEPLOY_HOSTS` = JSON array for multiple servers.
 

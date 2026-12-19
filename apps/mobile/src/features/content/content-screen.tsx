@@ -67,6 +67,36 @@ export function ContentScreen() {
   );
   const withFiles = chapters.filter((chapter) => chapter.contents.length > 0).length;
 
+  function renderContent(content: ChapterContent) {
+    const busy = openingId === content.id;
+    const size = formatSize(content.sizeBytes);
+    return (
+      <Pressable
+        key={content.id}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${content.title}`}
+        disabled={busy}
+        onPress={() => void open(content)}
+        className="min-h-11 flex-row items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-2 active:opacity-70"
+      >
+        <Ionicons name={iconFor(content.kind)} size={15} color={colors.primary} />
+        <AppText className="flex-1 text-xs font-medium" numberOfLines={1}>
+          {content.title}
+        </AppText>
+        {size ? (
+          <AppText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
+            {size}
+          </AppText>
+        ) : null}
+        <Ionicons
+          name={busy ? 'hourglass-outline' : 'open-outline'}
+          size={13}
+          color={colors.mutedForeground}
+        />
+      </Pressable>
+    );
+  }
+
   const open = async (content: ChapterContent) => {
     if (!content.url) {
       setError('This file is not available right now. Ask your instructor.');
@@ -204,40 +234,38 @@ export function ContentScreen() {
                   </View>
 
                   {chapter.contents.length > 0 ? (
-                    <View className="mt-2.5 gap-1.5">
-                      {chapter.contents.map((content) => {
-                        const busy = openingId === content.id;
-                        const size = formatSize(content.sizeBytes);
+                    <View className="mt-2.5 gap-2">
+                      {(chapter.folders ?? []).map((folder) => {
+                        const items = chapter.contents.filter(
+                          (content) => content.folderId === folder.id,
+                        );
                         return (
-                          <Pressable
-                            key={content.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Open ${content.title}`}
-                            disabled={busy}
-                            onPress={() => void open(content)}
-                            className="min-h-11 flex-row items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-2 active:opacity-70"
+                          <View
+                            key={folder.id}
+                            className="rounded-lg border border-border bg-surface-muted/40 p-2"
                           >
-                            <Ionicons
-                              name={iconFor(content.kind)}
-                              size={15}
-                              color={colors.primary}
-                            />
-                            <AppText className="flex-1 text-xs font-medium" numberOfLines={1}>
-                              {content.title}
-                            </AppText>
-                            {size ? (
-                              <AppText variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
-                                {size}
+                            <View className="flex-row items-center gap-1.5">
+                              <Ionicons name="folder-outline" size={14} color={colors.primary} />
+                              <AppText className="flex-1 text-xs font-semibold" numberOfLines={1}>
+                                {folder.name}
                               </AppText>
-                            ) : null}
-                            <Ionicons
-                              name={busy ? 'hourglass-outline' : 'open-outline'}
-                              size={13}
-                              color={colors.mutedForeground}
-                            />
-                          </Pressable>
+                              <AppText variant="caption">{items.length}</AppText>
+                            </View>
+                            {items.length > 0 ? (
+                              <View className="mt-1.5 gap-1.5">
+                                {items.map((content) => renderContent(content))}
+                              </View>
+                            ) : (
+                              <AppText variant="caption" className="mt-1">
+                                No files in this folder.
+                              </AppText>
+                            )}
+                          </View>
                         );
                       })}
+                      {chapter.contents
+                        .filter((content) => !content.folderId)
+                        .map((content) => renderContent(content))}
                     </View>
                   ) : (
                     <AppText variant="caption" className="mt-2">

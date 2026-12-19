@@ -10,7 +10,10 @@ import {
   classCreateDto,
   classroomSelectDto,
   classUpdateDto,
+  contentFolderCreateDto,
+  contentFolderUpdateDto,
   contentLinkDto,
+  contentMoveDto,
   idSchema,
   midtermCreateDto,
   midtermListQueryDto,
@@ -58,6 +61,15 @@ function stripContentExtensions(title: string): string {
 /** Store titles without an extension; download headers and the UI add one. */
 function normalizeUploadTitle(title: string): string {
   return stripContentExtensions(title) || 'content';
+}
+
+/** A multipart folder id is optional; an empty value means the chapter root. */
+function formFolderId(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string') throw new BadRequestError('Choose a valid folder.');
+  const parsed = idSchema.safeParse(value);
+  if (!parsed.success) throw new BadRequestError('Choose a valid folder.');
+  return parsed.data;
 }
 
 /** Query/body values may arrive as arrays or comma-separated strings. */
@@ -408,6 +420,32 @@ export class CatalogController extends BaseController<CatalogAppService> {
   listContent = async (c: Context) =>
     this.ok(c, await this.service.listContents(this.param(c, 'id', idSchema), studentProfile(c)));
 
+  listFolders = async (c: Context) =>
+    this.ok(c, await this.service.listFolders(this.param(c, 'id', idSchema), studentProfile(c)));
+
+  createFolder = async (c: Context) => {
+    const chapterId = this.param(c, 'id', idSchema);
+    const input = await this.body(c, contentFolderCreateDto);
+    return this.created(c, await this.service.createFolder(chapterId, input.name));
+  };
+
+  updateFolder = async (c: Context) => {
+    const id = this.param(c, 'id', idSchema);
+    const input = await this.body(c, contentFolderUpdateDto);
+    return this.ok(c, await this.service.updateFolder(id, input.name));
+  };
+
+  deleteFolder = async (c: Context) => {
+    await this.service.deleteFolder(this.param(c, 'id', idSchema));
+    return this.noContent(c);
+  };
+
+  moveContent = async (c: Context) => {
+    const id = this.param(c, 'id', idSchema);
+    const input = await this.body(c, contentMoveDto);
+    return this.ok(c, await this.service.moveContent(id, input.folderId));
+  };
+
   uploadContent = async (c: Context) => {
     const chapterId = this.param(c, 'id', idSchema);
     const form = await c.req.parseBody();
@@ -424,6 +462,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
         normalizeUploadTitle(chosenTitle),
         file,
         c.get('userId'),
+        formFolderId(form.folderId),
       ),
     );
   };
@@ -445,6 +484,7 @@ export class CatalogController extends BaseController<CatalogAppService> {
         file,
         c.get('userId'),
         file.name,
+        formFolderId(form.folderId),
       ),
     );
   };
@@ -570,7 +610,13 @@ export class CatalogController extends BaseController<CatalogAppService> {
       typeof form.title === 'string' && form.title.trim() ? form.title.trim() : file.name;
     return this.created(
       c,
-      await this.service.createImageContent(chapterId, title, file, c.get('userId')),
+      await this.service.createImageContent(
+        chapterId,
+        title,
+        file,
+        c.get('userId'),
+        formFolderId(form.folderId),
+      ),
     );
   };
 }

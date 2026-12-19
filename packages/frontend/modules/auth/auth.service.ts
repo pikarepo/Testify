@@ -43,7 +43,9 @@ function scrubAuthParams(): void {
  * is already in an httpOnly cookie; this verifies it through `/auth/me` and
  * caches only the profile. No token ever appears in the URL or localStorage.
  */
-export async function completeGoogleSignIn(): Promise<AuthResult | null> {
+export async function completeGoogleSignIn(
+  fetchProfile: () => Promise<ProfileSnapshot> = () => http.get<ProfileSnapshot>('/auth/me'),
+): Promise<AuthResult | null> {
   if (typeof window === 'undefined') return null;
 
   const search = new URLSearchParams(window.location.search);
@@ -55,7 +57,7 @@ export async function completeGoogleSignIn(): Promise<AuthResult | null> {
   if (error) throw new Error(error);
   if (marker !== 'google') return null;
 
-  const profile = await http.get<ProfileSnapshot>('/auth/me');
+  const profile = await fetchProfile();
   const result: AuthResult = { profile };
   await authAdapter.setSession(result);
   return result;

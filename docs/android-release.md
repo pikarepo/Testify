@@ -192,15 +192,41 @@ step is skipped and the artifact upload remains the only distribution.
 
 One-time setup:
 
-1. Generate a long random token and add it as the `ANDROID_RELEASE_TOKEN`
-   repository secret. Set the same value as `ANDROID_RELEASE_TOKEN` in the
-   API's production environment.
+1. Generate a 256-bit token with a secure random generator:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   Never use a password, timestamp, UUID alone, or a hand-written string.
+   Add the value as the GitHub Actions **secret** `ANDROID_RELEASE_TOKEN`.
+   Put the same value in `ANDROID_RELEASE_TOKEN` in the API's production
+   environment file. Values under 32 bytes (or malformed) keep publishing
+   disabled with HTTP 503.
 2. Optionally set the `ANDROID_UPDATE_BASE_URL` repository variable (public
-   origin, e.g. `https://api.example.com`). Without it, CI uses the origin
-   of `EXPO_PUBLIC_API_URL`.
-3. Make sure `ANDROID_RELEASE_DIR` points at durable storage in production
-   (the default under `apps/api/.local/` is wiped by ephemeral deploys and
-   would lose the published release).
+   HTTPS origin, e.g. `https://api.example.com`). Without it, CI uses the
+   origin of `EXPO_PUBLIC_API_URL`. The publish URL must use HTTPS.
+3. Make sure `ANDROID_RELEASE_DIR` points at durable storage outside the repo
+   (for example `/var/lib/testify/android-release`), owned by the API service
+   account with mode `0700`; the store enforces `0700` directories and `0600`
+   files. Never expose this directory through Nginx or static file serving.
+   The default under `apps/api/.local/` is for local runs only.
+4. Protect the API environment file (`chmod 600 apps/api/.env`) and serve it
+   only to the API service account. Do not run the web service as the same
+   account that can read the token or write the release directory. Use a
+   restricted deployment account that cannot edit Nginx config, application
+   source, PostgreSQL data, or unrelated system files.
+5. Keep the Nginx upload location exact-match (`location =
+   /api/app/version/publish`), with its own body/timeout/rate limits and no
+   token in Nginx config or logs; see `DEPLOY.md` section 7.
+
+Rotate the token by generating a new 256-bit value, updating both the GitHub
+secret and the server environment variable, then restarting the API. No other
+application authentication changes.
+
+The CI publish step passes the bearer header to `curl` through stdin config,
+so the token never appears in process arguments. Residual copies in memory or
+environment variables are not printed.
 
 ### On-device behaviour
 
@@ -219,12 +245,11 @@ One-time setup:
   is below the release's `minimumSupportedVersionCode`, the prompt is marked
   required and cannot be dismissed.
 
-Setup values the user can change on-device (Settings → Server): the API URL
-(includes `/api`), Auth URL, and Update URL origins. They persist on the
-device (`go-quiz:server-config`), apply immediately, and survive restarts —
-a domain change needs no rebuild. Auto-detection: changing the API URL moves
-Auth/Update with it unless they were set separately. Reset returns to the
-URLs baked into the installed build (`EXPO_PUBLIC_API_URL`).
+The API, auth and update base URL come from `EXPO_PUBLIC_API_URL` (set in
+`apps/mobile/.env` for local builds and in the Android workflow for CI
+builds). It is inlined at build time and is the single base URL for login,
+data and update checks; changing the server domain requires a new build.
+There is no on-device server URL setting.
 
 ### Android permissions
 
@@ -250,10 +275,9 @@ cache file being installed.
 - The device hashes the downloaded APK in memory (base64 decode + pure-TS
   SHA-256). Fine for normal APK sizes; a 150 MB APK needs substantial RAM
   headroom on low-end devices.
-- `authBaseUrl` is stored and used as part of the effective config, but the
-  Google sign-in browser URL is built from the API base URL by the shared
-  frontend package, so in practice auth stays on the API origin. Splitting
-  auth onto a different origin needs a frontend auth-URL override.
+- The API, auth, update and download URLs all use the build-time
+  `EXPO_PUBLIC_API_URL`; splitting update or auth onto another origin needs a
+  new build.
 - Releases are anonymous: anyone who knows the URL can download the APK.
   That matches sideload distribution, but do not treat the download endpoint
   as access-controlled.

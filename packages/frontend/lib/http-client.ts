@@ -192,6 +192,19 @@ async function resolveSessionToken(): Promise<string | null> {
 // when the stored token is still that same token — a request that raced a
 // fresh Google sign-in (sent with the old/no token, resolving after
 // setSession stored the new one) must not wipe the session it just made.
+async function readErrorCode(response: Response): Promise<string | null> {
+  try {
+    const payload: unknown = await response.clone().json();
+    if (!payload || typeof payload !== 'object') return null;
+    const error = (payload as { error?: unknown }).error;
+    if (!error || typeof error !== 'object') return null;
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 async function applyAuthSignals(
   response: Response,
   options: InternalRequestOptions,
@@ -200,8 +213,10 @@ async function applyAuthSignals(
   const useAuth = options.auth !== false;
   // A guest's code can be revoked between requests. Surface that once so the
   // app can ask for a new code instead of showing empty class content forever.
+  // An unrelated 403 (for example a wrong assignment password) must not wipe it.
   if (useAuth && response.status === 403 && !authAdapter.isSignedIn() && getEnrollmentCode()) {
-    emitEnrollmentInvalid();
+    const errorCode = await readErrorCode(response);
+    if (errorCode === 'ENROLLMENT_CODE_INVALID') emitEnrollmentInvalid();
   }
   if (response.status === 401 && useAuth) {
     const currentToken = await resolveSessionToken();

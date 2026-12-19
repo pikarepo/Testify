@@ -72,6 +72,7 @@ export interface QuestionRow {
 export interface ContentRow {
   id: Id;
   chapter_id: string;
+  folder_id: string | null;
   title: string;
   kind: ChapterContent['kind'];
   storage_path: string | null;
@@ -90,7 +91,7 @@ export const TOPIC_COLUMNS = 'id, chapter_id, title, description, position, weig
 export const QUESTION_COLUMNS =
   'id, subject_id, chapter_id, topic_id, prompt, concept, difficulty, type, options, correct_option, position, question_kind, expected_answer, answer_hint';
 export const CONTENT_COLUMNS =
-  'id, chapter_id, title, kind, storage_path, url, mime_type, size_bytes, uploaded_by, created_at';
+  'id, chapter_id, folder_id, title, kind, storage_path, url, mime_type, size_bytes, uploaded_by, created_at';
 
 /** Row-level DTO helpers also need the shared camelCase domain types. */
 export type {

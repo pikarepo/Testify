@@ -4,6 +4,7 @@ import type {
   CatalogQuestion,
   CatalogTopic,
   ChapterContent,
+  ChapterContentFolder,
   ClassRoom,
   DifficultyModeValue,
   expectedAnswerType,
@@ -21,6 +22,8 @@ import type {
 import { type HttpRequestOptions, http } from '../../lib';
 
 type Patch = Record<string, unknown>;
+/** Upload options may also target a chapter content folder. */
+type ContentUploadOptions = HttpRequestOptions & { folderId?: Id | null };
 
 /** Question writes accept the grading fields while staying open to catalog fields. */
 type QuestionPatch = Patch & {
@@ -223,30 +226,65 @@ export class CatalogService {
   listContent(chapterId: Id, options?: HttpRequestOptions): Promise<ChapterContent[]> {
     return http.get<ChapterContent[]>(`/catalog/chapters/${chapterId}/content`, options);
   }
+  listFolders(chapterId: Id, options?: HttpRequestOptions): Promise<ChapterContentFolder[]> {
+    return http.get<ChapterContentFolder[]>(
+      `/catalog/chapters/${chapterId}/content/folders`,
+      options,
+    );
+  }
+  createFolder(chapterId: Id, name: string): Promise<ChapterContentFolder> {
+    return http.post<ChapterContentFolder>(`/catalog/chapters/${chapterId}/content/folders`, {
+      name,
+    });
+  }
+  updateFolder(id: Id, name: string): Promise<ChapterContentFolder> {
+    return http.patch<ChapterContentFolder>(`/catalog/content/folders/${id}`, { name });
+  }
+  deleteFolder(id: Id): Promise<null> {
+    return http.delete<null>(`/catalog/content/folders/${id}`);
+  }
+  moveContent(id: Id, folderId: Id | null): Promise<ChapterContent> {
+    return http.patch<ChapterContent>(`/catalog/content/${id}/folder`, { folderId });
+  }
+  private uploadForm(
+    title: string,
+    file: File,
+    options?: ContentUploadOptions,
+  ): {
+    body: FormData;
+    requestOptions: HttpRequestOptions;
+  } {
+    const { folderId, ...requestOptions } = options ?? {};
+    const body = new FormData();
+    body.set('title', title);
+    body.set('file', file);
+    if (folderId) body.set('folderId', folderId);
+    return { body, requestOptions };
+  }
   uploadPdf(
     chapterId: Id,
     title: titleType,
     file: File,
-    options?: HttpRequestOptions,
+    options?: ContentUploadOptions,
   ): Promise<ChapterContent> {
-    const form = new FormData();
-    form.set('title', title);
-    form.set('file', file);
-    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content`, form, options);
+    const { body, requestOptions } = this.uploadForm(title, file, options);
+    return http.upload<ChapterContent>(
+      `/catalog/chapters/${chapterId}/content`,
+      body,
+      requestOptions,
+    );
   }
   uploadImage(
     chapterId: Id,
     title: titleType,
     file: File,
-    options?: HttpRequestOptions,
+    options?: ContentUploadOptions,
   ): Promise<ChapterContent> {
-    const form = new FormData();
-    form.set('title', title);
-    form.set('file', file);
+    const { body, requestOptions } = this.uploadForm(title, file, options);
     return http.upload<ChapterContent>(
       `/catalog/chapters/${chapterId}/content/image`,
-      form,
-      options,
+      body,
+      requestOptions,
     );
   }
   /** Zip uploads accept (chapterId, file, title?) to match other file uploads. */
@@ -254,12 +292,14 @@ export class CatalogService {
     chapterId: Id,
     file: File,
     title?: titleType,
-    options?: HttpRequestOptions,
+    options?: ContentUploadOptions,
   ): Promise<ChapterContent> {
-    const form = new FormData();
-    form.set('title', title?.trim() || file.name);
-    form.set('file', file);
-    return http.upload<ChapterContent>(`/catalog/chapters/${chapterId}/content/zip`, form, options);
+    const { body, requestOptions } = this.uploadForm(title?.trim() || file.name, file, options);
+    return http.upload<ChapterContent>(
+      `/catalog/chapters/${chapterId}/content/zip`,
+      body,
+      requestOptions,
+    );
   }
   downloadContent(contentId: Id): Promise<Blob> {
     return http.download(`/catalog/content/${contentId}/download`);

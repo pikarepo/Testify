@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
@@ -13,33 +12,22 @@ import {
 import { useAppUpdate } from '@/features/app-update/use-app-update';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { formatBytes } from '@/lib/app-update-logic';
-import {
-  getEffectiveServerConfig,
-  readUpdatesEnabled,
-  saveUpdatesEnabled,
-} from '@/lib/server-config-storage';
-import { ServerUrlForm } from './server-url-form';
+import { readUpdatesEnabled, saveUpdatesEnabled } from '@/lib/app-update-settings';
 
 /**
- * Settings card for app updates and the server URL.
+ * Settings card for app updates.
  *
  * - "Automatic App Updates" switch, default OFF. When ON, the app makes
  *   exactly one update check per startup and never polls.
  * - Manual "Check for updates" always works, regardless of the switch.
- * - One server URL only (API, login, and updates share it). The form in
- *   server-url-form.tsx tests the new URL directly and saves it only after
- *   the new server confirms it. On a URL change here, cached server data
- *   is dropped so old-server rows can never show as new-server data.
+ * - Update URLs come from the build-time API URL (`EXPO_PUBLIC_API_URL`).
  */
 export function AppUpdatesCard() {
   const colors = useThemeColors();
   const update = useAppUpdate();
-  const queryClient = useQueryClient();
   const [autoEnabled, setAutoEnabled] = useState<boolean>(readUpdatesEnabled());
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);
-
-  const currentUrl = getEffectiveServerConfig()?.apiBaseUrl ?? '';
 
   const onToggleAuto = (value: boolean) => {
     setAutoEnabled(value);
@@ -48,14 +36,6 @@ export function AppUpdatesCard() {
       // Turning it on runs the same single startup check immediately, once.
       void checkForUpdates({ manual: true });
     }
-  };
-
-  const onServerUrlChanged = () => {
-    // The http client now points at the new server. Drop every cached
-    // server row (old-server data must not bleed into the new server view),
-    // then refetch against the new URL.
-    queryClient.removeQueries();
-    void queryClient.invalidateQueries();
   };
 
   const onCheckNow = async () => {
@@ -167,15 +147,6 @@ export function AppUpdatesCard() {
             onPress={() => void onInstall()}
           />
         ) : null}
-      </View>
-
-      <View className="mt-4 gap-2">
-        <AppText variant="label">Server</AppText>
-        <AppText variant="caption">
-          One URL for login, data, and updates. It is saved on this device, so a changed server
-          address needs no rebuild.
-        </AppText>
-        <ServerUrlForm initialUrl={currentUrl} onChanged={onServerUrlChanged} />
       </View>
     </Card>
   );

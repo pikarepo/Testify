@@ -5,6 +5,7 @@ import {
   catalogService,
   useCatalogMutation,
   useChapterContent,
+  useChapterContentFolders,
   useChapters,
   useMe,
   useSubjects,
@@ -12,19 +13,24 @@ import {
 import type { ChapterContent, ChapterContentKind, Id } from 'app-shared';
 import {
   AlertCircle,
+  Check,
   Download,
   ExternalLink,
   FileArchive,
   FileText,
+  Folder,
   FolderOpen,
+  FolderPlus,
   Image as ImageIcon,
   LibraryBig,
   Link2,
   LockKeyhole,
+  Pencil,
   RotateCw,
   StickyNote,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/components/toast-provider';
@@ -245,6 +251,10 @@ export function AdminContentManager({
     value: number;
     label: string;
   } | null>(null);
+  const [uploadFolderId, setUploadFolderId] = useState('');
+  const [newFolderName, setNewFolderName] = useState('');
+  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const [prevParams, setPrevParams] = useState({ subjectParam, chapterParam });
 
   // Sync URL/search params into local selection during render (React-supported
@@ -254,6 +264,7 @@ export function AdminContentManager({
     setSubjectId(subjectParam);
     setChapterId(chapterParam);
     setDownloadError('');
+    setUploadFolderId('');
   }
 
   const {
@@ -284,12 +295,23 @@ export function AdminContentManager({
   }
   const selectedChapter = chapters.find((chapter) => chapter.id === chapterId);
   const contentQuery = useChapterContent(isAdmin && chapterId ? chapterId : undefined);
+  const foldersQuery = useChapterContentFolders(isAdmin && chapterId ? chapterId : undefined);
   const contents = contentQuery.data ?? [];
+  const folders = foldersQuery.data ?? [];
+  // Drop a deleted folder from the upload target once the list catches up.
+  if (
+    uploadFolderId &&
+    !foldersQuery.isLoading &&
+    !folders.some((folder) => folder.id === uploadFolderId)
+  ) {
+    setUploadFolderId('');
+  }
   const action = useAdminAction();
 
   const refreshContent = () => {
     setDownloadError('');
     void contentQuery.refetch();
+    void foldersQuery.refetch();
   };
   const uploadFeedback = (message: string) => ({
     onError: (error: unknown) => {
@@ -311,10 +333,12 @@ export function AdminContentManager({
       chapterId: Id;
       title: string;
       file: File;
+      folderId?: Id;
       onProgress?: (loaded: number, total: number) => void;
     }) =>
       catalogService.uploadPdf(input.chapterId, input.title, input.file, {
         onProgress: input.onProgress,
+        folderId: input.folderId,
       }),
   );
   const uploadImage = useCatalogMutation(
@@ -322,10 +346,12 @@ export function AdminContentManager({
       chapterId: Id;
       title: string;
       file: File;
+      folderId?: Id;
       onProgress?: (loaded: number, total: number) => void;
     }) =>
       catalogService.uploadImage(input.chapterId, input.title, input.file, {
         onProgress: input.onProgress,
+        folderId: input.folderId,
       }),
   );
   const uploadZip = useCatalogMutation(
@@ -333,17 +359,29 @@ export function AdminContentManager({
       chapterId: Id;
       file: File;
       title?: string;
+      folderId?: Id;
       onProgress?: (loaded: number, total: number) => void;
     }) =>
       catalogService.uploadZip(input.chapterId, input.file, input.title, {
         onProgress: input.onProgress,
+        folderId: input.folderId,
       }),
   );
   const addLink = useCatalogMutation(
-    (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string }) =>
+    (input: { chapterId: Id; title: string; kind: 'link' | 'note'; url?: string; folderId?: Id }) =>
       catalogService.createLinkContent(input.chapterId, input),
   );
   const removeContent = useCatalogMutation(catalogService.deleteContent);
+  const createFolder = useCatalogMutation((input: { chapterId: Id; name: string }) =>
+    catalogService.createFolder(input.chapterId, input.name),
+  );
+  const renameFolder = useCatalogMutation((input: { id: Id; name: string }) =>
+    catalogService.updateFolder(input.id, input.name),
+  );
+  const deleteFolder = useCatalogMutation(catalogService.deleteFolder);
+  const moveContent = useCatalogMutation((input: { id: Id; folderId: Id | null }) =>
+    catalogService.moveContent(input.id, input.folderId),
+  );
 
   async function download(content: ChapterContent) {
     if (content.kind === 'link' || content.kind === 'note') return;
@@ -374,6 +412,131 @@ export function AdminContentManager({
 
   const uploading =
     uploadPdf.isPending || uploadImage.isPending || uploadZip.isPending || addLink.isPending;
+  const folderMutationPending = createFolder.isPending || renameFolder.isPending;
+  const folderPending = folderMutationPending || deleteFolder.isPending;
+  const selectedFolderName = folders.find((folder) => folder.id === uploadFolderId)?.name;
+  const folderCount = (folderId: Id) =>
+    contents.filter((content) => content.folderId === folderId).length;
+
+  const contentGroups = folders
+    .map((folder) => ({
+      id: folder.id,
+      name: folder.name,
+      items: contents.filter((content) => content.folderId === folder.id),
+    }))
+    .filter((group) => group.items.length > 0);
+  const rootContents = contents.filter((content) => !content.folderId);
+
+  function renderContentRow(content: ChapterContent) {
+    const meta = CONTENT_META[content.kind];
+    const Icon = meta.icon;
+    const isFile = content.kind !== 'link' && content.kind !== 'note';
+    return (
+      <div
+        key={content.id}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-3"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn('grid size-10 shrink-0 place-items-center rounded-xl', meta.iconClass)}
+          >
+            <Icon className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {content.url ? (
+                <a
+                  href={content.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="truncate text-sm font-medium hover:underline"
+                >
+                  {content.title}
+                </a>
+              ) : (
+                <span className="truncate text-sm font-medium">{content.title}</span>
+              )}
+              <Badge variant={meta.variant}>{meta.label}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {formatSize(content.sizeBytes)} · Added {formatDate(content.createdAt)}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {folders.length > 0 && (
+            <select
+              value={content.folderId ?? ''}
+              disabled={moveContent.isPending}
+              aria-label={`Folder for ${content.title}`}
+              title="Move to folder"
+              className={cn(controlClass, 'min-h-10 w-36 py-1 text-xs')}
+              onChange={(event) => {
+                const folderId = event.target.value || null;
+                moveContent.mutate(
+                  { id: content.id, folderId },
+                  {
+                    onError: action.fail,
+                    onSuccess: () => {
+                      refreshContent();
+                      action.done(folderId ? 'Content moved.' : 'Content moved to chapter root.');
+                    },
+                  },
+                );
+              }}
+            >
+              <option value="">No folder</option>
+              {folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {content.url ? (
+            <a
+              href={content.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+            >
+              <ExternalLink className="size-3.5" /> Open
+            </a>
+          ) : (
+            <span className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground">
+              No link
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!isFile || busyId === content.id}
+            title={isFile ? `Download ${content.title}` : 'Only uploaded files can be downloaded'}
+            onClick={() => void download(content)}
+          >
+            <Download /> Download
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            disabled={removeContent.isPending}
+            aria-label={`Delete ${content.title}`}
+            onClick={() =>
+              removeContent.mutate(content.id, {
+                onError: action.fail,
+                onSuccess: () => {
+                  refreshContent();
+                  action.done('Content deleted.');
+                },
+              })
+            }
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -382,7 +545,8 @@ export function AdminContentManager({
           <p className="text-sm text-muted-foreground">Instructor workspace</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Content manager</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Upload PDFs, images and ZIP archives, or add links and notes for each chapter.
+            Upload PDFs, images and ZIP archives, group them in folders, or add links and notes for
+            each chapter.
           </p>
         </div>
         <Badge variant="primary">Administrator</Badge>
@@ -405,6 +569,7 @@ export function AdminContentManager({
               onChange={(event) => {
                 setSubjectId(event.target.value);
                 setChapterId('');
+                setUploadFolderId('');
               }}
             >
               <option value="">{subjectsLoading ? 'Loading subjects…' : 'Select subject'}</option>
@@ -471,7 +636,10 @@ export function AdminContentManager({
                     <button
                       key={chapter.id}
                       type="button"
-                      onClick={() => setChapterId(chapter.id)}
+                      onClick={() => {
+                        setChapterId(chapter.id);
+                        setUploadFolderId('');
+                      }}
                       className={cn(
                         'flex min-h-14 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-sm transition-colors',
                         chapter.id === chapterId
@@ -517,12 +685,29 @@ export function AdminContentManager({
                 <div>
                   <CardTitle>Upload chapter content</CardTitle>
                   <CardDescription>
-                    Adding files to {selectedChapter?.title ?? 'this chapter'}.
+                    Adding files to {selectedChapter?.title ?? 'this chapter'}
+                    {selectedFolderName ? ` · folder “${selectedFolderName}”` : ''}.
                   </CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
+              <label className="block max-w-sm space-y-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Add to folder</span>
+                <select
+                  className={controlClass}
+                  value={uploadFolderId}
+                  onChange={(event) => setUploadFolderId(event.target.value)}
+                >
+                  <option value="">Chapter root (no folder)</option>
+                  {folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <div className="grid gap-3 md:grid-cols-3">
                 <UploadTile
                   label="PDF file"
@@ -534,7 +719,13 @@ export function AdminContentManager({
                     const label = 'Uploading PDF…';
                     setProgressState({ value: 0, label });
                     uploadPdf.mutate(
-                      { chapterId, title: file.name, file, onProgress: progressFor(label) },
+                      {
+                        chapterId,
+                        title: file.name,
+                        file,
+                        folderId: uploadFolderId || undefined,
+                        onProgress: progressFor(label),
+                      },
                       uploadFeedback('PDF uploaded.'),
                     );
                   }}
@@ -549,7 +740,13 @@ export function AdminContentManager({
                     const label = 'Uploading image…';
                     setProgressState({ value: 0, label });
                     uploadImage.mutate(
-                      { chapterId, title: file.name, file, onProgress: progressFor(label) },
+                      {
+                        chapterId,
+                        title: file.name,
+                        file,
+                        folderId: uploadFolderId || undefined,
+                        onProgress: progressFor(label),
+                      },
                       uploadFeedback('Image uploaded.'),
                     );
                   }}
@@ -570,6 +767,7 @@ export function AdminContentManager({
                           chapterId,
                           file: prepared,
                           title: prepared.name,
+                          folderId: uploadFolderId || undefined,
                           onProgress: progressFor(label),
                         },
                         uploadFeedback('ZIP uploaded.'),
@@ -595,6 +793,7 @@ export function AdminContentManager({
                       title: String(form.get('title') ?? ''),
                       kind: String(form.get('kind') ?? 'link') as 'link' | 'note',
                       url: String(form.get('url') ?? '') || undefined,
+                      folderId: uploadFolderId || undefined,
                     },
                     uploadFeedback('Content added.'),
                   );
@@ -612,7 +811,7 @@ export function AdminContentManager({
                 </Button>
               </form>
               <p className="text-xs text-muted-foreground">
-                Files are stored in a private bucket. Signed “Open” links expire after an hour, so
+                Files are stored in private storage. Signed “Open” links expire after an hour, so
                 reopen the page to refresh them.
               </p>
             </CardContent>
@@ -631,12 +830,12 @@ export function AdminContentManager({
                       ? 'Loading content…'
                       : contentQuery.isError
                         ? "Couldn't load content."
-                        : `${contents.length} item${contents.length === 1 ? '' : 's'} in this chapter.`}
+                        : `${contents.length} item${contents.length === 1 ? '' : 's'} · ${folders.length} folder${folders.length === 1 ? '' : 's'}.`}
                   </CardDescription>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               {downloadError && (
                 <div
                   role="alert"
@@ -646,6 +845,190 @@ export function AdminContentManager({
                   <span>{downloadError}</span>
                 </div>
               )}
+
+              <section
+                aria-label="Folders"
+                className="space-y-3 rounded-xl border border-border bg-muted/20 p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Folder className="size-4 text-primary" aria-hidden />
+                    <h3 className="text-sm font-medium">Folders</h3>
+                    <Badge variant="muted" size="sm">
+                      {folders.length}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Use folders to group related files for this chapter.
+                  </p>
+                </div>
+
+                <form
+                  className="flex flex-col gap-2 sm:flex-row"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const name = newFolderName.trim();
+                    if (!name) return;
+                    createFolder.mutate(
+                      { chapterId, name },
+                      {
+                        onError: action.fail,
+                        onSuccess: (folder) => {
+                          setNewFolderName('');
+                          refreshContent();
+                          setUploadFolderId(folder.id);
+                          action.done('Folder created.');
+                        },
+                      },
+                    );
+                  }}
+                >
+                  <input
+                    value={newFolderName}
+                    onChange={(event) => setNewFolderName(event.target.value)}
+                    maxLength={120}
+                    placeholder="New folder name"
+                    aria-label="New folder name"
+                    className={cn(controlClass, 'sm:max-w-xs')}
+                  />
+                  <Button type="submit" size="sm" disabled={folderPending || !newFolderName.trim()}>
+                    <FolderPlus /> Create folder
+                  </Button>
+                </form>
+
+                {foldersQuery.isError ? (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-destructive-soft p-2.5 text-xs text-destructive"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      Couldn&apos;t load folders: {errorMessage(foldersQuery.error)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={foldersQuery.isFetching}
+                      onClick={() => void foldersQuery.refetch()}
+                    >
+                      <RotateCw /> Retry
+                    </Button>
+                  </div>
+                ) : foldersQuery.isLoading ? (
+                  <div className="space-y-2" aria-busy="true">
+                    <Skeleton className="h-10 rounded-lg" />
+                    <Skeleton className="h-10 rounded-lg" />
+                  </div>
+                ) : folders.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No folders yet. Create one above, then upload files into it.
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {folders.map((folder) => (
+                      <li
+                        key={folder.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+                      >
+                        {renamingFolderId === folder.id ? (
+                          <form
+                            className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              const name = renameValue.trim();
+                              if (!name) return;
+                              renameFolder.mutate(
+                                { id: folder.id, name },
+                                {
+                                  onError: action.fail,
+                                  onSuccess: () => {
+                                    setRenamingFolderId(null);
+                                    setRenameValue('');
+                                    refreshContent();
+                                    action.done('Folder renamed.');
+                                  },
+                                },
+                              );
+                            }}
+                          >
+                            <input
+                              value={renameValue}
+                              onChange={(event) => setRenameValue(event.target.value)}
+                              maxLength={120}
+                              aria-label={`Rename folder ${folder.name}`}
+                              className={cn(controlClass, 'min-h-9 min-w-0 flex-1 py-1')}
+                            />
+                            <Button
+                              size="sm"
+                              type="submit"
+                              disabled={folderPending || !renameValue.trim()}
+                            >
+                              <Check /> Save
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              type="button"
+                              onClick={() => {
+                                setRenamingFolderId(null);
+                                setRenameValue('');
+                              }}
+                            >
+                              <X /> Cancel
+                            </Button>
+                          </form>
+                        ) : (
+                          <>
+                            <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                              <Folder className="size-4 shrink-0 text-primary" aria-hidden />
+                              <span className="truncate" dir="auto">
+                                {folder.name}
+                              </span>
+                              <Badge variant="muted" size="sm">
+                                {folderCount(folder.id)}
+                              </Badge>
+                            </span>
+                            <span className="flex shrink-0 items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setRenamingFolderId(folder.id);
+                                  setRenameValue(folder.name);
+                                }}
+                              >
+                                <Pencil className="size-3.5" /> Rename
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={deleteFolder.isPending}
+                                onClick={() => {
+                                  const label = `Delete folder “${folder.name}”? Files inside stay in the chapter root.`;
+                                  if (!window.confirm(label)) return;
+                                  deleteFolder.mutate(folder.id, {
+                                    onError: action.fail,
+                                    onSuccess: () => {
+                                      if (uploadFolderId === folder.id) setUploadFolderId('');
+                                      refreshContent();
+                                      action.done(
+                                        'Folder deleted. Files moved to the chapter root.',
+                                      );
+                                    },
+                                  });
+                                }}
+                              >
+                                <Trash2 className="size-3.5" /> Delete
+                              </Button>
+                            </span>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
               {contentQuery.isError ? (
                 <div
                   role="alert"
@@ -675,94 +1058,40 @@ export function AdminContentManager({
                   </p>
                 </div>
               ) : (
-                contents.map((content) => {
-                  const meta = CONTENT_META[content.kind];
-                  const Icon = meta.icon;
-                  const isFile = content.kind !== 'link' && content.kind !== 'note';
-                  return (
-                    <div
-                      key={content.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3 py-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={cn(
-                            'grid size-10 shrink-0 place-items-center rounded-xl',
-                            meta.iconClass,
-                          )}
-                        >
-                          <Icon className="size-5" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {content.url ? (
-                              <a
-                                href={content.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="truncate text-sm font-medium hover:underline"
-                              >
-                                {content.title}
-                              </a>
-                            ) : (
-                              <span className="truncate text-sm font-medium">{content.title}</span>
-                            )}
-                            <Badge variant={meta.variant}>{meta.label}</Badge>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {formatSize(content.sizeBytes)} · Added {formatDate(content.createdAt)}
-                          </p>
-                        </div>
-                      </div>
+                <div className="space-y-4">
+                  {contentGroups.map((group) => (
+                    <section key={group.id} className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        {content.url ? (
-                          <a
-                            href={content.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
-                          >
-                            <ExternalLink className="size-3.5" /> Open
-                          </a>
-                        ) : (
-                          <span className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground">
-                            No link
-                          </span>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!isFile || busyId === content.id}
-                          title={
-                            isFile
-                              ? `Download ${content.title}`
-                              : 'Only uploaded files can be downloaded'
-                          }
-                          onClick={() => void download(content)}
-                        >
-                          <Download /> Download
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          disabled={removeContent.isPending}
-                          aria-label={`Delete ${content.title}`}
-                          onClick={() =>
-                            removeContent.mutate(content.id, {
-                              onError: action.fail,
-                              onSuccess: () => {
-                                refreshContent();
-                                action.done('Content deleted.');
-                              },
-                            })
-                          }
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
+                        <Folder className="size-4 text-primary" aria-hidden />
+                        <h4 className="text-sm font-medium" dir="auto">
+                          {group.name}
+                        </h4>
+                        <Badge variant="muted" size="sm">
+                          {group.items.length}
+                        </Badge>
                       </div>
-                    </div>
-                  );
-                })
+                      <div className="space-y-2">
+                        {group.items.map((content) => renderContentRow(content))}
+                      </div>
+                    </section>
+                  ))}
+                  {rootContents.length > 0 && (
+                    <section className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <FolderOpen className="size-4 text-muted-foreground" aria-hidden />
+                        <h4 className="text-sm font-medium">
+                          {folders.length > 0 ? 'Chapter root' : 'All content'}
+                        </h4>
+                        <Badge variant="muted" size="sm">
+                          {rootContents.length}
+                        </Badge>
+                      </div>
+                      <div className="space-y-2">
+                        {rootContents.map((content) => renderContentRow(content))}
+                      </div>
+                    </section>
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>

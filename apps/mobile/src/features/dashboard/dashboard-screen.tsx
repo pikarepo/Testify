@@ -366,7 +366,11 @@ export function DashboardScreen() {
                 <Pressable
                   key={assignment.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${assignment.title}, ${assignment.questionCount} questions`}
+                  accessibilityLabel={
+                    assignment.assignmentType === 'file_assignment'
+                      ? `${assignment.title}, file assignment`
+                      : `${assignment.title}, ${assignment.questionCount} questions`
+                  }
                   className="rounded-xl px-2 py-2.5 active:opacity-70"
                   onPress={() => router.push('/assignments')}
                 >
@@ -374,7 +378,9 @@ export function DashboardScreen() {
                     {assignment.title}
                   </AppText>
                   <AppText variant="caption" numberOfLines={1}>
-                    {assignment.questionCount} questions
+                    {assignment.assignmentType === 'file_assignment'
+                      ? 'File assignment'
+                      : `${assignment.questionCount} questions`}
                     {assignment.dueAt ? ` · due ${formatDate(assignment.dueAt)}` : ''}
                   </AppText>
                 </Pressable>

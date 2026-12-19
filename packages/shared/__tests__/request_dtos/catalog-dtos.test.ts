@@ -31,7 +31,13 @@ import {
   classCreateDto,
   classUpdateDto,
 } from '../../request-dtos/catalog/class.dto';
-import { contentLinkDto, contentUploadDto } from '../../request-dtos/catalog/content.dto';
+import {
+  contentFolderCreateDto,
+  contentFolderUpdateDto,
+  contentLinkDto,
+  contentMoveDto,
+  contentUploadDto,
+} from '../../request-dtos/catalog/content.dto';
 import {
   midtermCreateDto,
   midtermListQueryDto,
@@ -215,6 +221,27 @@ describe('content DTOs', () => {
   test('contentUploadDto requires a title', () => {
     expect(contentUploadDto.parse({ title: 'File' }).title).toBe('File');
     expect(contentUploadDto.safeParse({}).success).toBe(false);
+  });
+
+  test('folder DTOs require a trimmed 1-120 character name', () => {
+    expect(contentFolderCreateDto.parse({ name: '  Week 1  ' }).name).toBe('Week 1');
+    expect(contentFolderCreateDto.safeParse({ name: '   ' }).success).toBe(false);
+    expect(contentFolderUpdateDto.safeParse({ name: 'x'.repeat(121) }).success).toBe(false);
+  });
+
+  test('contentLinkDto accepts an optional folder id', () => {
+    expect(
+      contentLinkDto.parse({ title: 'Notes', kind: 'link', folderId: CHAPTER_ID }).folderId,
+    ).toBe(CHAPTER_ID);
+    expect(
+      contentLinkDto.safeParse({ title: 'Notes', kind: 'link', folderId: 'not-a-uuid' }).success,
+    ).toBe(false);
+  });
+
+  test('contentMoveDto accepts a folder id or null for the chapter root', () => {
+    expect(contentMoveDto.parse({ folderId: CHAPTER_ID }).folderId).toBe(CHAPTER_ID);
+    expect(contentMoveDto.parse({ folderId: null }).folderId).toBeNull();
+    expect(contentMoveDto.safeParse({ folderId: 'bad' }).success).toBe(false);
   });
 });
 

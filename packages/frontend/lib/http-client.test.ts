@@ -383,7 +383,23 @@ describe('authentication', () => {
 });
 
 describe('guest enrollment invalidation', () => {
-  test('emits once per 403 while a guest code is stored', async () => {
+  test('emits once when the server marks the stored enrollment code invalid', async () => {
+    configureEnrollmentCodeProvider(() => 'class-code');
+    let events = 0;
+    const unsubscribe = subscribeEnrollmentInvalid(() => {
+      events += 1;
+    });
+    mockFetch(() => json({ error: { code: 'ENROLLMENT_CODE_INVALID' } }, 403));
+
+    try {
+      await http.get('/catalog/chapters/c1/content').catch(() => {});
+      expect(events).toBe(1);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  test('does not emit for an unrelated 403 while a guest code is stored', async () => {
     configureEnrollmentCodeProvider(() => 'class-code');
     let events = 0;
     const unsubscribe = subscribeEnrollmentInvalid(() => {
@@ -392,8 +408,8 @@ describe('guest enrollment invalidation', () => {
     mockFetch(() => json({ error: { code: 'FORBIDDEN' } }, 403));
 
     try {
-      await http.get('/catalog/chapters/c1/content').catch(() => {});
-      expect(events).toBe(1);
+      await http.get('/catalog/assignments/a1/verify-password').catch(() => {});
+      expect(events).toBe(0);
     } finally {
       unsubscribe();
     }
@@ -404,7 +420,7 @@ describe('guest enrollment invalidation', () => {
     const unsubscribe = subscribeEnrollmentInvalid(() => {
       events += 1;
     });
-    mockFetch(() => json({ error: { code: 'FORBIDDEN' } }, 403));
+    mockFetch(() => json({ error: { code: 'ENROLLMENT_CODE_INVALID' } }, 403));
 
     try {
       await http.get('/catalog/questions').catch(() => {});

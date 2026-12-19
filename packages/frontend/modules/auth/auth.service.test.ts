@@ -73,6 +73,25 @@ describe('completeGoogleSignIn cookie callback handling', () => {
     expect(replaced).toEqual(['/?keep=1']);
   });
 
+  test('uses a shared profile fetcher when one is provided', async () => {
+    installWindow('?auth=google&keep=1');
+    let httpCalls = 0;
+    http.get = (async () => {
+      httpCalls += 1;
+      return profile;
+    }) as typeof http.get;
+    const stored: AuthSessionPayload[] = [];
+    authAdapter.setSession = (async (payload) => {
+      stored.push(payload);
+    }) as typeof authAdapter.setSession;
+
+    const result = await completeGoogleSignIn(async () => profile);
+
+    expect(httpCalls).toBe(0);
+    expect(result?.profile).toEqual(profile);
+    expect(stored).toEqual([{ profile }]);
+  });
+
   test('surfaces callback errors and scrubs them without persisting a session', async () => {
     const replaced = installWindow(
       '?auth=error&error=access_denied&error_description=Denied&keep=1',

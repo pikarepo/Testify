@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import type {
-  DifficultyModeValue,
-  QuestionKindValue,
-  StartedAttempt,
-  SubmittedAttempt,
+import {
+  type DifficultyModeValue,
+  HttpError,
+  type QuestionKindValue,
+  type StartedAttempt,
+  type SubmittedAttempt,
 } from 'app-frontend';
 import type { Id } from 'app-shared';
 import { useState } from 'react';
@@ -13,17 +14,22 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { ErrorState } from '@/components/ui/empty-state';
+import { Field } from '@/components/ui/input';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppText } from '@/components/ui/text';
+import { useAssignmentPassword } from '@/hooks/use-assignment-password';
+import { useStudentAccess } from '@/hooks/use-student-access';
 import {
   useAbandonAttempt,
   useActiveAttempt,
   useStartAttempt,
+  useStudentAssignments,
   useStudentBlueprint,
 } from '@/hooks/use-student-attempts';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useWorkspaceScope } from '@/hooks/use-workspace-scope';
+import { assignmentUnlockOwner } from '@/lib/assignment-unlock';
 import { formatDateTime } from '@/lib/format';
 import { TestResult } from './test-result';
 import { TestSession } from './test-session';
@@ -55,7 +61,18 @@ function Setup({
   initialCount?: number;
 }) {
   const colors = useThemeColors();
+  const access = useStudentAccess();
   const { currentMidtermId, currentMidtermName } = useWorkspaceScope();
+  const owner = assignmentUnlockOwner(access);
+  const assignments = useStudentAssignments(currentMidtermId || undefined);
+  const quizAssignment = assignmentId
+    ? assignments.data?.find((item) => item.id === assignmentId)
+    : undefined;
+  const password = useAssignmentPassword(
+    assignmentId ?? '',
+    quizAssignment?.requiresPassword,
+    owner,
+  );
 
   const [subjectId, setSubjectId] = useState('');
   const [chapterId, setChapterId] = useState('');
@@ -82,19 +99,91 @@ function Setup({
   const error = start.error instanceof Error ? start.error.message : '';
 
   const begin = () => {
+    if (locked && password.needsPassword && !password.isUnlocked) return;
     start.mutate(
       {
         questionCount: count,
         subjectId: locked ? undefined : subjectId || undefined,
         chapterId: locked ? undefined : chapterId || undefined,
         assignmentId: assignmentId || undefined,
+        assignmentPassword: locked ? password.activePassword : undefined,
         midtermId: currentMidtermId || undefined,
         questionKinds: locked || !kinds.length ? undefined : kinds,
         difficultyMode: difficulty,
       },
-      { onSuccess: onStarted },
+      {
+        onSuccess: (started) => {
+          // The password was only needed once, for the start call.
+          if (assignmentId) password.lock();
+          onStarted(started);
+        },
+        onError: (cause) => {
+          if (cause instanceof HttpError && cause.status === 403 && assignmentId) {
+            password.handlePasswordError(cause, 'Could not start the test.');
+          }
+        },
+      },
     );
   };
+
+  if (locked && assignments.isLoading) {
+    return (
+      <Screen>
+        <ScreenHeader title="Assignment" subtitle="Checking access…" />
+        <View className="px-4 pt-2">
+          <Skeleton className="h-32" />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (locked && password.needsPassword && !password.isUnlocked) {
+    return (
+      <Screen>
+        <ScreenHeader title="Password required" subtitle={currentMidtermName} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName="gap-3 px-4 pb-16 pt-1"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Card className="p-4">
+            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft">
+              <Ionicons name="lock-closed-outline" size={22} color={colors.primary} />
+            </View>
+            <AppText variant="heading" className="mt-3">
+              Unlock this quiz
+            </AppText>
+            <AppText variant="caption" className="mt-1 leading-5">
+              Enter the password your instructor gave you to open this assignment.
+            </AppText>
+            <View className="mt-4 gap-2">
+              <Field
+                label="Assignment password"
+                value={password.input}
+                onChangeText={password.setInput}
+                placeholder="Ask your instructor"
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                editable={!password.busy}
+                error={password.error || undefined}
+                returnKeyType="go"
+                onSubmitEditing={() => void password.unlock()}
+              />
+              <Button
+                label={password.busy ? 'Unlocking…' : 'Unlock'}
+                size="lg"
+                fullWidth
+                loading={password.busy}
+                onPress={() => void password.unlock()}
+                icon={<Ionicons name="lock-open" size={16} color={colors.primaryForeground} />}
+              />
+            </View>
+          </Card>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   if (locked) {
     return (
@@ -107,8 +196,9 @@ function Setup({
               Length, subjects and question mix are set by your instructor. The timer starts as soon
               as you begin.
             </AppText>
-            <View className="mt-3 flex-row gap-2">
+            <View className="mt-3 flex-row flex-wrap gap-2">
               <Badge label={`${count} questions`} tone="neutral" />
+              {password.needsPassword ? <Badge label="Password" tone="warning" /> : null}
             </View>
             {error ? (
               <AppText className="mt-3 rounded-xl bg-destructive-soft px-3 py-2 text-xs text-destructive">
